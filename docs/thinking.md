@@ -18,7 +18,7 @@ description:
   preceded, including the block being written. Click a heading to fold
   or reopen one block. Press Ctrl+T again to hide the history. This
   also toggles [other folded content](keys.md).
-- Summaries: pi-ai asks OpenAI Responses and Codex models for an
+- Summaries: Svarness asks OpenAI Responses and Codex models for an
   `auto` reasoning summary. Set `SVARNESS_REASONING_SUMMARY` to
   `concise` or `detailed` to ask for another one, and
   `SVARNESS_DEBUG_PAYLOAD=1` to print the outgoing `reasoning` field

@@ -1,4 +1,4 @@
-import { validateToolArguments } from '@earendil-works/pi-ai';
+import { validate_tool_arguments } from '@svarness/ai';
 import type { ExtraTool, JsonObject } from '@svarness/domain';
 
 /** A tool that asked for it has each call checked against its JSON Schema before it runs. */
@@ -12,7 +12,7 @@ export function checked_tool(tool: ExtraTool): ExtraTool {
 			let checked: JsonObject;
 
 			try {
-				checked = validateToolArguments(
+				checked = validate_tool_arguments(
 					{ name, description, parameters },
 					{
 						type: 'toolCall',

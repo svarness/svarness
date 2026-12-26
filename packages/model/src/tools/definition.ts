@@ -1,4 +1,4 @@
-import type { Tool } from '@earendil-works/pi-ai';
+import type { Tool } from '@svarness/ai';
 import type { JsonObject } from '@svarness/domain';
 
 export function define_tool<Name extends string>(

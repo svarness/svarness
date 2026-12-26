@@ -1,8 +1,8 @@
 import {
-	validateToolArguments,
+	validate_tool_arguments,
 	type Tool,
 	type ToolCall,
-} from '@earendil-works/pi-ai';
+} from '@svarness/ai';
 import type {
 	ExtraTool,
 	JsonObject,
@@ -52,7 +52,7 @@ function checked_data(
 	if (schema === undefined) return { data };
 
 	try {
-		const validated = validateToolArguments(
+		const validated = validate_tool_arguments(
 			{
 				name: tool.name,
 				description: tool.description,

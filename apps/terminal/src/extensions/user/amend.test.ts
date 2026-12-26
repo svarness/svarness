@@ -1,4 +1,4 @@
-import type { Context } from '@earendil-works/pi-ai';
+import type { Context } from '@svarness/ai';
 import { user_folders } from '@svarness/app/extensions/files';
 import { Conversation } from '@svarness/core';
 import { create_workspace_tools } from '@svarness/local';

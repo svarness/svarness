@@ -1,8 +1,4 @@
-import type {
-	Api,
-	Model,
-	SimpleStreamOptions,
-} from '@earendil-works/pi-ai';
+import type { Api, Model, SimpleStreamOptions } from '@svarness/ai';
 import { proxied_fetch } from '@svarness/http';
 import type { ModelAccess } from '../access/index.ts';
 import { fast_mode, fast_payload } from './speed.ts';

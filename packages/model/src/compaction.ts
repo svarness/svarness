@@ -1,10 +1,10 @@
 import {
-	contentText,
+	content_text,
 	uuidv7,
 	type Api,
 	type AssistantMessage,
 	type Model,
-} from '@earendil-works/pi-ai';
+} from '@svarness/ai';
 import { last_compaction } from '@svarness/core';
 import type {
 	CompactionPlan,
@@ -152,7 +152,7 @@ export async function summarize_turns(
 	);
 
 	record?.(finished);
-	const summary = contentText(reply.content).trim();
+	const summary = content_text(reply.content).trim();
 
 	if (!summary) throw new Error('The model wrote an empty summary.');
 

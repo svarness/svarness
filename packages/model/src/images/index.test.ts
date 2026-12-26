@@ -1,5 +1,5 @@
-import type { Context, ImageContent } from '@earendil-works/pi-ai';
 import { PhotonImage } from '@silvia-odwyer/photon-node';
+import type { Context, ImageContent } from '@svarness/ai';
 import { resize_base64_bytes } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import {

@@ -1,8 +1,4 @@
-import type {
-	Api,
-	Model,
-	SimpleStreamOptions,
-} from '@earendil-works/pi-ai';
+import type { Api, Model, SimpleStreamOptions } from '@svarness/ai';
 import {
 	max_attachment_bytes,
 	type AudioTarget,

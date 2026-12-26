@@ -1,15 +1,14 @@
+import { type Context, type SimpleStreamOptions } from '@svarness/ai';
 import {
-	fauxAssistantMessage,
-	fauxText,
-	fauxThinking,
-	fauxToolCall,
-	type Context,
-	type SimpleStreamOptions,
-} from '@earendil-works/pi-ai';
+	scripted_assistant_message,
+	scripted_text,
+	scripted_thinking,
+	scripted_tool_call,
+} from '@svarness/ai/testing';
 import type { ChatMessage, RequestRecord } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import { compaction_plan } from './compaction.ts';
-import { faux_model } from './test/live-model.ts';
+import { scripted_model } from './test/live-model.ts';
 
 function turns(count: number, tokens = 1000): ChatMessage[] {
 	return Array.from({ length: count }, (_, i): ChatMessage[] => [
@@ -152,10 +151,10 @@ test('a later compaction starts at the last one and counts its summary', () => {
 });
 
 function with_tool(): ChatMessage[] {
-	const call = fauxToolCall('read', { path: 'a' });
+	const call = scripted_tool_call('read', { path: 'a' });
 
-	const round = fauxAssistantMessage(
-		[fauxThinking('secret'), fauxText('Reading'), call],
+	const round = scripted_assistant_message(
+		[scripted_thinking('secret'), scripted_text('Reading'), call],
 		{ stopReason: 'toolUse' },
 	);
 
@@ -163,7 +162,7 @@ function with_tool(): ChatMessage[] {
 		role: 'toolResult',
 		toolCallId: call.id,
 		toolName: call.name,
-		content: [fauxText('a'.repeat(1999) + '🌍tail')],
+		content: [scripted_text('a'.repeat(1999) + '🌍tail')],
 	};
 
 	return [
@@ -219,12 +218,14 @@ test('the summary comes from the chosen model and its request is reported', asyn
 	const sent: Context[] = [];
 	let options: SimpleStreamOptions | undefined;
 
-	const model = await faux_model([
+	const model = await scripted_model([
 		(context, request) => {
 			sent.push(context);
 			options = request;
 
-			return fauxAssistantMessage('## Goal\nFix the slow query.');
+			return scripted_assistant_message(
+				'## Goal\nFix the slow query.',
+			);
 		},
 	]);
 
@@ -263,15 +264,17 @@ test('the summary comes from the chosen model and its request is reported', asyn
 });
 
 test('failed, incomplete and tool-calling summaries report a single failure without provider detail', async () => {
-	const model = await faux_model([
-		fauxAssistantMessage('', {
+	const model = await scripted_model([
+		scripted_assistant_message('', {
 			stopReason: 'error',
 			errorMessage: 'private',
 		}),
-		fauxAssistantMessage('unfinished', { stopReason: 'length' }),
-		fauxAssistantMessage([
-			fauxText('partial'),
-			fauxToolCall('read', {}),
+		scripted_assistant_message('unfinished', {
+			stopReason: 'length',
+		}),
+		scripted_assistant_message([
+			scripted_text('partial'),
+			scripted_tool_call('read', {}),
 		]),
 	]);
 
@@ -296,12 +299,12 @@ test('failed, incomplete and tool-calling summaries report a single failure with
 test('an empty summary still records usage; an interrupted one records a stop', async () => {
 	const controller = new AbortController();
 
-	const model = await faux_model([
-		fauxAssistantMessage('   '),
+	const model = await scripted_model([
+		scripted_assistant_message('   '),
 		() => {
 			controller.abort();
 
-			return fauxAssistantMessage('partial');
+			return scripted_assistant_message('partial');
 		},
 	]);
 

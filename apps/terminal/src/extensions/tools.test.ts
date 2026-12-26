@@ -1,7 +1,7 @@
 import {
-	fauxAssistantMessage,
-	fauxToolCall,
-} from '@earendil-works/pi-ai';
+	scripted_assistant_message,
+	scripted_tool_call,
+} from '@svarness/ai/testing';
 import { commands } from '@svarness/app/commands/commands';
 import { test_stores } from '@svarness/app/test/stores';
 import { Conversation, transcript_text } from '@svarness/core';
@@ -68,11 +68,11 @@ test('direct tool rows keep their masked label through reload without renaming c
 	});
 
 	const steps = [
-		fauxAssistantMessage(
-			[fauxToolCall('plain', {}), fauxToolCall(name, {})],
+		scripted_assistant_message(
+			[scripted_tool_call('plain', {}), scripted_tool_call(name, {})],
 			{ stopReason: 'toolUse' },
 		),
-		fauxAssistantMessage('Done.'),
+		scripted_assistant_message('Done.'),
 	];
 
 	const chat = new Conversation({
@@ -118,7 +118,7 @@ test.each(['tool_call', 'tool_result'] as const)(
 		});
 
 		const requests = [
-			fauxAssistantMessage([fauxToolCall('lookup', {})], {
+			scripted_assistant_message([scripted_tool_call('lookup', {})], {
 				stopReason: 'toolUse',
 			}),
 		];
@@ -130,7 +130,7 @@ test.each(['tool_call', 'tool_result'] as const)(
 				if (request) return request;
 				on_text?.('Next turn.');
 
-				return fauxAssistantMessage('Next turn.');
+				return scripted_assistant_message('Next turn.');
 			}),
 			...extension_ports(runtime),
 		});

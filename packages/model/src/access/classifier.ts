@@ -1,7 +1,4 @@
-import type {
-	ClassifierContext,
-	Models,
-} from '@earendil-works/pi-ai';
+import type { ClassifierContext, Models } from '@svarness/ai';
 import type { SideRecorder } from '@svarness/domain';
 import {
 	failed_request,
@@ -20,7 +17,7 @@ export function classifier_access(
 	return {
 		classifiers(provider: string) {
 			return runtime
-				.getModelsOfType('classifier', provider)
+				.get_models_of_type('classifier', provider)
 				.map(({ id, name }) => ({ id, name }));
 		},
 		async classify(
@@ -36,7 +33,7 @@ export function classifier_access(
 
 			if (signal.aborted) return;
 
-			const model = runtime.getModelOfType(
+			const model = runtime.get_model_of_type(
 				'classifier',
 				selection.provider,
 				selection.model,

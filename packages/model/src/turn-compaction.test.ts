@@ -1,4 +1,4 @@
-import type { Context } from '@earendil-works/pi-ai';
+import type { Context } from '@svarness/ai';
 import { Conversation } from '@svarness/core';
 import type {
 	ChatModel,

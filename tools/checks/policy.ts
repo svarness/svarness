@@ -75,6 +75,7 @@ export const package_policy = {
 	'@svarness/context': {
 		packages: ['@svarness/domain', '@svarness/sqlite'],
 	},
+	'@svarness/ai': { packages: [] },
 	'@svarness/codemode': { packages: [] },
 	'@svarness/local': {
 		packages: [
@@ -88,6 +89,7 @@ export const package_policy = {
 	},
 	'@svarness/model': {
 		packages: [
+			'@svarness/ai',
 			'@svarness/core',
 			'@svarness/directives',
 			'@svarness/domain',
@@ -151,6 +153,7 @@ export const package_policy = {
 	'@svarness/reels': { packages: ['@svarness/presentation'] },
 	svarness: {
 		packages: [
+			'@svarness/ai',
 			'@svarness/app',
 			'@svarness/context',
 			'@svarness/core',

@@ -6,7 +6,7 @@
 	"scripts": {
 		"eval": "node --experimental-ffi --disable-warning=ExperimentalWarning --import opentui-svelte/register packages/eval/src/cli.ts",
 		"start": "node --experimental-ffi --disable-warning=ExperimentalWarning --import opentui-svelte/register apps/terminal/src/main.ts --workspace \"$PWD\"",
-		"test": "pnpm --filter @svarness/codemode test && vp test run && pnpm --filter @svarness/site run test",
+		"test": "pnpm --filter @svarness/ai test && pnpm --filter @svarness/codemode test && vp test run && pnpm --filter @svarness/site run test",
 		"format": "pnpm run sync && vp check --fix",
 		"lint": "pnpm run sync && vp check",
 		"check": "pnpm run sync && vp check --deny-warnings && pnpm run check:boundaries && pnpm run check:defaults && tsc --noEmit && pnpm --filter svarness run check && pnpm --filter @svarness/web run check && pnpm --filter @svarness/ui run check && pnpm --filter @svarness/site run check",

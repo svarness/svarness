@@ -1,4 +1,4 @@
-import type { SimpleStreamOptions } from '@earendil-works/pi-ai';
+import type { SimpleStreamOptions } from '@svarness/ai';
 import * as v from 'valibot';
 
 // Pi exposes no per-model Fast flag. Match the Codex catalogue and API Fast pricing:

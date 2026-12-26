@@ -1,4 +1,4 @@
-import type { ToolCall } from '@earendil-works/pi-ai';
+import type { ToolCall } from '@svarness/ai';
 import type { ReplyInput } from '@svarness/domain';
 import * as v from 'valibot';
 import { define_tool, path_field } from './definition.ts';

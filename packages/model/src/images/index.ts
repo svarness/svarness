@@ -3,7 +3,7 @@ import type {
 	ImageContent,
 	Message,
 	TextContent,
-} from '@earendil-works/pi-ai';
+} from '@svarness/ai';
 import { Worker } from 'node:worker_threads';
 import { fit_image } from './resize.ts';
 

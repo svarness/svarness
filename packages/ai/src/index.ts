@@ -2,6 +2,10 @@ export type * from './types.ts';
 
 export { MissingProviderSdk } from './optional.ts';
 
+export { InMemoryCredentialStore } from './auth.ts';
+
+export { builtin_models, Models } from './runtime.ts';
+
 export {
 	cleanup_session_resources,
 	register_session_resource_cleanup,

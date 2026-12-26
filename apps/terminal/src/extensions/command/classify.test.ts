@@ -1,5 +1,5 @@
-import type { Provider } from '@earendil-works/pi-ai';
-import { builtinModels } from '@earendil-works/pi-ai/providers/all';
+import type { Provider } from '@svarness/ai';
+import { builtin_models } from '@svarness/ai';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import type { ExtensionSession } from '@svarness/domain/harness-api';
 import { expect, test, vi } from 'vite-plus/test';
@@ -65,7 +65,7 @@ async function setup() {
 
 	const access = await test_models();
 	const settings = new Settings();
-	const provider = builtinModels().getProvider('typesafe')!;
+	const provider = builtin_models().get_provider('typesafe')!;
 
 	const classify = vi
 		.fn<NonNullable<Provider['classify']>>()

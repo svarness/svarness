@@ -1,7 +1,8 @@
 import {
-	clampThinkingLevel,
-	cleanupSessionResources,
-	getSupportedThinkingLevels,
+	builtin_models,
+	clamp_thinking_level,
+	cleanup_session_resources,
+	get_supported_thinking_levels,
 	InMemoryCredentialStore,
 	type Api,
 	type AuthInteraction,
@@ -13,10 +14,14 @@ import {
 	type ModelThinkingLevel,
 	type Provider,
 	type SimpleStreamOptions,
-} from '@earendil-works/pi-ai';
-import { builtinModels } from '@earendil-works/pi-ai/providers/all';
+} from '@svarness/ai';
+import { randomUUID } from 'node:crypto';
 import { ConfigurationError } from '../protocol.ts';
-import { AuthFileError, default_auth_path } from './auth-file.ts';
+import {
+	AuthFileError,
+	default_auth_path,
+	update_private_file,
+} from './auth-file.ts';
 import { classifier_access } from './classifier.ts';
 import { file_credentials } from './credentials.ts';
 
@@ -71,7 +76,7 @@ function model_info(model: Model<Api>): ModelInfo {
 		name: model.name,
 		context_window: model.contextWindow,
 		thinking: model.reasoning
-			? getSupportedThinkingLevels(model)
+			? get_supported_thinking_levels(model)
 			: [],
 	};
 }
@@ -82,7 +87,7 @@ function cleanup_if_unused(id: string) {
 	if (session_owners.has(id)) return;
 
 	try {
-		cleanupSessionResources(id);
+		cleanup_session_resources(id);
 	} catch {}
 }
 
@@ -121,9 +126,9 @@ function model_requests(
 			const { sessionId: id, signal } = options;
 
 			if (!id || options.cacheRetention === 'none')
-				return runtime.streamSimple(model, context, options);
+				return runtime.stream_simple(model, context, options);
 
-			const events = runtime.streamSimple(model, context, {
+			const events = runtime.stream_simple(model, context, {
 				...options,
 				signal: signal
 					? AbortSignal.any([signal, stop.signal])
@@ -149,13 +154,25 @@ function model_requests(
 
 type Catalog = 'chat' | 'classifier' | 'all';
 
+function installation_id(path: string) {
+	let id = '';
+	update_private_file(path + '.device', (text) => {
+		id = text.trim() === '{}' ? randomUUID() : text.trim();
+
+		return id;
+	});
+
+	return id;
+}
+
 function provider_access(
 	runtime: Models,
+	auth_path: string,
 	credentials: CredentialStore,
 	auth_error: string | undefined,
 ) {
 	const available = (catalog: Catalog) =>
-		runtime.getProviders().filter((p) => {
+		runtime.get_providers().filter((p) => {
 			if (!p.auth.apiKey && !p.auth.oauth) return false;
 
 			if (catalog !== 'classifier' && p.getModels().length)
@@ -163,7 +180,7 @@ function provider_access(
 
 			return (
 				catalog !== 'chat' &&
-				runtime.getModelsOfType('classifier', p.id).length > 0
+				runtime.get_models_of_type('classifier', p.id).length > 0
 			);
 		});
 
@@ -175,7 +192,7 @@ function provider_access(
 		id: string,
 		accounts = credentials.list(),
 	): Promise<CredentialSource | undefined> {
-		const provider = runtime.getProvider(id);
+		const provider = runtime.get_provider(id);
 		const stored = (await accounts).find((c) => c.providerId === id);
 
 		if (!provider) return undefined;
@@ -183,7 +200,7 @@ function provider_access(
 		if (stored)
 			return { provider: id, source: 'stored', type: stored.type };
 
-		const check = await runtime.checkAuth(id).catch(() => undefined);
+		const check = await runtime.check_auth(id).catch(() => undefined);
 
 		return check
 			? {
@@ -203,7 +220,7 @@ function provider_access(
 			}));
 		},
 		provider_name(id: string) {
-			return runtime.getProvider(id)?.name ?? id;
+			return runtime.get_provider(id)?.name ?? id;
 		},
 		source: (id: string) => source(id),
 		async configured(
@@ -229,7 +246,7 @@ function provider_access(
 			interaction: AuthInteraction,
 		) {
 			writable();
-			const p = runtime.getProvider(provider);
+			const p = runtime.get_provider(provider);
 
 			if (!p || !login_methods(p).some((m) => m.type === type))
 				throw new ConfigurationError(
@@ -237,6 +254,7 @@ function provider_access(
 				);
 			await runtime.login(provider, type, interaction, {
 				agentName: 'svarness',
+				get_device_id: () => installation_id(auth_path),
 			});
 		},
 		async logout(provider: string) {
@@ -268,18 +286,24 @@ export async function open_model_access({
 	}
 
 	const credentials = file?.store ?? new InMemoryCredentialStore();
-	const runtime = builtinModels({ credentials });
-	const providers = provider_access(runtime, credentials, auth_error);
+	const runtime = builtin_models({ credentials });
+
+	const providers = provider_access(
+		runtime,
+		auth_path,
+		credentials,
+		auth_error,
+	);
 
 	return {
 		auth_path,
 		auth_error,
 		...providers,
 		models(provider: string): ModelInfo[] {
-			return runtime.getModels(provider).map(model_info);
+			return runtime.get_models(provider).map(model_info);
 		},
 		model(provider: string, id: string): ModelInfo | undefined {
-			const model = runtime.getModel(provider, id);
+			const model = runtime.get_model(provider, id);
 
 			return model && model_info(model);
 		},
@@ -296,7 +320,7 @@ export async function open_model_access({
 						: 'No model provider is set up. Use /login, or set a provider API key such as OPENAI_API_KEY.',
 				};
 
-			const model = id && runtime.getModel(credentials.provider, id);
+			const model = id && runtime.get_model(credentials.provider, id);
 
 			if (model) return { model };
 			const name = providers.provider_name(credentials.provider);
@@ -315,7 +339,7 @@ export async function open_model_access({
 				throw new ConfigurationError(result.message);
 			const { model } = result;
 
-			const level = clampThinkingLevel(
+			const level = clamp_thinking_level(
 				model,
 				(selection.thinking || 'off') as ModelThinkingLevel,
 			);
@@ -328,7 +352,7 @@ export async function open_model_access({
 		},
 		...model_requests(runtime, async () => file?.settle()),
 		register(provider: Provider) {
-			runtime.setProvider(provider);
+			runtime.set_provider(provider);
 		},
 	};
 }

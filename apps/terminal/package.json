@@ -48,7 +48,6 @@
 		"check": "svelte-check --tsconfig ./tsconfig.svelte.json --fail-on-warnings"
 	},
 	"dependencies": {
-		"@earendil-works/pi-ai": "catalog:",
 		"@opentui/core": "catalog:",
 		"@resvg/resvg-js": "catalog:",
 		"@silvia-odwyer/photon-node": "catalog:",
@@ -58,6 +57,7 @@
 		"which": "catalog:"
 	},
 	"devDependencies": {
+		"@svarness/ai": "workspace:*",
 		"@svarness/app": "workspace:*",
 		"@svarness/context": "workspace:*",
 		"@svarness/core": "workspace:*",

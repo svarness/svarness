@@ -1,13 +1,15 @@
 import {
-	fauxAssistantMessage,
-	fauxProvider,
-	fauxText,
-	fauxThinking,
-	registerSessionResourceCleanup,
+	builtin_models,
+	register_session_resource_cleanup,
 	type AuthInteraction,
 	type SimpleStreamOptions,
-} from '@earendil-works/pi-ai';
-import { builtinModels } from '@earendil-works/pi-ai/providers/all';
+} from '@svarness/ai';
+import {
+	scripted_assistant_message,
+	scripted_provider,
+	scripted_text,
+	scripted_thinking,
+} from '@svarness/ai/testing';
 import {
 	mkdtempSync,
 	readFileSync,
@@ -81,7 +83,7 @@ test('providers offer their subscription and API key methods and recognise store
 			.map((p) => [p.id, p.methods.map((m) => m.type)]),
 	);
 
-	for (const provider of builtinModels().getProviders()) {
+	for (const provider of builtin_models().get_providers()) {
 		if (!provider.getModels().length) continue;
 		const offered = methods.get(provider.id);
 
@@ -118,12 +120,12 @@ test('models come from the catalogue, with thinking levels only for reasoning mo
 
 	for (const m of models) expect(m.provider).toBe('anthropic');
 
-	const faux = fauxProvider({
+	const scripted = scripted_provider({
 		provider: 'plain',
 		models: [{ id: 'flat', reasoning: false }],
 	});
 
-	access.register(faux.provider);
+	access.register(scripted.provider);
 	expect(access.model('plain', 'flat')?.thinking).toEqual([]);
 	expect(
 		access.models('openai').some((m) => m.thinking.includes('high')),
@@ -174,7 +176,7 @@ test('an API key login is stored 0600 in svarness’s file and removed by logout
 function cleanup_log() {
 	const log: (string | undefined)[] = [];
 	onTestFinished(
-		registerSessionResourceCleanup((id) => log.push(id)),
+		register_session_resource_cleanup((id) => log.push(id)),
 	);
 
 	return log;
@@ -184,16 +186,16 @@ test('close releases cached sessions once, without closing a session still in us
 	const cleaned = cleanup_log();
 	const first = await open_model_access({ auth_path: auth_path() });
 	const next = await open_model_access({ auth_path: auth_path() });
-	const faux = fauxProvider();
-	first.register(faux.provider);
-	next.register(faux.provider);
+	const scripted = scripted_provider();
+	first.register(scripted.provider);
+	next.register(scripted.provider);
 
 	function ask(access: typeof first, session?: string) {
-		faux.appendResponses([fauxAssistantMessage('hello')]);
+		scripted.append_responses([scripted_assistant_message('hello')]);
 		const options = { sessionId: session };
 
 		return access
-			.stream(faux.getModel(), { messages: [] }, options)
+			.stream(scripted.get_model(), { messages: [] }, options)
 			.result();
 	}
 
@@ -213,17 +215,17 @@ test('close releases cached sessions once, without closing a session still in us
 
 test('close does not wait for a provider that ignores abort and cleans up a late result', async () => {
 	const access = await open_model_access({ auth_path: auth_path() });
-	const faux = fauxProvider();
+	const scripted = scripted_provider();
 	const started = Promise.withResolvers<void>();
 	const finish = Promise.withResolvers<void>();
 	const cleaned = cleanup_log();
-	access.register(faux.provider);
-	faux.setResponses([
+	access.register(scripted.provider);
+	scripted.set_responses([
 		async () => {
 			started.resolve();
 			await finish.promise;
 
-			return fauxAssistantMessage('late');
+			return scripted_assistant_message('late');
 		},
 	]);
 
@@ -233,7 +235,7 @@ test('close does not wait for a provider that ignores abort and cleans up a late
 	};
 
 	const result = access
-		.stream(faux.getModel(), { messages: [] }, options)
+		.stream(scripted.get_model(), { messages: [] }, options)
 		.result();
 
 	await started.promise;
@@ -246,24 +248,24 @@ test('close does not wait for a provider that ignores abort and cleans up a late
 
 test('a failing cleanup does not skip the next session', async () => {
 	const access = await open_model_access({ auth_path: auth_path() });
-	const faux = fauxProvider();
+	const scripted = scripted_provider();
 	const cleaned = cleanup_log();
 	onTestFinished(
-		registerSessionResourceCleanup((id) => {
+		register_session_resource_cleanup((id) => {
 			if (id === 'parent') throw new Error('cleanup failed');
 		}),
 	);
-	access.register(faux.provider);
-	faux.setResponses([
-		fauxAssistantMessage('a'),
-		fauxAssistantMessage('b'),
+	access.register(scripted.provider);
+	scripted.set_responses([
+		scripted_assistant_message('a'),
+		scripted_assistant_message('b'),
 	]);
 
 	for (const id of ['parent', 'agent']) {
 		const options = { sessionId: id };
 
 		await access
-			.stream(faux.getModel(), { messages: [] }, options)
+			.stream(scripted.get_model(), { messages: [] }, options)
 			.result();
 	}
 
@@ -296,7 +298,7 @@ test('the live model uses the chosen provider and model and passes the thinking 
 	const access = await open_model_access({ auth_path: auth_path() });
 	const seen: (SimpleStreamOptions | undefined)[] = [];
 
-	const faux = fauxProvider({
+	const scripted = scripted_provider({
 		provider: 'fake',
 		models: [
 			{ id: 'thinker', reasoning: true },
@@ -304,19 +306,19 @@ test('the live model uses the chosen provider and model and passes the thinking 
 		],
 	});
 
-	faux.setResponses([
+	scripted.set_responses([
 		(_context, options) => {
 			seen.push(options);
 
-			return fauxAssistantMessage('hello');
+			return scripted_assistant_message('hello');
 		},
 		(_context, options) => {
 			seen.push(options);
 
-			return fauxAssistantMessage('again');
+			return scripted_assistant_message('again');
 		},
 	]);
-	access.register(faux.provider);
+	access.register(scripted.provider);
 
 	let selection = {
 		provider: 'fake',
@@ -421,18 +423,18 @@ test.each([
 test('the live model streams a reasoning model\u2019s thinking separately from its text', async () => {
 	const access = await open_model_access({ auth_path: auth_path() });
 
-	const faux = fauxProvider({
+	const scripted = scripted_provider({
 		provider: 'fake',
 		models: [{ id: 'thinker', reasoning: true }],
 	});
 
-	faux.setResponses([
-		fauxAssistantMessage([
-			fauxThinking('Check the config first.'),
-			fauxText('Done.'),
+	scripted.set_responses([
+		scripted_assistant_message([
+			scripted_thinking('Check the config first.'),
+			scripted_text('Done.'),
 		]),
 	]);
-	access.register(faux.provider);
+	access.register(scripted.provider);
 
 	const model = create_live_model(
 		undefined,

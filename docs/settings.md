@@ -61,7 +61,7 @@ Changing Speed doesn't change Thinking.
 
 | Setting    | Values                                           | Default      | Notes                                                                                  |
 | ---------- | ------------------------------------------------ | ------------ | -------------------------------------------------------------------------------------- |
-| Provider   | any pi-ai provider                               | first set up | Blank uses the first with credentials (see providers)                                  |
+| Provider   | any configured provider                          | first set up | Blank uses the first with credentials (see providers)                                  |
 | Model      | that provider's model                            | choose one   | Tool-capable models only; see [overrides](providers.md#use-an-environment-key-instead) |
 | Thinking   | Off, Minimal, Low, Medium, High, Extra high, Max | Off          | Only levels the model accepts (see thinking)                                           |
 | Speed      | Standard, Fast                                   | Standard     | Only on supported models                                                               |

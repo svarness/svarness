@@ -3,7 +3,7 @@ import type {
 	AssistantMessageEvent,
 	Context,
 	ToolCall,
-} from '@earendil-works/pi-ai';
+} from '@svarness/ai';
 import {
 	anchored,
 	Conversation,
@@ -383,6 +383,29 @@ test('text from separate hops is separated by a blank line', async () => {
 		input({ on_event: texts((t) => output.push(t)) }),
 	);
 	expect(output.join('')).toBe('Looking.\n\nDone.');
+});
+
+test('a failed model request exposes the HTTP status but not the provider response', async () => {
+	async function* events(): AsyncGenerator<AssistantMessageEvent> {
+		yield {
+			type: 'error',
+			reason: 'error',
+			error: {
+				...answer,
+				stopReason: 'error',
+				http_status: 401,
+				errorMessage: 'sensitive provider detail',
+			},
+		};
+	}
+
+	const model = bind_model(async (_, request_signal) =>
+		consume_stream(events(), request_signal),
+	);
+
+	await rejects(model.reply(input()), {
+		message: 'Model request failed (HTTP 401).',
+	});
 });
 
 test('does not expose transport exceptions and preserves aborts before or during streaming', async () => {

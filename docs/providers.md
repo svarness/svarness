@@ -10,9 +10,10 @@ description:
 ## Connect a provider
 
 Start a [live session](getting-started.md#start-your-first-session),
-not `--demo`. The provider list comes from `pi-ai`'s built-in
-catalogue. It includes providers that support authentication and offer
-chat models or [classifiers](settings.md#model).
+not `--demo`. The provider list comes from the
+[model catalogue](../packages/ai/src/catalog.ts). It includes
+providers that support authentication and offer chat models or
+[classifiers](settings.md#model).
 
 1. Run `/login` in the terminal. Providers with credentials appear
    first, marked `ready` with the credential source.
@@ -23,10 +24,28 @@ chat models or [classifiers](settings.md#model).
    requests. Classifier-only providers don't appear in `/model`.
 
 A row marked `environment only` has no interactive login here.
-[Login methods](../packages/model/src/access/index.ts) come from the
-provider in `pi-ai`, including subscription sign-ins. Check the
-provider's terms before using a subscription with a third-party
-client.
+[Login methods](../packages/model/src/access/index.ts) include API
+keys and [subscription sign-ins](../packages/ai/src/oauth/flows.ts).
+Check the provider's terms before using a subscription with a
+third-party client.
+
+## Optional cloud SDKs
+
+For Amazon Bedrock, install `@aws-sdk/client-bedrock-runtime`
+alongside `svarness`. Vertex AI with Application Default Credentials
+or a service account file needs `google-auth-library`. Vertex API keys
+and other providers need neither SDK.
+
+For a global npm install, run only the command for your provider, then
+restart Svarness:
+
+```sh
+npm install -g @aws-sdk/client-bedrock-runtime@3
+npm install -g google-auth-library@10
+```
+
+For a local npm install, omit `-g` and run the command in the project
+where you installed `svarness`.
 
 ## Use an environment key instead
 
@@ -90,7 +109,8 @@ environment key. Unset it in your shell and restart svarness.
 ### Credential file and permissions
 
 svarness stores logins in `$XDG_CONFIG_HOME/svarness/auth.json`, or
-`~/.config/svarness/auth.json` by default.
+`~/.config/svarness/auth.json` by default. OpenAI's ChatGPT sign-in
+also uses a stable installation ID in `auth.json.device` beside it.
 
 - At startup it checks the directory and file, fixes Unix permissions
   to `0700` and `0600` respectively, and refuses symbolic links or a
@@ -115,9 +135,9 @@ choose Prompt cache: Off, 5 minutes (default) or 1 hour. This is a
 request to the provider, not a guarantee of how long it keeps data.
 
 - With caching enabled, svarness passes the session ID and retention
-  setting to `pi-ai` for replies, names, suggestions and summaries.
-  Each agent uses its own session ID.
-- Depending on the provider, `pi-ai` uses the ID for OpenAI's
+  setting to the model runtime for replies, names, suggestions and
+  summaries. Each agent uses its own session ID.
+- Depending on the provider, the runtime uses the ID for OpenAI's
   `prompt_cache_key` or the Codex session header, or applies the
   retention setting at Anthropic-style cache breakpoints.
 - Off disables prompt caching and omits the conversation's cache ID.

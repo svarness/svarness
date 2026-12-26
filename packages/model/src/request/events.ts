@@ -2,7 +2,7 @@ import type {
 	AssistantMessage,
 	ToolCall,
 	ToolResultMessage,
-} from '@earendil-works/pi-ai';
+} from '@svarness/ai';
 import {
 	empty_request_usage,
 	type ReplyEvent,

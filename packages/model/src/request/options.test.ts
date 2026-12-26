@@ -1,11 +1,9 @@
-import {
-	fauxAssistantMessage,
-	type SimpleStreamOptions,
-} from '@earendil-works/pi-ai';
+import { type SimpleStreamOptions } from '@svarness/ai';
+import { scripted_assistant_message } from '@svarness/ai/testing';
 import { once } from 'node:events';
 import { createServer } from 'node:http';
 import { expect, test } from 'vite-plus/test';
-import { faux_model } from '../test/live-model.ts';
+import { scripted_model } from '../test/live-model.ts';
 import { request_options, type RequestSettings } from './options.ts';
 
 test('nothing set passes nothing, so the provider defaults stand', () => {
@@ -85,12 +83,12 @@ test('model requests go through the proxy when one is set and straight out when 
 async function seen_options(requests?: () => RequestSettings) {
 	let options: SimpleStreamOptions | undefined;
 
-	const model = await faux_model(
+	const model = await scripted_model(
 		[
 			(_context, stream_options) => {
 				options = stream_options;
 
-				return fauxAssistantMessage('ok');
+				return scripted_assistant_message('ok');
 			},
 		],
 		{ requests },
@@ -124,13 +122,13 @@ test('Pi and request telemetry use the same window without changing the catalogu
 	const recorded: (number | undefined)[] = [];
 	let window: number | undefined = 872_000;
 
-	const model = await faux_model(
+	const model = await scripted_model(
 		Array.from(
 			{ length: 2 },
 			() => (_context, _options, _state, chosen) => {
 				sent.push(chosen.contextWindow);
 
-				return fauxAssistantMessage('ok');
+				return scripted_assistant_message('ok');
 			},
 		),
 		{

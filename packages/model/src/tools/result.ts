@@ -1,7 +1,4 @@
-import type {
-	ToolCall,
-	ToolResultMessage,
-} from '@earendil-works/pi-ai';
+import type { ToolCall, ToolResultMessage } from '@svarness/ai';
 import type {
 	ContextStore,
 	ExtraToolImage,

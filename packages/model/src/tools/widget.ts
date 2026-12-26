@@ -1,4 +1,4 @@
-import type { ToolCall } from '@earendil-works/pi-ai';
+import type { ToolCall } from '@svarness/ai';
 import {
 	max_widget_arg_chars,
 	type WidgetPort,

@@ -1,4 +1,4 @@
-import type { ToolCall } from '@earendil-works/pi-ai';
+import type { ToolCall } from '@svarness/ai';
 import type { AgentInfo, ReplyEvent } from '@svarness/domain';
 import { config_dir_parts, expand_home } from '@svarness/rules';
 import { existsSync } from 'node:fs';

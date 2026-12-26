@@ -21,7 +21,7 @@ export const docs_copy = {
 		],
 		[
 			'Which models can I use?',
-			'Choose a model from the pi-ai catalogue with /model. Connect your provider with an API key, or sign in where that option is available.',
+			'Choose a model from the Svarness catalogue with /model. Connect your provider with an API key, or sign in where that option is available.',
 			'Providers and login',
 			'providers',
 		],

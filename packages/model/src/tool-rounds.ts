@@ -1,7 +1,7 @@
 import type {
 	AssistantMessage,
 	ToolResultMessage,
-} from '@earendil-works/pi-ai';
+} from '@svarness/ai';
 import type { ChatMessage } from '@svarness/domain';
 import * as v from 'valibot';
 import { content_tokens } from './token-estimates.ts';

@@ -1,11 +1,8 @@
-import {
-	fauxAssistantMessage,
-	type Context,
-	type SimpleStreamOptions,
-} from '@earendil-works/pi-ai';
+import { type Context, type SimpleStreamOptions } from '@svarness/ai';
+import { scripted_assistant_message } from '@svarness/ai/testing';
 import { expect, test } from 'vite-plus/test';
 import type { Caching } from './index.ts';
-import { faux_model } from './test/live-model.ts';
+import { scripted_model } from './test/live-model.ts';
 
 async function live(caching: () => Caching) {
 	const seen: (SimpleStreamOptions | undefined)[] = [];
@@ -15,10 +12,10 @@ async function live(caching: () => Caching) {
 		(_context: Context, options?: SimpleStreamOptions) => {
 			seen.push(options);
 
-			return fauxAssistantMessage(text);
+			return scripted_assistant_message(text);
 		};
 
-	const model = await faux_model(
+	const model = await scripted_model(
 		[answer('hello'), answer('A name'), answer('## Goal\nSummary.')],
 		{ caching },
 	);

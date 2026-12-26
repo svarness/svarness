@@ -1,6 +1,7 @@
 import {
-	isContextOverflow,
-	isRecoverableLength,
+	is_context_overflow,
+	is_recoverable_length,
+	MissingProviderSdk,
 	type AssistantMessage,
 	type AssistantMessageEvent,
 	type Context,
@@ -8,7 +9,7 @@ import {
 	type Message,
 	type TextContent,
 	type ToolCall,
-} from '@earendil-works/pi-ai';
+} from '@svarness/ai';
 import { user_turn_index } from '@svarness/core';
 import type {
 	ChatMessage,
@@ -34,6 +35,12 @@ import { content_tokens } from './token-estimates.ts';
 import { tool_messages, type RoundMessage } from './tool-rounds.ts';
 import { offered_tools, run_call } from './tools/dispatch.ts';
 import { bundled_docs_dir } from './tools/docs.ts';
+
+class ProviderHttpError extends Error {
+	constructor(status: number) {
+		super(`Model request failed (HTTP ${status}).`);
+	}
+}
 
 export class ContextOverflowError extends Error {
 	constructor() {
@@ -62,8 +69,24 @@ export async function consume_stream(
 		if (event.type === 'done') return event.message;
 
 		if (event.type === 'error') {
-			if (isContextOverflow(event.error))
+			if (is_context_overflow(event.error))
 				throw new ContextOverflowError();
+
+			if (event.error.missing_sdk)
+				throw new ConfigurationError(
+					new MissingProviderSdk(event.error.missing_sdk).message,
+				);
+
+			// Error bodies may echo prompts or credentials. Surface only the HTTP status.
+			const status = event.error.http_status;
+
+			if (
+				status !== undefined &&
+				Number.isInteger(status) &&
+				status >= 400 &&
+				status <= 599
+			)
+				throw new ProviderHttpError(status);
 			break;
 		}
 	}
@@ -271,6 +294,7 @@ export function bind_model(
 
 			if (
 				error instanceof ConfigurationError ||
+				error instanceof ProviderHttpError ||
 				error instanceof ContextOverflowError
 			)
 				throw error;
@@ -374,7 +398,7 @@ export function bind_model(
 				}
 
 				// Some providers report a normal stop even when input overflowed.
-				const overflow = isContextOverflow(
+				const overflow = is_context_overflow(
 					reply,
 					reply.context_window,
 				)
@@ -388,7 +412,7 @@ export function bind_model(
 
 				if (
 					overflow ||
-					isRecoverableLength(reply, reply.max_output ?? 0)
+					is_recoverable_length(reply, reply.max_output ?? 0)
 				) {
 					if (await recovered(discard)) continue;
 

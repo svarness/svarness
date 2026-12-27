@@ -6,6 +6,7 @@ import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import * as v from 'valibot';
 import { load_cases } from '../cases.ts';
+import type { CheckTokens } from '../check-tokens.ts';
 import {
 	experiment_plan,
 	experiment_sources,
@@ -24,11 +25,7 @@ import {
 	summary_table,
 	type Results,
 } from '../results.ts';
-import {
-	default_run_options,
-	run_all,
-	type CheckTokens,
-} from '../run.ts';
+import { default_run_options, run_all } from '../run.ts';
 import {
 	skill_label,
 	skill_trials,

@@ -651,7 +651,7 @@ test('copied test steps match across files, not production code, vendored code o
 		[second]: `test('other', () => {\n// Still a copy\n${steps.replaceAll('step(', 'step /* comment */ ( ')}\n});`,
 		'packages/core/src/setup.ts': body,
 		'tools/oxlint/anti-slop/rule.test.ts': body,
-		'packages/eval/cases/tuning/example/fixture/a.test.ts': body,
+		'tools/benchmarks/cases/tuning/example/fixture/a.test.ts': body,
 	});
 
 	const copies = inspect_boundaries(root).issues;

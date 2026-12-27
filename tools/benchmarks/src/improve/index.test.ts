@@ -1,6 +1,6 @@
+import type { Results, RunRecord } from '@svarness/eval';
 import { expect, test } from 'vite-plus/test';
 import { tuning_gate } from './gate.ts';
-import { pattern_of } from './text.ts';
 import {
 	improve,
 	type ImproveOptions,
@@ -8,7 +8,7 @@ import {
 	type ProposerTurn,
 	type Suite,
 } from './index.ts';
-import type { Results, RunRecord } from '../results.ts';
+import { pattern_of } from './text.ts';
 
 const model = 'cheap/model';
 

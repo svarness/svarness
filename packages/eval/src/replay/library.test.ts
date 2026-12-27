@@ -8,8 +8,7 @@ import { join } from 'node:path';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { evaluation } from '../library/index.ts';
 import * as live from '../live.ts';
-import { scripted_source } from '../scripted.ts';
-import { done, writes } from '../solutions.ts';
+import { done, scripted_source, writes } from '../scripted.ts';
 import { project_advice } from './advice.ts';
 
 const { scratch } = await eval_workspace();

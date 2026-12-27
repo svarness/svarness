@@ -4,27 +4,27 @@ export {
 	type EvalCheck,
 } from './cases.ts';
 
+export { check_tokens } from './check-tokens.ts';
+
+export {
+	compare_command,
+	run_eval,
+	run_help,
+} from './eval/command.ts';
+
+export { eval_log } from './observe.ts';
+
+export { headless_turn } from './turn.ts';
+
 export { live_sources } from './live.ts';
 
 export {
 	compare,
 	comparison_text,
+	read_results,
 	results_schema,
-	summarize_runs,
-	summary_table,
-	type ModelChange,
-	type CheckOutcome,
-	type Comparison,
-	type ModelComparison,
-	type ModelSummary,
 	type Results,
 	type RunRecord,
 } from './results.ts';
 
-export {
-	default_run_options,
-	run_all,
-	run_attempt,
-	type ModelSource,
-	type RunOptions,
-} from './run.ts';
+export { run_attempt, type ModelSource } from './run.ts';

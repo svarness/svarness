@@ -10,9 +10,8 @@ import {
 import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
 import { load_cases } from './cases.ts';
-import { repo_tokens, run_attempt } from './run.ts';
-import { scripted_source } from './scripted.ts';
-import { done, writes } from './solutions.ts';
+import { run_attempt } from './run.ts';
+import { done, scripted_source, writes } from './scripted.ts';
 import { says } from './test/cases.ts';
 
 const { repo } = await eval_workspace();
@@ -57,7 +56,6 @@ test('a case saved from a turn on a dirty tree, in a workspace below the reposit
 		rounds: 5,
 		timeout_ms: 60_000,
 		repo: workspace,
-		tokens: repo_tokens,
 	};
 
 	const good = await run_attempt(

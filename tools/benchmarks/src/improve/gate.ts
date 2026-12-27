@@ -2,7 +2,7 @@ import {
 	compare,
 	comparison_text,
 	type Results,
-} from '../results.ts';
+} from '@svarness/eval';
 
 export type GateStep = {
 	name: string;

@@ -1,15 +1,8 @@
-import { write_call, type ScriptStep } from './scripted.ts';
-
-export const done: ScriptStep = { type: 'text', text: 'Done.' };
-
-export function writes(...files: [string, string][]): ScriptStep {
-	return {
-		type: 'calls',
-		calls: files.map(([path, contents], i) =>
-			write_call(`call-${i}`, path, contents),
-		),
-	};
-}
+import {
+	done,
+	writes,
+	type ScriptStep,
+} from '@svarness/eval/testing';
 
 export const solutions = new Map<string, ScriptStep[]>(
 	Object.entries({

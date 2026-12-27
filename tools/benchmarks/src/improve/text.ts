@@ -30,7 +30,7 @@ Changes already tried this run and rejected (do not repeat them):
 
 ${earlier}
 
-Make exactly one change aimed at one failure pattern from the evidence. Do not edit packages/eval/cases or the eval checks: a change that makes a check easier is not a harness improvement. Run \`pnpm run check\` and the tests for the packages you changed, and fix what they report. Start your final reply with one line \`Pattern: <the failure pattern and the change>\`, then say what you changed and why.`;
+Make exactly one change aimed at one failure pattern from the evidence. Do not edit tools/benchmarks/cases or the eval checks: a change that makes a check easier is not a harness improvement. Run \`pnpm run check\` and the tests for the packages you changed, and fix what they report. Start your final reply with one line \`Pattern: <the failure pattern and the change>\`, then say what you changed and why.`;
 }
 
 export function pattern_of(reply: string): string {

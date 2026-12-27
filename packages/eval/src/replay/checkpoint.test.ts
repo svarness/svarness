@@ -16,8 +16,12 @@ import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
 import { load_cases, type EvalCase } from '../cases.ts';
 import { default_run_options, run_attempt } from '../run.ts';
-import { scripted_source, write_call } from '../scripted.ts';
-import { done, writes } from '../solutions.ts';
+import {
+	done,
+	scripted_source,
+	write_call,
+	writes,
+} from '../scripted.ts';
 import { says } from '../test/cases.ts';
 import { create_checkpoints } from './checkpoint.ts';
 

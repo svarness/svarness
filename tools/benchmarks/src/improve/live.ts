@@ -1,12 +1,14 @@
 import { request_totals } from '@svarness/core';
+import {
+	headless_turn,
+	read_results,
+	type ModelSource,
+} from '@svarness/eval';
 import { run_check } from '@svarness/local';
 import type { ObservabilityStore } from '@svarness/observability';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
-import { read_results } from '../results.ts';
-import type { ModelSource } from '../run.ts';
-import { headless_turn } from '../turn.ts';
 import type { EvalFailure } from './gate.ts';
 import type {
 	ArgvResult,
@@ -123,7 +125,7 @@ async function run_suite(
 	);
 
 	const argv = ['pnpm', 'run', 'eval', 'run'];
-	const cases = `packages/eval/cases/${suite}`;
+	const cases = `tools/benchmarks/cases/${suite}`;
 	const flags = ['--model', model, '--cases', cases, '--out', out];
 
 	const result = await run_argv(dir, [...argv, ...flags], {

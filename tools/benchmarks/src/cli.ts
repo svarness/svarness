@@ -1,11 +1,12 @@
-import { join } from 'node:path';
 import {
+	check_tokens,
 	compare_command,
 	run_eval,
 	run_help,
-} from './eval/command.ts';
+} from '@svarness/eval';
+import { join } from 'node:path';
 import { improve_command } from './improve/command.ts';
-import { repo_tokens } from './run.ts';
+import { cases_dir } from './suite.ts';
 
 const help_text = `Usage:
   pnpm run eval verify [--case name] [--cases dir]
@@ -15,8 +16,8 @@ const help_text = `Usage:
   pnpm run eval improve --model provider/model [options]
 
 ${run_help('pnpm run eval')}
-  Defaults here: --cases packages/eval/cases/tuning (and
-  packages/eval/cases/held-out is the held-out suite), --out
+  Defaults here: --cases tools/benchmarks/cases/tuning (and
+  tools/benchmarks/cases/held-out is the held-out suite), --out
   eval-results/<time>.json.
 
 Options for improve (svarness proposes a harness change and gates it):
@@ -24,16 +25,16 @@ Options for improve (svarness proposes a harness change and gates it):
   --proposer    a different model for the proposer
   --confirm     a second model that must not get worse (e.g. a subscription)
   --rounds      proposals to try before giving up (default 5)
-  --base        the ref changes start_dir from (default main)
+  --base        the ref changes start from (default main)
   --local       keep a passing change on its branch; open no pull request
   --db          database file for the events (default: the one svarness uses)
 
 Real runs call your model providers and bill your account.`;
 
 const repo_defaults = {
-	cases: () => join(import.meta.dirname, '..', 'cases', 'tuning'),
+	cases: () => join(cases_dir, 'tuning'),
 	results: (workspace: string) => join(workspace, 'eval-results'),
-	tokens: () => repo_tokens,
+	tokens: () => check_tokens(join(import.meta.dirname, '../../..')),
 };
 
 const [command, ...rest] = process.argv.slice(2);

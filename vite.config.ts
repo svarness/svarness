@@ -8,7 +8,7 @@ const not_owned = [
 	'.claude/**',
 	'**/.svelte-kit/**',
 	'tools/oxlint/anti-slop/**',
-	'packages/eval/cases/**/fixture/**',
+	'tools/benchmarks/cases/**/fixture/**',
 ];
 
 const anti_slop = (level: 'error' | 'off') =>

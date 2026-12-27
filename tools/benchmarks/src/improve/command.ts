@@ -1,11 +1,10 @@
+import { eval_log, live_sources } from '@svarness/eval';
 import { open_database } from '@svarness/sqlite';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import { improve, type ImproveRun } from './index.ts';
 import { live_ports } from './live.ts';
-import { live_sources } from '../live.ts';
-import { eval_log } from '../observe.ts';
 
 const repo_root = resolve(import.meta.dirname, '../../../..');
 

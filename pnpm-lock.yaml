@@ -387,6 +387,24 @@ importers:
       '@resvg/resvg-js':
         specifier: 'catalog:'
         version: 2.6.2
+      '@svarness/core':
+        specifier: workspace:*
+        version: link:packages/core
+      '@svarness/eval':
+        specifier: workspace:*
+        version: link:packages/eval
+      '@svarness/eval-case':
+        specifier: workspace:*
+        version: link:packages/eval-case
+      '@svarness/local':
+        specifier: workspace:*
+        version: link:packages/local
+      '@svarness/observability':
+        specifier: workspace:*
+        version: link:packages/observability
+      '@svarness/sqlite':
+        specifier: workspace:*
+        version: link:packages/sqlite
       '@sveltejs/ts-content-mapper':
         specifier: 'catalog:'
         version: 0.2.1(svelte@5.62.0)(typescript@7.1.2)

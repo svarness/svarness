@@ -14,11 +14,9 @@ import {
 import { join } from 'node:path';
 import * as v from 'valibot';
 import { expect, test } from 'vite-plus/test';
-import { bundled_checks_dir } from '../command.ts';
+import { bundled_checks_dir, check_tokens } from '../check-tokens.ts';
 import { results_schema } from '../results.ts';
-import { repo_tokens } from '../run.ts';
-import { scripted_source } from '../scripted.ts';
-import { done, writes } from '../solutions.ts';
+import { done, scripted_source, writes } from '../scripted.ts';
 import {
 	compare_command,
 	run_eval,
@@ -34,7 +32,7 @@ const defaults = (
 	cases: () => workspace_cases,
 	results: (workspace) =>
 		join(workspace, '.svarness', 'eval-results'),
-	tokens: () => repo_tokens,
+	tokens: check_tokens,
 	sources: async (names) =>
 		names.map((name) =>
 			scripted_source(name, [writes(['answer.txt', 'new\n']), done]),
@@ -295,7 +293,9 @@ test('eval run needs at least one model', async () => {
 });
 
 test('the shared check scripts are found from source and next to a bundle', async () => {
-	expect(bundled_checks_dir()).toBe(repo_tokens.checks);
+	expect(bundled_checks_dir()).toBe(
+		join(import.meta.dirname, '../../checks'),
+	);
 
 	const dist = await mkdtemp(join(scratch, 'dist-'));
 	expect(bundled_checks_dir(dist)).toBeUndefined();

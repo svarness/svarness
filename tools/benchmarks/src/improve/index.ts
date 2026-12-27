@@ -1,3 +1,4 @@
+import type { Results } from '@svarness/eval';
 import {
 	failures_of,
 	not_worse_gate,
@@ -12,7 +13,6 @@ import {
 	pull_request_body,
 	type TriedChange,
 } from './text.ts';
-import type { Results } from '../results.ts';
 
 export type Suite = 'tuning' | 'held-out';
 

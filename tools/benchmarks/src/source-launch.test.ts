@@ -1,10 +1,18 @@
+import { results_schema } from '@svarness/eval';
 import {
 	eval_workspace,
 	write_files,
 } from '@svarness/eval-case/testing';
+import { scripted_source } from '@svarness/eval/testing';
 import { open_observability } from '@svarness/observability';
 import { open_database } from '@svarness/sqlite';
-import { copyFile, cp, readFile, symlink } from 'node:fs/promises';
+import {
+	copyFile,
+	cp,
+	mkdir,
+	readFile,
+	symlink,
+} from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import * as v from 'valibot';
 import {
@@ -15,13 +23,12 @@ import {
 	vi,
 } from 'vite-plus/test';
 import { live_ports, run_argv } from './improve/live.ts';
-import { results_schema } from './results.ts';
-import { scripted_source } from './scripted.ts';
 
 const { scratch } = await eval_workspace();
 const root = resolve(import.meta.dirname, '../../..');
+const benchmarks = 'tools/benchmarks';
 const pkg = 'packages/eval';
-const task = `${pkg}/cases/tuning/answer`;
+const task = `${benchmarks}/cases/tuning/answer`;
 
 const success = {
 	case: 'answer',
@@ -39,9 +46,17 @@ beforeAll(async () => {
 		join(root, 'package.json'),
 		join(scratch, 'package.json'),
 	);
-	await cp(import.meta.dirname, join(scratch, pkg, 'src'), {
+	await cp(import.meta.dirname, join(scratch, benchmarks, 'src'), {
 		recursive: true,
 	});
+
+	await cp(join(root, pkg, 'src'), join(scratch, pkg, 'src'), {
+		recursive: true,
+	});
+	await copyFile(
+		join(root, pkg, 'package.json'),
+		join(scratch, pkg, 'package.json'),
+	);
 
 	for (const path of [
 		'node_modules',
@@ -50,9 +65,18 @@ beforeAll(async () => {
 	])
 		await symlink(join(root, path), join(scratch, path), 'dir');
 
+	const scope = join(
+		scratch,
+		benchmarks,
+		'node_modules',
+		'@svarness',
+	);
+
+	await mkdir(scope, { recursive: true });
+	await symlink(join(scratch, pkg), join(scope, 'eval'), 'dir');
+
 	await write_files(scratch, {
-		[`${pkg}/src/live.ts`]: `import { scripted_source } from './scripted.ts';
-			import { writes, done } from './solutions.ts';
+		[`${pkg}/src/live.ts`]: `import { scripted_source, writes, done } from './scripted.ts';
 			export const live_sources = names => names.map(name => scripted_source(name,
 				name === 'script/down' ? [{ type: 'throw' }] : [writes(['answer.txt', '42']), done]));`,
 		[`${task}/fixture/answer.txt`]: '',

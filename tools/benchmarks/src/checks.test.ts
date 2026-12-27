@@ -1,12 +1,16 @@
+import { run_attempt, type EvalCase } from '@svarness/eval';
+import {
+	done,
+	scripted_source,
+	writes,
+	type ScriptStep,
+} from '@svarness/eval/testing';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as v from 'valibot';
 import { expect, test } from 'vite-plus/test';
-import type { EvalCase } from './cases.ts';
-import { run_attempt } from './run.ts';
-import { scripted_source, type ScriptStep } from './scripted.ts';
-import { done, solutions, writes } from './solutions.ts';
-import { named } from './test/cases.ts';
+import { named } from './cases.ts';
+import { solutions } from './solutions.ts';
 
 async function outcomes(
 	eval_case: EvalCase,
@@ -203,34 +207,4 @@ test('{bin} is the repo binaries, usable from a copy with no node_modules', asyn
 	);
 
 	expect(result.passed).toBe(true);
-});
-
-test('concurrent attempts each give their checks their own reply', async () => {
-	const expects = (word: string) =>
-		scratch([
-			{
-				name: 'reply is mine',
-				argv: [
-					'sh',
-					'-c',
-					`sleep 0.3; test "$(cat "$SVARNESS_EVAL_REPLY")" = ${word}`,
-				],
-			},
-		]);
-
-	const [alpha, beta] = await Promise.all(
-		['alpha', 'beta'].map((word) =>
-			run_attempt(
-				expects(word),
-				1,
-				scripted_source('script/says', [
-					{ type: 'text', text: word },
-				]),
-			),
-		),
-	);
-
-	expect(alpha.passed).toBe(true);
-	expect(beta.passed).toBe(true);
-	expect(process.env.SVARNESS_EVAL_REPLY).toBeUndefined();
 });

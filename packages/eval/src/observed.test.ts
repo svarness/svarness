@@ -1,20 +1,21 @@
 import { open_observability } from '@svarness/observability';
 import { open_database } from '@svarness/sqlite';
-import { expect, test } from 'vite-plus/test';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import * as v from 'valibot';
-import { load_cases } from './cases.ts';
+import { expect, test } from 'vite-plus/test';
 import { eval_redactor } from './observe.ts';
 import { results_schema } from './results.ts';
 import { default_run_options, run_all, run_attempt } from './run.ts';
-import { scripted_source, type ScriptStep } from './scripted.ts';
+import {
+	done,
+	scripted_source,
+	type ScriptStep,
+} from './scripted.ts';
+import { temp_case } from './test/cases.ts';
 
-const [eval_case] = await load_cases(
-	join(import.meta.dirname, '..', 'cases', 'tuning'),
-	['fix-failing-test'],
-);
+const eval_case = await temp_case();
 
 const failing_read: ScriptStep = {
 	type: 'calls',
@@ -28,8 +29,6 @@ const failing_read: ScriptStep = {
 	],
 };
 
-const done: ScriptStep = { type: 'text', text: 'Done.' };
-
 function observed(redact = (text: string) => text) {
 	const db = open_database(':memory:');
 	const store = open_observability(db, { redact });
@@ -38,7 +37,7 @@ function observed(redact = (text: string) => text) {
 		db,
 		options: {
 			...default_run_options,
-			observation: { store, eval_run_id: 'run-1', suite: 'shipped' },
+			observation: { store, eval_run_id: 'run-1', suite: 'project' },
 		},
 	};
 }
@@ -72,8 +71,8 @@ test('a tool error lands in events under the attempt, with its labels', async ()
 		tool_name: 'read',
 		is_error: 1,
 		eval_run_id: 'run-1',
-		suite: 'shipped',
-		case_name: 'fix-failing-test',
+		suite: 'project',
+		case_name: 'scratch',
 		attempt: 2,
 		model: 'script/bad',
 	});

@@ -10,8 +10,12 @@ import {
 	run_attempt,
 	type ModelSource,
 } from '../run.ts';
-import { scripted_source, type ScriptStep } from '../scripted.ts';
-import { done, writes } from '../solutions.ts';
+import {
+	done,
+	scripted_source,
+	writes,
+	type ScriptStep,
+} from '../scripted.ts';
 import type { ActiveStep } from './turn.ts';
 
 const { scratch } = await eval_workspace();

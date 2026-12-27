@@ -1,14 +1,19 @@
+import { error_text, request_totals } from '@svarness/core';
 import type { ChatModel, WorkspaceTools } from '@svarness/domain';
 import { run_check } from '@svarness/local';
 import type { ObservabilityStore } from '@svarness/observability';
 import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
+import { join } from 'node:path';
 import type { CaseStart, EvalCase } from './cases.ts';
+import {
+	check_tokens,
+	expand_tokens,
+	type CheckTokens,
+} from './check-tokens.ts';
 import type { CheckpointRecorder } from './replay/checkpoint.ts';
 import type { CheckOutcome, RunRecord } from './results.ts';
 import { strategy_turn, type ActiveStep } from './strategy/turn.ts';
-import { error_text, request_totals } from '@svarness/core';
 
 export type ModelSource = {
 	name: string;
@@ -36,41 +41,12 @@ export type RunOptions = {
 	tokens?: CheckTokens;
 };
 
-export type CheckTokens = { checks: string; bin: string };
-
 export const default_run_options: RunOptions = {
 	rounds: 30,
 	timeout_ms: 600_000,
 };
 
-export const repo_tokens: CheckTokens = {
-	checks: resolve(import.meta.dirname, '..', 'checks'),
-	bin: resolve(
-		import.meta.dirname,
-		'..',
-		'..',
-		'..',
-		'node_modules',
-		'.bin',
-	),
-};
-
 const reply_env = 'SVARNESS_EVAL_REPLY';
-
-const expand_tokens = (
-	arg: string,
-	eval_case: EvalCase,
-	tokens: CheckTokens,
-) => {
-	// Cases name the published scripts even when running from source.
-	if (tokens.checks === repo_tokens.checks)
-		arg = arg.replaceAll(/(\{checks\}\/[\w-]+)\.js\b/g, '$1.ts');
-
-	return arg
-		.replaceAll('{case}', eval_case.dir)
-		.replaceAll('{checks}', tokens.checks)
-		.replaceAll('{bin}', tokens.bin);
-};
 
 function command_signal({ timeout_ms, signal }: RunOptions) {
 	const timeout = AbortSignal.timeout(timeout_ms);
@@ -85,13 +61,13 @@ async function run_checks(
 	env: Readonly<Record<string, string>>,
 ): Promise<CheckOutcome[]> {
 	const outcomes: CheckOutcome[] = [];
-	const tokens = options.tokens ?? repo_tokens;
+	const tokens = options.tokens ?? check_tokens(process.cwd());
 
 	for (const { name, argv } of eval_case.checks) {
 		try {
 			const result = await run_check(
 				dir,
-				argv.map((arg) => expand_tokens(arg, eval_case, tokens)),
+				argv.map((arg) => expand_tokens(arg, eval_case.dir, tokens)),
 				command_signal(options),
 				env,
 			);

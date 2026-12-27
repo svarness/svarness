@@ -10,9 +10,10 @@ The model stays fixed; the harness around it changes. A change is kept
 when repeated eval runs show it helps. The method is from Joel
 Niklaus, "Don't Train the Model, Evolve the Harness"
 (<https://huggingface.co/spaces/joelniklaus/harness-optimization>).
-How to run, read and compare evals is in `docs/evals.md`; what is
-recorded is in `docs/observability.md`. Baselines and results go as
-comments on epic #148.
+Run the developer benchmarks in `tools/benchmarks/cases` with
+`pnpm run eval`. See `docs/evals.md` for the suite shortcuts and
+result comparisons; what is recorded is in `docs/observability.md`.
+Baselines and results go as comments on epic #148.
 
 ## The loop
 
@@ -52,7 +53,7 @@ prompt.
   suite, which the change was not developed against, agrees (#226).
   This catches fixes that only fit the cases they were tuned on.
   `pnpm run eval run` runs the tuning suite; the held-out suite is
-  `--cases packages/eval/cases/held-out` (`docs/evals.md`).
+  `--cases tools/benchmarks/cases/held-out` (`docs/evals.md`).
 - A case's checks must accept every correct answer. Read the traces of
   a case that fails on all attempts of one model before trusting it.
 - Real-session traces are the user's data: read them locally,

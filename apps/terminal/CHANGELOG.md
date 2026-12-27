@@ -1,5 +1,46 @@
 # svarness
 
+## 0.25.0
+
+### Minor Changes
+
+- 693bc33: Run commands in the background from chat, Code Mode and
+  extensions. Use `/tasks` to move a running command into the
+  background, inspect live output, cancel a task or request a
+  follow-up when it finishes.
+- 04c0b17: Get desktop notifications when a reply finishes or a
+  question needs your input. In F2 → Appearance, choose Unfocused
+  (default), Always or Off.
+
+### Patch Changes
+
+- c21988e: Show the Skill loaded receipt and update `/skills` when
+  Codemode reads a listed skill, including in a batch.
+- 48ae466: Give the model short usage hints for slash commands so it
+  can suggest how to branch a chat, focus a summary or request a usage
+  report.
+- 4e089a8: Help the model distinguish reusable draft text from skills
+  and automation, and show it where to save project and personal
+  snippets. The bundled guide is easier to find when searching for
+  reusable text.
+- 668900a: Keep file paths and other named arguments available to
+  tools such as `watch` when an OpenAI-compatible provider supports
+  strict schemas.
+- db5d92c: Fix file reads and edits that failed when strict tool calls
+  supplied `null` for omitted optional arguments. Arguments that allow
+  `null` keep their value.
+- 198b8ca: Clarify which evaluation commands run your project cases
+  and which run Svarness's developer benchmarks. The bundled guide now
+  shows where to put each kind of case, how to define its checks and
+  how to supply expected files or a chat reply as a benchmark’s
+  reference answer.
+- 006208c: Resume sessions without sending damaged reasoning
+  signatures back to the model. Svarness keeps encrypted reasoning
+  intact and masks detected secrets in saved summaries, tool arguments
+  and results. Sessions saved with the previous signature format keep
+  their text and completed tool calls, but their provider signatures
+  are not replayed.
+
 ## 0.24.0
 
 ### Minor Changes

@@ -276,11 +276,14 @@ test('save and resume keep provider bytes, not secrets in summaries or lookalike
 	const cipher = 'gAAAA-sk-abcdefghijklmnopqrstuvwxyz==';
 	const secret = 'private-service-value';
 
-	const signature = JSON.stringify({
-		type: 'reasoning',
-		encrypted_content: cipher,
-		summary: [{ type: 'summary_text', text: secret }],
-	});
+	const replay = {
+		kind: 'response',
+		encrypted: cipher,
+		item: {
+			type: 'reasoning',
+			summary: [{ type: 'summary_text', text: secret }],
+		},
+	};
 
 	let sent: readonly ChatMessage[] = [];
 
@@ -300,20 +303,20 @@ test('save and resume keep provider bytes, not secrets in summaries or lookalike
 							{
 								type: 'thinking',
 								thinking: secret,
-								thinkingSignature: signature,
+								replay,
 							},
 							{
 								type: 'thinking',
 								thinking: 'Next.',
-								thinkingSignature: signature.replace(cipher, secret),
+								replay: { ...replay, encrypted: secret },
 							},
 							{
 								type: 'toolCall',
 								id: 'a',
 								name: 'lookup',
 								arguments: {
-									encrypted_content: cipher,
-									thinkingSignature: secret,
+									replay: { encrypted: cipher },
+									signature: secret,
 								},
 							},
 						],
@@ -347,10 +350,11 @@ test('save and resume keep provider bytes, not secrets in summaries or lookalike
 	expect(sent[1].tool_context?.messages[0]).toMatchObject({
 		content: [
 			{
-				thinkingSignature: signature.replace(
-					secret,
-					'[REDACTED:Known Secret]',
-				),
+				replay: {
+					kind: 'response',
+					encrypted: cipher,
+					item: { summary: [{ text: '[REDACTED:Known Secret]' }] },
+				},
 			},
 			{ type: 'thinking', thinking: 'Next.' },
 			{ type: 'toolCall', id: 'a' },
@@ -411,7 +415,16 @@ test('resume drops a damaged signature, not its summary or neighbouring tool cal
 			...messages[0],
 			content: [
 				{ type: 'thinking', thinking: 'First.' },
-				...messages[0].content.slice(1),
+				{
+					type: 'thinking',
+					thinking: 'Second.',
+					replay: {
+						kind: 'response',
+						item: { type: 'reasoning' },
+						encrypted: 'intact',
+					},
+				},
+				messages[0].content[2],
 			],
 		},
 	]);

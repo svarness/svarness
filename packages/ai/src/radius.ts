@@ -198,7 +198,7 @@ export async function radius(
 					: block.text;
 
 				if (is_string(event.contentSignature))
-					block.textSignature = event.contentSignature;
+					block.signature = event.contentSignature;
 				emit({
 					type: 'text_end',
 					contentIndex: index,
@@ -235,7 +235,7 @@ export async function radius(
 					: block.thinking;
 
 				if (is_string(event.contentSignature))
-					block.thinkingSignature = event.contentSignature;
+					block.signature = event.contentSignature;
 
 				if (is_boolean(event.redacted))
 					block.redacted = event.redacted;

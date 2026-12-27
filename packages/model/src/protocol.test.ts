@@ -565,7 +565,7 @@ for (const info of [
 			message.content.unshift({
 				type: 'thinking',
 				thinking: '',
-				thinkingSignature: 'opaque-signature',
+				signature: 'opaque-signature',
 			});
 		}
 
@@ -1403,7 +1403,7 @@ test('a follow-up reuses complete native rounds once, without adding tool payloa
 	);
 
 	calls.content.unshift(
-		{ type: 'thinking', thinking: '', thinkingSignature: 'opaque' },
+		{ type: 'thinking', thinking: '', signature: 'opaque' },
 		{ type: 'text', text: 'Checking.' },
 	);
 

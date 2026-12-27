@@ -639,19 +639,19 @@ void test('replays the transcript in the Gemini shape', async () => {
 						{
 							type: 'thinking',
 							thinking: 'pondering',
-							thinkingSignature: signature,
+							signature,
 						},
 						{
 							type: 'text',
 							text: 'the answer',
-							textSignature: signature,
+							signature,
 						},
 						{
 							type: 'toolCall',
 							id: 'call_a',
 							name: 'lookup',
 							arguments: { city: 'Oslo' },
-							thoughtSignature: signature,
+							signature,
 						},
 					],
 					usage: {
@@ -768,7 +768,7 @@ void test("drops another model's thinking but keeps the reply and its tool round
 						{
 							type: 'thinking',
 							thinking: 'the user wants the lookup',
-							thinkingSignature: 'c2ln',
+							signature: 'c2ln',
 						},
 						{ type: 'text', text: 'looking it up' },
 						{
@@ -776,7 +776,7 @@ void test("drops another model's thinking but keeps the reply and its tool round
 							id: 'toolu_1',
 							name: 'lookup',
 							arguments: { city: 'Oslo' },
-							thoughtSignature: 'c2ln',
+							signature: 'c2ln',
 						},
 					],
 					usage,
@@ -842,9 +842,9 @@ void test('drops a signature from another api of the same provider and model', a
 						{
 							type: 'thinking',
 							thinking: 'other api',
-							thinkingSignature: 'AAAA',
+							signature: 'AAAA',
 						},
-						{ type: 'text', text: 'answer', textSignature: 'AAAA' },
+						{ type: 'text', text: 'answer', signature: 'AAAA' },
 					],
 					usage,
 					stopReason: 'stop',
@@ -1080,7 +1080,7 @@ void test('streams thinking with its signature and then text', async () => {
 	);
 	assert.equal(
 		reply.content[0].type === 'thinking'
-			? reply.content[0].thinkingSignature
+			? reply.content[0].signature
 			: undefined,
 		'AAAA',
 	);

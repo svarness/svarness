@@ -26,6 +26,11 @@ import {
 	openai_tool_schema,
 } from './helpers.ts';
 import { ProviderResponseError } from './provider-error.ts';
+import {
+	is_reasoning_detail,
+	reasoning_content_fields,
+	valid_common_detail,
+} from './replay.ts';
 import type {
 	AssistantMessage,
 	Context,
@@ -34,6 +39,8 @@ import type {
 	JsonObject,
 	Message,
 	Model,
+	ReasoningDetail,
+	ReasoningField,
 	SimpleStreamOptions,
 	TextContent,
 	ThinkingContent,
@@ -44,7 +51,6 @@ import type {
 } from './types.ts';
 import {
 	is_boolean,
-	is_number,
 	is_object,
 	is_string,
 	number_of,
@@ -63,18 +69,6 @@ import {
 // ---------------------------------------------------------------------------
 // Facts and defaults
 // ---------------------------------------------------------------------------
-
-/** Plain-text reasoning fields, in the order the stream prefers them. */
-const reasoning_content_fields = [
-	'reasoning_content',
-	'reasoning',
-	'reasoning_text',
-] as const;
-
-/** Membership test for those fields, kept separate from the ordered tuple. */
-const reasoning_fields: ReadonlySet<string> = new Set(
-	reasoning_content_fields,
-);
 
 /** OpenAI's limit on a tool call id, applied when replaying to `openai`. */
 const max_tool_call_id_length = 40;
@@ -1277,11 +1271,7 @@ function assistant_message(
 			// some models mirror an array back as literal nesting.
 			if (text.length > 0) wire.content = text;
 
-			if (
-				replay !== undefined &&
-				replay.kind !== 'details' &&
-				replay.field !== undefined
-			) {
+			if (replay?.kind === 'field') {
 				const field =
 					model.provider === 'opencode-go' &&
 					replay.field === 'reasoning'
@@ -1308,7 +1298,7 @@ function assistant_message(
 		}));
 	}
 
-	if (replay !== undefined && replay.kind === 'details')
+	if (replay?.kind === 'details')
 		wire.reasoning_details = replay.details;
 
 	if (
@@ -1331,101 +1321,24 @@ function assistant_message(
 	return wire;
 }
 
-type ReasoningReplay =
-	| { kind: 'field'; field: string }
-	| { kind: 'details'; details: unknown[] };
-
-function resolve_reasoning_replay(
-	blocks: ThinkingContent[],
-): ReasoningReplay | undefined {
-	const signatures = blocks.map((block) =>
-		decode_thinking_signature(block.thinkingSignature),
+function resolve_reasoning_replay(blocks: ThinkingContent[]) {
+	const details = blocks.find(
+		(block) => block.replay?.kind === 'details',
 	);
 
-	const details = signatures.find(
-		(signature) => signature?.kind === 'details',
-	);
-
-	if (details !== undefined) return details;
-
-	const first_with_text = blocks.findIndex(
-		(block) => block.thinking.trim().length > 0,
-	);
-
-	if (first_with_text === -1) return undefined;
-	const signature = signatures[first_with_text];
-
-	return signature?.kind === 'field' ? signature : undefined;
-}
-
-function decode_thinking_signature(
-	signature: string | undefined,
-): ReasoningReplay | undefined {
-	if (signature === undefined || signature === '') return undefined;
-
-	if (reasoning_fields.has(signature))
-		return { kind: 'field', field: signature };
-
-	if (!signature.startsWith('[')) return undefined;
-
-	try {
-		const value: unknown = JSON.parse(signature);
-
-		if (
-			Array.isArray(value) &&
-			value.length > 0 &&
-			value.every(is_reasoning_detail)
-		) {
-			return { kind: 'details', details: value };
-		}
-	} catch {
-		return undefined;
-	}
-
-	return undefined;
-}
-
-interface ReasoningDetail extends WireObject {
-	type:
-		| 'reasoning.summary'
-		| 'reasoning.encrypted'
-		| 'reasoning.text';
-}
-
-function is_reasoning_detail(
-	value: unknown,
-): value is ReasoningDetail {
-	if (!is_object(value)) return false;
-
-	if (!valid_common_detail(value)) return false;
-
-	switch (value.type) {
-		case 'reasoning.summary':
-			return is_string(value.summary);
-		case 'reasoning.encrypted':
-			return is_string(value.data);
-		case 'reasoning.text':
-			return (
-				is_string(value.text) &&
-				(value.signature == null || is_string(value.signature))
-			);
-		default:
-			return false;
-	}
-}
-
-function valid_common_detail(value: WireObject): boolean {
 	return (
-		(value.id == null || is_string(value.id)) &&
-		(value.format == null || is_string(value.format)) &&
-		(value.index == null || is_number(value.index))
+		details?.replay ??
+		blocks.find((block) => block.thinking.trim())?.replay
 	);
 }
 
 /** A `reasoning.text` delta that carries only a signature still opens/extends the entry. */
 function is_signature_only_detail(
 	value: unknown,
-): value is ReasoningDetail {
+): value is WireObject & {
+	type: 'reasoning.text';
+	signature: string;
+} {
 	if (!is_object(value) || !valid_common_detail(value)) return false;
 
 	if (value.type !== 'reasoning.text') return false;
@@ -1480,11 +1393,10 @@ function fill_detail_fields(
 	target: ReasoningDetail,
 	source: ReasoningDetail,
 ): void {
-	if (target.id === undefined) target.id = source.id;
-
-	if (target.format === undefined) target.format = source.format;
-
-	if (target.index === undefined) target.index = source.index;
+	for (const key of ['id', 'format', 'index']) {
+		if (target[key] === undefined && source[key] !== undefined)
+			target[key] = source[key];
+	}
 }
 
 /**
@@ -1551,10 +1463,7 @@ function transform_messages(
 				// Another model's thinking is not valid replay data and reads as part of the reply.
 				if (!same_model) continue;
 
-				if (
-					block.redacted === true ||
-					block.thinkingSignature !== undefined
-				) {
+				if (block.redacted === true || block.replay !== undefined) {
 					content.push(block);
 					continue;
 				}
@@ -1964,7 +1873,7 @@ function apply_delta(state: StreamState, delta: WireObject): void {
 	// Reasoning before content: proxies such as LiteLLM put both in one delta,
 	// and the thinking block must come first. The first non-empty field wins
 	// because some hosts echo the same text in two of them.
-	let reasoning_field: string | undefined;
+	let reasoning_field: ReasoningField | undefined;
 	let reasoning_text = '';
 
 	for (const field of reasoning_content_fields) {
@@ -1992,7 +1901,7 @@ function apply_delta(state: StreamState, delta: WireObject): void {
 
 			if (detail === undefined) continue;
 
-			ensure_thinking_block(state, '');
+			ensure_thinking_block(state);
 			state.reasoning_details ??= [];
 			append_reasoning_detail(state.reasoning_details, detail);
 		}
@@ -2039,7 +1948,7 @@ function ensure_text_block(state: StreamState): TextContent {
 
 function push_thinking(
 	state: StreamState,
-	field: string,
+	field: ReasoningField,
 	delta: string,
 ): void {
 	const block = ensure_thinking_block(state, field);
@@ -2054,12 +1963,12 @@ function push_thinking(
 
 function ensure_thinking_block(
 	state: StreamState,
-	signature: string,
+	field?: ReasoningField,
 ): ThinkingContent {
 	if (state.thinking_block === undefined) {
 		const block: ThinkingContent = { type: 'thinking', thinking: '' };
 
-		if (signature !== '') block.thinkingSignature = signature;
+		if (field) block.replay = { kind: 'field', field };
 
 		state.reply.content.push(block);
 		state.thinking_block = block;
@@ -2238,7 +2147,7 @@ function finish_block(
 	}
 
 	if (block.type === 'thinking') {
-		apply_reasoning_signature(state, block);
+		apply_reasoning_details(state, block);
 		state.emit({
 			type: 'thinking_end',
 			contentIndex: index,
@@ -2267,7 +2176,7 @@ function finish_block(
 }
 
 /** `reasoning_details` is replay metadata, recorded once the block is final. */
-function apply_reasoning_signature(
+function apply_reasoning_details(
 	state: StreamState,
 	block: ThinkingContent,
 ): void {
@@ -2275,7 +2184,10 @@ function apply_reasoning_signature(
 		state.reasoning_details !== undefined &&
 		state.reasoning_details.length > 0
 	) {
-		block.thinkingSignature = JSON.stringify(state.reasoning_details);
+		block.replay = {
+			kind: 'details',
+			details: state.reasoning_details,
+		};
 	}
 }
 

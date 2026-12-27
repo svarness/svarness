@@ -18,7 +18,7 @@ export type StreamFunction = (
 
 type Adapter = {
 	load: () => Promise<StreamFunction>;
-	signatures?: {
+	legacy_signatures?: {
 		thinking: 'opaque' | 'responses' | 'completions';
 		text?: true;
 		toolCall?: true;
@@ -31,26 +31,26 @@ export function adapter_for(api: Api): Adapter | undefined {
 		case 'anthropic-messages':
 			return {
 				load: async () => (await import('./anthropic.ts')).anthropic,
-				signatures: { thinking: 'opaque' },
+				legacy_signatures: { thinking: 'opaque' },
 			};
 		case 'openai-completions':
 			return {
 				load: async () =>
 					(await import('./completions.ts')).completions,
-				signatures: { thinking: 'completions' },
+				legacy_signatures: { thinking: 'completions' },
 			};
 		case 'openai-responses':
 		case 'azure-openai-responses':
 		case 'openai-codex-responses':
 			return {
 				load: async () => (await import('./responses.ts')).responses,
-				signatures: { thinking: 'responses' },
+				legacy_signatures: { thinking: 'responses' },
 			};
 		case 'google-generative-ai':
 		case 'google-vertex':
 			return {
 				load: async () => (await import('./google.ts')).google,
-				signatures: {
+				legacy_signatures: {
 					thinking: 'opaque',
 					text: true,
 					toolCall: true,
@@ -65,7 +65,7 @@ export function adapter_for(api: Api): Adapter | undefined {
 							() => import('./bedrock.ts'),
 						)
 					).bedrock,
-				signatures: { thinking: 'opaque' },
+				legacy_signatures: { thinking: 'opaque' },
 			};
 		case 'mistral-conversations':
 			return {
@@ -74,7 +74,7 @@ export function adapter_for(api: Api): Adapter | undefined {
 		case 'pi-messages':
 			return {
 				load: async () => (await import('./radius.ts')).radius,
-				signatures: { thinking: 'opaque', text: true },
+				legacy_signatures: { thinking: 'opaque', text: true },
 			};
 	}
 }

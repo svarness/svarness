@@ -202,8 +202,8 @@ export function prepare_transcript(
 
 				if (
 					block.redacted === true ||
-					(block.thinkingSignature !== undefined &&
-						block.thinkingSignature !== '')
+					block.replay !== undefined ||
+					(block.signature !== undefined && block.signature !== '')
 				) {
 					blocks.push(block);
 					continue;
@@ -217,7 +217,7 @@ export function prepare_transcript(
 			if (block.type === 'toolCall') {
 				const call: ToolCall = { ...block };
 
-				if (!is_same_turn) delete call.thoughtSignature;
+				if (!is_same_turn) delete call.signature;
 
 				if (!is_same_turn && normalize_id) {
 					const normalized_id = normalize_id(block.id);

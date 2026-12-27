@@ -1,5 +1,6 @@
 import {
-	replay_signature,
+	restore_block,
+	saved_block,
 	type AssistantMessage,
 	type ToolResultMessage,
 } from '@svarness/ai';
@@ -67,50 +68,55 @@ export function tool_messages(message: ChatMessage) {
 	return checked_rounds(message.tool_context?.messages);
 }
 
-/** Keep the provider exception scoped to actual assistant blocks. */
+/** Upgrade only the freshly loaded copy, before any provider can replay it. */
+export function restore_tool_rounds(
+	messages: unknown[],
+	opaque: (value: string) => string | undefined,
+) {
+	for (const message of checked_rounds(messages)) {
+		if (message.role !== 'assistant') continue;
+		message.content = message.content.map((block) => {
+			restore_block(message.api, block);
+
+			return saved_block(block, (value) => value, opaque);
+		});
+	}
+}
+
 export function stored_tool_rounds(
 	messages: unknown[],
 	opaque: (value: string) => string | undefined,
-	mask: (text: string) => string = (text) => text,
+	mask: (text: string) => string,
 ): unknown[] {
-	const signatures = new Map<
-		object,
-		ReturnType<typeof replay_signature>
-	>();
+	function copy<T>(input: T): T {
+		const json = JSON.stringify(input, (key, value: JsonValue) => {
+			if (v.is(v.string(), value)) return mask(value);
 
-	for (const message of checked_rounds(messages)) {
-		if (message.role !== 'assistant') continue;
-
-		for (const block of message.content) {
-			const field = replay_signature(
-				message.api,
-				block,
-				mask,
-				opaque,
-			);
-
-			if (field) signatures.set(block, field);
-		}
-	}
-
-	const json = JSON.stringify(
-		messages,
-		function (key, value: JsonValue) {
-			if (v.is(v.string(), value)) {
-				const field = signatures.get(this);
-
-				return field?.key === key ? field.value : mask(value);
-			}
-
-			// Mask whole arguments too, so credential field names are visible.
+			// Keep credential field names visible to the redactor.
 			if (key === 'arguments' && value)
 				return JSON.parse(mask(JSON.stringify(value)));
 
 			return value;
-		},
-	);
+		});
 
-	return JSON.parse(json);
+		return JSON.parse(json);
+	}
+
+	const rounds = checked_rounds(messages);
+
+	if (!rounds.length) return copy(messages);
+
+	return rounds.map((message) => {
+		if (message.role !== 'assistant') return copy(message);
+		const { content, ...fields } = message;
+
+		return {
+			...copy(fields),
+			content: content.map((block) =>
+				saved_block(block, copy, opaque),
+			),
+		};
+	});
 }
 
 export function round_tokens(messages: readonly ChatMessage[]) {

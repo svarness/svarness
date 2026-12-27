@@ -5,7 +5,10 @@ import type {
 	Thinking,
 } from '@svarness/domain';
 import { keep_opaque, redact_text } from '@svarness/local';
-import { stored_tool_rounds } from '@svarness/model';
+import {
+	restore_tool_rounds,
+	stored_tool_rounds,
+} from '@svarness/model';
 import {
 	redaction_snapshot,
 	type Redact,
@@ -35,10 +38,7 @@ function saved_rounds(messages: unknown[], mask: Redact) {
 export function restore_rounds(messages: ChatMessage[]) {
 	for (const { tool_context } of messages) {
 		if (tool_context)
-			tool_context.messages = stored_tool_rounds(
-				tool_context.messages,
-				keep_opaque,
-			);
+			restore_tool_rounds(tool_context.messages, keep_opaque);
 	}
 }
 

@@ -324,7 +324,7 @@ void test('collects thinking, its signature and the cache write split', async ()
 		{
 			type: 'thinking',
 			thinking: 'checking first',
-			thinkingSignature: 'SIG',
+			signature: 'SIG',
 		},
 		{ type: 'text', text: 'done' },
 	]);
@@ -360,7 +360,7 @@ void test('keeps a redacted thinking block opaque', async () => {
 		{
 			type: 'thinking',
 			thinking: '[Reasoning redacted]',
-			thinkingSignature: 'OPAQUE',
+			signature: 'OPAQUE',
 			redacted: true,
 		},
 	]);
@@ -493,7 +493,7 @@ void test('replays the transcript as Anthropic messages with cache breakpoints',
 			{
 				type: 'thinking',
 				thinking: 'plan',
-				thinkingSignature: 'SIG',
+				signature: 'SIG',
 			},
 			{ type: 'text', text: 'let me look' },
 			tool_call,
@@ -662,7 +662,7 @@ void test('keeps another model thinking out of the replay', async () => {
 				{
 					type: 'thinking',
 					thinking: 'their plan',
-					thinkingSignature: 'SIG',
+					signature: 'SIG',
 				},
 				{ type: 'text', text: 'answer' },
 			],

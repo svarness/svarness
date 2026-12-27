@@ -1,73 +1,34 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
-import { replay_signature } from './replay.ts';
+import { saved_block } from './replay.ts';
+import type { AssistantMessage, ReasoningDetail } from './types.ts';
 
-const mask = (value: string) => value.replaceAll('secret', 'masked');
+const copy = <T>(value: T): T =>
+	JSON.parse(JSON.stringify(value).replaceAll('secret', 'masked'));
 
 const opaque = (value: string) =>
 	value === 'damaged' ? undefined : value;
 
-void test('signed thinking retains provider bytes only alongside the original text', () => {
-	for (const api of [
-		'anthropic-messages',
-		'bedrock-converse-stream',
-		'google-vertex',
-		'pi-messages',
-	]) {
-		const signature = (thinking: string) =>
-			replay_signature(
-				api,
-				{
-					type: 'thinking',
-					thinking,
-					thinkingSignature: 'looks-secret',
-				},
-				mask,
-				opaque,
-			)?.value;
-
-		assert.equal(signature('reading'), 'looks-secret');
-		assert.equal(signature('secret'), undefined);
-	}
-});
-
-void test('Google distinguishes text and function call signatures from readable fields', () => {
-	const text = {
-		type: 'text',
-		text: 'reading',
-		textSignature: 'looks-secret',
+void test('signed text retains provider bytes only alongside the original text', () => {
+	const block = {
+		type: 'thinking',
+		thinking: 'reading',
+		signature: 'looks-secret',
 	} as const;
 
-	assert.deepEqual(
-		replay_signature('google-generative-ai', text, mask, opaque),
-		{
-			key: 'textSignature',
-			value: 'looks-secret',
-		},
-	);
-	assert.deepEqual(
-		replay_signature(
-			'google-vertex',
-			{
-				type: 'toolCall',
-				name: 'read',
-				id: 'a',
-				arguments: {},
-				thoughtSignature: 'looks-secret',
-			},
-			mask,
-			opaque,
-		),
-		{ key: 'thoughtSignature', value: 'looks-secret' },
+	assert.equal(
+		saved_block(block, copy, opaque).signature,
+		'looks-secret',
 	);
 	assert.equal(
-		replay_signature('unknown', text, mask, opaque),
+		saved_block({ ...block, thinking: 'secret' }, copy, opaque)
+			.signature,
 		undefined,
 	);
 });
 
-void test('Completions separates encrypted data and signatures from text in reasoning details', () => {
-	const details = [
+void test('Completions preserves encrypted data and signatures separately from readable details', () => {
+	const details: ReasoningDetail[] = [
 		{ type: 'reasoning.summary', summary: 'secret', data: 'secret' },
 		{ type: 'reasoning.encrypted', data: 'looks-secret' },
 		{
@@ -79,18 +40,17 @@ void test('Completions separates encrypted data and signatures from text in reas
 		{ type: 'reasoning.text', text: 'secret', signature: 'signed' },
 	];
 
-	const field = replay_signature(
-		'openai-completions',
-		{
-			type: 'thinking',
-			thinking: 'reading',
-			thinkingSignature: JSON.stringify(details),
-		},
-		mask,
-		opaque,
-	);
+	const block: AssistantMessage['content'][number] = {
+		type: 'thinking',
+		thinking: 'reading',
+		replay: { kind: 'details', details },
+	};
 
-	assert.deepEqual(JSON.parse(field?.value ?? 'null'), [
+	const saved = saved_block(block, copy, opaque);
+	assert.ok(
+		saved.type === 'thinking' && saved.replay?.kind === 'details',
+	);
+	assert.deepEqual(saved.replay.details, [
 		{ type: 'reasoning.summary', summary: 'masked', data: 'masked' },
 		details[1],
 		details[2],

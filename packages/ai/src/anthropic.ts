@@ -1091,15 +1091,15 @@ function assistant_content(
 
 		if (block.type === 'thinking') {
 			if (block.redacted === true) {
-				if (is_string(block.thinkingSignature))
+				if (is_string(block.signature))
 					blocks.push({
 						type: 'redacted_thinking',
-						data: block.thinkingSignature,
+						data: block.signature,
 					});
 				continue;
 			}
 
-			const signature = block.thinkingSignature;
+			const signature = block.signature;
 
 			const has_signature =
 				is_string(signature) && signature.trim().length > 0;
@@ -1444,7 +1444,7 @@ function start_block(state: StreamState, payload: WireObject): void {
 			const signature = raw_block.signature;
 
 			if (is_string(signature) && signature !== '')
-				block.thinkingSignature = signature;
+				block.signature = signature;
 
 			const open = push_block(state, index, block);
 
@@ -1463,7 +1463,7 @@ function start_block(state: StreamState, payload: WireObject): void {
 			const open = push_block(state, index, {
 				type: 'thinking',
 				thinking: redacted_thinking_text,
-				thinkingSignature: raw_block.data,
+				signature: raw_block.data,
 				redacted: true,
 			});
 
@@ -1564,8 +1564,7 @@ function apply_block_delta(
 
 			if (!is_string(signature)) return;
 
-			open.block.thinkingSignature =
-				(open.block.thinkingSignature ?? '') + signature;
+			open.block.signature = (open.block.signature ?? '') + signature;
 
 			return;
 		}

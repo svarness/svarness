@@ -202,7 +202,10 @@ export {
 	stored_secrets,
 } from './access/auth-file.ts';
 
-export { stored_tool_rounds } from './tool-rounds.ts';
+export {
+	restore_tool_rounds,
+	stored_tool_rounds,
+} from './tool-rounds.ts';
 
 export { workspace_context } from './context/workspace-context.ts';
 

@@ -15,7 +15,7 @@ report.
 ```sh
 (
   set -eu
-  report=security/sbom/svarness-0.24.0-linux-x64.cdx.json
+  report=security/sbom/svarness-0.25.0-linux-x64.cdx.json
   spec=$(jq -r '.metadata.component | .name + "@" + .version' "$report")
   expected=$(jq -r '.metadata.properties[] | select(.name=="svarness:integrity").value' "$report")
   revision=$(jq -r '.metadata.properties[] | select(.name=="svarness:revision").value' "$report")
@@ -41,6 +41,19 @@ infer provenance from a valid registry signature. See
 [post-approval verification](../docs/releases.md#verify-provenance-after-approval)
 for the expected workflow and source. A staging rehearsal is not proof
 that npm published an attestation.
+
+## Release 0.25.0
+
+The
+[staging run](https://github.com/svarness/svarness/actions/runs/52178512919)
+at
+[190263b6](https://github.com/svarness/svarness/commit/190263b63f573011589e244e9a8a98482a79ef38)
+produced the
+[CLI 0.25.0 Linux x64 report](sbom/svarness-0.25.0-linux-x64.cdx.json).
+The
+[verification record](https://github.com/svarness/svarness/issues/875#issuecomment-8131726991)
+covers npm signatures, provenance and dependency resolution. The CLI
+has the same five licence and notice flags as [0.24.0](#release-0240).
 
 ## Release 0.24.0
 

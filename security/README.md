@@ -96,6 +96,9 @@ We verified npm registry signatures and matched the published archives
 below to their [Linux x64 inventories](inventory.md) by SHA-512. Each
 Git tag points to the source commit recorded in its inventory.
 
+- [CLI 0.25.0](https://www.npmjs.com/package/svarness/v/0.25.0): npm
+  provenance matched the published bytes, repository, commit and
+  [staging workflow](https://github.com/svarness/svarness/actions/runs/52178512919).
 - [CLI 0.24.0](https://www.npmjs.com/package/svarness/v/0.24.0),
   Agents 0.3.5, MCP 0.3.0 and Sandbox 0.4.0: npm provenance matched
   the published bytes, repository, commit and

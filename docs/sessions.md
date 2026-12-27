@@ -212,8 +212,12 @@ it is not given. Settings are global except the
   results that [compaction](compaction.md) has not summarised. The
   next request includes them without running the tools again. The
   session stores these rounds outside the searchable text, with
-  detected secrets masked. Tool output can still contain sensitive
-  data. Sessions saved without these rounds cannot recover them.
+  detected secrets masked in readable content, including saved
+  thinking summaries.
+  [Provider signatures and encrypted reasoning](../packages/ai/src/replay.ts)
+  are kept intact unless they contain a known secret or a redaction
+  marker. Tool output can still contain sensitive data. Sessions saved
+  without these rounds cannot recover them.
   [session/context.ts](../packages/app/src/session/context.ts),
   [transcript.ts](../packages/core/src/transcript.ts).
 - Each module owns its tables in `packages/<module>/src/schema.sql`

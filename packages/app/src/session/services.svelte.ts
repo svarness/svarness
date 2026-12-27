@@ -31,7 +31,7 @@ import type { AppServices } from '../services.ts';
 import type { SessionModel } from '../settings/session-model.svelte.ts';
 import { open_url } from '../system.ts';
 import { file_previews } from '../transcript/file-preview.ts';
-import { session_context } from './context.ts';
+import { restore_rounds, session_context } from './context.ts';
 import { session_reports } from './trace.ts';
 
 export type SessionStores = {
@@ -131,7 +131,6 @@ export function snapshot_messages(
 		delivery: $state.snapshot(message.delivery),
 		telemetry: $state.snapshot(message.telemetry),
 		images: $state.snapshot(message.images),
-		thinking: $state.snapshot(message.thinking),
 		compaction: $state.snapshot(message.compaction),
 	}));
 }
@@ -194,6 +193,8 @@ function saved_transcript(
 		throw new Error(
 			'Session no longer available for this workspace.',
 		);
+
+	restore_rounds(messages);
 
 	return messages;
 }

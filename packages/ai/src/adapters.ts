@@ -16,33 +16,65 @@ export type StreamFunction = (
 	emit: Emit,
 ) => Promise<AssistantMessage>;
 
-// Dynamic imports are cached by Node. A missing optional SDK only affects
-// the adapter that requested it.
-export async function chat_adapter(
-	api: Api,
-): Promise<StreamFunction | undefined> {
+type Adapter = {
+	load: () => Promise<StreamFunction>;
+	signatures?: {
+		thinking: 'opaque' | 'responses' | 'completions';
+		text?: true;
+		toolCall?: true;
+	};
+};
+
+// Looking up replay metadata must not load an SDK or require credentials.
+export function adapter_for(api: Api): Adapter | undefined {
 	switch (api) {
 		case 'anthropic-messages':
-			return (await import('./anthropic.ts')).anthropic;
+			return {
+				load: async () => (await import('./anthropic.ts')).anthropic,
+				signatures: { thinking: 'opaque' },
+			};
 		case 'openai-completions':
-			return (await import('./completions.ts')).completions;
+			return {
+				load: async () =>
+					(await import('./completions.ts')).completions,
+				signatures: { thinking: 'completions' },
+			};
 		case 'openai-responses':
 		case 'azure-openai-responses':
 		case 'openai-codex-responses':
-			return (await import('./responses.ts')).responses;
+			return {
+				load: async () => (await import('./responses.ts')).responses,
+				signatures: { thinking: 'responses' },
+			};
 		case 'google-generative-ai':
 		case 'google-vertex':
-			return (await import('./google.ts')).google;
+			return {
+				load: async () => (await import('./google.ts')).google,
+				signatures: {
+					thinking: 'opaque',
+					text: true,
+					toolCall: true,
+				},
+			};
 		case 'bedrock-converse-stream':
-			return (
-				await load_optional(
-					'@aws-sdk/client-bedrock-runtime',
-					() => import('./bedrock.ts'),
-				)
-			).bedrock;
+			return {
+				load: async () =>
+					(
+						await load_optional(
+							'@aws-sdk/client-bedrock-runtime',
+							() => import('./bedrock.ts'),
+						)
+					).bedrock,
+				signatures: { thinking: 'opaque' },
+			};
 		case 'mistral-conversations':
-			return (await import('./mistral.ts')).mistral;
+			return {
+				load: async () => (await import('./mistral.ts')).mistral,
+			};
 		case 'pi-messages':
-			return (await import('./radius.ts')).radius;
+			return {
+				load: async () => (await import('./radius.ts')).radius,
+				signatures: { thinking: 'opaque', text: true },
+			};
 	}
 }

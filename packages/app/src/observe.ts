@@ -1,4 +1,4 @@
-import { redact_text } from '@svarness/local';
+import { keep_opaque, redact_text } from '@svarness/local';
 import type { ModelAccess } from '@svarness/model';
 import type { Redact } from '@svarness/observability';
 import { stored_extension_secrets } from './extensions/credentials.ts';
@@ -23,7 +23,12 @@ export function log_redactor(
 
 		for (const value of redactions?.() ?? []) keys.push(value);
 
-		return (text: string) => redact_text(text, keys).text;
+		return Object.assign(
+			(text: string) => redact_text(text, keys).text,
+			{
+				keep_opaque: (value: string) => keep_opaque(value, keys),
+			},
+		);
 	}
 
 	return Object.assign((text: string) => snapshot()(text), {

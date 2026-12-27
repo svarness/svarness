@@ -29,6 +29,7 @@ commands "after the reply". The rest run at once.
 | `/theme`         | Choose a color theme (F6)                                                                 | settings           |
 | `/suggest`       | Next-prompt suggestion: on, off, or empty to show it                                      | settings           |
 | `/tools`         | Show workspace tools and limits                                                           | this page          |
+| `/tasks`         | Inspect, background or cancel shell commands; `start` or `wake` runs a new task           | shell              |
 | `/history`       | Resume a saved session in this workspace                                                  | sessions           |
 | `/resume`        | Same as `/history`                                                                        | sessions           |
 | `/new`           | Start a fresh workspace session                                                           | sessions           |

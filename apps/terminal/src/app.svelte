@@ -27,6 +27,7 @@
 		panel_theme,
 		shortcuts,
 	} from '@svarness/presentation';
+	import { task_wakes } from '@svarness/rules';
 	import MentionPicker from '@svarness/ui/mention-picker.svelte';
 	import { getRenderer, onKeyPress, onPaste } from 'opentui-svelte';
 	import {
@@ -35,6 +36,7 @@
 		type TextareaRenderable,
 	} from 'opentui-svelte/core';
 	import { flushSync, onDestroy, onMount, untrack } from 'svelte';
+	import { SvelteSet } from 'svelte/reactivity';
 	import type { AppProps } from './app-props.ts';
 	import { use_clipboard } from './clipboard.svelte.ts';
 	import { TerminalCommands } from './commands/flow.svelte.ts';
@@ -244,11 +246,21 @@
 			nav.viewed ? undefined : earlier_prompts,
 		);
 
+	const completed = new SvelteSet<string>();
+
+	const active_tasks = $derived(
+		chat.tasks.items.filter((task) => task.status === 'running')
+			.length,
+	);
+
 	const composer = new Composer({
 		...field.editor,
 		chat: get_chat,
 		nav,
-		user_sent: () => extensions.user.found.user_sent(),
+		user_sent: () => {
+			completed.clear();
+			extensions.user.found.user_sent();
+		},
 		feedback,
 		prompts: new PromptHistory(prompt_list),
 		cwd: () => cwd,
@@ -298,6 +310,11 @@
 
 	onMount(() => {
 		if (launch) void commands.start(launch, extensions);
+
+		return chat.tasks.on_complete((task) => {
+			// A wake already delivers a visible message in this conversation.
+			if (!task_wakes(task)) completed.add(task.id);
+		});
 	});
 
 	const escape_tap = new EscapeTap();
@@ -473,6 +490,11 @@
 					/>
 					<NoticeBox
 						notice={feedback.notice}
+						completed={nav.viewed
+							? undefined
+							: chat.tasks.items.filter((task) =>
+									completed.has(task.id),
+								)}
 						{startup_notice}
 						{theme}
 						notices={nav.viewed
@@ -596,6 +618,14 @@
 				? extensions.user.found.footer
 				: undefined}
 			messages={shown.messages}
+			tasks={!panel &&
+			!nav.viewed &&
+			(active_tasks || chat.tasks.foreground.length)
+				? {
+						label: active_tasks ? '/tasks ' + active_tasks : '/tasks',
+						open: () => show('tasks'),
+					}
+				: undefined}
 			notice={quit.hint || clipboard.notice}
 			hint={preview
 				? shortcuts(

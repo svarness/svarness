@@ -3,6 +3,7 @@ import type {
 	ChangeStatus,
 	CommandRun,
 	FileChange,
+	ShellTask,
 } from '@svarness/domain';
 import {
 	ansi_spans,
@@ -80,7 +81,7 @@ export const change_label = (
 ) =>
 	status === 'applied' && created ? 'Created' : change_labels[status];
 
-function command_detail(run: CommandRun) {
+function command_detail(run: CommandRun, end = run.ended_at) {
 	const parts: string[] = [];
 
 	if (
@@ -90,12 +91,20 @@ function command_detail(run: CommandRun) {
 	)
 		parts.push(`exit ${run.exit_code}`);
 
-	if (run.started_at !== undefined && run.ended_at !== undefined) {
-		const elapsed = run.ended_at - run.started_at;
+	if (run.started_at !== undefined && end !== undefined) {
+		const elapsed = end - run.started_at;
 		parts.push(run.tool ? duration_text(elapsed) : seconds(elapsed));
 	}
 
 	return parts.join('  ');
+}
+
+export function task_heading(task: ShellTask, now?: number) {
+	const detail = command_detail(task, task.ended_at ?? now);
+
+	return [task.id, command_label(task), detail]
+		.filter(Boolean)
+		.join('  ');
 }
 
 export function command_outcome(run: CommandRun) {

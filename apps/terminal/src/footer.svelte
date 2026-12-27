@@ -21,12 +21,14 @@
 		hint,
 		messages,
 		item,
+		tasks,
 		notice,
 	}: {
 		theme: Theme;
 		hint: KeyHints | string;
 		messages: readonly ChatMessage[];
 		item?: ExtensionFooter;
+		tasks?: { label: string; open: () => void };
 		notice?: string;
 	} = $props();
 
@@ -37,7 +39,10 @@
 	const shown = $derived(meter ? meter_text(meter) : '');
 
 	const room = $derived(
-		dimensions.width - string_width(shown) - (shown ? 5 : 4),
+		dimensions.width -
+			string_width(shown) -
+			(shown ? 5 : 4) -
+			(tasks ? string_width(tasks.label) + 3 : 0),
 	);
 
 	const status = $derived(!notice && item ? item.text : '');
@@ -49,6 +54,13 @@
 
 <Box flexDirection="row" height={1} flexShrink={0}>
 	<Box flexDirection="row" gap={3} flexGrow={1}>
+		{#if tasks}
+			<Text
+				fg={theme.accent}
+				content={tasks.label}
+				onclick={tasks.open}
+			/>
+		{/if}
 		{#if status}
 			<Text
 				fg={theme.accent}

@@ -65,6 +65,11 @@ export const commands: readonly Choice[] = [
 		description: 'Show workspace tools and limits',
 	}),
 	listed_command({
+		name: 'tasks',
+		description:
+			'Manage shell tasks; start or wake followed by a command',
+	}),
+	listed_command({
 		name: 'history',
 		description: 'Resume a workspace session or an ended agent',
 		changes: true,

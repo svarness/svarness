@@ -766,6 +766,17 @@ void test('records OpenRouter reasoning_details as replay metadata', async () =>
 			},
 		],
 	});
+
+	const next = await run({ messages: [reply] }, [
+		finish_frame('stop'),
+		done_frame,
+	]);
+
+	assert.deepEqual(
+		wire_list(next.requests[0].body.messages, 'messages')[0]
+			.reasoning_details,
+		thinking.replay.details,
+	);
 });
 
 void test('maps the provider stop reasons', async () => {

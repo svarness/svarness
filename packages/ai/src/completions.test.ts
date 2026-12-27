@@ -24,8 +24,8 @@ import type {
 import {
 	is_boolean,
 	is_object,
-	text_of as wire_text,
 	wire_object,
+	text_of as wire_text,
 	type WireObject,
 } from './wire-values.ts';
 
@@ -704,7 +704,7 @@ void test('streams reasoning before text and records its replay field', async ()
 		{
 			type: 'thinking',
 			thinking: 'Let me look.',
-			thinkingSignature: 'reasoning_content',
+			replay: { kind: 'field', field: 'reasoning_content' },
 		},
 		{ type: 'text', text: 'Hi' },
 	]);
@@ -755,16 +755,27 @@ void test('records OpenRouter reasoning_details as replay metadata', async () =>
 
 	// `reasoning_details` is replay metadata; the visible thinking text stays empty.
 	assert.equal(thinking.thinking, '');
-	assert.equal(
-		thinking.thinkingSignature,
-		JSON.stringify([
+	assert.deepEqual(thinking.replay, {
+		kind: 'details',
+		details: [
 			{
 				type: 'reasoning.text',
 				index: 0,
 				text: 'step two',
 				signature: 'sig',
 			},
-		]),
+		],
+	});
+
+	const next = await run({ messages: [reply] }, [
+		finish_frame('stop'),
+		done_frame,
+	]);
+
+	assert.deepEqual(
+		wire_list(next.requests[0].body.messages, 'messages')[0]
+			.reasoning_details,
+		thinking.replay.details,
 	);
 });
 
@@ -903,7 +914,7 @@ void test('replays reasoning on the assistant turn for the same model only', asy
 	const thinking = {
 		type: 'thinking' as const,
 		thinking: 'Let me look.',
-		thinkingSignature: 'reasoning_content',
+		replay: { kind: 'field', field: 'reasoning_content' } as const,
 	};
 
 	const same = await run(

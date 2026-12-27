@@ -1,3 +1,4 @@
+import type { reasoning_content_fields } from './replay.ts';
 import type { WireObject } from './wire-values.ts';
 
 /** Wire API id. Open string so custom providers can supply their own. */
@@ -104,18 +105,41 @@ export interface ThinkingBudgets {
 	high?: number;
 }
 
-export interface TextContent {
-	type: 'text';
-	text: string;
-	/** Opaque provider signature for Responses-style reasoning continuity. */
-	textSignature?: string;
+/** Native signatures are opaque. Provider records with readable fields stay structured. */
+interface SignedContent {
+	signature?: string;
 }
 
-export interface ThinkingContent {
+export type ReasoningDetail = WireObject &
+	(
+		| { type: 'reasoning.summary'; summary: string }
+		| { type: 'reasoning.encrypted'; data: string }
+		| {
+				type: 'reasoning.text';
+				text: string;
+				signature?: string | null;
+		  }
+	);
+
+export type ReasoningField =
+	(typeof reasoning_content_fields)[number];
+
+export type ReasoningReplay =
+	| { kind: 'response'; item: WireObject; encrypted?: string }
+	| { kind: 'field'; field: ReasoningField }
+	| { kind: 'details'; details: ReasoningDetail[] };
+
+export interface TextContent extends SignedContent {
+	type: 'text';
+	text: string;
+	replay?: { id: string; phase?: string };
+}
+
+export interface ThinkingContent extends SignedContent {
 	type: 'thinking';
 	thinking: string;
-	thinkingSignature?: string;
-	/** Redacted by a safety filter; the opaque payload is in thinkingSignature. */
+	replay?: ReasoningReplay;
+	/** Redacted by a safety filter; the opaque payload is in signature. */
 	redacted?: boolean;
 }
 
@@ -125,12 +149,11 @@ export interface ImageContent {
 	mimeType: string;
 }
 
-export interface ToolCall {
+export interface ToolCall extends SignedContent {
 	type: 'toolCall';
 	id: string;
 	name: string;
 	arguments: JsonObject;
-	thoughtSignature?: string;
 	/** Namespace for calls to dynamically loaded tools (OpenAI Responses). */
 	namespace?: string;
 	/**

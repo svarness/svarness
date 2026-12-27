@@ -1,4 +1,4 @@
-import { adapter_for } from './adapters.ts';
+import { chat_adapter } from './adapters.ts';
 import type { AuthLoginOptions, AuthOptions } from './auth.ts';
 import {
 	create_auth,
@@ -394,7 +394,7 @@ export class Models {
 						request_options,
 					);
 
-				const adapter = await adapter_for(request_model.api)?.load();
+				const adapter = await chat_adapter(request_model.api);
 
 				if (!adapter)
 					return make_stream(

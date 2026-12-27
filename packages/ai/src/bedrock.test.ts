@@ -269,7 +269,7 @@ void test('bedrock streams signed reasoning', async () => {
 
 	if (block.type === 'thinking') {
 		assert.equal(block.thinking, 'Think. More.');
-		assert.equal(block.thinkingSignature, 'sig-1');
+		assert.equal(block.signature, 'sig-1');
 		assert.equal(block.redacted, undefined);
 	}
 
@@ -284,7 +284,7 @@ void test('bedrock streams signed reasoning', async () => {
 	);
 });
 
-void test('bedrock keeps encrypted reasoning as base64 in thinkingSignature', async () => {
+void test('bedrock keeps encrypted reasoning as base64 in signature', async () => {
 	const payload = Buffer.from('opaque-bytes').toString('base64');
 
 	const outcome = await run(
@@ -310,7 +310,7 @@ void test('bedrock keeps encrypted reasoning as base64 in thinkingSignature', as
 	if (block.type === 'thinking') {
 		assert.equal(block.redacted, true);
 		assert.equal(block.thinking, '[Reasoning redacted]');
-		assert.equal(block.thinkingSignature, payload);
+		assert.equal(block.signature, payload);
 	}
 });
 

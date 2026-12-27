@@ -276,11 +276,14 @@ test('save and resume keep provider bytes, not secrets in summaries or lookalike
 	const cipher = 'gAAAA-sk-abcdefghijklmnopqrstuvwxyz==';
 	const secret = 'private-service-value';
 
-	const signature = JSON.stringify({
-		type: 'reasoning',
-		encrypted_content: cipher,
-		summary: [{ type: 'summary_text', text: secret }],
-	});
+	const replay = {
+		kind: 'response',
+		encrypted: cipher,
+		item: {
+			type: 'reasoning',
+			summary: [{ type: 'summary_text', text: secret }],
+		},
+	};
 
 	let sent: readonly ChatMessage[] = [];
 
@@ -300,20 +303,20 @@ test('save and resume keep provider bytes, not secrets in summaries or lookalike
 							{
 								type: 'thinking',
 								thinking: secret,
-								thinkingSignature: signature,
+								replay,
 							},
 							{
 								type: 'thinking',
 								thinking: 'Next.',
-								thinkingSignature: signature.replace(cipher, secret),
+								replay: { ...replay, encrypted: secret },
 							},
 							{
 								type: 'toolCall',
 								id: 'a',
 								name: 'lookup',
 								arguments: {
-									encrypted_content: cipher,
-									thinkingSignature: secret,
+									replay: { encrypted: cipher },
+									signature: secret,
 								},
 							},
 						],
@@ -347,10 +350,11 @@ test('save and resume keep provider bytes, not secrets in summaries or lookalike
 	expect(sent[1].tool_context?.messages[0]).toMatchObject({
 		content: [
 			{
-				thinkingSignature: signature.replace(
-					secret,
-					'[REDACTED:Known Secret]',
-				),
+				replay: {
+					kind: 'response',
+					encrypted: cipher,
+					item: { summary: [{ text: '[REDACTED:Known Secret]' }] },
+				},
 			},
 			{ type: 'thinking', thinking: 'Next.' },
 			{ type: 'toolCall', id: 'a' },
@@ -358,62 +362,52 @@ test('save and resume keep provider bytes, not secrets in summaries or lookalike
 	});
 });
 
-test('resume drops a damaged signature, not its summary or neighbouring tool calls', async () => {
+test('resume skips damaged encrypted reasoning but keeps the surrounding round', () => {
 	const { chat, history, services } = recording_session({
 		model: { async reply() {} },
 	});
 
-	const item = {
-		type: 'reasoning',
-		encrypted_content: 'gAAAA-[REDACTED:OpenAI/Anthropic API Key]==',
+	const replay = {
+		kind: 'response',
+		item: { type: 'reasoning' },
+		encrypted: 'intact',
 	};
 
-	const intact = JSON.stringify({
-		...item,
-		encrypted_content: 'intact',
-	});
+	const intact = { type: 'thinking', thinking: 'Second.', replay };
 
-	const messages = [
-		{
-			role: 'assistant',
-			api: 'openai-codex-responses',
-			content: [
-				{
-					type: 'thinking',
-					thinking: 'First.',
-					thinkingSignature: JSON.stringify(item),
-				},
-				{
-					type: 'thinking',
-					thinking: 'Second.',
-					thinkingSignature: intact,
-				},
-				{
-					type: 'toolCall',
-					id: 'a',
-					name: 'read',
-					arguments: { path: 'a.ts' },
-				},
-			],
+	const call = {
+		type: 'toolCall',
+		id: 'a',
+		name: 'read',
+		arguments: { path: 'a.ts' },
+	};
+
+	const first = { type: 'thinking', thinking: 'First.' };
+
+	const damaged = {
+		...first,
+		replay: {
+			...replay,
+			encrypted: 'gAAAA-[REDACTED:OpenAI/Anthropic API Key]==',
 		},
-	];
+	};
 
-	history.save('/project', 'old', [
+	const round = {
+		role: 'assistant',
+		api: 'openai-codex-responses',
+		content: [damaged, intact, call],
+	};
+
+	history.save('/project', 'saved', [
 		{
 			role: 'assistant',
 			text: 'Done.',
-			tool_context: { messages, text_end: 0 },
+			tool_context: { messages: [round], text_end: 0 },
 		},
 	]);
-	services.resume_session('old');
+	services.resume_session('saved');
 	expect(chat.messages[0].tool_context?.messages).toEqual([
-		{
-			...messages[0],
-			content: [
-				{ type: 'thinking', thinking: 'First.' },
-				...messages[0].content.slice(1),
-			],
-		},
+		{ ...round, content: [first, intact, call] },
 	]);
 });
 

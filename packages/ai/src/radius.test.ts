@@ -105,7 +105,7 @@ void test('pi-messages converts serialized events into harness events', async ()
 
 	if (thinking.type === 'thinking') {
 		assert.equal(thinking.thinking, 'Hmm. Yes.');
-		assert.equal(thinking.thinkingSignature, 'sig-1');
+		assert.equal(thinking.signature, 'sig-1');
 	}
 
 	const text = reply.content[1];
@@ -113,7 +113,7 @@ void test('pi-messages converts serialized events into harness events', async ()
 
 	if (text.type === 'text') {
 		assert.equal(text.text, 'Hello world');
-		assert.equal(text.textSignature, 'sig-2');
+		assert.equal(text.signature, 'sig-2');
 	}
 
 	assert.equal(reply.stopReason, 'stop');

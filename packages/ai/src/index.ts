@@ -2,7 +2,9 @@ export type * from './types.ts';
 
 export { MissingProviderSdk } from './optional.ts';
 
-export { replay_signature } from './replay.ts';
+export { saved_block } from './replay.ts';
+
+export { restore_block } from './restore-replay.ts';
 
 export { provider_failure } from './provider-error.ts';
 

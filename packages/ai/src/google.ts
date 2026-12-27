@@ -714,7 +714,7 @@ function model_content(
 	for (const block of message.content) {
 		if (block.type === 'text') {
 			const signature = same_model
-				? replayable_signature(block.textSignature)
+				? replayable_signature(block.signature)
 				: undefined;
 
 			// An empty text part is dropped unless it carries a signature Gemini
@@ -736,7 +736,7 @@ function model_content(
 			// Another model's thinking, signed or not, is not replay data here.
 			if (!same_model) continue;
 
-			const signature = replayable_signature(block.thinkingSignature);
+			const signature = replayable_signature(block.signature);
 
 			if (block.thinking.trim() === '' && signature === undefined)
 				continue;
@@ -753,7 +753,7 @@ function model_content(
 		}
 
 		const signature = same_model
-			? replayable_signature(block.thoughtSignature)
+			? replayable_signature(block.signature)
 			: undefined;
 
 		const function_call: WireObject = {
@@ -1092,7 +1092,7 @@ function apply_text_part(
 		block.thinking += text;
 
 		// A signature can arrive on the first delta only; keep it for replay.
-		if (signature !== undefined) block.thinkingSignature = signature;
+		if (signature !== undefined) block.signature = signature;
 
 		state.emit({
 			type: 'thinking_delta',
@@ -1108,7 +1108,7 @@ function apply_text_part(
 
 	block.text += text;
 
-	if (signature !== undefined) block.textSignature = signature;
+	if (signature !== undefined) block.signature = signature;
 
 	state.emit({
 		type: 'text_delta',
@@ -1156,7 +1156,7 @@ function apply_function_call(
 		arguments: args as JsonObject,
 	};
 
-	if (signature !== undefined) tool_call.thoughtSignature = signature;
+	if (signature !== undefined) tool_call.signature = signature;
 
 	if (call.args !== undefined && !is_object(call.args))
 		tool_call.argumentsError = `Google sent non-object function arguments: ${JSON.stringify(call.args)}`;

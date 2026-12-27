@@ -539,20 +539,16 @@ void test('assistant history replays reasoning, message ids and tool calls', asy
 			{
 				type: 'thinking',
 				thinking: 'thought',
-				thinkingSignature: JSON.stringify({
-					type: 'reasoning',
-					id: 'rs_1',
-					encrypted_content: 'cipher',
-				}),
+				replay: {
+					kind: 'response',
+					item: { type: 'reasoning', id: 'rs_1' },
+					encrypted: 'cipher',
+				},
 			},
 			{
 				type: 'text',
 				text: 'calling',
-				textSignature: JSON.stringify({
-					v: 1,
-					id: 'msg_abc',
-					phase: 'commentary',
-				}),
+				replay: { id: 'msg_abc', phase: 'commentary' },
 			},
 			{
 				type: 'toolCall',
@@ -637,10 +633,10 @@ void test('history from another model drops the item id and encrypted reasoning'
 			{
 				type: 'thinking',
 				thinking: 'thought',
-				thinkingSignature: JSON.stringify({
-					type: 'reasoning',
-					id: 'rs_1',
-				}),
+				replay: {
+					kind: 'response',
+					item: { type: 'reasoning', id: 'rs_1' },
+				},
 			},
 			{
 				type: 'toolCall',
@@ -830,7 +826,12 @@ void test('reasoning summary deltas become a thinking block with the replay sign
 
 	assert.ok(thinking, 'the reply should carry one thinking block');
 	assert.equal(thinking.thinking, 'weighed it');
-	assert.equal(thinking.thinkingSignature, JSON.stringify(item));
+	const { encrypted_content, ...fields } = item;
+	assert.deepEqual(thinking.replay, {
+		kind: 'response',
+		item: fields,
+		encrypted: encrypted_content,
+	});
 	assert.ok(events.some((event) => event.type === 'thinking_delta'));
 	assert.equal(
 		events.filter((event) => event.type === 'thinking_end').length,
@@ -1234,7 +1235,7 @@ void test('Azure reasoning withheld until the terminal response is backfilled', 
 
 	assert.ok(thinking, 'the reply should carry one thinking block');
 	assert.equal(
-		JSON.parse(thinking.thinkingSignature ?? '{}').encrypted_content,
+		thinking.replay?.kind === 'response' && thinking.replay.encrypted,
 		'late-cipher',
 	);
 });
@@ -1617,14 +1618,14 @@ void test('a removed tool is announced where the host takes additional_tools', a
 	);
 });
 
-void test('a text block carries a signature that replays as the same message id', async () => {
+void test('a text block replays with the same message id', async () => {
 	const first = await run(user('hi'), text_frame(['answer']));
 
 	const text = first.reply.content.find(
 		(block): block is TextContent => block.type === 'text',
 	);
 
-	assert.notEqual(text?.textSignature, undefined);
+	assert.equal(text?.replay?.id, 'msg_1');
 
 	const context: Context = {
 		messages: [

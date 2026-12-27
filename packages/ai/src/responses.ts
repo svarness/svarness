@@ -10,10 +10,9 @@
  * `text.verbosity`.
  *
  * Requests are stateless (`store: false`), so a session continues from what the
- * transcript itself carries: a reasoning item goes back verbatim from
- * `thinkingSignature`, a message id from `textSignature`, and a tool call is
- * replayed as `call_id|item_id` plus `status: "completed"`. `make_stream` owns
- * `start`/`done`/`error`.
+ * transcript itself carries: structured reasoning and message ids in
+ * `replay`, and tool calls as `call_id|item_id` plus `status: "completed"`.
+ * `make_stream` owns `start`/`done`/`error`.
  */
 import * as v from 'valibot';
 
@@ -32,6 +31,7 @@ import {
 	error_kind,
 	ProviderResponseError,
 } from './provider-error.ts';
+import { response_replay } from './replay.ts';
 import type {
 	AssistantMessage,
 	Context,
@@ -545,52 +545,6 @@ function split_call_id(id: string): SplitCallId {
 	};
 }
 
-interface TextSignature {
-	id?: string;
-	phase?: string;
-}
-
-interface TextSignatureRecord extends TextSignature {
-	v: 1;
-	id: string;
-}
-
-function read_text_signature(
-	signature: string | undefined,
-): TextSignature | undefined {
-	if (signature === undefined || !signature.startsWith('{'))
-		return undefined;
-
-	try {
-		const value: unknown = JSON.parse(signature);
-
-		if (!is_object(value)) return undefined;
-		const id = text_of(value.id);
-		const phase = text_of(value.phase);
-
-		const parsed: TextSignature = {};
-
-		if (id !== undefined) parsed.id = id;
-
-		if (phase !== undefined) parsed.phase = phase;
-
-		return parsed;
-	} catch {
-		return undefined;
-	}
-}
-
-function write_text_signature(
-	id: string,
-	phase: string | undefined,
-): string {
-	const signature: TextSignatureRecord = { v: 1, id };
-
-	if (phase !== undefined) signature.phase = phase;
-
-	return JSON.stringify(signature);
-}
-
 function function_call_item(
 	call: ToolCall,
 	same_model: boolean,
@@ -634,23 +588,21 @@ function assistant_items(
 		if (block.type === 'thinking') {
 			// Encrypted reasoning is only meaningful to the organisation and API it
 			// came from; replaying it elsewhere invites a rejected prefix.
-			if (!same_provider || block.thinkingSignature === undefined)
-				continue;
-			let item: unknown;
-
-			try {
-				item = JSON.parse(block.thinkingSignature);
-			} catch {
-				continue;
+			if (same_provider && block.replay?.kind === 'response') {
+				const { item, encrypted } = block.replay;
+				items.push(
+					encrypted === undefined
+						? item
+						: { ...item, encrypted_content: encrypted },
+				);
 			}
 
-			if (is_object(item)) items.push(item);
 			continue;
 		}
 
 		if (block.type === 'text') {
 			if (block.text === '') continue;
-			const signature = read_text_signature(block.textSignature);
+			const metadata = block.replay;
 
 			const fallback =
 				text_blocks === 0
@@ -664,16 +616,15 @@ function assistant_items(
 				role: 'assistant',
 				status: 'completed',
 				id:
-					signature?.id !== undefined
-						? normalize_id(signature.id)
+					metadata?.id !== undefined
+						? normalize_id(metadata.id)
 						: fallback,
 				content: [
 					{ type: 'output_text', text: block.text, annotations: [] },
 				],
 			};
 
-			if (signature?.phase !== undefined)
-				item.phase = signature.phase;
+			if (metadata?.phase !== undefined) item.phase = metadata.phase;
 
 			items.push(item);
 			continue;
@@ -1252,7 +1203,7 @@ function finish_thinking(
 			: content_text_value !== ''
 				? content_text_value
 				: slot.block.thinking;
-	slot.block.thinkingSignature = JSON.stringify(item);
+	slot.block.replay = response_replay(item);
 	const item_id = text_of(item.id);
 
 	if (item_id !== undefined)
@@ -1291,10 +1242,7 @@ function finish_text(
 	const item_id = text_of(item.id);
 
 	if (item_id !== undefined)
-		slot.block.textSignature = write_text_signature(
-			item_id,
-			text_of(item.phase),
-		);
+		slot.block.replay = { id: item_id, phase: text_of(item.phase) };
 
 	state.emit({
 		type: 'text_end',
@@ -1412,25 +1360,8 @@ function backfill_item(state: StreamState, value: WireObject): void {
 	if (item_id === undefined || encrypted === undefined) return;
 	const block = state.reasoning_by_id.get(item_id);
 
-	if (block?.thinkingSignature === undefined) return;
-
-	let stored: unknown;
-
-	try {
-		stored = JSON.parse(block.thinkingSignature);
-	} catch {
-		return;
-	}
-
-	if (
-		!is_object(stored) ||
-		text_of(stored.encrypted_content) !== undefined
-	)
-		return;
-	block.thinkingSignature = JSON.stringify({
-		...stored,
-		encrypted_content: encrypted,
-	});
+	if (block?.replay?.kind === 'response')
+		block.replay.encrypted ??= encrypted;
 }
 
 interface StopReasonMapping {

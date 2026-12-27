@@ -496,7 +496,7 @@ function assistant_blocks(
 		if (model.compat?.supportsReasoningReplay === false) continue;
 
 		if (block.redacted === true) {
-			const redacted = decode_redacted(block.thinkingSignature);
+			const redacted = decode_redacted(block.signature);
 
 			if (redacted !== undefined && redacted.length > 0) {
 				blocks.push({
@@ -513,8 +513,8 @@ function assistant_blocks(
 
 		if (is_claude(model)) {
 			if (
-				block.thinkingSignature === undefined ||
-				block.thinkingSignature.trim() === ''
+				block.signature === undefined ||
+				block.signature.trim() === ''
 			) {
 				blocks.push({ text: thinking });
 				continue;
@@ -524,7 +524,7 @@ function assistant_blocks(
 				reasoningContent: {
 					reasoningText: {
 						text: thinking,
-						signature: block.thinkingSignature,
+						signature: block.signature,
 					},
 				},
 			});
@@ -1183,7 +1183,7 @@ function handle_content_delta(
 		reply.content.push({
 			type: 'thinking',
 			thinking: '',
-			thinkingSignature: '',
+			signature: '',
 		});
 		entry = { content_index: reply.content.length - 1 };
 		open.set(index, entry);
@@ -1208,8 +1208,7 @@ function handle_content_delta(
 	}
 
 	if (reasoning.signature !== undefined && block.redacted !== true) {
-		block.thinkingSignature =
-			(block.thinkingSignature ?? '') + reasoning.signature;
+		block.signature = (block.signature ?? '') + reasoning.signature;
 	}
 
 	const redacted = reasoning.redactedContent;
@@ -1217,7 +1216,7 @@ function handle_content_delta(
 	if (redacted instanceof Uint8Array && redacted.length > 0) {
 		if (block.redacted !== true) {
 			block.redacted = true;
-			block.thinkingSignature = '';
+			block.signature = '';
 			block.thinking += REDACTED_THINKING_PLACEHOLDER;
 			emit({
 				type: 'thinking_delta',
@@ -1244,7 +1243,7 @@ function flush_redacted(
 	)
 		return;
 
-	block.thinkingSignature = bytes_base64(entry.redacted_chunks);
+	block.signature = bytes_base64(entry.redacted_chunks);
 	entry.redacted_chunks = undefined;
 }
 

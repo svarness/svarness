@@ -13,6 +13,7 @@ import {
 	type Facts,
 	type Feed,
 } from './models-dev.ts';
+import { render_catalog_data_file } from './profiles.ts';
 import { provider_ids } from './review.ts';
 
 const selection = v.strictObject({
@@ -137,15 +138,14 @@ if (import.meta.main) {
 	);
 
 	const current = await readFile(target, 'utf8');
-	const start = current.indexOf(' = [\n');
 
-	if (start < 0) throw new Error('Catalog declaration not found');
-
+	// The renderer throws unless resolving the generated profiles gives the
+	// catalog back byte for byte, so a lossy generation never reaches disk.
 	const formatted = execFileSync(
 		'vp',
 		['fmt', '--stdin-filepath', target],
 		{
-			input: `${current.slice(0, start)} = ${JSON.stringify(result)};\n`,
+			input: render_catalog_data_file(current, result),
 			encoding: 'utf8',
 			maxBuffer: 8 * 1024 * 1024,
 		},

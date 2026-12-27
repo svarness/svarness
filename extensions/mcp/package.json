@@ -1,6 +1,6 @@
 {
 	"name": "@svarness/mcp",
-	"version": "0.2.0",
+	"version": "0.3.0",
 	"description": "Connect configured servers and offer their tools to the model.",
 	"keywords": [
 		"svarness",

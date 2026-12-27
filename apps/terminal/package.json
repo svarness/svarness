@@ -1,6 +1,6 @@
 {
 	"name": "svarness",
-	"version": "0.23.0",
+	"version": "0.24.0",
 	"description": "An open-source, extensible AI coding agent for the terminal. Replay real tasks, compare models and agent teams against your tests, and save what works as a project skill.",
 	"keywords": [
 		"ai",

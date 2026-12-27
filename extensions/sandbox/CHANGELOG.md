@@ -1,5 +1,18 @@
 # @svarness/sandbox
 
+## 0.4.0
+
+### Minor Changes
+
+- 57c2ca5: Sandbox branches preserve the agent's commits, authors and messages.
+  Any unfinished edits come back as a separate final commit.
+
+### Patch Changes
+
+- 0cd00b7: Keep unrelated uncommitted changes out of sandbox branches and pull
+  requests. If Git cannot separate overlapping edits, the sandbox stays
+  available for recovery instead of publishing a conflicted branch.
+
 ## 0.3.2
 
 ### Patch Changes

@@ -1,5 +1,47 @@
 # svarness
 
+## 0.24.0
+
+### Minor Changes
+
+- 06f1082: Added DeepSeek V4.1 Flash 1214 on Fireworks and Claude
+  Sonnet 5.6 on Anthropic to the bundled model catalogue.
+- ac7b043: Svarness now uses its own model runtime. Direct Anthropic
+  access requires an API key. Replace a saved Claude subscription with
+  `/login`, or remove it with `/logout anthropic` before setting
+  `ANTHROPIC_API_KEY`. Other provider logins are unchanged.
+
+  Amazon Bedrock users need to install
+  `@aws-sdk/client-bedrock-runtime` alongside Svarness. Vertex AI
+  users who sign in with Application Default Credentials or a service
+  account file need `google-auth-library`. Neither SDK is installed by
+  default.
+
+- 17cecf6: Type `;` to browse personal and project Markdown snippets
+  and press Tab to insert one into your draft.
+
+### Patch Changes
+
+- 64b83d9: Switching to Gemini keeps earlier replies and tool results
+  without sending another model’s reasoning as part of its answer.
+- f685fec: The bundled MCP guide explains how to connect servers on
+  demand and refresh a cached tool list.
+- 733551b: Model requests now default to the model’s output limit and
+  account for the space already used by the conversation.
+- b1d0132: Failed model requests now show the provider, HTTP status
+  when available and advice for recognised errors without displaying
+  the provider’s raw response.
+- 220e3ae: The bundled style guide now points to the rules for folding
+  reply items and choosing what the model receives.
+- f8fc441: F2 and the bundled settings guide now explain the built-in
+  runtime’s request timeouts, retries, reply limits and prompt
+  caching. Existing settings and defaults are unchanged.
+- 39d219e: Model requests now retry dropped connections before a
+  response starts, using the same retry budget as HTTP errors.
+- 5380d76: The bundled guides explain which sandbox commits keep their
+  IDs, how unfinished edits return, and how to recover overlapping
+  local edits.
+
 ## 0.23.0
 
 ### Minor Changes

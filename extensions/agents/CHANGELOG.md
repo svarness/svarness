@@ -1,5 +1,14 @@
 # @svarness/agents
 
+## 0.3.5
+
+### Patch Changes
+
+- 5c93b14: Agent pull requests use the first commit subject written by the agent.
+  When only an automatic commit exists, the title uses the first line of
+  the task with known secrets masked, and the description lists the
+  changed files.
+
 ## 0.3.4
 
 ### Patch Changes

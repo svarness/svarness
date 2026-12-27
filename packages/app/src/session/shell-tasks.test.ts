@@ -140,6 +140,25 @@ test('switching removes queued wake-ups and stops live tasks before saving the o
 	expect(chat.messages).toEqual([]);
 });
 
+test('a transfer keeps its ID and place when a different task finishes', async () => {
+	const { chat } = setup({ async reply() {} });
+	const foreground = chat.run_bang('! sleep 30');
+	const [first] = chat.tasks.foreground;
+	const second = chat.tasks.start({ command: 'echo second' });
+	expect(chat.tasks.items).toEqual([second]);
+	expect(() => chat.tasks.status(first.id)).toThrow('Unknown task');
+	chat.tasks.background(first.id);
+	await foreground;
+	await until(() => chat.tasks.status(second.id).status === 'done');
+	expect(chat.tasks.foreground).toEqual([]);
+	expect(
+		chat.tasks.items.map(({ id, status }) => [id, status]),
+	).toEqual([
+		[first.id, 'running'],
+		[second.id, 'done'],
+	]);
+});
+
 test('branching does not leave a running card in a conversation with no matching task', async () => {
 	const { chat, services } = setup({
 		async reply({ on_task, signal }) {

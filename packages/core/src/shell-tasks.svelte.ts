@@ -73,7 +73,7 @@ class Execution {
 		reply?: ChatMessage,
 		caller?: AbortSignal,
 	) {
-		this.task = task;
+		this.task = $state.raw(task);
 		this.run = run;
 		this.reply = reply;
 		this.caller = caller;
@@ -108,12 +108,22 @@ class Execution {
 export class ShellTasks {
 	#prefix = crypto.randomUUID().slice(0, 6);
 	#next = 1;
-	#active = new Map<string, Execution>();
+	#records = $state.raw<
+		(Execution | { task: ShellTask; caller?: never })[]
+	>([]);
 	#listeners = new Set<(task: ShellTask) => void>();
 	#runner?: CommandRunner;
 	#redact?: (text: string) => string;
-	#items = $state.raw<readonly ShellTask[]>([]);
-	#foreground = $state.raw<readonly ShellTask[]>([]);
+	readonly foreground = $derived<readonly ShellTask[]>(
+		this.#records
+			.filter((entry) => entry.caller)
+			.map((entry) => entry.task),
+	);
+	readonly items = $derived<readonly ShellTask[]>(
+		this.#records
+			.filter((entry) => !entry.caller)
+			.map((entry) => entry.task),
+	);
 
 	constructor(
 		runner?: CommandRunner,
@@ -121,13 +131,6 @@ export class ShellTasks {
 	) {
 		this.#runner = runner;
 		this.#redact = redact;
-	}
-
-	get items() {
-		return this.#items;
-	}
-	get foreground() {
-		return this.#foreground;
 	}
 
 	on_complete(callback: (task: ShellTask) => void) {
@@ -146,30 +149,45 @@ export class ShellTasks {
 		}
 	}
 
+	#find(id: string) {
+		return this.#records.find((entry) => entry.task.id === id);
+	}
+
+	#background(id: string, shared = false) {
+		const entry = this.#find(id);
+
+		if (
+			!entry ||
+			entry.caller ||
+			(shared && entry.task.bang === '!!')
+		)
+			throw new Error(`Unknown task ${id}.`);
+
+		return entry;
+	}
+
 	status(id: string) {
-		const task = this.#items.find((item) => item.id === id);
-
-		if (!task) throw new Error(`Unknown task ${id}.`);
-
-		return task;
+		return this.#background(id).task;
 	}
 
 	cancel(id: string) {
-		this.status(id);
-		this.#active.get(id)?.stop();
+		const entry = this.#background(id);
+
+		if (entry instanceof Execution) entry.stop();
 	}
 
 	background(id: string, wake = false) {
-		const job = this.#active.get(id);
+		const job = this.#find(id);
 
 		if (!job?.caller || job.controller.signal.aborted)
 			throw new Error(`No running foreground command ${id}.`);
 		job.detach();
-		this.#foreground = this.#foreground.filter(
-			(task) => task.id !== id,
-		);
 		job.task = { ...job.task, wake: job.task.bang !== '!!' && wake };
-		this.#items = [job.task, ...this.#items];
+		// A transferred task goes first in the newest-first background list.
+		this.#records = [
+			job,
+			...this.#records.filter((item) => item !== job),
+		];
 		job.handoff.resolve(task_result(job.task));
 
 		return job.task;
@@ -196,18 +214,17 @@ export class ShellTasks {
 		try {
 			if (request.action === 'start')
 				return task_result(this.start(request, reply));
-			const task = this.status(request.id);
+			const entry = this.#background(request.id, true);
 
-			if (task.bang === '!!')
-				throw new Error(`Unknown task ${request.id}.`);
-
-			if (request.action === 'cancel') {
-				this.cancel(request.id);
-				await this.#active.get(request.id)?.finished;
+			if (request.action === 'cancel' && entry instanceof Execution) {
+				entry.stop();
+				await entry.finished;
 				signal.throwIfAborted();
+
+				return task_result(this.status(request.id), true);
 			}
 
-			return task_result(this.status(request.id), true);
+			return task_result(entry.task, true);
 		} catch (error) {
 			signal.throwIfAborted();
 
@@ -244,27 +261,20 @@ export class ShellTasks {
 		};
 
 		const job = new Execution(task, run, reply, caller);
-		this.#active.set(id, job);
-
-		if (caller) this.#foreground = [task, ...this.#foreground];
-		else this.#items = [task, ...this.#items];
+		this.#records = [job, ...this.#records];
 		job.finished = run_command(
 			runner,
 			request,
 			job.controller.signal,
 			run,
 			(output) => {
-				if (!this.#active.has(id)) return;
-				this.#publish(job, {
-					...job.task,
-					output: this.#mask(output),
-				});
+				job.task = { ...job.task, output: this.#mask(output) };
 
 				// Live background output must not trigger transcript autosaves.
 				if (job.card && job.caller) job.card.output = output;
 			},
 		).then((result) => {
-			if (this.#active.delete(id)) this.#finish(job, result);
+			if (this.#records.includes(job)) this.#finish(job, result);
 
 			return result;
 		});
@@ -272,23 +282,11 @@ export class ShellTasks {
 		return job;
 	}
 
-	#publish(job: Execution, next: ShellTask) {
-		job.task = next;
-
-		const replace = (item: ShellTask) =>
-			item.id === next.id ? next : item;
-
-		if (job.caller) this.#foreground = this.#foreground.map(replace);
-		else this.#items = this.#items.map(replace);
-	}
-
 	#finish(job: Execution, result: CommandOutcome) {
 		const { task, run, caller } = job;
 
 		if (caller) {
-			this.#foreground = this.#foreground.filter(
-				(item) => item.id !== task.id,
-			);
+			this.#records = this.#records.filter((item) => item !== job);
 			job.finish(run);
 			caller.throwIfAborted();
 
@@ -307,7 +305,8 @@ export class ShellTasks {
 		};
 
 		job.finish(masked);
-		this.#publish(job, {
+
+		const finished: ShellTask = {
 			...task,
 			...masked,
 			output:
@@ -324,13 +323,18 @@ export class ShellTasks {
 			...(full_output_error && {
 				full_output_error: this.#mask(full_output_error),
 			}),
-		});
+		};
 
-		for (const notify of this.#listeners) notify(job.task);
+		this.#records = this.#records.map((item) =>
+			item === job ? { task: finished } : item,
+		);
+
+		for (const notify of this.#listeners) notify(finished);
 	}
 
 	clear() {
-		for (const job of this.#active.values()) {
+		for (const job of this.#records) {
+			if (!(job instanceof Execution)) continue;
 			job.stop();
 			job.detach();
 			job.finish({
@@ -344,8 +348,6 @@ export class ShellTasks {
 			});
 		}
 
-		this.#active.clear();
-		this.#items = [];
-		this.#foreground = [];
+		this.#records = [];
 	}
 }

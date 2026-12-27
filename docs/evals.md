@@ -211,14 +211,16 @@ only from the two built-in benchmark suites. They are not part of the
 published CLI. Project cases and other `--cases` directories use
 [JSON](#add-a-case).
 
-Each benchmark keeps the prompt, checks and scripted solution in
+Each benchmark keeps its prompt, checks and reference answer in
 [case.ts](../tools/benchmarks/cases/tuning/fix-failing-test/case.ts).
 Import
 [shared checks and fixture builders](../tools/benchmarks/src/benchmark.ts)
 as needed. `typescript_fixture` copies the shared TypeScript
 configuration first, then overlays the case's `fixture/` files.
-`git_setup` commits the starting files before a turn. Only the offline
-tests use the solution.
+`git_setup` commits the starting files before a turn. For `solution`,
+give the expected `files` or a chat-only `reply`. The
+[offline tests](../tools/benchmarks/src/cases.ts) turn that answer
+into scripted model calls.
 
 The cases are split in two directories, and each is a suite (`--suite`
 defaults to the directory's name):

@@ -1,5 +1,7 @@
 export { command_text } from './command-text.ts';
 
+export { task_wakes } from './shell-task.ts';
+
 export {
 	context_consumption,
 	context_gauge,

@@ -8,13 +8,20 @@ import {
 } from '@svarness/domain';
 import { until } from '@svarness/test-support';
 import { expect, test, vi } from 'vite-plus/test';
-import { run_command } from './command-run.ts';
 import {
 	commands_summary,
 	Conversation,
 	report_text,
 	transcript_text,
 } from './index.ts';
+import { ShellTasks } from './shell-tasks.svelte.ts';
+
+function run_command({
+	runner,
+	...flow
+}: { runner: CommandRunner } & Parameters<ShellTasks['run']>[0]) {
+	return new ShellTasks(runner).run(flow);
+}
 
 function fake_runner() {
 	const ran: string[] = [];

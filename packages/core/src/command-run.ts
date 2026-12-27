@@ -23,6 +23,8 @@ export function command_note(run: CommandRun) {
 	if (run.tool) return `${run.exit_code ? 'Failed' : 'Ran'} ${name}.`;
 
 	switch (run.status) {
+		case 'running':
+			return `Running command ${name}.`;
 		case 'declined':
 			return `Declined command ${name}.`;
 		case 'blocked':
@@ -54,7 +56,12 @@ export function commands_summary(
 	return `${commands.length} ${noun} run${failed ? `, ${failed} failed` : ''}`;
 }
 
-function output_note(result: CommandResult) {
+export function output_note(
+	result: Pick<
+		CommandResult,
+		'full_output_path' | 'full_output_error'
+	>,
+) {
 	if (result.full_output_path)
 		return `Full output: ${result.full_output_path}`;
 
@@ -89,14 +96,6 @@ function result_text(
 	return `${header}\n\n${text || '(no output)'}`;
 }
 
-export type CommandFlow = {
-	runner: CommandRunner;
-	reply: ChatMessage;
-	request: CommandRequest;
-	bang?: CommandRun['bang'];
-	signal: AbortSignal;
-};
-
 export function append_command(reply: ChatMessage, card: CommandRun) {
 	reply.commands ??= [];
 	reply.commands.push(card);
@@ -107,22 +106,13 @@ export function append_command(reply: ChatMessage, card: CommandRun) {
 	return reply.commands.at(-1)!;
 }
 
-export async function run_command({
-	runner,
-	reply,
-	request,
-	bang,
-	signal,
-}: CommandFlow): Promise<CommandOutcome> {
-	const run = append_command(reply, {
-		...(bang && { bang }),
-		command: request.command,
-		cwd: runner.cwd,
-		status: 'running',
-		started_at: Date.now(),
-		output: '',
-	});
-
+export async function run_command(
+	runner: CommandRunner,
+	request: CommandRequest,
+	signal: AbortSignal,
+	run: CommandRun,
+	on_live: (output: string) => void,
+): Promise<CommandOutcome> {
 	let live = '';
 	let timer: ReturnType<typeof setTimeout> | undefined;
 
@@ -137,7 +127,7 @@ export async function run_command({
 				live = (live + text).slice(-max_output_chars);
 				timer ??= setTimeout(() => {
 					timer = undefined;
-					run.output = live;
+					on_live(live);
 				}, flush_ms);
 			},
 		});
@@ -180,6 +170,7 @@ export async function run_command({
 		};
 	} catch (error) {
 		run.status = signal.aborted ? 'stopped' : 'failed';
+		run.output = live;
 		run.error = error_text(error);
 
 		return {
@@ -188,15 +179,12 @@ export async function run_command({
 		};
 	} finally {
 		clearTimeout(timer);
-		record(reply, run);
-		signal.throwIfAborted();
+		run.ended_at = Date.now();
 	}
 }
 
-function record(reply: ChatMessage, run: CommandRun) {
-	run.ended_at = Date.now();
-
-	if (run.bang) return;
+export function record_command(reply: ChatMessage, run: CommandRun) {
+	if (run.bang || run.ended_at === undefined) return;
 	reply.telemetry ??= { requests: [], tools: [] };
 	reply.telemetry.commands ??= [];
 	reply.telemetry.commands.push({

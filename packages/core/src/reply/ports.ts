@@ -1,6 +1,5 @@
 import type { ChatMessage, ReplyInput } from '@svarness/domain';
 import { run_change } from '../change/run.ts';
-import { run_command } from '../command-run.ts';
 import type { ConversationOptions } from '../conversation-options.ts';
 import type { Conversation } from '../conversation.svelte.ts';
 import { reply_tools } from '../extra-tools.ts';
@@ -52,7 +51,10 @@ export function reply_ports(
 			: undefined,
 		on_command: shell
 			? (request, signal = turn_signal) =>
-					run_command({ runner: shell, reply: at(), request, signal })
+					chat.tasks.run({ reply: at(), request, signal })
+			: undefined,
+		on_task: shell
+			? (request, signal) => chat.run_task(request, signal, at())
 			: undefined,
 		widgets: chat.sources.length
 			? widget_port(chat, live)

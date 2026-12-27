@@ -1,5 +1,9 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
+import {
+	capture_request,
+	type CapturedRequest,
+} from './adapter-fixtures.ts';
 import { catalog } from './catalog.ts';
 import { classifier_apis, classify } from './classifier.ts';
 import type {
@@ -12,17 +16,6 @@ import type {
 	JsonValue,
 	SimpleStreamOptions,
 } from './types.ts';
-import {
-	is_object,
-	is_string,
-	type WireObject,
-} from './wire-values.ts';
-
-interface Captured {
-	url: string;
-	headers: Headers;
-	body: WireObject;
-}
 
 const PNG: ImageContent = {
 	type: 'image',
@@ -128,46 +121,14 @@ const expected_answers = {
 	blocked: { type: 'bool', probability: 0.95 },
 } satisfies Record<string, ClassifierAnswer>;
 
-/** The URL a fetch call targets, whichever of its three forms named it. */
-function request_url(input: string | URL | Request): string {
-	if (input instanceof URL) return input.href;
-
-	if (input instanceof Request) return input.url;
-
-	return input;
-}
-
-/** The text body a fetch call carries; the classifier only posts JSON. */
-function body_text(raw: BodyInit | null | undefined): string {
-	if (is_string(raw)) return raw;
-
-	throw new Error('expected a JSON text body');
-}
-
-/** The JSON object a fetch call carried, decoded from the text it sent. */
-function body_object(raw: BodyInit | null | undefined): WireObject {
-	const parsed: unknown = JSON.parse(body_text(raw));
-
-	assert.ok(
-		is_object(parsed),
-		'expected the request body to be an object',
-	);
-
-	return parsed;
-}
-
 /** A fetch that answers with `body` as JSON and records the request. */
 function json_fetch<T>(
 	body: T,
-	captured: Captured[] = [],
+	captured: CapturedRequest[] = [],
 	status = 200,
 ): FetchFunction {
 	const fetch_function: FetchFunction = async (input, init) => {
-		captured.push({
-			url: request_url(input),
-			headers: new Headers(init?.headers),
-			body: body_object(init?.body),
-		});
+		await capture_request(input, init, captured);
 
 		return new Response(JSON.stringify(body), {
 			status,
@@ -180,7 +141,7 @@ function json_fetch<T>(
 
 interface Run {
 	result: ClassifierResult;
-	captured: Captured[];
+	captured: CapturedRequest[];
 }
 
 async function run<T>(
@@ -192,7 +153,7 @@ async function run<T>(
 		status?: number;
 	} = {},
 ): Promise<Run> {
-	const captured: Captured[] = [];
+	const captured: CapturedRequest[] = [];
 
 	const result = await classify(
 		options.model ?? classifier_model(),
@@ -922,7 +883,7 @@ void test('an unclaimed classifier api fails without a request', async () => {
 });
 
 void test('a missing credential fails before any request', async () => {
-	const captured: Captured[] = [];
+	const captured: CapturedRequest[] = [];
 
 	const result = await classify(
 		classifier_model(),

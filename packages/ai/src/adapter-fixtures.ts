@@ -20,25 +20,53 @@ type Frames =
 	| string[]
 	| ((body: JsonObject) => Response | Promise<Response>);
 
-export function fake_client(frames: Frames) {
+export async function capture_request(
+	input: string | URL | Request,
+	init: RequestInit | undefined,
+	captured: CapturedRequest[],
+): Promise<JsonObject> {
+	const body: JsonObject = await new Response(
+		init?.body ?? '{}',
+	).json();
+
+	captured.push({
+		url: input instanceof Request ? input.url : String(input),
+		headers: new Headers(init?.headers),
+		body,
+	});
+
+	return body;
+}
+
+/** Split bytes rather than characters so a chunk can end inside a UTF-8 sequence. */
+export function sse_response(text: string, split?: number): Response {
+	const headers = { 'content-type': 'text/event-stream' };
+
+	if (!split) return new Response(text, { headers });
+
+	const bytes = new TextEncoder().encode(text);
+	const size = Math.max(1, split);
+
+	const body = new ReadableStream<Uint8Array>({
+		start(controller) {
+			for (let i = 0; i < bytes.length; i += size)
+				controller.enqueue(bytes.subarray(i, i + size));
+			controller.close();
+		},
+	});
+
+	return new Response(body, { headers });
+}
+
+export function fake_client(frames: Frames, split?: number) {
 	const requests: CapturedRequest[] = [];
 
 	const fetch_function: FetchFunction = async (url, init) => {
-		const body: JsonObject = await new Response(
-			init?.body ?? '{}',
-		).json();
-
-		requests.push({
-			url: url instanceof Request ? url.url : String(url),
-			headers: new Headers(init?.headers),
-			body,
-		});
+		const body = await capture_request(url, init, requests);
 
 		if (!Array.isArray(frames)) return frames(body);
 
-		return new Response(frames.join(''), {
-			headers: { 'content-type': 'text/event-stream' },
-		});
+		return sse_response(frames.join(''), split);
 	};
 
 	return { requests, fetch_function };

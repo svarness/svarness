@@ -9,13 +9,13 @@ import * as v from 'valibot';
 import {
 	assert_city_calls,
 	fake_client,
+	type CapturedRequest,
 } from './adapter-fixtures.ts';
 import { anthropic } from './anthropic.ts';
 import type {
 	AssistantMessage,
 	AssistantMessageEvent,
 	Context,
-	FetchFunction,
 	ImageContent,
 	JsonObject,
 	Message,
@@ -122,65 +122,10 @@ function end_turn(): string[] {
 	return [message_delta('end_turn'), message_stop];
 }
 
-interface Captured {
-	url: string;
-	headers: Headers;
-	body: WireObject;
-}
-
-/** The URL a fetch call targets, whichever of its three forms named it. */
-function request_url(input: string | URL | Request): string {
-	if (input instanceof URL) return input.href;
-
-	if (input instanceof Request) return input.url;
-
-	return input;
-}
-
-/**
- * A fetch that answers with `frames` as an SSE body, recording the request.
- * Response chunks arrive as given so split frames stay split.
- */
-function responder(
-	frames: string[],
-	captured: Captured[] = [],
-	split?: number,
-): FetchFunction {
-	const fetch_function: FetchFunction = async (input, init) => {
-		captured.push({
-			url: request_url(input),
-			headers: new Headers(init?.headers),
-			body: await new Response(init?.body ?? '{}').json(),
-		});
-
-		const text = frames.join('');
-		const encoder = new TextEncoder();
-		const size = split ?? text.length;
-		const chunks: Uint8Array[] = [];
-
-		for (let index = 0; index < text.length; index += size)
-			chunks.push(encoder.encode(text.slice(index, index + size)));
-
-		const body = new ReadableStream<Uint8Array>({
-			start(controller) {
-				for (const chunk of chunks) controller.enqueue(chunk);
-				controller.close();
-			},
-		});
-
-		return new Response(body, {
-			status: 200,
-			headers: { 'content-type': 'text/event-stream' },
-		});
-	};
-
-	return fetch_function;
-}
-
 interface Run {
 	reply: AssistantMessage;
 	events: AssistantMessageEvent[];
-	captured: Captured[];
+	captured: CapturedRequest[];
 }
 
 async function run(
@@ -193,7 +138,7 @@ async function run(
 	} = {},
 ): Promise<Run> {
 	const model = options.model ?? claude();
-	const captured: Captured[] = [];
+	const client = fake_client(frames, options.split);
 	const events: AssistantMessageEvent[] = [];
 
 	const reply = await anthropic(
@@ -204,13 +149,13 @@ async function run(
 		{
 			apiKey: 'test-key',
 			maxRetries: 0,
-			fetch: responder(frames, captured, options.split),
+			fetch: client.fetch_function,
 			...options.simple,
 		},
 		(event) => events.push(event),
 	);
 
-	return { reply, events, captured };
+	return { reply, events, captured: client.requests };
 }
 
 function assistant(
@@ -458,7 +403,7 @@ void test('assembles tool calls from split argument fragments', async () => {
 				tools: [tool('lookup')],
 				messages: [{ role: 'user', content: 'hi', timestamp: 0 }],
 			},
-			// Frame splits land inside the multibyte city name.
+			// Seven-byte chunks split frames and may cut the multibyte city name.
 			split: 7,
 		},
 	);
@@ -982,8 +927,7 @@ void test('sends a subscription token as a bearer with the Claude Code betas', a
 });
 
 void test('moves betas a payload hook adds into the request header', async () => {
-	const captured: Captured[] = [];
-	const frames = [message_start(), ...end_turn()];
+	const client = fake_client([message_start(), ...end_turn()]);
 
 	await anthropic(
 		claude(),
@@ -991,7 +935,7 @@ void test('moves betas a payload hook adds into the request header', async () =>
 		{
 			apiKey: 'test-key',
 			maxRetries: 0,
-			fetch: responder(frames, captured),
+			fetch: client.fetch_function,
 			onPayload: (payload) => ({
 				...payload,
 				speed: 'fast',
@@ -1001,10 +945,10 @@ void test('moves betas a payload hook adds into the request header', async () =>
 		() => {},
 	);
 
-	assert.equal(captured[0]?.body.speed, 'fast');
-	assert.equal(captured[0]?.body.betas, undefined);
+	assert.equal(client.requests[0]?.body.speed, 'fast');
+	assert.equal(client.requests[0]?.body.betas, undefined);
 	assert.deepEqual(
-		captured[0]?.headers.get('anthropic-beta')?.split(','),
+		client.requests[0]?.headers.get('anthropic-beta')?.split(','),
 		['fast-mode-2026-02-01'],
 	);
 });
@@ -1021,12 +965,12 @@ void test('stops streaming when the caller aborts', async () => {
 				apiKey: 'test-key',
 				maxRetries: 0,
 				signal: controller.signal,
-				fetch: responder([
+				fetch: fake_client([
 					message_start(),
 					block_start(0, { type: 'text', text: '' }),
 					delta(0, { type: 'text_delta', text: 'slow' }),
 					...end_turn(),
-				]),
+				]).fetch_function,
 			},
 			(event) => {
 				events.push(event);

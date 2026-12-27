@@ -17,11 +17,11 @@ export class HttpError extends Error {
 	}
 }
 
-function retry_delay(headers: Headers, attempt: number) {
-	const ms = headers.get('retry-after-ms');
+function retry_delay(headers: Headers | undefined, attempt: number) {
+	const ms = headers?.get('retry-after-ms');
 
 	if (ms && Number.isFinite(Number(ms))) return Number(ms);
-	const seconds = headers.get('retry-after');
+	const seconds = headers?.get('retry-after');
 
 	if (seconds) {
 		if (Number.isFinite(Number(seconds)))
@@ -46,8 +46,53 @@ async function failure(response: Response) {
 	);
 }
 
-/** The hook sees the provider payload, not a generic chat context. Retry
- * only transient status responses before any streamed output is delivered. */
+/** Socket failures Node fetch reports before a response, as the `cause` of a
+ * `TypeError('fetch failed')`, or as the rejected error of a custom fetch.
+ * `UND_ERR_SOCKET` is the cause of a real connection dropped by the server. */
+const TRANSIENT_CODES = new Set([
+	'ECONNRESET',
+	'ECONNABORTED',
+	'ECONNREFUSED',
+	'ETIMEDOUT',
+	'EPIPE',
+	'ENOTFOUND',
+	'EAI_AGAIN',
+	'UND_ERR_SOCKET',
+]);
+
+function transient_transport_failure(
+	error: Error,
+	signal: AbortSignal | undefined,
+) {
+	// An aborted attempt is the caller's answer, not something to try again.
+	if (signal?.aborted) return false;
+
+	const source = error.cause ?? error;
+
+	return (
+		is_object(source) &&
+		is_string(source.code) &&
+		TRANSIENT_CODES.has(source.code)
+	);
+}
+
+/** Milliseconds to wait before the next attempt, or undefined when the server
+ * asks for longer than `maxRetryDelayMs`. */
+function backoff_delay(
+	headers: Headers | undefined,
+	attempt: number,
+	options: SimpleStreamOptions,
+) {
+	const ms = retry_delay(headers, attempt);
+
+	return options.maxRetryDelayMs && ms > options.maxRetryDelayMs
+		? undefined
+		: ms;
+}
+
+/** The hook sees the provider payload, not a generic chat context. Retry only
+ * transient status responses and transport failures that happen before any
+ * response exists, so no streamed output has been delivered. */
 export async function post_json<T>(
 	url: string,
 	body: T,
@@ -107,12 +152,26 @@ export async function post_json<T>(
 				? AbortSignal.any([lifetime, options.signal])
 				: (lifetime ?? options.signal);
 
-		const response = await (options.fetch ?? fetch)(url, {
-			method: 'POST',
-			headers: request_headers,
-			body: serialized,
-			signal,
-		});
+		let response: Response;
+
+		try {
+			response = await (options.fetch ?? fetch)(url, {
+				method: 'POST',
+				headers: request_headers,
+				body: serialized,
+				signal,
+			});
+		} catch (error) {
+			const ms =
+				error instanceof Error &&
+				transient_transport_failure(error, signal)
+					? backoff_delay(undefined, attempt, options)
+					: undefined;
+
+			if (attempt >= retries || ms === undefined) throw error;
+			await delay(ms, undefined, { signal: options.signal });
+			continue;
+		}
 
 		if (model.type !== 'classifier')
 			await options.onResponse?.(
@@ -135,10 +194,9 @@ export async function post_json<T>(
 			)
 		)
 			throw await failure(response);
-		const ms = retry_delay(response.headers, attempt);
+		const ms = backoff_delay(response.headers, attempt, options);
 
-		if (options.maxRetryDelayMs && ms > options.maxRetryDelayMs)
-			throw await failure(response);
+		if (ms === undefined) throw await failure(response);
 		await response.body?.cancel();
 		await delay(ms, undefined, { signal: options.signal });
 	}

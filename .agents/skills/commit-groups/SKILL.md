@@ -25,8 +25,9 @@ or touch a stash you did not make.
   affected extensions independently. Use a short user-facing summary
   and the lowest fitting bump. Check `pnpm exec changeset status`.
 - Website, CI or contributor-only work does not require a package
-  bump. A [version PR](../prepare-release/SKILL.md) consumes pending
-  changesets; do not create a new bump for the version update itself.
+  bump. A [version PR](../release/SKILL.md#prepare-the-version-pr)
+  consumes pending changesets; do not create a new bump for the
+  version update itself.
 
 ## Grouping
 

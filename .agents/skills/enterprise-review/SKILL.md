@@ -29,9 +29,9 @@ description: Use when preparing enterprise security evidence, a workstation pilo
    [harness design](../harness-design/SKILL.md) for proposed behaviour
    changes.
 5. Give a different reviewer the published instructions and
-   [verified artefacts](../verify-release/SKILL.md). Request sanitised
-   pass, fail or not verified results, with blockers and retests. Keep
-   rehearsals distinct from independent acceptance.
+   [verified artefacts](../release/SKILL.md#verify-publication).
+   Request sanitised pass, fail or not verified results, with blockers
+   and retests. Keep rehearsals distinct from independent acceptance.
 6. For
    [v1 readiness](https://github.com/svarness/svarness/issues/890),
    check the enterprise epic, CLI and extension API compatibility

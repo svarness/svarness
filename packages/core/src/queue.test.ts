@@ -183,6 +183,28 @@ test.each([
 	},
 );
 
+test('reply listeners unsubscribe independently between queued replies', async () => {
+	const chat = conversation(async () => {});
+	const first_only = vi.fn();
+	const both = vi.fn();
+	const unsubscribe = chat.on_reply_end(first_only);
+	chat.on_reply_end(both);
+
+	const first = chat.send('one');
+	chat.enqueue('two');
+	await first;
+	unsubscribe();
+	await vi.runAllTimersAsync();
+
+	expect(first_only.mock.calls).toEqual([
+		[{ status: 'completed', queued: 1 }],
+	]);
+	expect(both.mock.calls).toEqual([
+		[{ status: 'completed', queued: 1 }],
+		[{ status: 'completed', queued: 0 }],
+	]);
+});
+
 test('a failed Send now restores only the updates, with their images, for retry', async () => {
 	const attempts: string[] = [];
 

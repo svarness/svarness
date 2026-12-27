@@ -31,18 +31,19 @@ export function use_notifications(
 			}
 		}
 
-		const stop = questions.listen(() => {
+		const stop_questions = questions.listen(() => {
 			if (questions.pending) notify('Input needed');
 		});
 
-		chat.on_reply_end = () => {
-			if (chat.error) notify('Reply failed');
-			else if (!chat.queue.items.length) notify('Reply ready');
-		};
+		const stop_replies = chat.on_reply_end(({ status, queued }) => {
+			if (status === 'failed') notify('Reply failed');
+			else if (status === 'completed' && !queued)
+				notify('Reply ready');
+		});
 
 		return () => {
-			stop();
-			chat.on_reply_end = undefined;
+			stop_questions();
+			stop_replies();
 		};
 	});
 }

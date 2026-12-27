@@ -32,6 +32,30 @@ test('desktop alerts follow terminal focus and the live F2 choice, independently
 	expect(notify).toHaveBeenCalledTimes(2);
 });
 
+test('a stopped reply stays quiet and a failed reply alerts without the error text', async () => {
+	const chat = new Conversation({
+		model: {
+			async reply() {
+				throw new Error('Private error');
+			},
+		},
+	});
+
+	const { renderer } = await render_app(chat);
+
+	const notify = vi
+		.spyOn(renderer, 'triggerNotification')
+		.mockReturnValue(true);
+
+	renderer.emit('blur');
+	const sent = chat.send('stop');
+	chat.stop();
+	await sent;
+	expect(notify).not.toHaveBeenCalled();
+	await chat.send('retry');
+	expect(notify.mock.calls).toEqual([['Reply failed', 'svarness']]);
+});
+
 test('a question alerts once, then only the final queued reply alerts', async () => {
 	const extensions = offline_extensions();
 	const { questions } = extensions;

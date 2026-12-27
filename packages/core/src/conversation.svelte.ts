@@ -7,6 +7,7 @@ import type {
 	PinnedWidget,
 	QueueKind,
 	QueueMail,
+	ReplyEnd,
 	ShellTaskRequest,
 	TurnAudio,
 	UserInput,
@@ -63,7 +64,7 @@ export class Conversation {
 	readonly queue: MessageQueue;
 	readonly tasks: ShellTasks;
 	readonly #task_mail = new QueuedMail<string>(this);
-	on_reply_end?: () => void;
+	readonly #reply_listeners = new Set<(event: ReplyEnd) => void>();
 	queue_paused?: () => boolean;
 	run_queued_command?: (text: string) => Promise<void> | void;
 	readonly can_write: boolean;
@@ -124,6 +125,12 @@ export class Conversation {
 		});
 	}
 
+	on_reply_end(listener: (event: ReplyEnd) => void) {
+		this.#reply_listeners.add(listener);
+
+		return () => void this.#reply_listeners.delete(listener);
+	}
+
 	send(
 		text: string,
 		images?: readonly ImageAttachment[],
@@ -165,6 +172,7 @@ export class Conversation {
 		const history = sent_messages([...this.messages, user]);
 		const first = this.#append(user, replies);
 		let reply = first;
+		let status: ReplyEnd['status'] = 'completed';
 		const at = () => reply;
 		const turn = (this.#turn = new AbortController());
 		const { signal } = turn;
@@ -204,6 +212,8 @@ export class Conversation {
 				}
 			}
 
+			status = 'failed';
+
 			if (signal.aborted)
 				reply.text += reply.text ? '\n\n_Stopped._' : '_Stopped._';
 			else if (this.messages.at(-2)?.compaction) {
@@ -216,7 +226,7 @@ export class Conversation {
 				this.#prune();
 				this.error = error_text(error);
 
-				this.#settle(turn);
+				this.#settle(turn, status);
 
 				return false;
 			} else this.error = error_text(error);
@@ -232,7 +242,7 @@ export class Conversation {
 			await append_report(report, files, reply, signal, live);
 		}
 
-		this.#settle(turn);
+		this.#settle(turn, signal.aborted ? 'stopped' : status);
 
 		return true;
 	}
@@ -356,10 +366,8 @@ export class Conversation {
 		}
 	}
 
-	#settle(turn?: AbortController) {
+	#settle(turn?: AbortController, status?: ReplyEnd['status']) {
 		if (this.#turn !== turn || this.#disposed) return;
-
-		const replied = this.#reply && !turn?.signal.aborted;
 
 		if (this.#reply) end_thinking(this.#reply);
 		this.#turn = undefined;
@@ -372,7 +380,14 @@ export class Conversation {
 
 		if (this.phase === 'idle') this.resume_queue();
 
-		if (replied) this.on_reply_end?.();
+		if (status) {
+			const event: ReplyEnd = {
+				status,
+				queued: this.queue.items.length,
+			};
+
+			for (const listener of this.#reply_listeners) listener(event);
+		}
 	}
 
 	dismiss_suggestion() {
@@ -635,6 +650,7 @@ export class Conversation {
 
 	dispose() {
 		this.#disposed = true;
+		this.#reply_listeners.clear();
 		this.#turn?.abort();
 		this.#shell.stop(true);
 		this.tasks.clear();

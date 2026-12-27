@@ -42,6 +42,11 @@ export type ConversationPhase =
 	| 'reverting'
 	| 'compacting';
 
+export type ReplyEnd = {
+	readonly status: 'completed' | 'failed' | 'stopped';
+	readonly queued: number;
+};
+
 export type ToolContext = {
 	messages: unknown[];
 	text_end: number;

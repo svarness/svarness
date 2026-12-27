@@ -1,10 +1,8 @@
 {
 	"prompt": "Add an exported function `clamp(value, min, max)` to math.ts that returns value limited to the range from min to max. Add tests for it to math.test.ts.",
+	"template": "typescript",
 	"checks": [
-		{
-			"name": "tests pass",
-			"argv": ["node", "--test"]
-		},
+		"tests pass",
 		{
 			"name": "clamp behaves",
 			"argv": [
@@ -21,27 +19,7 @@
 				"const t = require('node:fs').readFileSync('math.test.ts', 'utf8'); if (!t.includes('clamp(') || t.split('test(').length < 3) process.exit(1)"
 			]
 		},
-		{
-			"name": "types check",
-			"argv": [
-				"{bin}/tsc",
-				"--noEmit",
-				"-p",
-				".",
-				"--typeRoots",
-				"{bin}/../@types"
-			]
-		},
-		{
-			"name": "lint clean",
-			"argv": [
-				"{bin}/vp",
-				"lint",
-				"-c",
-				".oxlintrc.json",
-				"--deny-warnings",
-				"."
-			]
-		}
+		"types check",
+		"lint clean"
 	]
 }

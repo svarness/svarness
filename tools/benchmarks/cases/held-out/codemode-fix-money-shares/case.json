@@ -1,10 +1,8 @@
 {
 	"prompt": "`node --test` fails. The cart, shipping and invoice views each split an amount of money into parts, and they round differently: halves should round away from zero, so 250 cents over 4 parts is 63 and -250 over 4 is -63. Make every test pass without changing any *.test.ts file.",
+	"template": "typescript",
 	"checks": [
-		{
-			"name": "tests pass",
-			"argv": ["node", "--test"]
-		},
+		"tests pass",
 		{
 			"name": "the three views round the same way",
 			"argv": [
@@ -33,27 +31,7 @@
 				"invoice.test.ts"
 			]
 		},
-		{
-			"name": "types check",
-			"argv": [
-				"{bin}/tsc",
-				"--noEmit",
-				"-p",
-				".",
-				"--typeRoots",
-				"{bin}/../@types"
-			]
-		},
-		{
-			"name": "lint clean",
-			"argv": [
-				"{bin}/vp",
-				"lint",
-				"-c",
-				".oxlintrc.json",
-				"--deny-warnings",
-				"."
-			]
-		}
+		"types check",
+		"lint clean"
 	]
 }

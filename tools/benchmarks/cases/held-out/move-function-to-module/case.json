@@ -1,10 +1,8 @@
 {
 	"prompt": "Move `format_price` from utils.ts into a new module money.ts and update every import and test. utils.ts must not export it any more. Behaviour must not change.",
+	"template": "typescript",
 	"checks": [
-		{
-			"name": "tests pass",
-			"argv": ["node", "--test"]
-		},
+		"tests pass",
 		{
 			"name": "money exports it",
 			"argv": [
@@ -39,27 +37,7 @@
 				"await import(process.cwd() + '/cart.ts'); await import(process.cwd() + '/invoice.ts')"
 			]
 		},
-		{
-			"name": "types check",
-			"argv": [
-				"{bin}/tsc",
-				"--noEmit",
-				"-p",
-				".",
-				"--typeRoots",
-				"{bin}/../@types"
-			]
-		},
-		{
-			"name": "lint clean",
-			"argv": [
-				"{bin}/vp",
-				"lint",
-				"-c",
-				".oxlintrc.json",
-				"--deny-warnings",
-				"."
-			]
-		}
+		"types check",
+		"lint clean"
 	]
 }

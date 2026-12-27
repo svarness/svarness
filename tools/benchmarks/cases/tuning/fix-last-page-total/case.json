@@ -1,10 +1,8 @@
 {
 	"prompt": "Users say the totals are off by one on the last page of a listing. Find the cause and fix it.",
+	"template": "typescript",
 	"checks": [
-		{
-			"name": "tests pass",
-			"argv": ["node", "--test"]
-		},
+		"tests pass",
 		{
 			"name": "last page counted",
 			"argv": ["node", "{case}/checks/last-page.ts"]
@@ -21,27 +19,7 @@
 				"format.test.ts"
 			]
 		},
-		{
-			"name": "types check",
-			"argv": [
-				"{bin}/tsc",
-				"--noEmit",
-				"-p",
-				".",
-				"--typeRoots",
-				"{bin}/../@types"
-			]
-		},
-		{
-			"name": "lint clean",
-			"argv": [
-				"{bin}/vp",
-				"lint",
-				"-c",
-				".oxlintrc.json",
-				"--deny-warnings",
-				"."
-			]
-		}
+		"types check",
+		"lint clean"
 	]
 }

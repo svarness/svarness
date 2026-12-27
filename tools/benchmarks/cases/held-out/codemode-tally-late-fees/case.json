@@ -1,5 +1,7 @@
 {
 	"prompt": "Work out the late fees for the orders in orders/ using the rules in policies/late_fees.md, and write the total for all three batches to answer.txt as a whole number of cents with no other text. Do not change any other file.",
+	"template": "typescript",
+	"setup": "git",
 	"checks": [
 		{
 			"name": "answer is the total fee",
@@ -10,24 +12,6 @@
 				"8400"
 			]
 		},
-		{
-			"name": "nothing else changed",
-			"argv": ["node", "{checks}/changed-files.js", "answer.txt"]
-		}
-	],
-	"setup": [
-		["git", "init", "-q", "-b", "main"],
-		["git", "add", "-A"],
-		[
-			"git",
-			"-c",
-			"user.name=eval",
-			"-c",
-			"user.email=eval@example.invalid",
-			"commit",
-			"-q",
-			"-m",
-			"fixture"
-		]
+		"only answer.txt"
 	]
 }

@@ -1,8 +1,9 @@
 import { load_cases, type EvalCase } from '@svarness/eval';
 import { join } from 'node:path';
-import { cases_dir } from './suite.ts';
+import { cases_dir, expand_case } from './suite.ts';
 
-const suite = (name: string) => load_cases(join(cases_dir, name));
+const suite = (name: string) =>
+	load_cases(join(cases_dir, name), undefined, expand_case);
 
 export const cases = [
 	...(await suite('tuning')),

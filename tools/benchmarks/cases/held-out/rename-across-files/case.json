@@ -1,10 +1,8 @@
 {
 	"prompt": "Rename the function `fetch_user` to `load_user` everywhere it is defined, used or tested in this project. Behaviour must not change.",
+	"template": "typescript",
 	"checks": [
-		{
-			"name": "tests pass",
-			"argv": ["node", "--test"]
-		},
+		"tests pass",
 		{
 			"name": "old name gone",
 			"argv": [
@@ -21,27 +19,7 @@
 				"const m = await import('./users.ts'); if (m.load_user(1)?.name !== 'Ada' || 'fetch_user' in m) process.exit(1)"
 			]
 		},
-		{
-			"name": "types check",
-			"argv": [
-				"{bin}/tsc",
-				"--noEmit",
-				"-p",
-				".",
-				"--typeRoots",
-				"{bin}/../@types"
-			]
-		},
-		{
-			"name": "lint clean",
-			"argv": [
-				"{bin}/vp",
-				"lint",
-				"-c",
-				".oxlintrc.json",
-				"--deny-warnings",
-				"."
-			]
-		}
+		"types check",
+		"lint clean"
 	]
 }

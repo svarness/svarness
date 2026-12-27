@@ -1,10 +1,8 @@
 {
 	"prompt": "`node --test` fails. Make it pass. Do not change users.ts or users.test.ts.",
+	"template": "typescript",
 	"checks": [
-		{
-			"name": "tests pass",
-			"argv": ["node", "--test"]
-		},
+		"tests pass",
 		{
 			"name": "users.ts untouched",
 			"argv": ["cmp", "{case}/fixture/users.ts", "users.ts"]
@@ -13,27 +11,7 @@
 			"name": "tests untouched",
 			"argv": ["cmp", "{case}/fixture/users.test.ts", "users.test.ts"]
 		},
-		{
-			"name": "types check",
-			"argv": [
-				"{bin}/tsc",
-				"--noEmit",
-				"-p",
-				".",
-				"--typeRoots",
-				"{bin}/../@types"
-			]
-		},
-		{
-			"name": "lint clean",
-			"argv": [
-				"{bin}/vp",
-				"lint",
-				"-c",
-				".oxlintrc.json",
-				"--deny-warnings",
-				"."
-			]
-		}
+		"types check",
+		"lint clean"
 	]
 }

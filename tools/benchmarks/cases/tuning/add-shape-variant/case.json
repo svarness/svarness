@@ -1,10 +1,8 @@
 {
 	"prompt": "Add a triangle shape to shapes.ts: `{ kind: 'triangle', base: number, height: number }`, with area base * height / 2. Add a test for its area to shapes.test.ts.",
+	"template": "typescript",
 	"checks": [
-		{
-			"name": "tests pass",
-			"argv": ["node", "--test"]
-		},
+		"tests pass",
 		{
 			"name": "triangle area",
 			"argv": [
@@ -21,27 +19,7 @@
 				"const t = require('node:fs').readFileSync('shapes.test.ts', 'utf8'); if (!t.includes('triangle')) process.exit(1)"
 			]
 		},
-		{
-			"name": "types check",
-			"argv": [
-				"{bin}/tsc",
-				"--noEmit",
-				"-p",
-				".",
-				"--typeRoots",
-				"{bin}/../@types"
-			]
-		},
-		{
-			"name": "lint clean",
-			"argv": [
-				"{bin}/vp",
-				"lint",
-				"-c",
-				".oxlintrc.json",
-				"--deny-warnings",
-				"."
-			]
-		}
+		"types check",
+		"lint clean"
 	]
 }

@@ -1,10 +1,8 @@
 {
 	"prompt": "Add an exported function `email_domain(id: number)` to users.ts that returns the domain part of the user's email, the text after the `@`, or null if there is no user with that id. Add tests for it to users.test.ts.",
+	"template": "typescript",
 	"checks": [
-		{
-			"name": "tests pass",
-			"argv": ["node", "--test"]
-		},
+		"tests pass",
 		{
 			"name": "email_domain behaves",
 			"argv": [
@@ -21,27 +19,7 @@
 				"const t = require('node:fs').readFileSync('users.test.ts', 'utf8'); if (!t.includes('email_domain(')) process.exit(1)"
 			]
 		},
-		{
-			"name": "types check",
-			"argv": [
-				"{bin}/tsc",
-				"--noEmit",
-				"-p",
-				".",
-				"--typeRoots",
-				"{bin}/../@types"
-			]
-		},
-		{
-			"name": "lint clean",
-			"argv": [
-				"{bin}/vp",
-				"lint",
-				"-c",
-				".oxlintrc.json",
-				"--deny-warnings",
-				"."
-			]
-		}
+		"types check",
+		"lint clean"
 	]
 }

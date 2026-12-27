@@ -5,7 +5,7 @@ import { mkdir, realpath, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import * as v from 'valibot';
-import { load_cases } from '../cases.ts';
+import { load_cases, type ExpandCase } from '../cases.ts';
 import type { CheckTokens } from '../check-tokens.ts';
 import {
 	experiment_plan,
@@ -39,6 +39,7 @@ export type EvalDefaults = {
 	cases(workspace: string): string;
 	results(workspace: string): string;
 	tokens(workspace: string): CheckTokens;
+	expand_case?: ExpandCase;
 	trust?: { setting: string };
 	sources?: typeof live_sources;
 	report?: (text: string) => void;
@@ -125,7 +126,11 @@ async function run_target(
 		if (problem) throw new Error(problem);
 	}
 
-	const cases = await load_cases(cases_dir, values.case);
+	const cases = await load_cases(
+		cases_dir,
+		values.case,
+		defaults.expand_case,
+	);
 
 	const options = {
 		...default_run_options,

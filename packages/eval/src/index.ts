@@ -2,6 +2,7 @@ export {
 	load_cases,
 	type EvalCase,
 	type EvalCheck,
+	type ExpandCase,
 } from './cases.ts';
 
 export { check_tokens } from './check-tokens.ts';

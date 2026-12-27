@@ -1,12 +1,17 @@
+import { argv_schema, case_schema } from '@svarness/eval-case';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { argv_schema, case_schema } from '@svarness/eval-case';
 import * as v from 'valibot';
 
 export type EvalCheck = { name: string; argv: readonly string[] };
 
+export type ExpandCase = (
+	root: string,
+	text: string,
+) => { input: unknown; template?: string } | undefined;
+
 export type CaseStart =
-	| { kind: 'fixture'; dir: string }
+	| { kind: 'fixture'; dir: string; template?: string }
 	| { kind: 'base'; commit: string; patch?: string };
 
 export type EvalCase = {
@@ -82,13 +87,17 @@ async function load_case(
 	root: string,
 	name: string,
 	defaults: v.InferOutput<typeof defaults_schema>,
+	expand?: ExpandCase,
 ) {
 	const dir = join(root, name);
 
-	const parsed = v.safeParse(
-		case_schema,
-		JSON.parse(await readFile(join(dir, 'case.json'), 'utf8')),
-	);
+	const text = await readFile(join(dir, 'case.json'), 'utf8');
+
+	const { input, template } = expand?.(root, text) ?? {
+		input: JSON.parse(text),
+	};
+
+	const parsed = v.safeParse(case_schema, input);
 
 	if (!parsed.success)
 		throw new Error(
@@ -97,6 +106,8 @@ async function load_case(
 
 	const { base, ...rest } = parsed.output;
 	const start = await case_start(dir, name, base);
+
+	if (start.kind === 'fixture' && template) start.template = template;
 
 	const names = parsed.output.checks.map((c) => c.name);
 
@@ -115,6 +126,7 @@ async function load_case(
 export async function load_cases(
 	root: string,
 	only?: readonly string[],
+	expand?: ExpandCase,
 ): Promise<EvalCase[]> {
 	const entries = await readdir(root, { withFileTypes: true });
 
@@ -136,6 +148,6 @@ export async function load_cases(
 	const defaults = await load_defaults(root);
 
 	return Promise.all(
-		names.map((name) => load_case(root, name, defaults)),
+		names.map((name) => load_case(root, name, defaults, expand)),
 	);
 }

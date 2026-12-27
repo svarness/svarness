@@ -6,7 +6,7 @@ import {
 } from '@svarness/eval';
 import { join } from 'node:path';
 import { improve_command } from './improve/command.ts';
-import { cases_dir } from './suite.ts';
+import { cases_dir, expand_case } from './suite.ts';
 
 const help_text = `Usage:
   pnpm run eval verify [--case name] [--cases dir]
@@ -35,6 +35,7 @@ const repo_defaults = {
 	cases: () => join(cases_dir, 'tuning'),
 	results: (workspace: string) => join(workspace, 'eval-results'),
 	tokens: () => check_tokens(join(import.meta.dirname, '../../..')),
+	expand_case,
 };
 
 const [command, ...rest] = process.argv.slice(2);

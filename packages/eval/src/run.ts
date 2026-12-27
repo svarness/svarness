@@ -145,6 +145,9 @@ async function prepare_workspace(
 	let dir = join(root, 'workspace');
 
 	if (start.kind === 'fixture') {
+		if (start.template)
+			await cp(start.template, dir, { recursive: true });
+
 		await cp(start.dir, dir, {
 			recursive: true,
 			filter:

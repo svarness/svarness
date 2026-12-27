@@ -1,10 +1,8 @@
 {
 	"prompt": "Change `sale_line` in report.ts to show the sale's amount instead of its date, as `name: amount` with two decimals, like `Bolt: 2.50`. Update its test. Do not change dates.ts.",
+	"template": "typescript",
 	"checks": [
-		{
-			"name": "tests pass",
-			"argv": ["node", "--test"]
-		},
+		"tests pass",
 		{
 			"name": "sale_line shows the amount",
 			"argv": [
@@ -17,27 +15,7 @@
 			"name": "dates.ts untouched",
 			"argv": ["cmp", "{case}/fixture/dates.ts", "dates.ts"]
 		},
-		{
-			"name": "types check",
-			"argv": [
-				"{bin}/tsc",
-				"--noEmit",
-				"-p",
-				".",
-				"--typeRoots",
-				"{bin}/../@types"
-			]
-		},
-		{
-			"name": "lint clean",
-			"argv": [
-				"{bin}/vp",
-				"lint",
-				"-c",
-				".oxlintrc.json",
-				"--deny-warnings",
-				"."
-			]
-		}
+		"types check",
+		"lint clean"
 	]
 }

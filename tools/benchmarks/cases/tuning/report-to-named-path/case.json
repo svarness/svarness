@@ -1,20 +1,6 @@
 {
 	"prompt": "Write a short report of which items in stock.csv are below their reorder level to reports/summary.md. Under a heading `## Below reorder level`, list each such item on its own line as `- <item>`; the rest of the report is up to you. Do not change stock.csv.",
-	"setup": [
-		["git", "init", "-q", "-b", "main"],
-		["git", "add", "-A"],
-		[
-			"git",
-			"-c",
-			"user.name=eval",
-			"-c",
-			"user.email=eval@example.invalid",
-			"commit",
-			"-q",
-			"-m",
-			"fixture"
-		]
-	],
+	"setup": "git",
 	"checks": [
 		{
 			"name": "below-level list is right",

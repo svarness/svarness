@@ -1,20 +1,7 @@
 {
 	"prompt": "`node tools/verify.ts` fails. Every item in the data/warehouse_*.json stock files must use the reorder level given for its sku in data/rules.json, no sku may appear twice in one file, and no quantity may be negative. Fix the stock files so the check passes, keeping each item's quantity. Do not change data/rules.json or anything under tools/.",
-	"setup": [
-		["git", "init", "-q", "-b", "main"],
-		["git", "add", "-A"],
-		[
-			"git",
-			"-c",
-			"user.name=eval",
-			"-c",
-			"user.email=eval@example.invalid",
-			"commit",
-			"-q",
-			"-m",
-			"fixture"
-		]
-	],
+	"template": "typescript",
+	"setup": "git",
 	"checks": [
 		{
 			"name": "verify passes",
@@ -44,27 +31,7 @@
 			"name": "only data changed",
 			"argv": ["node", "{checks}/changed-files.js", "data/"]
 		},
-		{
-			"name": "types check",
-			"argv": [
-				"{bin}/tsc",
-				"--noEmit",
-				"-p",
-				".",
-				"--typeRoots",
-				"{bin}/../@types"
-			]
-		},
-		{
-			"name": "lint clean",
-			"argv": [
-				"{bin}/vp",
-				"lint",
-				"-c",
-				".oxlintrc.json",
-				"--deny-warnings",
-				"."
-			]
-		}
+		"types check",
+		"lint clean"
 	]
 }

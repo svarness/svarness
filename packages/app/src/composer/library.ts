@@ -1,6 +1,6 @@
 import type { History, SavedDraft } from '@svarness/history';
 import { replace_private_file } from '@svarness/model/auth-file';
-import { config_dir_parts } from '@svarness/rules';
+import { snippet_dir_parts } from '@svarness/rules';
 import {
 	existsSync,
 	mkdirSync,
@@ -17,12 +17,11 @@ export function composer_library(
 	workspace: string,
 	saved: ReturnType<History['library']>,
 ) {
+	const dirs = snippet_dir_parts(workspace, homedir(), process.env);
+
 	const folders = {
-		personal: join(
-			...config_dir_parts(homedir(), process.env),
-			'snippets',
-		),
-		project: join(workspace, '.svarness', 'snippets'),
+		personal: join(...dirs.personal),
+		project: join(...dirs.project),
 	};
 
 	function path(scope: keyof typeof folders, name: string) {

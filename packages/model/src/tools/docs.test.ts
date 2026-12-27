@@ -96,6 +96,7 @@ test('a session without Talk can find the package and read just its setup instru
 
 test.each([
 	['voice input', 'official-extensions#talk-'],
+	['reusable draft text', 'keys#markdown-snippets'],
 	['add a command', 'custom-extensions#add-a-command'],
 	[
 		'How do I change my model?',

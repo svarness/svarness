@@ -1,7 +1,9 @@
 import { directives_prompt } from '@svarness/directives/prompt';
 import type { ExtraTool, ReplyInput } from '@svarness/domain';
 import { pfm_prompt } from '@svarness/markdown/prompt';
+import { snippet_dir_parts } from '@svarness/rules';
 import { views_prompt } from '@svarness/views';
+import { join } from 'node:path';
 import {
 	agent_prompt,
 	svarness_skills,
@@ -26,6 +28,7 @@ export type PromptParts = {
 	views: boolean;
 	recall: boolean;
 	capabilities?: string;
+	snippets?: ReturnType<typeof snippet_dir_parts>;
 	personal_skills?: string;
 	preference_hint?: string;
 	docs: boolean;
@@ -48,6 +51,10 @@ function workflow_hint(parts: PromptParts) {
 	)
 		return '';
 
+	const snippets = parts.snippets
+		? ` For reusable draft text, save only the text as a Markdown snippet. ;name inserts it without sending. This project: ${JSON.stringify(join(...parts.snippets.project, '<name>.md'))}. All projects: ${JSON.stringify(join(...parts.snippets.personal, '<name>.md'))}.`
+		: '';
+
 	const personal = parts.personal_skills
 		? ` Save new personal skills in ${JSON.stringify(parts.personal_skills)} unless the user explicitly wants to share them across harnesses (~/.agents/skills/).`
 		: '';
@@ -56,7 +63,7 @@ function workflow_hint(parts: PromptParts) {
 		? ` ${parts.preference_hint}`
 		: '';
 
-	return ` When asked to save a workflow, read "skills" with ${docs_tool_name}, write the reusable steps and checks as a skill, then show one example request.${personal}${preference} `;
+	return `${snippets} When asked to save a workflow, read "skills" with ${docs_tool_name}, write the reusable steps and checks as a skill, then show one example request.${personal}${preference} `;
 }
 
 export function prompt_sections(parts: PromptParts): PromptSection[] {
@@ -113,6 +120,7 @@ export function prompt_sections(parts: PromptParts): PromptSection[] {
 			name: 'Capabilities',
 			text: parts.capabilities
 				? parts.capabilities +
+					' Use available tools to act. For user-only actions give the exact steps. If unsupported, say so rather than inventing a command.' +
 					(parts.docs
 						? ` For questions about using svarness, search ${docs_tool_name} by task (query), then read the relevant page#heading. If a feature is missing, check "official-extensions" before suggesting custom code. For questions about software factories or reusable agent teams, read "software-factories" with ${docs_tool_name}. Distinguish a project skill for coordinating agents from a strategy for testing them. `
 						: ' ')
@@ -226,6 +234,9 @@ export function reply_prompt_parts(
 			loaded?.role ??
 			(loaded?.role_file ? read_role(loaded.role_file) : undefined),
 		change: !!input.on_change,
+		snippets:
+			loaded &&
+			snippet_dir_parts(loaded.cwd, loaded.home, process.env),
 		personal_skills: loaded && svarness_skills(loaded.home),
 		preference_hint: loaded && workflow_preference_hint(loaded),
 		command: !!input.on_command,

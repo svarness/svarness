@@ -38,6 +38,17 @@ export function config_dir_parts(
 	return [...base, 'svarness'];
 }
 
+export function snippet_dir_parts(
+	workspace: string,
+	home: string,
+	env: Readonly<Environment>,
+) {
+	return {
+		project: [workspace, '.svarness', 'snippets'],
+		personal: [...config_dir_parts(home, env), 'snippets'],
+	};
+}
+
 export function is_home_path(path: string) {
 	return path === '~' || path.startsWith('~/');
 }

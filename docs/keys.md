@@ -155,10 +155,13 @@ Ctrl+G → Copy message as Markdown for the original source.
 
 ## Markdown snippets
 
+A [snippet](../packages/app/src/composer/library.ts) is reusable draft
+text. Save a phrase once and insert it into a message, or reuse a
+prompt without sending it.
+
 In the main composer, type `;` at the start of a word to browse
-[snippets](../packages/app/src/composer/library.ts). Type `;br` to
-filter, then press Tab or Enter to replace the trigger with editable
-text. Esc leaves the trigger alone. Choosing a snippet never sends it.
+snippets. Type `;br` to filter, then press Tab or Enter to replace the
+shortcut with editable text. Esc leaves the shortcut alone.
 
 For example, put the following in `branch.md` to use `;branch`:
 

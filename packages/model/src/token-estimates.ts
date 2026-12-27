@@ -1,4 +1,4 @@
-import type { Message } from '@earendil-works/pi-ai';
+import type { Message } from '@svarness/ai';
 
 const chars_per_token = 4;
 export const image_tokens = 1200;

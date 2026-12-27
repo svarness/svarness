@@ -12,7 +12,6 @@ overrides:
 
 catalog:
   '@changesets/cli': ^3.1.0
-  '@earendil-works/pi-ai': 1.10.0
   '@fontsource-variable/space-grotesk': ^5.3.0
   '@fontsource-variable/victor-mono': ^5.3.1
   '@internationalized/date': ^3.12.4

@@ -15,6 +15,7 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import * as v from 'valibot';
 import { build } from 'vite-plus/pack';
+import { extension_build } from '../tools/checks/extension/build.ts';
 import { extension_directories } from '../tools/checks/files.ts';
 
 const root = resolve(import.meta.dirname, '..');
@@ -52,15 +53,12 @@ async function extension_inputs(
 	installed: string,
 	work: string,
 ) {
-	const command = manifest(cwd).scripts?.build;
-	const entry = command?.match(/^vp pack --no-config (\S+)$/)?.[1];
-	assert(entry, `Unrecognised extension build: ${command}`);
 	const chunks = new Set<string>();
 	const inputs = new Set<string>();
 	await build({
 		cwd,
 		config: false,
-		entry: [entry],
+		...extension_build(manifest(cwd).scripts?.build),
 		outDir: join(work, 'dry-run'),
 		write: false,
 		report: false,
@@ -88,7 +86,9 @@ async function extension_inputs(
 	assert.deepEqual(
 		chunks,
 		new Set(
-			globSync('**/*.{js,mjs,cjs}', { cwd: join(installed, 'dist') }),
+			globSync('**/*.{js,mjs,cjs,d.ts,d.mts,d.cts}', {
+				cwd: join(installed, 'dist'),
+			}),
 		),
 	);
 

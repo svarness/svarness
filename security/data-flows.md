@@ -1,5 +1,24 @@
 # Local CLI data flows
 
+## Built-in model runtime
+
+The current CLI bundles
+[the provider runtime](../packages/ai/src/runtime.ts). It reads
+[the bundled catalogue](../packages/ai/src/catalog.ts) locally. The
+[models.dev comparison](../packages/ai/catalog/review.ts) runs as a
+maintainer command or scheduled job, not when a user starts the CLI.
+
+Direct Anthropic requests use an API key. See
+[credential storage](../docs/providers.md#credential-file-and-permissions),
+[request headers](../packages/ai/src/anthropic.ts) and the
+[remaining subscription flows](../packages/ai/src/oauth/flows.ts).
+Bedrock and Vertex can use
+[cloud credentials](../packages/ai/src/cloud-auth.ts) with
+[optional SDKs](../docs/providers.md#optional-cloud-sdks). The
+observations below describe the revisions named in each section.
+
+## CLI 0.21.0 baseline
+
 Source tested:
 [`405f0c92e0d930d4b49d3cf27bd69c45b6599964`](https://github.com/svarness/svarness/tree/405f0c92e0d930d4b49d3cf27bd69c45b6599964),
 `svarness` 0.21.0 (`apps/terminal/package.json`),

@@ -1,9 +1,10 @@
-import type {
-	AssistantMessage,
-	AssistantMessageEvent,
-	Context,
-	ToolCall,
-} from '@earendil-works/pi-ai';
+import {
+	builtin_models,
+	type AssistantMessage,
+	type AssistantMessageEvent,
+	type Context,
+	type ToolCall,
+} from '@svarness/ai';
 import {
 	anchored,
 	Conversation,
@@ -383,6 +384,82 @@ test('text from separate hops is separated by a blank line', async () => {
 		input({ on_event: texts((t) => output.push(t)) }),
 	);
 	expect(output.join('')).toBe('Looking.\n\nDone.');
+});
+
+test('a failed model request exposes the HTTP status but not the provider response', async () => {
+	async function* events(): AsyncGenerator<AssistantMessageEvent> {
+		yield {
+			type: 'error',
+			reason: 'error',
+			error: {
+				...answer,
+				stopReason: 'error',
+				http_status: 401,
+				errorMessage: 'sensitive provider detail',
+			},
+		};
+	}
+
+	const model = bind_model(async (_, request_signal) =>
+		consume_stream(events(), request_signal),
+	);
+
+	await rejects(model.reply(input()), {
+		message:
+			'OpenAI (HTTP 401): Check your API key or sign in again with /login.',
+	});
+});
+
+test('billing advice is shared across providers without exposing accounts or links', async () => {
+	const runtime = builtin_models();
+
+	async function request(
+		provider: string,
+		status: number,
+		error: { message: string; code?: string },
+	) {
+		const selected = runtime.get_models(provider)[0];
+
+		const model = bind_model(async (build, signal) => {
+			const stream = runtime.stream_simple(
+				selected,
+				build(selected),
+				{
+					apiKey: 'sk-test',
+					maxRetries: 0,
+					fetch: async () => Response.json({ error }, { status }),
+				},
+			);
+
+			return consume_stream(stream, signal);
+		});
+
+		return model.reply(input());
+	}
+
+	const advice =
+		'Check your spending limit, available credit or unpaid invoices.';
+
+	await rejects(
+		request('fireworks', 412, {
+			message:
+				'Account private-name is suspended, possibly due to reaching the monthly spending limit or failure to pay past invoices. Please go to https://untrusted.invalid.',
+		}),
+		{ message: 'Fireworks (HTTP 412): ' + advice },
+	);
+	await rejects(
+		request('openai', 429, {
+			code: 'insufficient_quota',
+			message: 'Rate limit for private account',
+		}),
+		{ message: 'OpenAI (HTTP 429): ' + advice },
+	);
+	await rejects(
+		request('fireworks', 412, {
+			message: 'Failed to load private LoRA model.',
+		}),
+		{ message: 'Fireworks (HTTP 412): Model request failed.' },
+	);
 });
 
 test('does not expose transport exceptions and preserves aborts before or during streaming', async () => {

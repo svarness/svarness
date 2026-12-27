@@ -1,10 +1,12 @@
 import {
-	fauxAssistantMessage,
-	fauxToolCall,
 	type AssistantMessage,
 	type Context,
 	type ToolCall,
-} from '@earendil-works/pi-ai';
+} from '@svarness/ai';
+import {
+	scripted_assistant_message,
+	scripted_tool_call,
+} from '@svarness/ai/testing';
 import type {
 	ReplyEvent,
 	ReplyInput,
@@ -24,7 +26,7 @@ export function assistant_message(
 	timestamp = 0,
 ): AssistantMessage {
 	return {
-		...fauxAssistantMessage(content, {
+		...scripted_assistant_message(content, {
 			timestamp,
 			stopReason:
 				Array.isArray(content) && content.length ? 'toolUse' : 'stop',
@@ -40,7 +42,7 @@ export function tool_call(
 	name: string,
 	args: ToolCall['arguments'],
 ) {
-	return fauxToolCall(name, args, { id });
+	return scripted_tool_call(name, args, { id });
 }
 
 type ToolReplyOptions = Partial<Omit<ReplyInput, 'on_event'>> & {

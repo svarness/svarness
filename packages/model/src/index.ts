@@ -235,7 +235,7 @@ export type {
 	AuthInteraction,
 	AuthPrompt,
 	AuthType,
-} from '@earendil-works/pi-ai';
+} from '@svarness/ai';
 
 export {
 	decide_trust,

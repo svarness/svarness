@@ -1,8 +1,8 @@
+import { type OAuthCredential } from '@svarness/ai';
 import {
-	fauxAssistantMessage,
-	fauxProvider,
-	type OAuthCredential,
-} from '@earendil-works/pi-ai';
+	scripted_assistant_message,
+	scripted_provider,
+} from '@svarness/ai/testing';
 import {
 	mkdtempDisposableSync,
 	readFileSync,
@@ -11,8 +11,8 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
-import { open_model_access } from './index.ts';
 import { file_credentials } from './credentials.ts';
+import { open_model_access } from './index.ts';
 
 function existing_file(text: string) {
 	const dir = mkdtempDisposableSync(
@@ -41,7 +41,9 @@ test('two sessions share a single token rotation and close waits for persistence
 		env: { ZONE: 'west' },
 	};
 
-	const path = existing_file(JSON.stringify({ faux: first, other }));
+	const path = existing_file(
+		JSON.stringify({ scripted: first, other }),
+	);
 
 	const next = {
 		...first,
@@ -52,11 +54,11 @@ test('two sessions share a single token rotation and close waits for persistence
 
 	const started = Promise.withResolvers<void>();
 	const finish = Promise.withResolvers<void>();
-	const faux = fauxProvider();
+	const scripted = scripted_provider();
 	let rotations = 0;
 
 	const provider = {
-		...faux.provider,
+		...scripted.provider,
 		auth: {
 			oauth: {
 				name: 'Test',
@@ -77,9 +79,9 @@ test('two sessions share a single token rotation and close waits for persistence
 
 	const one = await open_model_access({ auth_path: path });
 	const two = await open_model_access({ auth_path: path });
-	faux.setResponses([
-		fauxAssistantMessage('ok'),
-		fauxAssistantMessage('ok'),
+	scripted.set_responses([
+		scripted_assistant_message('ok'),
+		scripted_assistant_message('ok'),
 	]);
 
 	function request(access: typeof one) {
@@ -87,7 +89,7 @@ test('two sessions share a single token rotation and close waits for persistence
 
 		return access
 			.stream(
-				faux.getModel(),
+				scripted.get_model(),
 				{ messages: [] },
 				{ sessionId: 'rotate' },
 			)
@@ -104,7 +106,7 @@ test('two sessions share a single token rotation and close waits for persistence
 
 	await a;
 	finish.resolve();
-	expect(await closed).toEqual({ faux: next, other });
+	expect(await closed).toEqual({ scripted: next, other });
 	expect((await b).stopReason).toBe('stop');
 	expect(rotations).toBe(1);
 	await two.close();

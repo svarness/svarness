@@ -1,7 +1,4 @@
-import {
-	validateToolArguments,
-	type ToolCall,
-} from '@earendil-works/pi-ai';
+import { validate_tool_arguments, type ToolCall } from '@svarness/ai';
 import type {
 	CommandOutcome,
 	CommandRequest,
@@ -275,7 +272,7 @@ test('the declared facts survive the check a script’s data must pass', () => {
 	};
 
 	const check = (data: ToolCall['arguments']) =>
-		validateToolArguments(tool, {
+		validate_tool_arguments(tool, {
 			type: 'toolCall',
 			id: 'one',
 			name: 'run_command',

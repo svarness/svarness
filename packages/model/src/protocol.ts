@@ -1,14 +1,17 @@
 import {
-	isContextOverflow,
-	isRecoverableLength,
+	is_context_overflow,
+	is_recoverable_length,
+	MissingProviderSdk,
+	provider_failure,
 	type AssistantMessage,
 	type AssistantMessageEvent,
 	type Context,
 	type ImageContent,
 	type Message,
+	type ProviderErrorKind,
 	type TextContent,
 	type ToolCall,
-} from '@earendil-works/pi-ai';
+} from '@svarness/ai';
 import { user_turn_index } from '@svarness/core';
 import type {
 	ChatMessage,
@@ -35,11 +38,25 @@ import { tool_messages, type RoundMessage } from './tool-rounds.ts';
 import { offered_tools, run_call } from './tools/dispatch.ts';
 import { bundled_docs_dir } from './tools/docs.ts';
 
-export class ContextOverflowError extends Error {
-	constructor() {
-		super(
-			"The conversation no longer fits the model's context window. Use /compact, or choose a model with a larger window.",
-		);
+const guidance: Record<ProviderErrorKind, string> = {
+	authentication: 'Check your API key or sign in again with /login.',
+	billing:
+		'Check your spending limit, available credit or unpaid invoices.',
+	rate_limit: 'Rate limit reached. Wait a moment and try again.',
+	access: 'Check that your account has access to this model.',
+	model_unavailable:
+		'This model is unavailable. Choose another with /model.',
+	context_overflow:
+		"The conversation no longer fits the model's context window. Use /compact, or choose a model with a larger window.",
+	service_unavailable:
+		'The service is temporarily unavailable. Try again shortly.',
+};
+
+class ProviderRequestError extends Error {}
+
+export class ContextOverflowError extends ProviderRequestError {
+	constructor(prefix = '') {
+		super(prefix + guidance.context_overflow);
 	}
 }
 
@@ -62,8 +79,26 @@ export async function consume_stream(
 		if (event.type === 'done') return event.message;
 
 		if (event.type === 'error') {
-			if (isContextOverflow(event.error))
-				throw new ContextOverflowError();
+			if (event.error.missing_sdk)
+				throw new ConfigurationError(
+					new MissingProviderSdk(event.error.missing_sdk).message,
+				);
+
+			const failure = provider_failure(event.error);
+
+			if (failure) {
+				const { provider, kind, status } = failure;
+				const http = status ? ` (HTTP ${status})` : '';
+				const prefix = `${provider ?? 'Model provider'}${http}: `;
+
+				if (kind === 'context_overflow')
+					throw new ContextOverflowError(prefix);
+
+				throw new ProviderRequestError(
+					prefix + (kind ? guidance[kind] : 'Model request failed.'),
+				);
+			}
+
 			break;
 		}
 	}
@@ -271,7 +306,7 @@ export function bind_model(
 
 			if (
 				error instanceof ConfigurationError ||
-				error instanceof ContextOverflowError
+				error instanceof ProviderRequestError
 			)
 				throw error;
 			throw new Error(
@@ -374,7 +409,7 @@ export function bind_model(
 				}
 
 				// Some providers report a normal stop even when input overflowed.
-				const overflow = isContextOverflow(
+				const overflow = is_context_overflow(
 					reply,
 					reply.context_window,
 				)
@@ -388,7 +423,7 @@ export function bind_model(
 
 				if (
 					overflow ||
-					isRecoverableLength(reply, reply.max_output ?? 0)
+					is_recoverable_length(reply, reply.max_output ?? 0)
 				) {
 					if (await recovered(discard)) continue;
 

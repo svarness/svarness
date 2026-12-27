@@ -10,8 +10,8 @@
 	},
 	"scripts": {},
 	"dependencies": {
-		"@earendil-works/pi-ai": "catalog:",
 		"@silvia-odwyer/photon-node": "catalog:",
+		"@svarness/ai": "workspace:*",
 		"@svarness/core": "workspace:*",
 		"@svarness/directives": "workspace:*",
 		"@svarness/domain": "workspace:*",

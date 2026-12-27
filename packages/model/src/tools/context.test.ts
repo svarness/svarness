@@ -1,4 +1,4 @@
-import type { ToolCall } from '@earendil-works/pi-ai';
+import type { ToolCall } from '@svarness/ai';
 import type { ContextStore, JsonValue } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import { tool_call } from '../test/tool-reply.ts';

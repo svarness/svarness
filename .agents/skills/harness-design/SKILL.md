@@ -26,8 +26,8 @@ description: Use when proposing, changing or reviewing a svarness feature, tool,
   Explain why the ordinary path or an
   [opt-in extension](../../../docs/extension-examples.md) cannot
   address it. A previous implementation or a Pi limit is not consent.
-- Offer the sign-in methods provided by `pi-ai` without a separate
-  provider allowlist (`packages/model/src/access/index.ts`).
+- Offer the sign-in methods declared by `@svarness/ai` without a
+  separate provider allowlist (`packages/model/src/access/index.ts`).
 - Run `pnpm run test:tool-parity` before and after changing tool
   access, limits or defaults. These offline tests also run in the
   normal CI suite. For an uncovered behaviour, add a regression at its

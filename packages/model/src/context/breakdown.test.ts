@@ -1,9 +1,9 @@
 import {
-	fauxAssistantMessage,
-	fauxText,
-	fauxThinking,
-	fauxToolCall,
-} from '@earendil-works/pi-ai';
+	scripted_assistant_message,
+	scripted_text,
+	scripted_thinking,
+	scripted_tool_call,
+} from '@svarness/ai/testing';
 import type { ChatMessage, RequestRecord } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import { workspace_tools } from '../tools/workspace.ts';
@@ -188,16 +188,20 @@ test('live tool rounds count each block separately and use a fixed size for imag
 		bytes: 3,
 	};
 
-	const call = fauxToolCall('read', { path: 'a' });
+	const call = scripted_tool_call('read', { path: 'a' });
 
 	const messages = [
-		fauxAssistantMessage([fauxText('a'), fauxThinking('b'), call]),
+		scripted_assistant_message([
+			scripted_text('a'),
+			scripted_thinking('b'),
+			call,
+		]),
 		{
 			role: 'toolResult',
 			toolName: call.name,
 			toolCallId: call.id,
 			content: [
-				fauxText('abc'),
+				scripted_text('abc'),
 				{ type: 'image', data: 'data', mimeType: image.mime },
 			],
 		},

@@ -1,5 +1,5 @@
-import type { ImageContent } from '@earendil-works/pi-ai';
 import type { PhotonImage } from '@silvia-odwyer/photon-node';
+import type { ImageContent } from '@svarness/ai';
 import {
 	resize_base64_bytes as max_payload,
 	resize_side_pixels as max_side,

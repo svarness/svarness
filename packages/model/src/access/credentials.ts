@@ -2,7 +2,7 @@ import type {
 	ApiKeyCredential,
 	Credential,
 	CredentialStore,
-} from '@earendil-works/pi-ai';
+} from '@svarness/ai';
 import { execFile } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -11,8 +11,8 @@ import lockfile from 'proper-lockfile';
 import * as v from 'valibot';
 import {
 	AuthFileError,
-	secure_auth_file,
 	replace_private_file,
+	secure_auth_file,
 } from './auth-file.ts';
 
 const auth_entries = v.record(

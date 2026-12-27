@@ -1,4 +1,4 @@
-import type { ToolCall } from '@earendil-works/pi-ai';
+import type { ToolCall } from '@svarness/ai';
 import { ToolFailure } from '@svarness/core';
 import type { WorkspaceTools } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';

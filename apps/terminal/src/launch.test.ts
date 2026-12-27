@@ -1,8 +1,8 @@
 import {
-	fauxAssistantMessage,
-	fauxProvider,
-	fauxToolCall,
-} from '@earendil-works/pi-ai';
+	scripted_assistant_message,
+	scripted_provider,
+	scripted_tool_call,
+} from '@svarness/ai/testing';
 import { parse_launch } from '@svarness/app/args';
 import * as model from '@svarness/model';
 import { open_database } from '@svarness/sqlite';
@@ -26,7 +26,7 @@ function workspace() {
 	vi.stubEnv('SVARNESS_MODEL', undefined);
 	onTestFinished(() => void vi.unstubAllEnvs());
 
-	const faux = fauxProvider({
+	const scripted = scripted_provider({
 		provider: 'fake',
 		models: [{ id: 'plain', reasoning: false }],
 	});
@@ -35,7 +35,7 @@ function workspace() {
 		...model,
 		async open_model_access() {
 			const access = await model.open_model_access();
-			access.register(faux.provider);
+			access.register(scripted.provider);
 
 			return access;
 		},
@@ -92,16 +92,16 @@ function workspace() {
 		return { ui, session: app.session };
 	}
 
-	return { cwd, faux, print, interactive };
+	return { cwd, scripted, print, interactive };
 }
 
 const choose = ['--model', 'fake/plain'];
 
 test('print uses SVARNESS_MODEL unless --model was supplied', async () => {
-	const { print, faux } = workspace();
-	faux.setResponses([
-		fauxAssistantMessage('Environment'),
-		fauxAssistantMessage('Flag'),
+	const { print, scripted } = workspace();
+	scripted.set_responses([
+		scripted_assistant_message('Environment'),
+		scripted_assistant_message('Flag'),
 	]);
 	vi.stubEnv('SVARNESS_MODEL', 'fake/plain');
 	expect((await print(['-p', 'First'])).output).toBe('Environment');
@@ -111,10 +111,10 @@ test('print uses SVARNESS_MODEL unless --model was supplied', async () => {
 });
 
 test('print combines stdin with instructions, saves a resumable session and restores its model', async () => {
-	const { print, faux } = workspace();
-	faux.setResponses([
-		fauxAssistantMessage('One.'),
-		fauxAssistantMessage('Two.'),
+	const { print, scripted } = workspace();
+	scripted.set_responses([
+		scripted_assistant_message('One.'),
+		scripted_assistant_message('Two.'),
 	]);
 
 	const first = await print(
@@ -139,10 +139,10 @@ test('print combines stdin with instructions, saves a resumable session and rest
 });
 
 test('a print extension observes the resumed session, not the temporary startup id', async () => {
-	const { cwd, print, faux } = workspace();
-	faux.setResponses([
-		fauxAssistantMessage('One'),
-		fauxAssistantMessage('Two'),
+	const { cwd, print, scripted } = workspace();
+	scripted.set_responses([
+		scripted_assistant_message('One'),
+		scripted_assistant_message('Two'),
 	]);
 	const { session } = await print([...choose, 'First']);
 	const file = join(cwd, 'observer.mjs');
@@ -163,7 +163,7 @@ test('a print extension observes the resumed session, not the temporary startup 
 });
 
 test('a loaded extension can mask private values in the stored tool log', async () => {
-	const { cwd, print, faux } = workspace();
+	const { cwd, print, scripted } = workspace();
 	const extension = join(cwd, 'mask.mjs');
 	const secret = 'private-example-value';
 	writeFileSync(
@@ -182,12 +182,12 @@ test('a loaded extension can mask private values in the stored tool log', async 
 			api.register_redactions(async () => { throw new Error(file.read()); });
 		}`,
 	);
-	faux.setResponses([
-		fauxAssistantMessage(
-			[fauxToolCall('read', { path: 'example.txt' })],
+	scripted.set_responses([
+		scripted_assistant_message(
+			[scripted_tool_call('read', { path: 'example.txt' })],
 			{ stopReason: 'toolUse' },
 		),
-		fauxAssistantMessage('Done.'),
+		scripted_assistant_message('Done.'),
 	]);
 
 	await print([...choose, '-e', extension, 'Check the example']);
@@ -201,8 +201,8 @@ test('a loaded extension can mask private values in the stored tool log', async 
 });
 
 test('piped text alone runs once and --no-session does not leave a transcript', async () => {
-	const { print, faux } = workspace();
-	faux.setResponses([fauxAssistantMessage('Temporary')]);
+	const { print, scripted } = workspace();
+	scripted.set_responses([scripted_assistant_message('Temporary')]);
 
 	const { session, output } = await print(
 		[...choose, '--no-session', '--mode', 'json'],
@@ -218,14 +218,14 @@ test('piped text alone runs once and --no-session does not leave a transcript', 
 });
 
 test('print fails instead of waiting for a trust decision or loading untrusted project code', async () => {
-	const { cwd, print, faux } = workspace();
+	const { cwd, print, scripted } = workspace();
 	const folder = join(cwd, '.svarness', 'extensions');
 	mkdirSync(folder, { recursive: true });
 	writeFileSync(join(folder, 'test.js'), 'export default () => {}');
 	await expect(print([...choose, 'check'])).rejects.toThrow(
 		'--no-approve',
 	);
-	faux.setResponses([fauxAssistantMessage('Done')]);
+	scripted.set_responses([scripted_assistant_message('Done')]);
 	expect(
 		(await print(['--no-approve', ...choose], 'check')).output,
 	).toBe('Done');
@@ -240,8 +240,10 @@ test('a broken peer connection does not close the terminal', async () => {
 
 for (const width of [48, 120]) {
 	test(`--resume opens workspace history before model setup at ${width} columns`, async () => {
-		const { interactive, print, faux } = workspace();
-		faux.setResponses([fauxAssistantMessage('Saved answer')]);
+		const { interactive, print, scripted } = workspace();
+		scripted.set_responses([
+			scripted_assistant_message('Saved answer'),
+		]);
 		const saved = await print([...choose, 'First question']);
 		const { ui, session } = await interactive(['--resume'], width);
 		await frame_with(ui, 'Workspace history');
@@ -251,8 +253,10 @@ for (const width of [48, 120]) {
 	});
 
 	test(`a configured launch sends a literal prompt directly at ${width} columns`, async () => {
-		const { interactive, faux } = workspace();
-		faux.setResponses([fauxAssistantMessage('Next answer')]);
+		const { interactive, scripted } = workspace();
+		scripted.set_responses([
+			scripted_assistant_message('Next answer'),
+		]);
 
 		const { ui, session } = await interactive(
 			[...choose, '/literal prompt'],
@@ -264,8 +268,10 @@ for (const width of [48, 120]) {
 	});
 
 	test(`a launch prompt waits for model selection at ${width} columns`, async () => {
-		const { interactive, faux } = workspace();
-		faux.setResponses([fauxAssistantMessage('First answer')]);
+		const { interactive, scripted } = workspace();
+		scripted.set_responses([
+			scripted_assistant_message('First answer'),
+		]);
 
 		const { ui, session } = await interactive(
 			['First question'],

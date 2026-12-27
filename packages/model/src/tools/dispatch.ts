@@ -3,7 +3,7 @@ import type {
 	Tool,
 	ToolCall,
 	ToolResultMessage,
-} from '@earendil-works/pi-ai';
+} from '@svarness/ai';
 import {
 	max_extension_output_chars,
 	max_output_chars,

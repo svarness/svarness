@@ -1,7 +1,7 @@
 import {
-	fauxProvider,
-	type FauxResponseStep,
-} from '@earendil-works/pi-ai';
+	scripted_provider,
+	type ScriptedResponseStep,
+} from '@svarness/ai/testing';
 import { mkdtempDisposableSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -9,8 +9,8 @@ import { onTestFinished, vi } from 'vite-plus/test';
 import { open_model_access } from '../access/index.ts';
 import { create_live_model } from '../index.ts';
 
-export async function faux_model(
-	responses: FauxResponseStep[],
+export async function scripted_model(
+	responses: ScriptedResponseStep[],
 	read?: Parameters<typeof create_live_model>[5],
 ) {
 	vi.stubEnv('SVARNESS_MODEL', undefined);
@@ -30,15 +30,15 @@ export async function faux_model(
 
 	onTestFinished(() => access.close());
 
-	const faux = fauxProvider({
+	const scripted = scripted_provider({
 		provider: 'fake',
 		models: [{ id: 'plain', reasoning: false }],
 	});
 
-	faux.setResponses(responses);
-	access.register(faux.provider);
+	scripted.set_responses(responses);
+	access.register(scripted.provider);
 
-	const { provider, id } = faux.getModel();
+	const { provider, id } = scripted.get_model();
 
 	return create_live_model(
 		undefined,

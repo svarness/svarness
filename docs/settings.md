@@ -61,7 +61,7 @@ Changing Speed doesn't change Thinking.
 
 | Setting    | Values                                           | Default      | Notes                                                                                  |
 | ---------- | ------------------------------------------------ | ------------ | -------------------------------------------------------------------------------------- |
-| Provider   | any pi-ai provider                               | first set up | Blank uses the first with credentials (see providers)                                  |
+| Provider   | any configured provider                          | first set up | Blank uses the first with credentials (see providers)                                  |
 | Model      | that provider's model                            | choose one   | Tool-capable models only; see [overrides](providers.md#use-an-environment-key-instead) |
 | Thinking   | Off, Minimal, Low, Medium, High, Extra high, Max | Off          | Only levels the model accepts (see thinking)                                           |
 | Speed      | Standard, Fast                                   | Standard     | Only on supported models                                                               |
@@ -91,11 +91,12 @@ new requests without changing the chat model.
 ### Context and compaction
 
 Context window is saved per provider and model. On the next request,
-Pi uses it to budget the reply. The meter and automatic compaction use
-that request's window. Blank restores the default: 872,000 tokens for
+Svarness uses it to budget the reply. The meter and automatic
+compaction use that request's window. Blank restores the default:
+872,000 tokens for
 [`openai-codex/gpt-6.3-astra`](https://developers.openai.com/codex/models),
-Pi's catalogue value otherwise. A larger window can cost more and does
-not raise the provider's limit.
+the bundled catalogue value otherwise. A larger window can cost more
+and does not raise the provider's limit.
 
 | Setting               | Values                                             | Default            | Notes                                                                                                                  |
 | --------------------- | -------------------------------------------------- | ------------------ | ---------------------------------------------------------------------------------------------------------------------- |
@@ -107,15 +108,22 @@ not raise the provider's limit.
 
 ### Requests and caching
 
-| Setting          | Values                                              | Default                    | Notes                                                                                                                                        |
-| ---------------- | --------------------------------------------------- | -------------------------- | -------------------------------------------------------------------------------------------------------------------------------------------- |
-| Prompt cache     | 5 minutes (Pi default), 1 hour, Off                 | 5 minutes (Pi default)     | How long the provider keeps the start of each request for cheaper reads; every request sends the session id as the cache key (see providers) |
-| Request timeout  | Pi default, 1, 2, 5, 10, 30 minutes                 | Pi default                 | How long to wait for the provider to answer a model request; Pi default is the provider client's own (10 minutes for OpenAI and Anthropic)   |
-| Request retries  | Pi default, None, 1, 4, 8                           | Pi default                 | Retries by the provider client on network, rate-limit and server errors; Pi default is the client's own (2 for OpenAI and Anthropic)         |
-| Max reply length | Pi default (model's limit), 4k, 8k, 16k, 32k tokens | Pi default (model's limit) | Most tokens in one reply, thinking included; never above the model's limit                                                                   |
-| HTTP proxy       | http:// or https:// URL                             | none                       | Model requests go through it; blank uses `HTTP_PROXY` and `HTTPS_PROXY`; a password in the URL is saved with the settings                    |
-| Block images     | On, Off                                             | Off                        | Send no images to the model; each becomes a note (see images)                                                                                |
-| Resize images    | On, Off                                             | Off                        | Shrink images that exceed the pixel limit or reach the base64 size limit (see [Images](images.md))                                           |
+| Setting          | Values                             | Default             | Notes                                                                                                                                                             |
+| ---------------- | ---------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Prompt cache     | 5 minutes (default), 1 hour, Off   | 5 minutes (default) | Requested cache duration where supported. Providers may cache automatically or use a different duration (see [providers](providers.md#configure-prompt-caching)). |
+| Request timeout  | Default, 1, 2, 5, 10, 30 minutes   | Default             | How long to wait for the provider to answer a model request; the default sets no explicit timeout, so the provider and network limits decide                      |
+| Request retries  | 2 retries, None, 1, 4, 8           | 2 retries           | Retries on network, rate-limit and server errors with backoff; the default is 2, and the AWS SDK uses its own                                                     |
+| Max reply length | Model max, 4k, 8k, 16k, 32k tokens | Model max           | Most tokens in one reply, thinking included; the default is the provider's output limit, reduced to fit the space left in the context window                      |
+| HTTP proxy       | http:// or https:// URL            | none                | Model requests go through it; blank uses `HTTP_PROXY` and `HTTPS_PROXY`; a password in the URL is saved with the settings                                         |
+| Block images     | On, Off                            | Off                 | Send no images to the model; each becomes a note (see images)                                                                                                     |
+| Resize images    | On, Off                            | Off                 | Shrink images that exceed the pixel limit or reach the base64 size limit (see [Images](images.md))                                                                |
+
+Request settings apply to replies, agents and side requests. Names,
+suggestions and compaction summaries use their own reply limits.
+Provider and network limits still apply. Bedrock uses the AWS SDK's
+own timeouts and retries. See
+[request options](../packages/model/src/request/options.ts) and
+[Bedrock](../packages/ai/src/bedrock.ts).
 
 ### Data and retention
 
@@ -163,12 +171,6 @@ caching.
 Reduce motion makes settings sections, inline help, file previews and
 transcript rows open and close immediately. It keeps the splash still
 and shows `●` while working. Off restores the individual choices.
-
-Request timeout, Request retries, Max reply length and HTTP proxy
-apply to every model request: replies, agents' replies, suggestions,
-names and compaction summaries. A side request keeps its own short
-reply length
-([request/options.ts](../packages/model/src/request/options.ts)).
 
 The tab title is `<glyph> <session name> - <project>`. The glyph is
 the spinner while the model or a command runs, `◉` while an `ask_user`

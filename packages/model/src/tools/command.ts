@@ -1,7 +1,4 @@
-import {
-	validateToolArguments,
-	type ToolCall,
-} from '@earendil-works/pi-ai';
+import { validate_tool_arguments, type ToolCall } from '@svarness/ai';
 import type {
 	CommandRequest,
 	ContextStore,
@@ -115,7 +112,7 @@ export function command_preview(text: string, context: ContextStore) {
 
 function parse_args(call: ToolCall): CommandRequest | undefined {
 	try {
-		const args: CommandRequest = validateToolArguments(
+		const args: CommandRequest = validate_tool_arguments(
 			command_tool,
 			call,
 		);

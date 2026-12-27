@@ -1,13 +1,14 @@
 import {
-	fauxAssistantMessage,
-	fauxProvider,
-	fauxText,
-	fauxThinking,
-	registerSessionResourceCleanup,
+	builtin_models,
 	type AuthInteraction,
 	type SimpleStreamOptions,
-} from '@earendil-works/pi-ai';
-import { builtinModels } from '@earendil-works/pi-ai/providers/all';
+} from '@svarness/ai';
+import {
+	scripted_assistant_message,
+	scripted_provider,
+	scripted_text,
+	scripted_thinking,
+} from '@svarness/ai/testing';
 import {
 	mkdtempSync,
 	readFileSync,
@@ -81,7 +82,7 @@ test('providers offer their subscription and API key methods and recognise store
 			.map((p) => [p.id, p.methods.map((m) => m.type)]),
 	);
 
-	for (const provider of builtinModels().getProviders()) {
+	for (const provider of builtin_models().get_providers()) {
 		if (!provider.getModels().length) continue;
 		const offered = methods.get(provider.id);
 
@@ -111,6 +112,55 @@ test('providers offer their subscription and API key methods and recognise store
 	await access.close();
 });
 
+test('Anthropic offers only API keys and keeps an old subscription removable, not ready', async () => {
+	const path = auth_path();
+	const access = await open_model_access({ auth_path: path });
+	onTestFinished(() => access.close());
+	const provider = 'anthropic';
+	const model = access.models(provider)[0].id;
+
+	const methods = access
+		.providers()
+		.find((p) => p.id === provider)?.methods;
+
+	expect(methods?.map((m) => m.type)).toEqual(['api_key']);
+	await expect(
+		access.login(provider, 'oauth', typing()),
+	).rejects.toThrow('does not offer');
+
+	process.env.ANTHROPIC_AUTH_TOKEN = 'old-bearer';
+	process.env.ANTHROPIC_OAUTH_TOKEN = 'old-subscription';
+	expect(await access.source(provider)).toBeUndefined();
+
+	const saved = JSON.stringify({
+		anthropic: {
+			type: 'oauth',
+			access: 'old',
+			refresh: 'old',
+			expires: 1,
+		},
+	});
+
+	writeFileSync(path, saved);
+	process.env.ANTHROPIC_API_KEY = 'test-key';
+	expect(await access.source(provider)).toBeUndefined();
+	await expect(access.resolve({ provider, model })).rejects.toThrow(
+		/\/login.*\/logout/,
+	);
+	expect(await access.stored()).toContain(provider);
+	expect(readFileSync(path, 'utf8')).toBe(saved);
+
+	await access.logout(provider);
+	expect(await access.source(provider)).toMatchObject({
+		source: 'ANTHROPIC_API_KEY',
+	});
+	await access.login(provider, 'api_key', typing('saved-key'));
+	expect(await access.source(provider)).toMatchObject({
+		source: 'stored',
+		type: 'api_key',
+	});
+});
+
 test('models come from the catalogue, with thinking levels only for reasoning models', async () => {
 	const access = await open_model_access({ auth_path: auth_path() });
 	const models = access.models('anthropic');
@@ -118,12 +168,12 @@ test('models come from the catalogue, with thinking levels only for reasoning mo
 
 	for (const m of models) expect(m.provider).toBe('anthropic');
 
-	const faux = fauxProvider({
+	const scripted = scripted_provider({
 		provider: 'plain',
 		models: [{ id: 'flat', reasoning: false }],
 	});
 
-	access.register(faux.provider);
+	access.register(scripted.provider);
 	expect(access.model('plain', 'flat')?.thinking).toEqual([]);
 	expect(
 		access.models('openai').some((m) => m.thinking.includes('high')),
@@ -171,104 +221,41 @@ test('an API key login is stored 0600 in svarness’s file and removed by logout
 	await access.close();
 });
 
-function cleanup_log() {
-	const log: (string | undefined)[] = [];
-	onTestFinished(
-		registerSessionResourceCleanup((id) => log.push(id)),
-	);
-
-	return log;
-}
-
-test('close releases cached sessions once, without closing a session still in use', async () => {
-	const cleaned = cleanup_log();
+test('closing one owner aborts only its requests, even for a shared session', async () => {
 	const first = await open_model_access({ auth_path: auth_path() });
-	const next = await open_model_access({ auth_path: auth_path() });
-	const faux = fauxProvider();
-	first.register(faux.provider);
-	next.register(faux.provider);
-
-	function ask(access: typeof first, session?: string) {
-		faux.appendResponses([fauxAssistantMessage('hello')]);
-		const options = { sessionId: session };
-
-		return access
-			.stream(faux.getModel(), { messages: [] }, options)
-			.result();
-	}
-
-	await Promise.all([
-		ask(first, 'parent'),
-		ask(first, 'agent'),
-		ask(first, 'agent'),
-		ask(first),
-		ask(next, 'parent'),
-	]);
-	expect(cleaned).toEqual([]);
-	await Promise.all([first.close(), first.close()]);
-	expect(cleaned).toEqual(['agent']);
-	await next.close();
-	expect(cleaned).toEqual(['agent', 'parent']);
-});
-
-test('close does not wait for a provider that ignores abort and cleans up a late result', async () => {
-	const access = await open_model_access({ auth_path: auth_path() });
-	const faux = fauxProvider();
+	const other = await open_model_access({ auth_path: auth_path() });
+	const scripted = scripted_provider();
 	const started = Promise.withResolvers<void>();
 	const finish = Promise.withResolvers<void>();
-	const cleaned = cleanup_log();
-	access.register(faux.provider);
-	faux.setResponses([
+	first.register(scripted.provider);
+	other.register(scripted.provider);
+	scripted.set_responses([
 		async () => {
 			started.resolve();
 			await finish.promise;
 
-			return fauxAssistantMessage('late');
+			return scripted_assistant_message('late');
 		},
+		scripted_assistant_message('still running'),
 	]);
 
 	const options = {
-		sessionId: 'agent',
+		sessionId: 'shared',
 		signal: new AbortController().signal,
 	};
 
-	const result = access
-		.stream(faux.getModel(), { messages: [] }, options)
-		.result();
-
-	await started.promise;
-	await access.close();
-	expect(cleaned).toEqual(['agent']);
-	finish.resolve();
-	expect((await result).stopReason).toBe('aborted');
-	expect(cleaned).toEqual(['agent', 'agent']);
-});
-
-test('a failing cleanup does not skip the next session', async () => {
-	const access = await open_model_access({ auth_path: auth_path() });
-	const faux = fauxProvider();
-	const cleaned = cleanup_log();
-	onTestFinished(
-		registerSessionResourceCleanup((id) => {
-			if (id === 'parent') throw new Error('cleanup failed');
-		}),
-	);
-	access.register(faux.provider);
-	faux.setResponses([
-		fauxAssistantMessage('a'),
-		fauxAssistantMessage('b'),
-	]);
-
-	for (const id of ['parent', 'agent']) {
-		const options = { sessionId: id };
-
-		await access
-			.stream(faux.getModel(), { messages: [] }, options)
+	const ask = (access: typeof first) =>
+		access
+			.stream(scripted.get_model(), { messages: [] }, options)
 			.result();
-	}
 
-	await access.close();
-	expect(cleaned).toEqual(['parent', 'agent']);
+	const pending = ask(first);
+	await started.promise;
+	await Promise.all([first.close(), first.close()]);
+	finish.resolve();
+	expect((await pending).stopReason).toBe('aborted');
+	expect((await ask(other)).stopReason).toBe('stop');
+	await other.close();
 });
 
 test('a refused credential file is not used, but environment keys still work', async () => {
@@ -296,7 +283,7 @@ test('the live model uses the chosen provider and model and passes the thinking 
 	const access = await open_model_access({ auth_path: auth_path() });
 	const seen: (SimpleStreamOptions | undefined)[] = [];
 
-	const faux = fauxProvider({
+	const scripted = scripted_provider({
 		provider: 'fake',
 		models: [
 			{ id: 'thinker', reasoning: true },
@@ -304,19 +291,19 @@ test('the live model uses the chosen provider and model and passes the thinking 
 		],
 	});
 
-	faux.setResponses([
+	scripted.set_responses([
 		(_context, options) => {
 			seen.push(options);
 
-			return fauxAssistantMessage('hello');
+			return scripted_assistant_message('hello');
 		},
 		(_context, options) => {
 			seen.push(options);
 
-			return fauxAssistantMessage('again');
+			return scripted_assistant_message('again');
 		},
 	]);
-	access.register(faux.provider);
+	access.register(scripted.provider);
 
 	let selection = {
 		provider: 'fake',
@@ -421,18 +408,18 @@ test.each([
 test('the live model streams a reasoning model\u2019s thinking separately from its text', async () => {
 	const access = await open_model_access({ auth_path: auth_path() });
 
-	const faux = fauxProvider({
+	const scripted = scripted_provider({
 		provider: 'fake',
 		models: [{ id: 'thinker', reasoning: true }],
 	});
 
-	faux.setResponses([
-		fauxAssistantMessage([
-			fauxThinking('Check the config first.'),
-			fauxText('Done.'),
+	scripted.set_responses([
+		scripted_assistant_message([
+			scripted_thinking('Check the config first.'),
+			scripted_text('Done.'),
 		]),
 	]);
-	access.register(faux.provider);
+	access.register(scripted.provider);
 
 	const model = create_live_model(
 		undefined,

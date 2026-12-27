@@ -90,12 +90,6 @@ async function offline(provider: string, fail = false) {
 	access.stream = (model, context, options) => {
 		contexts.push(JSON.stringify(context));
 
-		if (
-			model.provider === codex.provider &&
-			options.transport !== 'sse'
-		)
-			throw new Error('No WebSockets in tests.');
-
 		return stream(model, context, {
 			...options,
 			maxRetries: 0,

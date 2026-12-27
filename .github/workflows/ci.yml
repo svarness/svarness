@@ -91,6 +91,10 @@ jobs:
           pnpm run check:boundaries
           pnpm --filter @svarness/site run test
 
+      - name: Test the AI runtime
+        if: matrix.task == 'checks'
+        run: pnpm --filter @svarness/ai test
+
       - name: Test the Code Mode package
         if: matrix.task == 'checks'
         run: pnpm --filter @svarness/codemode test

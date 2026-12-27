@@ -1,4 +1,4 @@
-import type { ToolCall } from '@earendil-works/pi-ai';
+import type { ToolCall } from '@svarness/ai';
 import { markdown_sections } from '@svarness/markdown/sections';
 import { parse_doc } from '@svarness/rules';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';

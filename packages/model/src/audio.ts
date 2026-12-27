@@ -1,8 +1,4 @@
-import type {
-	Api,
-	Model,
-	SimpleStreamOptions,
-} from '@earendil-works/pi-ai';
+import type { Api, Model, SimpleStreamOptions } from '@svarness/ai';
 import {
 	max_attachment_bytes,
 	type AudioTarget,
@@ -111,7 +107,6 @@ export function audio_options(
 	check_destination(chosen, audio, active());
 
 	return {
-		transport: 'sse',
 		cacheRetention: 'none',
 		onPayload(payload, model) {
 			check_destination(model, audio, active());

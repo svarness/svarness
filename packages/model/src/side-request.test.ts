@@ -1,14 +1,14 @@
+import { type SimpleStreamOptions } from '@svarness/ai';
 import {
-	fauxAssistantMessage,
-	type FauxResponseStep,
-	type SimpleStreamOptions,
-} from '@earendil-works/pi-ai';
+	scripted_assistant_message,
+	type ScriptedResponseStep,
+} from '@svarness/ai/testing';
 import type { RequestRecord } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
-import { faux_model } from './test/live-model.ts';
+import { scripted_model } from './test/live-model.ts';
 
-async function live(responses: FauxResponseStep[]) {
-	const model = await faux_model(responses);
+async function live(responses: ScriptedResponseStep[]) {
+	const model = await scripted_model(responses);
 
 	if (!model.name || !model.suggest)
 		throw new Error('The live model asks for names and suggestions.');
@@ -45,7 +45,7 @@ test('a name is cleaned, bounded to 60 tokens and its request reported', async (
 		(_context, options) => {
 			seen.push(options);
 
-			return fauxAssistantMessage(
+			return scripted_assistant_message(
 				'"Slow Query!"\nbecause of the index',
 			);
 		},
@@ -67,7 +67,7 @@ test('a name is cleaned, bounded to 60 tokens and its request reported', async (
 });
 
 test('an answer with nothing usable in it is no name, though it was a request', async () => {
-	const model = await live([fauxAssistantMessage('---')]);
+	const model = await live([scripted_assistant_message('---')]);
 	const records: RequestRecord[] = [];
 
 	expect(
@@ -84,7 +84,7 @@ test('suggestions send only the last complete exchange and return one clean line
 			for (const message of messages)
 				if (message.role === 'user') prompts.push(message.content);
 
-			return fauxAssistantMessage(
+			return scripted_assistant_message(
 				'"add an index"\nthen benchmark it',
 			);
 		},
@@ -129,7 +129,10 @@ test('without a question and a reply there is no suggestion request to bill', as
 });
 
 test('a name stopped before it is sent throws and records nothing', async () => {
-	const model = await live([fauxAssistantMessage('slow-query')]);
+	const model = await live([
+		scripted_assistant_message('slow-query'),
+	]);
+
 	const records: RequestRecord[] = [];
 	const controller = new AbortController();
 	controller.abort();

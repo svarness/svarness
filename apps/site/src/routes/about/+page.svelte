@@ -95,9 +95,11 @@
 			<a href={doc_path('settings')}>settings</a>.
 		</p>
 		<p>
-			svarness uses <a href="https://pi.dev/">Pi</a>’s
-			<code>pi-ai</code> to connect to model providers. Pi also inspired
-			how extensions work in svarness.
+			svarness connects to <a href={doc_path('providers')}>
+				model providers
+			</a>
+			through its built-in runtime. <a href="https://pi.dev/">Pi</a>
+			inspired how extensions work in svarness.
 		</p>
 
 		<h2>Build on the Harness API</h2>

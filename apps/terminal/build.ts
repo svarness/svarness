@@ -1,3 +1,4 @@
+import ai from '@svarness/ai/package.json' with { type: 'json' };
 import { parse_doc } from '@svarness/rules';
 import { build_dashboard } from '@svarness/web/build';
 import { execFileSync } from 'node:child_process';
@@ -25,16 +26,21 @@ import { sql_assets } from './sql-assets.ts';
 const here = import.meta.dirname;
 const dist = join(here, 'dist');
 
-const external_packages = [
+const runtime_packages = [
 	'svelte',
 	'@opentui/core',
 	'@resvg/resvg-js',
-	'@earendil-works/pi-ai',
 	'@silvia-odwyer/photon-node',
 	'quickjs-wasi',
 ];
 
-const missing = external_packages.filter(
+// Only the matching adapters import the AI package's optional SDKs.
+const external_packages = [
+	...runtime_packages,
+	...Object.keys(ai.peerDependencies),
+];
+
+const missing = runtime_packages.filter(
 	(name) => !(name in pkg.dependencies),
 );
 
@@ -254,6 +260,11 @@ const raw_base =
 	'https://raw.githubusercontent.com/svarness/svarness/main/';
 
 await copyFile(join(here, '../..', 'LICENSE'), join(here, 'LICENSE'));
+
+await copyFile(
+	join(here, '../../packages/ai/THIRD_PARTY_NOTICES.txt'),
+	join(dist, 'AI_NOTICES.txt'),
+);
 
 await writeFile(
 	join(here, 'README.md'),

@@ -261,6 +261,10 @@ export const tools_help = {
 					value: 'Run a shell command immediately.',
 				},
 				{
+					label: 'start_task / task_status / cancel_task',
+					value: 'Start, inspect or stop a background shell command.',
+				},
+				{
 					label: 'codemode',
 					value:
 						'Run JavaScript with file, shell and extension tools.',

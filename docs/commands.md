@@ -85,6 +85,31 @@ under `tools.workspace`, commands under `tools.shell` and saved
 results under `tools.context`. Direct model calls still use names like
 `list` and `run_command`.
 
+For a [background shell task](shell.md), `tools.shell.start` returns a
+task snapshot without holding a worker open. Save its ID to check
+output from a later script:
+
+```js
+const task = await tools.shell.start({
+	command: 'pnpm test',
+	wake: true,
+});
+store('tests', task.id);
+return task.id;
+```
+
+```js
+const task = await tools.shell.status({ id: load('tests') });
+return [task.status, task.exit_code, task.output.slice(-500)];
+```
+
+Use `await tools.shell.cancel({ id: load('tests') })` to stop it. The
+[direct tools](../packages/model/src/tools/task.ts) are `start_task`,
+`task_status` and `cancel_task`. If the user moves a foreground
+command to the background, `tools.shell.run` returns a task with an
+`id` instead of a finished command. A result hook that replaces shell
+output gives the script its replacement text instead of a snapshot.
+
 In a workspace script, `tools.workspace.list` returns `entries` and
 `truncated`. Each entry has a `name` and a `directory` flag. Direct
 listings and read-only view scripts still return text. Use `gather`

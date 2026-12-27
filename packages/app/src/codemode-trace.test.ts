@@ -2,7 +2,9 @@ import { open_context } from '@svarness/context';
 import { Conversation } from '@svarness/core';
 import type { ReplyEvent, WorkspaceTools } from '@svarness/domain';
 import {
+	codemode_sessions,
 	create_workspace_ports,
+	create_workspace_tools,
 	run_codemode,
 } from '@svarness/local';
 import { bind_model } from '@svarness/model';
@@ -373,6 +375,93 @@ test('a script can inspect failed commands and gather files without bypassing ho
 			'run_command',
 			'run_command',
 			'run_command',
+		]);
+	} finally {
+		chat.dispose();
+	}
+});
+
+test('background commands outlive their scripts and later scripts can inspect and stop them', async () => {
+	const tools = await create_workspace_tools(
+		temp_folder('script-task-'),
+	);
+
+	const sessions = codemode_sessions();
+	tools.bind_codemode_environment(() => sessions.environment('test'));
+
+	const scripts = [
+		`
+			const task = await tools.shell.start({ command: 'first' });
+			store('first', task.id);
+			return task.status;
+		`,
+		`
+			const task = await tools.shell.run({ command: 'second' });
+			store('second', task.id);
+			return task.status;
+		`,
+		`
+			const first = await tools.shell.status({ id: load('first') });
+			const second = await tools.shell.status({ id: load('second') });
+			return [first.command, first.status, second.command, second.status];
+		`,
+		`
+			const first = await tools.shell.cancel({ id: load('first') });
+			const second = await tools.shell.cancel({ id: load('second') });
+			return [first.status, first.output, second.status, second.output];
+		`,
+	].map((code, i) => tool_call('script-' + i, 'codemode', { code }));
+
+	const foreground = Promise.withResolvers<void>();
+
+	const chat = new Conversation({
+		shell: {
+			cwd: '/w',
+			async run(command, { signal }) {
+				if (command === 'second') foreground.resolve();
+
+				await new Promise<void>((resolve) =>
+					signal.addEventListener('abort', () => resolve(), {
+						once: true,
+					}),
+				);
+
+				return {
+					exit_code: null,
+					output: command + ' ended',
+					timed_out: false,
+					omitted: 0,
+				};
+			},
+		},
+		model: bind_model(async () => {
+			const script = scripts.shift();
+
+			return assistant_message(script ? [script] : 'Done');
+		}, tools),
+	});
+
+	try {
+		const done = chat.send('start both');
+		await Promise.race([foreground.promise, done]);
+		chat.tasks.background(chat.tasks.foreground[0].id);
+		await done;
+		expect(chat.error).toBeUndefined();
+
+		const results = chat.messages[1].commands
+			?.filter((run) => run.tool === 'codemode')
+			.map((run) => run.output);
+
+		expect(results).toEqual([
+			'running',
+			'running',
+			JSON.stringify(['first', 'running', 'second', 'running']),
+			JSON.stringify([
+				'stopped',
+				'first ended',
+				'stopped',
+				'second ended',
+			]),
 		]);
 	} finally {
 		chat.dispose();

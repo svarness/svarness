@@ -224,6 +224,8 @@ export type { ExtensionsInfo } from './prompt/extensions.ts';
 
 export { built_in_tool_names, run_call } from './tools/dispatch.ts';
 
+export { task_tool_names } from './tools/task.ts';
+
 export { lookup_docs } from './tools/docs.ts';
 
 export { checked_tool } from './tools/checked.ts';

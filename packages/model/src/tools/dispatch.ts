@@ -15,7 +15,6 @@ import {
 	type ToolDisplay,
 	type WorkspaceTools,
 } from '@svarness/domain';
-import { addAbortListener } from 'node:events';
 import { change_tools, run_change_call } from './change.ts';
 import {
 	command_output_schema,
@@ -36,12 +35,19 @@ import {
 	run_extra,
 	scriptable,
 } from './extra.ts';
+import { after_hook, before_hook } from './hooks.ts';
 import {
 	recall_tool_name,
 	recall_tools,
 	run_recall,
 } from './recall.ts';
 import { bounded_text, tool_result, type ToolRun } from './result.ts';
+import {
+	run_task_call,
+	task_output_schema,
+	task_tool_names,
+	task_tools,
+} from './task.ts';
 import { run_view, view_tools } from './view.ts';
 import {
 	run_widget,
@@ -61,15 +67,18 @@ type ToolGroup = {
 		docs_dir?: string,
 	) => boolean;
 	tools: (
-		input: Pick<ReplyInput, 'widgets' | 'extra_tools'>,
+		input: Pick<ReplyInput, 'widgets' | 'extra_tools' | 'on_task'>,
 	) => Tool[];
 };
 
 const tool_groups: readonly ToolGroup[] = [
 	{
 		on: (_, tools) => Boolean(tools),
-		tools: ({ extra_tools }) =>
-			workspace_tools(extra_tools?.some(scriptable)),
+		tools: ({ extra_tools, on_task }) =>
+			workspace_tools(
+				extra_tools?.some(scriptable),
+				Boolean(on_task),
+			),
 	},
 	{
 		on: (input) => Boolean(input.on_change),
@@ -78,6 +87,10 @@ const tool_groups: readonly ToolGroup[] = [
 	{
 		on: (input) => Boolean(input.on_command),
 		tools: () => [command_tool],
+	},
+	{
+		on: (input) => Boolean(input.on_task),
+		tools: () => task_tools,
 	},
 	{
 		on: (input) => Boolean(input.context),
@@ -155,6 +168,16 @@ const built_in_scripts = new Map<
 		command_tool_name,
 		{ script_path: 'shell.run', outputSchema: command_output_schema },
 	],
+	...Object.entries(task_tool_names).map(
+		([action, name]) =>
+			[
+				name,
+				{
+					script_path: 'shell.' + action,
+					outputSchema: task_output_schema,
+				},
+			] as const,
+	),
 	[
 		'context_search',
 		{
@@ -182,6 +205,7 @@ function script_tools(
 		context: input.context,
 		on_change: input.on_change,
 		on_command: input.on_command,
+		on_task: input.on_task,
 		extra_tools: input.extra_tools?.flatMap((tool) =>
 			scriptable(tool)
 				? [{ ...tool, codemode: 'also' as const }]
@@ -207,7 +231,10 @@ function script_tools(
 			parameters: { ...parameters },
 			script_path: source?.script_path,
 			group: source?.group,
-			outputSchema: source?.outputSchema,
+			outputSchema:
+				name === command_tool_name && input.on_task
+					? { anyOf: [command_output_schema, task_output_schema] }
+					: source?.outputSchema,
 			async run(args, signal) {
 				const run = await run_call(
 					{
@@ -291,6 +318,7 @@ function dispatch(
 	const {
 		on_change,
 		on_command,
+		on_task,
 		capture,
 		context,
 		widgets,
@@ -331,6 +359,20 @@ function dispatch(
 			capture,
 		);
 
+	if (on_task) {
+		const tool = task_tools.find((t) => t.name === call.name);
+
+		if (tool)
+			return run_task_call(
+				tool,
+				call,
+				on_task,
+				input,
+				display,
+				on_tool,
+			);
+	}
+
 	if (context && context_tools.some((t) => t.name === call.name))
 		return run_context(
 			call,
@@ -355,49 +397,25 @@ export function tool_result_text(result: ToolResultMessage) {
 		.join('\n');
 }
 
-// Stop waiting even if a hook ignores cancellation. Never use its late result.
-async function wait_for_hook(
-	answer: Promise<string | undefined> | undefined,
-	signal: AbortSignal,
-) {
-	if (!answer) return;
-	const stopped = Promise.withResolvers<never>();
-
-	using _listener = addAbortListener(signal, () =>
-		stopped.reject(signal.reason),
-	);
-
-	return await Promise.race([answer, stopped.promise]);
-}
-
 async function hooked(
 	call: ToolCall,
-	{ hooks, signal }: Pick<ReplyInput, 'hooks' | 'signal'>,
+	input: Pick<ReplyInput, 'hooks' | 'signal'>,
 	run: () => ToolRun | Promise<ToolRun>,
 ): Promise<ToolRun> {
-	if (!hooks || call.argumentsError !== undefined) return run();
+	if (!input.hooks || call.argumentsError !== undefined) return run();
 	const seen = { name: call.name, input: call.arguments ?? {} };
 
-	const reason = await wait_for_hook(
-		hooks.before?.(seen, signal),
-		signal,
-	);
+	const reason = await before_hook(seen, input);
 
 	if (reason !== undefined)
 		return { result: tool_result(call, reason, true) };
-	signal.throwIfAborted();
 	const ran = await run();
 	const { result } = ran;
 
-	if (signal.aborted) return ran;
-
-	const replaced = await wait_for_hook(
-		hooks.after?.(
-			seen,
-			{ text: tool_result_text(result), is_error: result.isError },
-			signal,
-		),
-		signal,
+	const replaced = await after_hook(
+		seen,
+		{ text: tool_result_text(result), is_error: result.isError },
+		input,
 	);
 
 	if (replaced === undefined) return ran;
@@ -502,8 +520,16 @@ export async function run_call(
 				input.context,
 				extra ? max_extension_output_chars : max_output_chars,
 			);
-		else if (call.name === command_tool_name && input.context)
-			block.text = command_preview(block.text, input.context);
+		else if (
+			input.context &&
+			(call.name === command_tool_name ||
+				task_tools.some((tool) => tool.name === call.name))
+		)
+			block.text = command_preview(
+				call.name,
+				block.text,
+				input.context,
+			);
 	}
 
 	return { result, display, data: run.data, metrics: sink.metrics };

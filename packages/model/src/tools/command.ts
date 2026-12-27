@@ -1,5 +1,10 @@
-import { validate_tool_arguments, type ToolCall } from '@svarness/ai';
+import {
+	validate_tool_arguments,
+	type Tool,
+	type ToolCall,
+} from '@svarness/ai';
 import type {
+	CommandOutcome,
 	CommandRequest,
 	ContextStore,
 	JsonValue,
@@ -68,23 +73,29 @@ export const command_output_schema = {
 // Larger delays overflow Node timers and fire almost immediately.
 const max_timer_seconds = 2_147_483_647 / 1000;
 
+export const command_fields = {
+	command: {
+		type: 'string',
+		description: 'The shell command to execute.',
+	},
+	timeout_seconds: {
+		type: 'number',
+		description: 'Optional timeout in seconds. No default timeout.',
+	},
+};
+
 export const command_tool = define_tool(
 	command_tool_name,
-	'Run a shell command with bash -c in the workspace root. Returns exit status and combined stdout/stderr. Long output shows the end and where to retrieve more. Use codemode to filter large logs or diffs locally. No stdin. Redirect output for long-running background jobs.',
-	{
-		command: {
-			type: 'string',
-			description: 'The shell command to execute.',
-		},
-		timeout_seconds: {
-			type: 'number',
-			description: 'Optional timeout in seconds. No default timeout.',
-		},
-	},
+	'Run a shell command with bash -c in the workspace root. Returns exit status and combined stdout/stderr. Long output shows the end and where to retrieve more. Use codemode to filter large logs or diffs locally. No stdin. Use start_task when available for long-running jobs. If the user moves this command to the background, the result gives its task ID.',
+	command_fields,
 	['command'],
 );
 
-export function command_preview(text: string, context: ContextStore) {
+export function command_preview(
+	tool: string,
+	text: string,
+	context: ContextStore,
+) {
 	// The runner separates exit status and any log path from stdout/stderr.
 	const separator = text.indexOf('\n\n');
 
@@ -94,8 +105,8 @@ export function command_preview(text: string, context: ContextStore) {
 	if (text.length - start <= preview_limit) return text;
 
 	const { id, chunks } = context.capture({
-		tool: command_tool_name,
-		summary: command_tool_name,
+		tool,
+		summary: tool,
 		text,
 	});
 
@@ -110,12 +121,12 @@ export function command_preview(text: string, context: ContextStore) {
 	return `${text.slice(0, start)}${receipt}\n${preview}`;
 }
 
-function parse_args(call: ToolCall): CommandRequest | undefined {
+export function parse_command(
+	tool: Tool,
+	call: ToolCall,
+): CommandRequest | undefined {
 	try {
-		const args: CommandRequest = validate_tool_arguments(
-			command_tool,
-			call,
-		);
+		const args: CommandRequest = validate_tool_arguments(tool, call);
 
 		const seconds = args.timeout_seconds;
 
@@ -129,19 +140,26 @@ function parse_args(call: ToolCall): CommandRequest | undefined {
 	}
 }
 
+type ShellInput = ReplyInput & { full_text?: boolean };
+
+export function command_result_text(
+	outcome: CommandOutcome,
+	input: ShellInput,
+) {
+	return input.context || input.full_text
+		? (outcome.unpaged_text ?? outcome.text)
+		: outcome.text;
+}
+
 export async function run_command_call(
 	call: ToolCall,
 	on_command: NonNullable<ReplyInput['on_command']>,
-	{
-		signal,
-		context,
-		full_text,
-	}: ReplyInput & { full_text?: boolean },
+	input: ShellInput,
 	display: ToolDisplay,
 	on_tool: (name: string) => void,
 	capture?: (data: JsonValue) => void,
 ) {
-	const args = parse_args(call);
+	const args = parse_command(command_tool, call);
 
 	if (!args)
 		return invalid_args(
@@ -150,17 +168,17 @@ export async function run_command_call(
 		);
 	on_tool(command_tool_name);
 
-	const outcome = await on_command(args, signal);
+	const outcome = await on_command(args, input.signal);
 	display.exit_code = outcome.exit_code;
 
 	// A script gets the structured result; the model keeps the text below.
-	if (outcome.command_output && capture)
-		capture(outcome.command_output);
+	const data = outcome.task ?? outcome.command_output;
 
-	const text =
-		context || full_text
-			? (outcome.unpaged_text ?? outcome.text)
-			: outcome.text;
+	if (data) capture?.(data);
 
-	return tool_result(call, text, outcome.is_error);
+	return tool_result(
+		call,
+		command_result_text(outcome, input),
+		outcome.is_error,
+	);
 }

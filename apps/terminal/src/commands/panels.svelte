@@ -10,6 +10,7 @@
 	import ThemeSelector from '../theme-selector.svelte';
 	import TracePanel from '../trace/panel.svelte';
 	import type { TerminalCommands } from './flow.svelte.ts';
+	import Tasks from './tasks.svelte';
 
 	let {
 		commands,
@@ -61,6 +62,8 @@
 		onpick={(key) => pick.from_settings(key)}
 		onclose={() => pick.close_settings()}
 	/>
+{:else if panel === 'tasks'}
+	<Tasks tasks={chat.tasks} {theme} onclose={close} />
 {:else if panel === 'trace'}
 	<TracePanel
 		bind:pinned={trace_pinned}

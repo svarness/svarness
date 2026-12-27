@@ -1,6 +1,5 @@
 import type { open_context } from '@svarness/context';
 import {
-	composer_command,
 	error_text,
 	snapshot_text,
 	user_turn_index,
@@ -172,7 +171,8 @@ function branch_snapshot(chat: Conversation, index: number | null) {
 	if (index !== null && !turn)
 		throw new Error(`No turn ${index} to branch from.`);
 
-	const messages = snapshot_messages(chat);
+	// A branch copies the transcript, never the running processes.
+	const messages = snapshot_messages(chat, true);
 
 	if (turn) messages.length = turn.at_message;
 
@@ -246,20 +246,23 @@ function interrupted_messages(chat: Conversation) {
 
 	return chat.closing_messages.map((message) =>
 		message === active ||
-		composer_command(message)?.status === 'running'
-			? interrupted_reply(message)
+		message.commands?.some((run) => run.status === 'running')
+			? interrupted_reply(message, message === active)
 			: message,
 	);
 }
 
-function interrupted_reply(reply: ChatMessage): ChatMessage {
+function interrupted_reply(
+	reply: ChatMessage,
+	active: boolean,
+): ChatMessage {
 	const commands = reply.commands?.map((run) =>
 		run.status === 'running'
 			? { ...run, status: 'stopped' as const, exit_code: null }
 			: run,
 	);
 
-	if (reply.role === 'user') return { ...reply, commands };
+	if (!active) return { ...reply, commands };
 
 	return {
 		...reply,
@@ -432,6 +435,7 @@ export function bind_session_services(
 		pins: readonly PinnedWidget[] = [],
 	) {
 		chat.require_idle('changing sessions');
+		chat.tasks.clear();
 		flush();
 		namer.cancel();
 		chat.restore(messages, pins);
@@ -501,6 +505,7 @@ export function bind_session_services(
 		on_saved,
 		context: () => stores.context.store(workspace, current()),
 		dispose() {
+			chat.tasks.clear();
 			identity.dispose();
 			autosave.stop();
 			controller.abort();

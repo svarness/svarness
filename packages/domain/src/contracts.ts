@@ -4,6 +4,7 @@ import type {
 	CommandRecord,
 	CommandRequest,
 	CommandRun,
+	ShellTaskRequest,
 } from './command/contracts.ts';
 import type { CommandReport } from './command/report.ts';
 import type {
@@ -265,6 +266,10 @@ export type ReplyInput = {
 	on_command?: (
 		request: CommandRequest,
 		signal?: AbortSignal,
+	) => Promise<CommandOutcome>;
+	on_task?: (
+		request: ShellTaskRequest,
+		signal: AbortSignal,
 	) => Promise<CommandOutcome>;
 	context?: ContextStore;
 	widgets?: WidgetPort;

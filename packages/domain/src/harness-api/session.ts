@@ -1,4 +1,8 @@
 import type { MailOutcome } from '../agents.js';
+import type {
+	CommandRequest,
+	ShellTask,
+} from '../command/contracts.js';
 import type { SessionPeer } from '../peer-mail.js';
 import type { UsageTotals } from '../usage.js';
 import type { ExtensionJsonObject, ExtensionReply } from './index.js';
@@ -79,7 +83,16 @@ export type MessageDisplay = {
 	changes?: number;
 };
 
+export type { CommandRequest, ShellTask };
+
 export type ExtensionSession = {
+	/** Masked snapshots of this session's shared background commands. */
+	readonly tasks: {
+		start(request: CommandRequest): Promise<Readonly<ShellTask>>;
+		status(id: string): Promise<Readonly<ShellTask>>;
+		cancel(id: string): Promise<Readonly<ShellTask>>;
+		list(): Promise<readonly Readonly<ShellTask>[]>;
+	};
 	id(): string | undefined;
 	identity(): SessionPeer;
 	title(): string | undefined;

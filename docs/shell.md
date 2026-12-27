@@ -22,17 +22,44 @@ run the command without asking the model for a reply.
 [Composer commands](../packages/app/src/composer/controller.svelte.ts)
 run in the workspace, not in an agent's directory. Output opens as it
 arrives. Ctrl+O toggles it. Both prefixes run immediately, even while
-the model replies. Esc stops the newest running composer command
+the model replies. Esc stops the newest foreground composer command
 without stopping the reply. `!` adds its result after the current
 turn, not to the request in progress. Automatic
-[queue delivery](queue.md) waits for running commands to finish. Both
+[queue delivery](queue.md) waits for foreground commands. Both
 prefixes run without a timeout. `!!` keeps the command out of the
 conversation, not its effects: files it changes and any temporary
 output log are still on disk. `/undo` does not revert shell edits.
 
+## Background tasks
+
+Run `/tasks start pnpm test` to keep chatting while the tests run. The
+[command](../packages/app/src/commands/task-command.ts) returns a task
+ID. The footer shows the number running in the background. You get a
+notice when each finishes. Use `/tasks wake pnpm test` to also ask the
+model to follow up in this session. Completion joins the
+[steering queue](queue.md#delivery). Cancelling a task does not wake
+the model.
+
+Click `/tasks` in the footer or type it, even during a reply. In the
+[task panel](../apps/terminal/src/commands/tasks.svelte):
+
+- Use ↑ and ↓ to choose a command. Check its elapsed time, live output
+  and exit status. PgUp and PgDn scroll. End follows new output.
+- Select a running foreground command from the model, `!` or `!!`.
+  Press `b` to move it to the background without restarting it. Press
+  `w` instead to also wake the model when it finishes. `!!` stays
+  local and has no wake option. `!` still shares its result.
+- Press `x` to cancel a background task. Esc closes the panel. Outside
+  the panel, Esc does not stop background tasks.
+
+Switching sessions, reloading or exiting stops and clears the
+[tasks](../packages/core/src/shell-tasks.svelte.ts).
+
 ## From the model
 
-The model runs commands with
+The model can
+[start, inspect or cancel background tasks](commands.md#codemode). It
+runs foreground commands with
 `run_command {command, timeout_seconds?}`. Tool:
 [packages/model/src/tools/command.ts](../packages/model/src/tools/command.ts).
 Runner: [packages/local/src/shell.ts](../packages/local/src/shell.ts).
@@ -42,8 +69,8 @@ Run flow:
 To stop or ask before a model command, add an extension that handles
 `tool_call` (see
 [custom extensions](custom-extensions.md#ask-before-a-shell-command)).
-Commands you type with `!` or `!!` are not model tool calls and do not
-trigger these hooks.
+Commands you type with `!`, `!!` or `/tasks` are not model tool calls
+and do not trigger these hooks.
 
 ## Running
 

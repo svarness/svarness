@@ -8,6 +8,7 @@ import { watch_completion } from '../widgets/watch-completion.ts';
 import type { Choice } from './commands.ts';
 import { range_completion } from './observability-command.ts';
 import { storage_completion } from './storage-command.ts';
+import { task_completion } from './task-command.ts';
 
 export function completion_at(
 	draft: string,
@@ -38,6 +39,7 @@ export function completion_at(
 	} else if (name === 'observability')
 		options = range_completion(prefix);
 	else if (name === 'storage') options = storage_completion(prefix);
+	else if (name === 'tasks') options = task_completion(prefix);
 	else if (host) options = registered_completion(name, prefix, host);
 
 	if (options?.length) return { query, options, title: `/${name}` };

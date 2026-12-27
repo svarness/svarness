@@ -27,10 +27,23 @@ export type CommandRun = {
 export type CommandRequest = {
 	command: string;
 	timeout_seconds?: number;
+	wake?: boolean;
 };
+
+export type ShellTask = Omit<CommandRun, 'tool' | 'script'> &
+	Pick<CommandResult, 'full_output_path' | 'full_output_error'> & {
+		id: string;
+		started_at: number;
+		wake: boolean;
+	};
+
+export type ShellTaskRequest =
+	| ({ action: 'start' } & CommandRequest)
+	| { action: 'status' | 'cancel'; id: string };
 
 export type CommandOutcome = Pick<CommandRun, 'exit_code'> &
 	ToolOutcome & {
+		task?: ShellTask;
 		/** The same result before paging, for scripts and the context store. */
 		unpaged_text?: string;
 		/** A finished command's own facts, for a script. Absent when nothing ran. */

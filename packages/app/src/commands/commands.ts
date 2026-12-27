@@ -65,6 +65,11 @@ export const commands: readonly Choice[] = [
 		description: 'Show workspace tools and limits',
 	}),
 	listed_command({
+		name: 'tasks',
+		description:
+			'Manage shell tasks; start or wake followed by a command',
+	}),
+	listed_command({
 		name: 'history',
 		description: 'Resume a workspace session or an ended agent',
 		changes: true,
@@ -259,6 +264,10 @@ export const tools_help = {
 				{
 					label: 'run_command',
 					value: 'Run a shell command immediately.',
+				},
+				{
+					label: 'start_task / task_status / cancel_task',
+					value: 'Start, inspect or stop a background shell command.',
 				},
 				{
 					label: 'codemode',

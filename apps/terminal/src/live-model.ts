@@ -2,7 +2,6 @@ import type {
 	ModelPlace,
 	ReadTools,
 } from '@svarness/app/agent/ports';
-import { QueuedMail } from '@svarness/app/agent/queued-mail.svelte';
 import type { AgentRecording } from '@svarness/app/agent/sessions';
 import type { LiveLaunch } from '@svarness/app/args';
 import { capabilities_summary } from '@svarness/app/commands/commands';
@@ -14,6 +13,7 @@ import { caching_of } from '@svarness/app/settings/turn-settings';
 import { ProjectTrust } from '@svarness/app/trust';
 import {
 	Conversation,
+	QueuedMail,
 	type ConversationOptions,
 } from '@svarness/core';
 import type { WorkspaceTools } from '@svarness/domain';

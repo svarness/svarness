@@ -7,12 +7,13 @@ import type {
 	PinnedWidget,
 	QueueKind,
 	QueueMail,
+	ShellTaskRequest,
 	TurnAudio,
 	UserInput,
 	WidgetRecord,
 	WidgetSource,
 } from '@svarness/domain';
-import { last_request } from '@svarness/rules';
+import { last_request, task_wakes } from '@svarness/rules';
 import { revert_all, type RevertSummary } from './change/run.ts';
 import {
 	apply_compaction,
@@ -26,7 +27,9 @@ import {
 import { ComposerShell } from './composer-shell.svelte.ts';
 import type { ConversationOptions } from './conversation-options.ts';
 import { MessageQueue } from './queue.svelte.ts';
+import { QueuedMail } from './queued-mail.svelte.ts';
 import { reply_ports } from './reply/ports.ts';
+import { ShellTasks, task_summary } from './shell-tasks.svelte.ts';
 import { SideRequests } from './side-requests.ts';
 import {
 	empty_reply,
@@ -58,6 +61,8 @@ export class Conversation {
 	turns = $derived(build_turns(this.messages));
 	widgets = $state.raw<Widget[]>([]);
 	readonly queue: MessageQueue;
+	readonly tasks: ShellTasks;
+	readonly #task_mail = new QueuedMail<string>(this);
 	queue_paused?: () => boolean;
 	run_queued_command?: (text: string) => Promise<void> | void;
 	readonly can_write: boolean;
@@ -103,6 +108,19 @@ export class Conversation {
 		this.sources = options.sources ?? [];
 		this.can_write = !!options.writer;
 		this.can_run = !!options.shell;
+		this.tasks = new ShellTasks(options.shell, options.redact);
+		this.tasks.on_complete((task) => {
+			if (!task_wakes(task)) return;
+			const body = task_summary(task);
+
+			this.#task_mail.deliver(task.id, body, {
+				display: {
+					sender: 'Shell',
+					body,
+					heading: 'Background task finished',
+				},
+			});
+		});
 	}
 
 	send(
@@ -306,13 +324,21 @@ export class Conversation {
 		}
 	}
 
+	run_task(
+		request: ShellTaskRequest,
+		signal: AbortSignal,
+		reply?: ChatMessage,
+	) {
+		return this.tasks.call(request, signal, reply);
+	}
+
 	async run_bang(text: string) {
 		const { shell } = this.#options;
 
 		if (this.#disposed || !shell)
 			throw new Error('Shell commands are unavailable.');
 		this.dismiss_suggestion();
-		const running = this.#shell.run(text, shell);
+		const running = this.#shell.run(text, this.tasks);
 
 		if (this.phase === 'idle') {
 			this.phase = 'shell';
@@ -594,6 +620,8 @@ export class Conversation {
 		this.error = undefined;
 		this.#stop_widgets();
 		const restored = restore_transcript(messages);
+		this.tasks.clear();
+		this.#task_mail.interrupt();
 		this.#shell.rewind(-1);
 		this.messages = restored.messages;
 		this.#next_widget = restored.next_widget;
@@ -604,6 +632,8 @@ export class Conversation {
 		this.#disposed = true;
 		this.#turn?.abort();
 		this.#shell.stop(true);
+		this.tasks.clear();
+		this.#task_mail.interrupt();
 		this.dismiss_suggestion();
 		this.#stop_widgets();
 	}

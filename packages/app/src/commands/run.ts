@@ -32,6 +32,7 @@ import {
 import { suggest_command } from './setting-commands.ts';
 import { skill_command } from './skill-command.ts';
 import { storage_notice } from './storage-command.ts';
+import { task_command } from './task-command.ts';
 import {
 	pin_command,
 	unwatch_command,
@@ -47,6 +48,7 @@ export type SlashResult =
 				| 'settings'
 				| 'rewind'
 				| 'trace'
+				| 'tasks'
 				| 'login';
 	  }
 	| ExtensionResult
@@ -129,6 +131,8 @@ function run_core_command(
 
 		case 'tools':
 			return { kind: 'message', text: tools_help };
+		case 'tasks':
+			return task_command(args, chat);
 		case 'history':
 		case 'resume':
 			return history_command(services);

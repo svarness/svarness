@@ -1,10 +1,15 @@
 import {
 	error_text,
+	QueuedMail,
 	transcript_text,
 	type Conversation,
 	type ConversationOptions,
 } from '@svarness/core';
-import type { ExtraTool, UsageTotals } from '@svarness/domain';
+import type {
+	ExtraTool,
+	ShellTask,
+	UsageTotals,
+} from '@svarness/domain';
 import type {
 	ExtensionContext,
 	ExtensionSession,
@@ -13,6 +18,7 @@ import type {
 import {
 	parse_model_id,
 	supports_audio,
+	task_tool_names,
 	type ModelAccess,
 	type run_call,
 } from '@svarness/model';
@@ -21,7 +27,6 @@ import {
 	observe_mail,
 	redaction_snapshot,
 } from '@svarness/observability';
-import { QueuedMail } from '../agent/queued-mail.svelte.ts';
 import type { AppServices } from '../services.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
 import { extension_changes, extension_parts } from './reply.ts';
@@ -59,65 +64,113 @@ function command_calls(
 	host: CommandSession,
 	signal: AbortSignal,
 	check: () => void,
-): ExtensionSession['call_tool'] {
-	const invoke = async (
+): Pick<ExtensionSession, 'call_tool' | 'tasks'> {
+	async function invoke(
 		{ name, input: args }: ExtensionToolCall,
+		kind: 'extension' | 'task',
 		full_text: boolean,
-	) => {
-		const tool = host
-			.tools?.(name)
-			?.find((candidate) => candidate.name === name);
-
-		if (!tool) throw new Error(`${name} is unavailable.`);
-
-		const input = Object.freeze(structuredClone({ ...args }));
-		tool.check_command?.(structuredClone(input));
-
-		const { result } = await host.run_call(
-			{
-				type: 'toolCall',
-				id: crypto.randomUUID(),
-				name,
-				arguments: input,
-			},
-			{
-				messages: [],
-				on_event() {},
-				signal,
-				hooks: host.hooks?.(),
-				// An extension can call a tool the model reaches only by script.
-				extra_tools: [{ ...tool, codemode: 'also' }],
-				full_text,
-			},
-			check,
-		);
-
-		const block = result.content[0];
-		const text = block?.type === 'text' ? block.text : '';
-
-		if (result.isError) throw new Error(text);
-
-		return text;
-	};
-
-	return async (name, input = {}, options) => {
+	) {
 		check();
 
 		try {
-			const text = await invoke(
-				{ name, input },
-				options?.structured === true,
+			const input = Object.freeze(structuredClone({ ...args }));
+			let extra_tools: ExtraTool[] | undefined;
+
+			if (kind === 'extension') {
+				const tool = host
+					.tools?.(name)
+					?.find((candidate) => candidate.name === name);
+
+				if (!tool) throw new Error(`${name} is unavailable.`);
+				tool.check_command?.(structuredClone(input));
+				// An extension can call a tool the model reaches only by script.
+				extra_tools = [{ ...tool, codemode: 'also' }];
+			}
+
+			const { result, data } = await host.run_call(
+				{
+					type: 'toolCall',
+					id: crypto.randomUUID(),
+					name,
+					arguments: input,
+				},
+				{
+					messages: [],
+					on_event() {},
+					signal,
+					hooks: host.hooks?.(),
+					extra_tools,
+					full_text,
+					...(kind === 'task' && {
+						script: true,
+						on_task: host.chat.run_task.bind(host.chat),
+					}),
+				},
+				check,
 			);
 
 			check();
+			const block = result.content[0];
+			const text = block?.type === 'text' ? block.text : '';
 
-			return text;
+			// A result hook can replace a task snapshot with text.
+			if (result.isError || (kind === 'task' && data === undefined))
+				throw new Error(text);
+
+			return { text, data };
 		} catch (error) {
 			check();
 			const text = error_text(error);
 
 			throw new Error(host.chat.redact?.(text) ?? text);
 		}
+	}
+
+	async function task(
+		action: keyof typeof task_tool_names,
+		input: ExtensionToolCall['input'],
+	) {
+		const name = task_tool_names[action];
+		const { data } = await invoke({ name, input }, 'task', true);
+
+		// SAFETY: Only task tools run here. They return a ShellTask, and
+		// invoke rejects if a hook removes the structured result.
+		return Object.freeze({ ...(data as ShellTask) });
+	}
+
+	const status = (id: string) => task('status', { id });
+
+	return {
+		async call_tool(name, input = {}, options) {
+			const { text } = await invoke(
+				{ name, input },
+				'extension',
+				options?.structured === true,
+			);
+
+			return text;
+		},
+		tasks: {
+			start: (request) => task('start', request),
+			status,
+			cancel: (id) => task('cancel', { id }),
+			async list() {
+				check();
+
+				// Read each snapshot through the same hooks as a direct status call.
+				const visible = host.chat.tasks.items.filter(
+					(item) => item.bang !== '!!',
+				);
+
+				const snapshots = await Promise.all(
+					visible.map(({ id }) => status(id)),
+				);
+
+				check();
+
+				return Object.freeze(snapshots);
+			},
+		},
 	};
 }
 
@@ -221,7 +274,7 @@ export function extension_session(
 	}
 
 	return {
-		call_tool: command_calls(host, signal, check),
+		...command_calls(host, signal, check),
 		id() {
 			check();
 

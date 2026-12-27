@@ -17,8 +17,8 @@ description: Send messages and commands while the model is replying.
 - With an empty composer, press _Up_ to edit the newest item or click
   the text of any item to edit it. Enter puts it back in place. Click
   _×_ to remove it.
-- _Esc_ stops the newest running composer command, or the reply if no
-  command is running. The queue continues once both have finished.
+- _Esc_ stops the newest foreground composer command, or the reply if
+  none is running. The queue continues once both have finished.
 - If a queued message fails to send (the model request errors before
   anything happened), it stays at the front of the queue and sending
   pauses until a turn ends without an error.
@@ -27,8 +27,9 @@ description: Send messages and commands while the model is replying.
 
 [Shell commands](shell.md#from-the-composer) run immediately, even
 during a reply or another command. Automatic queue delivery waits for
-running shell commands to finish. Send now redirects the model without
-stopping a separate shell command.
+foreground commands, not
+[background tasks](shell.md#background-tasks). Send now redirects the
+model without stopping a separate shell command.
 
 After a reply, _Queue delivery_ in F2 sends one message per turn by
 default. All together joins waiting messages in order. Commands run

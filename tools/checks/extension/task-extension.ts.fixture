@@ -1,0 +1,65 @@
+import assert from 'node:assert/strict';
+import { setTimeout as sleep } from 'node:timers/promises';
+import type {
+	ExtensionSession,
+	HarnessApi,
+	ShellTask,
+} from 'svarness';
+
+async function exercise({ tasks }: ExtensionSession) {
+	const task: ShellTask = await tasks.start({
+		command: 'printf "packed-output packed-secret"; sleep 30',
+	});
+
+	assert.equal(task.status, 'running');
+	assert.deepEqual(
+		(await tasks.list()).map(({ id }) => id),
+		[task.id],
+	);
+
+	let current = await tasks.status(task.id);
+
+	while (current.status === 'running' && !current.output) {
+		await sleep(20);
+		current = await tasks.status(task.id);
+	}
+
+	assert.equal(
+		current.output,
+		'packed-output [REDACTED:Known Secret]',
+	);
+	assert.equal((await tasks.cancel(task.id)).status, 'stopped');
+	assert.equal((await tasks.status(task.id)).status, 'stopped');
+
+	return 'Packed extension tasks passed';
+}
+
+let result: Promise<string> | undefined;
+
+export default function (api: HarnessApi) {
+	api.register_redactions(() => ['packed-secret']);
+	api.on('session_start', ({ signal }) => {
+		result = exercise(api.session(signal)!).catch(String);
+	});
+}
+
+// Also preloaded before CLI startup: the one print request stays offline
+// and waits for the extension to finish before the session closes.
+globalThis.fetch = async () => {
+	const content = (await result) ?? 'Extension did not start';
+
+	const choices = [
+		{
+			index: 0,
+			delta: { role: 'assistant', content },
+			finish_reason: 'stop',
+		},
+	];
+
+	return new Response(
+		`data: ${JSON.stringify({ choices })}\n\ndata: [DONE]\n\n`,
+		{
+			headers: { 'content-type': 'text/event-stream' },
+		},
+	);
+};

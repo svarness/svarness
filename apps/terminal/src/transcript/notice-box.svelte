@@ -1,7 +1,12 @@
 <script lang="ts">
 	import type { ExtensionNotice } from '@svarness/app/services';
+	import { clip_label } from '@svarness/app/status';
+	import type { ShellTask } from '@svarness/domain';
 	import {
+		command_one_line,
+		command_tone,
 		notice_box_id,
+		task_heading,
 		type NoticeContent,
 		type StartupNotice,
 		type Theme,
@@ -16,17 +21,23 @@
 		notice,
 		startup_notice,
 		notices,
+		completed,
 		error,
 		theme,
 	}: {
 		notices?: readonly ExtensionNotice[];
+		completed?: readonly ShellTask[];
 		error?: string;
 		notice?: NoticeContent;
 		startup_notice?: StartupNotice;
 		theme: Theme;
 	} = $props();
 
-	const { Box, Text } = get_primitives(terminal_primitives);
+	const { Box, Text, text_room } = get_primitives(
+		terminal_primitives,
+	);
+
+	const room = text_room();
 
 	set_block_theme(() => theme);
 
@@ -53,6 +64,15 @@
 {/if}
 {#each notices ?? [] as item (item.id)}
 	<Notice text={item.text} {theme} />
+{/each}
+{#each completed ?? [] as task (task.id)}
+	<Text
+		fg={theme[command_tone(task)]}
+		content={clip_label(
+			`/tasks  ${task_heading(task)}  ${command_one_line(task.command)}`,
+			room(),
+		)}
+	/>
 {/each}
 {#if error}
 	<Box marginTop={1} flexShrink={0}>

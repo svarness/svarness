@@ -1,3 +1,4 @@
+import { QueuedMail } from '@svarness/core';
 import type {
 	ChildConversation,
 	ConversationScope,
@@ -9,7 +10,6 @@ import {
 	type ChildPorts,
 	type ScopeOptions,
 } from './ports.ts';
-import { QueuedMail } from './queued-mail.svelte.ts';
 
 function nested_scope(
 	options: ScopeOptions,

@@ -20,6 +20,7 @@ export type PromptParts = {
 	tools: boolean;
 	change: boolean;
 	command: boolean;
+	tasks?: boolean;
 	context: boolean;
 	widgets: boolean;
 	views: boolean;
@@ -156,6 +157,12 @@ export function prompt_sections(parts: PromptParts): PromptSection[] {
 				? ' Use run_command for builds, tests, git and other shell work; use read and list to read files.'
 				: '',
 		},
+		{
+			name: 'Background tasks',
+			text: parts.tasks
+				? ' Prefer start_task for long-running commands. If you need to follow up, set wake: true to resume automatically on completion. When there is no other work to do, report the task ID and end your turn instead of polling.'
+				: '',
+		},
 	];
 
 	return sections.filter((section) => section.text);
@@ -222,6 +229,7 @@ export function reply_prompt_parts(
 		personal_skills: loaded && svarness_skills(loaded.home),
 		preference_hint: loaded && workflow_preference_hint(loaded),
 		command: !!input.on_command,
+		tasks: !!input.on_task,
 		context: !!input.context,
 		widgets: !!input.widgets,
 		views: !!input.views,

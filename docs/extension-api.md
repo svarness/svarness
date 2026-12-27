@@ -17,7 +17,9 @@ source.
 - [Commands and terminal UI](extension-ui.md): add slash commands, F2
   settings, forms, views, keyboard shortcuts, audio or themes.
 - [Sessions and agents](extension-sessions.md): read history, call
-  tools, start child conversations or work in another workspace.
+  tools,
+  [run background tasks](extension-sessions.md#run-a-background-command),
+  start child conversations or work in another workspace.
 - [Install and manage extensions](installing-extensions.md): load
   files, change versions and diagnose startup errors.
 

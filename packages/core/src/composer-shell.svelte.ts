@@ -1,5 +1,5 @@
-import type { ChatMessage, CommandRunner } from '@svarness/domain';
-import { run_command } from './command-run.ts';
+import type { ChatMessage } from '@svarness/domain';
+import type { ShellTasks } from './shell-tasks.svelte.ts';
 
 export function shell_prefix(draft: string) {
 	const text = draft.trimStart();
@@ -31,7 +31,7 @@ export class ComposerShell {
 		return this.#running[0]?.at;
 	}
 
-	async run(text: string, runner: CommandRunner) {
+	async run(text: string, tasks: ShellTasks) {
 		const bang = shell_prefix(text);
 		const command = text.trimStart().slice(bang?.length).trim();
 
@@ -42,8 +42,7 @@ export class ComposerShell {
 		this.#pending.push({ role: 'user', text });
 
 		try {
-			await run_command({
-				runner,
+			await tasks.run({
 				reply: this.#pending.at(-1)!,
 				bang,
 				signal: controller.signal,

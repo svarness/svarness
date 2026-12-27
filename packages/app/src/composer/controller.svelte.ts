@@ -14,6 +14,7 @@ import { is_prompt } from '@svarness/rules';
 import type { ConversationNav } from '../agent/nav.svelte.ts';
 import type { Choice } from '../commands/commands.ts';
 import { apply_completion } from '../commands/completion.ts';
+import { task_draft } from '../commands/task-command.ts';
 import type { Feedback } from '../feedback.svelte.ts';
 import { key_hints } from '../status.ts';
 import {
@@ -104,7 +105,8 @@ export class Composer {
 			blocked: () =>
 				!!deps.feedback.busy ||
 				deps.panel() ||
-				!!shell_prefix(this.draft),
+				!!shell_prefix(this.draft) ||
+				task_draft(this.draft),
 			complete_args: deps.complete_args,
 			files: deps.files,
 			library: deps.library,
@@ -403,7 +405,13 @@ export class Composer {
 		const { feedback } = this.#deps;
 		const cwd = this.#deps.cwd();
 
-		if (shell_prefix(this.draft) || shell_prefix(text)) return;
+		if (
+			shell_prefix(this.draft) ||
+			shell_prefix(text) ||
+			task_draft(this.draft) ||
+			task_draft(text)
+		)
+			return;
 
 		const recipient = this.#recipients.current;
 

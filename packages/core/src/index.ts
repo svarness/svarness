@@ -64,6 +64,12 @@ export type { SideRequests } from './side-requests.ts';
 export { MessageQueue } from './queue.svelte.ts';
 
 export {
+	enqueue_mail,
+	QueuedMail,
+	type MailPort,
+} from './queued-mail.svelte.ts';
+
+export {
 	bound_text,
 	Widget,
 	widget_text_bytes,

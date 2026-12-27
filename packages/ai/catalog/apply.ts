@@ -7,6 +7,7 @@ import {
 	type CatalogDataEntry,
 } from '../src/catalog-data.ts';
 import type { Model } from '../src/types.ts';
+import { effort_difference } from './effort.ts';
 import {
 	parse_feed,
 	upstream_id,
@@ -45,6 +46,21 @@ function verify_template(model: Model, next: Facts) {
 		next.status === 'deprecated'
 	)
 		throw new Error(`Review the capabilities of ${next.id}`);
+
+	// The new model inherits the template's thinking levels, so they must be
+	// the levels the source states for it.
+	if (effort_difference(model, next))
+		throw new Error(`Review the thinking levels of ${next.id}`);
+}
+
+/**
+ * A new model inherits the template's cache rates where the source states
+ * none. A nonzero rate is the template's own agreement, not this model's.
+ */
+function verify_cache_rates(model: Model, next: Facts) {
+	for (const key of ['cacheRead', 'cacheWrite'] as const)
+		if (next.cost[key] === undefined && model.cost[key] !== 0)
+			throw new Error(`Review ${key} pricing for ${next.id}`);
 }
 
 // Import only factual fields. Transport, credentials, thinking maps and
@@ -106,6 +122,7 @@ export function apply_selection(
 		if (!base)
 			throw new Error(`Choose a template in ${provider} for ${id}`);
 		verify_template(base, next);
+		verify_cache_rates(base, next);
 		models.push({
 			...updated(base, next),
 			id,

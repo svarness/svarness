@@ -21,12 +21,18 @@ jobs:
           node-version-file: package.json
           cache: pnpm
       - run: pnpm install --frozen-lockfile
+      - name: Cache the latest successful review
+        uses: actions/cache@v6
+        with:
+          path: ${{ runner.temp }}/catalog/report.json
+          key:
+            model-catalog-v1-${{ github.run_id }}-${{
+            github.run_attempt }}
+          restore-keys: model-catalog-v1-
       - name: Review the models.dev catalog
-        run: pnpm run catalog:review "$RUNNER_TEMP/catalog"
-      - name: Summarise
-        run:
-          cat "$RUNNER_TEMP/catalog/summary.md" >>
-          "$GITHUB_STEP_SUMMARY"
+        run: |
+          pnpm run catalog:review "$RUNNER_TEMP/catalog" --previous "$RUNNER_TEMP/catalog/report.json"
+          cat "$RUNNER_TEMP/catalog/summary.md" >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@v7
         with:
           name: model-catalog-${{ github.sha }}

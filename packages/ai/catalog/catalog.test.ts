@@ -126,6 +126,34 @@ void test('refreshing a selected ID preserves the local name and capabilities an
 	assert.equal(model.maxTokens, 32000);
 });
 
+void test('new models cannot inherit incompatible effort levels or unstated nonzero cache prices', () => {
+	const candidate = chat(id);
+	const reasoning = candidate.capabilities.reasoning;
+	reasoning.effort = ['low', 'medium', 'high', 'xhigh', 'max'];
+
+	const apply = () =>
+		apply_selection([entry], parse({ [id]: candidate }), selection);
+
+	assert.throws(apply, /thinking levels/);
+
+	reasoning.effort = ['none', 'low', 'high', 'max'];
+	const rate = candidate.cost.text.input;
+
+	const no_cache = {
+		...candidate,
+		cost: {
+			text: { ...candidate.cost.text, input: { price: rate.price } },
+		},
+	};
+
+	assert.throws(
+		() =>
+			apply_selection([entry], parse({ [id]: no_cache }), selection),
+		/cacheRead pricing/,
+	);
+	assert.equal(apply()[0].provider.models.at(-1)?.cost.cacheRead, 0);
+});
+
 void test('invalid data or a mismatched route cannot create a catalog entry', () => {
 	assert.throws(
 		() => parse({ [id]: chat('different') }),

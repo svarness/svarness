@@ -1,10 +1,11 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { isDeepStrictEqual } from 'node:util';
+import { isDeepStrictEqual, parseArgs } from 'node:util';
 import { catalog_data } from '../src/catalog-data.ts';
-import { get_supported_thinking_levels } from '../src/helpers.ts';
 import type { Model } from '../src/types.ts';
+import { compare, render_summary } from './delta.ts';
+import { effort_difference } from './effort.ts';
 import {
 	parse_feed,
 	source,
@@ -19,13 +20,16 @@ export const providers = catalog_data
 
 export const provider_ids = providers.map((p) => p.id);
 
+/** A compared value: what one field held locally or upstream. */
 type Value = string | number | boolean | string[];
+
+export type ReviewRow = ReturnType<typeof review>[number];
 
 function differences(model: Model, next: Facts) {
 	const changed: { field: string; before: Value; after: Value }[] =
 		[];
 
-	const compare = (
+	const compare_field = (
 		field: string,
 		before: Value,
 		after: Value | undefined,
@@ -40,7 +44,7 @@ function differences(model: Model, next: Facts) {
 		'input',
 		'reasoning',
 	] as const)
-		compare(field, model[field], next[field]);
+		compare_field(field, model[field], next[field]);
 
 	for (const key of [
 		'input',
@@ -48,22 +52,16 @@ function differences(model: Model, next: Facts) {
 		'cacheRead',
 		'cacheWrite',
 	] as const)
-		compare(`cost.${key}`, model.cost[key], next.cost[key]);
+		compare_field(`cost.${key}`, model.cost[key], next.cost[key]);
 
-	if (next.effort) {
-		const efforts = get_supported_thinking_levels(model).flatMap(
-			(level) =>
-				level === 'off'
-					? []
-					: [model.thinkingLevelMap?.[level] ?? level],
-		);
+	const effort = effort_difference(model, next);
 
-		compare(
-			'effort',
-			[...new Set(efforts)].sort(),
-			[...next.effort].sort(),
-		);
-	}
+	if (effort)
+		changed.push({
+			field: 'effort',
+			before: effort.before,
+			after: effort.after,
+		});
 
 	return changed;
 }
@@ -133,29 +131,21 @@ export function review(
 	});
 }
 
-function summary(rows: ReturnType<typeof review>, digest: string) {
-	const lines = [
-		'# models.dev chat catalog review',
-		'',
-		`[Source](${source}) · SHA-256: \`${digest}\``,
-		'',
-		'No catalog writes. New IDs are candidates, not verified integrations. Missing IDs are not removals. See report.json for field changes and pricing, status or tool support flags.',
-		'',
-		'| Provider | Matched / bundled | New | Changed | Flagged | Missing |',
-		'| --- | ---: | ---: | ---: | ---: | ---: |',
-	];
+async function read_previous(path?: string) {
+	if (!path) return;
 
-	for (const row of rows) {
-		const counts = row.covered
-			? `${row.matched} / ${row.total}`
-			: `unmapped / ${row.total}`;
-
-		lines.push(
-			`| ${row.id} | ${counts} | ${row.added.length} | ${row.changed.length} | ${row.flagged.length} | ${row.missing.length} |`,
-		);
+	try {
+		return await readFile(path, 'utf8');
+	} catch (error) {
+		// The scheduled review starts with an empty cache.
+		if (
+			error instanceof Error &&
+			'code' in error &&
+			error.code === 'ENOENT'
+		)
+			return;
+		throw error;
 	}
-
-	return lines.join('\n') + '\n';
 }
 
 async function download() {
@@ -168,22 +158,55 @@ async function download() {
 }
 
 if (import.meta.main) {
-	const [directory, file] = process.argv.slice(2);
+	const { positionals, values } = parseArgs({
+		allowPositionals: true,
+		options: {
+			previous: { type: 'string' },
+			accepted: { type: 'string' },
+		},
+	});
 
-	if (!directory)
+	const [directory, file] = positionals;
+
+	if (!directory || positionals.length > 2)
 		throw new Error(
-			'Usage: catalog:review <directory> [models-dev.json]',
+			'Usage: catalog:review <directory> [models-dev.json] [--previous report.json] [--accepted file.json]',
 		);
+
 	const json = file ? await readFile(file, 'utf8') : await download();
 	const sha256 = createHash('sha256').update(json).digest('hex');
 	const rows = review(parse_feed(json, provider_ids), providers);
-	const markdown = summary(rows, sha256);
+
+	const accepted =
+		values.accepted ??
+		new URL('delta-accepted.json', import.meta.url);
+
+	const delta = compare(
+		rows,
+		await read_previous(values.previous),
+		await readFile(accepted, 'utf8'),
+	);
+
+	const markdown = render_summary(rows, delta, sha256);
+
+	const report = {
+		source,
+		sha256,
+		providers: rows,
+		findings: delta.items,
+		resolved: delta.resolved,
+		delta: {
+			previous: delta.previous,
+			counts: delta.counts,
+			stale: delta.stale,
+		},
+	};
+
 	await mkdir(directory, { recursive: true });
 	await writeFile(join(directory, 'models-dev.json'), json);
 	await writeFile(
 		join(directory, 'report.json'),
-		JSON.stringify({ source, sha256, providers: rows }, null, 2) +
-			'\n',
+		JSON.stringify(report, null, 2) + '\n',
 	);
 	await writeFile(join(directory, 'summary.md'), markdown);
 	console.log(markdown);

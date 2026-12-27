@@ -1,8 +1,9 @@
-import type {
-	AssistantMessage,
-	ToolResultMessage,
+import {
+	replay_signature,
+	type AssistantMessage,
+	type ToolResultMessage,
 } from '@svarness/ai';
-import type { ChatMessage } from '@svarness/domain';
+import type { ChatMessage, JsonValue } from '@svarness/domain';
 import * as v from 'valibot';
 import { content_tokens } from './token-estimates.ts';
 
@@ -52,16 +53,64 @@ const pi_rounds = v.array(
 	]),
 );
 
-export function tool_messages(
-	message: ChatMessage,
+function checked_rounds(
+	messages: unknown[] | undefined,
 ): readonly RoundMessage[] {
-	const messages = message.tool_context?.messages;
-
 	if (!messages || !v.is(pi_rounds, messages)) return [];
 
 	// SAFETY: protocol.ts supplies Pi rounds; history preserves their
 	// provider metadata as JSON. The guard checks the blocks read here.
 	return messages as RoundMessage[];
+}
+
+export function tool_messages(message: ChatMessage) {
+	return checked_rounds(message.tool_context?.messages);
+}
+
+/** Keep the provider exception scoped to actual assistant blocks. */
+export function stored_tool_rounds(
+	messages: unknown[],
+	opaque: (value: string) => string | undefined,
+	mask: (text: string) => string = (text) => text,
+): unknown[] {
+	const signatures = new Map<
+		object,
+		ReturnType<typeof replay_signature>
+	>();
+
+	for (const message of checked_rounds(messages)) {
+		if (message.role !== 'assistant') continue;
+
+		for (const block of message.content) {
+			const field = replay_signature(
+				message.api,
+				block,
+				mask,
+				opaque,
+			);
+
+			if (field) signatures.set(block, field);
+		}
+	}
+
+	const json = JSON.stringify(
+		messages,
+		function (key, value: JsonValue) {
+			if (v.is(v.string(), value)) {
+				const field = signatures.get(this);
+
+				return field?.key === key ? field.value : mask(value);
+			}
+
+			// Mask whole arguments too, so credential field names are visible.
+			if (key === 'arguments' && value)
+				return JSON.parse(mask(JSON.stringify(value)));
+
+			return value;
+		},
+	);
+
+	return JSON.parse(json);
 }
 
 export function round_tokens(messages: readonly ChatMessage[]) {

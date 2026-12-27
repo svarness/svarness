@@ -2,6 +2,8 @@ export type * from './types.ts';
 
 export { MissingProviderSdk } from './optional.ts';
 
+export { replay_signature } from './replay.ts';
+
 export { provider_failure } from './provider-error.ts';
 
 export { InMemoryCredentialStore } from './auth.ts';

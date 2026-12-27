@@ -1,5 +1,5 @@
 import { open_context } from '@svarness/context';
-import { Conversation } from '@svarness/core';
+import { Conversation, loaded_skills } from '@svarness/core';
 import type { ReplyEvent, WorkspaceTools } from '@svarness/domain';
 import {
 	codemode_sessions,
@@ -7,7 +7,11 @@ import {
 	create_workspace_tools,
 	run_codemode,
 } from '@svarness/local';
-import { bind_model } from '@svarness/model';
+import {
+	bind_model,
+	create_agent_source,
+	type AgentContext,
+} from '@svarness/model';
 import {
 	assistant_message,
 	tool_call,
@@ -19,7 +23,12 @@ import {
 import { open_database } from '@svarness/sqlite';
 import { open_telemetry } from '@svarness/telemetry';
 import { temp_folder } from '@svarness/test-support';
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import {
+	existsSync,
+	mkdirSync,
+	readFileSync,
+	writeFileSync,
+} from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vite-plus/test';
 
@@ -38,10 +47,11 @@ function script_model(
 		...files,
 		codemode: run_codemode.bind(undefined, files),
 	},
+	agent?: () => AgentContext,
 ) {
 	let first = true;
 
-	return bind_model(async () => {
+	const request = async () => {
 		if (!first) return assistant_message([], 1);
 		first = false;
 
@@ -49,8 +59,50 @@ function script_model(
 			[tool_call('outer', 'codemode', { code })],
 			1,
 		);
-	}, tools);
+	};
+
+	return bind_model(request, tools, undefined, undefined, agent);
 }
+
+test('a codemode batch announces only the skills it successfully reads', async () => {
+	const dir = temp_folder('svarness-script-skills-');
+	const paths = ['README.md'];
+	writeFileSync(join(dir, 'README.md'), 'Notes');
+
+	for (const name of ['review', 'release', 'blocked']) {
+		const folder = join(dir, '.agents', 'skills', name);
+		mkdirSync(folder, { recursive: true });
+		writeFileSync(
+			join(folder, 'SKILL.md'),
+			`---\nname: ${name}\ndescription: Use for ${name}.\n---\nInstructions.`,
+		);
+		paths.push(`.agents/skills/${name}/SKILL.md`);
+	}
+
+	const agent = create_agent_source(dir, () => true, dir);
+	const tools = await create_workspace_tools(dir);
+
+	const code = `
+		const paths = ${JSON.stringify(paths)};
+		return await gather(tools.workspace.read, paths.map(path => ({path})));`;
+
+	const chat = new Conversation({
+		model: script_model(code, tools, agent.context),
+		hooks: () => ({
+			before: async ({ input }) =>
+				input.path === '.agents/skills/blocked/SKILL.md'
+					? 'blocked'
+					: undefined,
+		}),
+	});
+
+	await chat.send('read the skills');
+	expect(loaded_skills(chat.messages).sort()).toEqual([
+		'release',
+		'review',
+	]);
+	expect(chat.messages.at(-1)?.reads ?? []).toEqual([]);
+});
 
 test('parallel script calls have one parent, no additional chat events and no payload text', async () => {
 	using db = open_database(':memory:');

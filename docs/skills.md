@@ -126,9 +126,10 @@ With Project context off, only the first location is skipped.
 - `<available_skills>` lists each visible skill's name, description
   and location, not its body. Without a `read` tool the model gets no
   list.
-- When the model loads a listed skill with `read`, the
-  [Skill loaded receipt](../packages/ui/src/skill-view.svelte) shows
-  the skill name even in [compact activity](settings.md#appearance).
+- Reading a listed skill with `read` or `tools.workspace.read` in
+  Codemode shows the
+  [Skill loaded receipt](../packages/ui/src/skill-view.svelte) even in
+  [compact activity](settings.md#appearance).
 - [Sandbox paths](../packages/model/src/context/workspace-context.ts)
   point inside the sandbox. If an external file was not copied,
   instructions keep their text without a path and the skill list omits

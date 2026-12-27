@@ -15,6 +15,10 @@ import {
 	type ToolDisplay,
 	type WorkspaceTools,
 } from '@svarness/domain';
+import {
+	read_receipt,
+	type AgentContext,
+} from '../context/agent/context.ts';
 import { change_tools, run_change_call } from './change.ts';
 import {
 	command_output_schema,
@@ -192,7 +196,7 @@ const built_in_scripts = new Map<
 ]);
 
 function script_tools(
-	input: ReplyInput,
+	input: CallInput,
 	tools: WorkspaceTools,
 	images: ImageContent[],
 ): ExtraTool[] {
@@ -245,6 +249,7 @@ function script_tools(
 					},
 					{
 						...scope,
+						agent: input.agent,
 						signal,
 						full_text: true,
 						script: true,
@@ -253,7 +258,9 @@ function script_tools(
 					tools,
 				);
 
-				const { result } = run;
+				const { result, receipt } = run;
+
+				if (receipt?.type === 'skill') input.on_event(receipt);
 
 				const shown = result.content.filter(
 					(block) => block.type === 'image',
@@ -287,7 +294,7 @@ function script_tools(
 // would after calling them directly.
 async function run_script(
 	call: ToolCall,
-	input: ReplyInput,
+	input: CallInput,
 	on_tool: (name: string) => void,
 	tools: WorkspaceTools,
 ) {
@@ -303,6 +310,7 @@ async function run_script(
 }
 
 type CallInput = ReplyInput & {
+	agent?: AgentContext;
 	full_text?: boolean;
 	script?: boolean;
 };
@@ -532,5 +540,13 @@ export async function run_call(
 			);
 	}
 
-	return { result, display, data: run.data, metrics: sink.metrics };
+	const receipt = read_receipt(call, result.isError, input.agent);
+
+	return {
+		result,
+		display,
+		data: run.data,
+		metrics: sink.metrics,
+		receipt,
+	};
 }

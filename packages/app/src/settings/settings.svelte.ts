@@ -220,6 +220,7 @@ export class Settings {
 	remote_images = $state('click');
 	reduce_motion = $state('off');
 	splash = $state('on');
+	desktop_notifications = $state('unfocused');
 	tab_title = $state('on');
 	title_spinner = $state<string>(spinners[0].value);
 	spinner_speed = $state('1000');

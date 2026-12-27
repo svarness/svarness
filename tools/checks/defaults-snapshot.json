@@ -30,6 +30,7 @@
 		"widget_width": "60",
 		"reduce_motion": "off",
 		"splash": "on",
+		"desktop_notifications": "unfocused",
 		"tab_title": "on",
 		"title_spinner": "quarters",
 		"spinner_speed": "1000",

@@ -109,6 +109,17 @@ export const display_fields = [
 		options: splash_choices,
 	},
 	{
+		key: 'desktop_notifications',
+		label: 'Desktop notifications',
+		kind: 'choice',
+		hint: 'Notify when a reply finishes or a question needs your input. Unfocused sends alerts only while the terminal lacks focus. Requires terminal support.',
+		options: [
+			{ value: 'unfocused', label: 'Unfocused' },
+			{ value: 'always', label: 'Always' },
+			{ value: 'off', label: 'Off' },
+		],
+	},
+	{
 		key: 'tab_title',
 		label: 'Tab title',
 		hint: 'Set the terminal tab title to the session name and project, with a spinner while working, ◉ while a question waits for you, and ○ when idle.',

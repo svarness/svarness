@@ -47,6 +47,7 @@
 	import ModelPicker from './composer/model-picker.svelte';
 	import ComposerPanes from './composer/panes.svelte';
 	import { composer_tools } from './composer/tools.svelte.ts';
+	import { use_notifications } from './desktop-notifications.ts';
 	import { composer_gap, provide_dimensions } from './dimensions.ts';
 	import { provide_ui_contexts } from './directive-data.ts';
 	import { use_composer } from './extensions/composer.ts';
@@ -217,6 +218,12 @@
 			nav.viewed?.child.status ||
 			status_text(chat, feedback.busy, undefined, heading),
 	);
+
+	use_notifications(() => ({
+		chat,
+		settings,
+		questions: extensions.questions,
+	}));
 
 	sync_tab_title(() => ({
 		chat,

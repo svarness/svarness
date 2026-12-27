@@ -2,6 +2,7 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { catalog_data } from './catalog-data.ts';
 import { catalog } from './catalog.ts';
+import { protocols } from './compatibility-fixtures.ts';
 import { is_boolean, is_number, is_string } from './wire-values.ts';
 
 // The counts below pin the generated snapshot. Regenerating the data changes
@@ -9,19 +10,6 @@ import { is_boolean, is_number, is_string } from './wire-values.ts';
 const provider_count = 43;
 const chat_model_count = 1691;
 const classifier_model_count = 104;
-
-const chat_apis = [
-	'anthropic-messages',
-	'azure-openai-responses',
-	'bedrock-converse-stream',
-	'google-generative-ai',
-	'google-vertex',
-	'mistral-conversations',
-	'openai-codex-responses',
-	'openai-completions',
-	'openai-responses',
-	'pi-messages',
-];
 
 const classifier_apis = [
 	'cloudflare-workers-ai-system-one',
@@ -167,7 +155,7 @@ void test('chat models are complete and internally consistent', () => {
 
 	// Every chat api here has a chat adapter in this package. A new api id is a
 	// new adapter, not a catalog-only change.
-	assert.deepEqual([...apis].sort(), chat_apis);
+	assert.deepEqual([...apis].sort(), [...protocols.keys()].sort());
 });
 
 void test('classifier models are classifiers, never chat models', () => {

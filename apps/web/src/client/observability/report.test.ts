@@ -59,8 +59,9 @@ test('project links use the full workspace and keep the range; shown cost covers
 		},
 	});
 
-	expect(body).toContain('1 / 3 direct');
-	expect(body).toContain('2 / 5 nested');
+	const counts = body.replace(/\s+/g, ' ');
+	expect(counts).toContain('1 / 3 direct');
+	expect(counts).toContain('2 / 5 nested');
 	expect(body).toContain('repo: /two/repo');
 	expect(body).toContain('1 shown');
 	expect(body).toContain('$1.25');

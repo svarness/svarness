@@ -18,6 +18,11 @@
 import * as v from 'valibot';
 
 import {
+	apply_sampling,
+	cache_retention,
+	clamp_prompt_cache_key,
+} from './adapter-shared.ts';
+import {
 	clamp_thinking_level,
 	content_text,
 	normalize_context,
@@ -54,7 +59,13 @@ import {
 	wire_object,
 	type WireObject,
 } from './wire-values.ts';
-import { post_json, reply_for, set_usage, sse } from './wire.ts';
+import {
+	finished_arguments,
+	post_json,
+	reply_for,
+	set_usage,
+	sse,
+} from './wire.ts';
 
 // ---------------------------------------------------------------------------
 // Facts
@@ -66,7 +77,6 @@ import { post_json, reply_for, set_usage, sse } from './wire.ts';
  */
 const minimum_output_tokens = 16;
 const max_id_length = 64;
-const max_prompt_cache_key_length = 64;
 const codex_default_base_url = 'https://chatgpt.com/backend-api';
 const codex_verbosity = 'low';
 const codex_beta_header = 'responses=experimental';
@@ -190,26 +200,6 @@ function compat_for(model: Model): ResponsesCompat {
 	};
 }
 
-/** Prompt cache retention, with the environment override the other adapters read. */
-function cache_retention(
-	options: SimpleStreamOptions,
-): 'none' | 'short' | 'long' {
-	if (options.cacheRetention !== undefined)
-		return options.cacheRetention;
-
-	return options.env?.PI_CACHE_RETENTION === 'long'
-		? 'long'
-		: 'short';
-}
-
-function clamp_cache_key(key: string): string {
-	const characters = Array.from(key);
-
-	return characters.length <= max_prompt_cache_key_length
-		? key
-		: characters.slice(0, max_prompt_cache_key_length).join('');
-}
-
 /**
  * The cache fields for one request. A session id becomes `prompt_cache_key`
  * unless the route disables it; the longer retention is a request field on the
@@ -220,7 +210,7 @@ function cache_fields(
 	options: SimpleStreamOptions,
 	compat: ResponsesCompat,
 ): WireObject {
-	const retention = cache_retention(options);
+	const retention = cache_retention(options, 'short');
 
 	const session_id =
 		retention === 'none' ? undefined : options.sessionId;
@@ -231,7 +221,7 @@ function cache_fields(
 		session_id !== undefined &&
 		compat.prompt_cache_key_mode !== 'disabled'
 	)
-		fields.prompt_cache_key = clamp_cache_key(session_id);
+		fields.prompt_cache_key = clamp_prompt_cache_key(session_id);
 
 	if (model.api === 'openai-codex-responses') return fields;
 
@@ -426,7 +416,7 @@ function request_headers(
 	}
 
 	if (session_id !== undefined) {
-		const session = clamp_cache_key(session_id);
+		const session = clamp_prompt_cache_key(session_id);
 
 		if (compat.session_affinity_format === 'openrouter') {
 			headers['x-session-id'] = session;
@@ -947,25 +937,6 @@ function apply_reasoning(
 		add_include(body, encrypted_reasoning);
 }
 
-function apply_sampling(
-	body: WireObject,
-	model: Model,
-	options: SimpleStreamOptions,
-): void {
-	const level = clamp_thinking_level(
-		model,
-		options.reasoning ?? 'off',
-	);
-
-	const merged: WireObject = {
-		...model.samplingParams,
-		...model.samplingParamsByThinkingLevel?.[level],
-		...options.samplingParams,
-	};
-
-	if (Object.keys(merged).length > 0) Object.assign(body, merged);
-}
-
 function build_body(
 	model: Model,
 	context: Context,
@@ -1020,7 +991,7 @@ function build_body(
 	}
 
 	apply_reasoning(body, model, options);
-	apply_sampling(body, model, options);
+	apply_sampling(body, options);
 
 	return body;
 }
@@ -1191,37 +1162,6 @@ function partial_object(text: string): JsonObject | undefined {
 	}
 }
 
-interface ParsedToolArguments {
-	arguments: JsonObject;
-	error?: string;
-}
-
-function tool_arguments(text: string): ParsedToolArguments {
-	if (text.trim() === '') return { arguments: {} };
-
-	try {
-		const value: unknown = JSON.parse(text);
-
-		if (is_object(value)) {
-			// SAFETY: JSON.parse only yields JSON values, and this one is an object.
-			return { arguments: value as JsonObject };
-		}
-
-		return {
-			arguments: {},
-			error: `Expected a JSON object for tool arguments\n\nReceived arguments:\n${text}`,
-		};
-	} catch (error) {
-		const message =
-			error instanceof Error ? error.message : String(error);
-
-		return {
-			arguments: {},
-			error: `${message}\n\nReceived arguments:\n${text}`,
-		};
-	}
-}
-
 /** Record argument text as it arrives, growing the call's live argument object. */
 function set_arguments(
 	state: StreamState,
@@ -1376,10 +1316,11 @@ function finish_call(
 
 	const block = slot.block;
 	set_arguments(state, slot, text_of(item.arguments) ?? slot.args);
-	const parsed = tool_arguments(slot.args);
+	const parsed = finished_arguments(slot.args);
 	block.arguments = parsed.arguments;
 
-	if (parsed.error !== undefined) block.argumentsError = parsed.error;
+	if (parsed.arguments_error !== undefined)
+		block.argumentsError = parsed.arguments_error;
 	else delete block.argumentsError;
 
 	const call_id = text_of(item.call_id);
@@ -1800,7 +1741,7 @@ export async function responses(
 	emit: Emit,
 ): Promise<AssistantMessage> {
 	const compat = compat_for(model);
-	const retention = cache_retention(options);
+	const retention = cache_retention(options, 'short');
 
 	const session_id =
 		retention === 'none' ? undefined : options.sessionId;

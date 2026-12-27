@@ -6,6 +6,7 @@
 
 import * as v from 'valibot';
 
+import { cache_retention } from './adapter-shared.ts';
 import { ArgumentStream } from './other-shared.ts';
 import type {
 	AssistantMessage,
@@ -78,18 +79,6 @@ function messages_url(base_url: string): string {
 	return `${base_url.replace(/\/+$/u, '')}/messages`;
 }
 
-/** Backend default applies unless the caller opts in to long retention. */
-function cache_retention(
-	options: SimpleStreamOptions,
-): string | undefined {
-	if (options.cacheRetention !== undefined)
-		return options.cacheRetention;
-
-	return options.env?.PI_CACHE_RETENTION === 'long'
-		? 'long'
-		: undefined;
-}
-
 /**
  * One pi-messages reply. The adapter converts the backend's serialized events
  * into harness events and returns the terminal message; the stream wrapper owns
@@ -115,7 +104,8 @@ export async function radius(
 			temperature: options.temperature,
 			maxTokens: options.maxTokens,
 			reasoning: options.reasoning,
-			cacheRetention: cache_retention(options),
+			// The backend default applies unless the caller opts in to long retention.
+			cacheRetention: cache_retention(options, undefined),
 			sessionId: options.sessionId,
 			toolChoice: options.toolChoice,
 		},

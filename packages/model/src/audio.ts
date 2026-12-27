@@ -107,7 +107,6 @@ export function audio_options(
 	check_destination(chosen, audio, active());
 
 	return {
-		transport: 'sse',
 		cacheRetention: 'none',
 		onPayload(payload, model) {
 			check_destination(model, audio, active());

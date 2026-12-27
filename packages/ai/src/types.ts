@@ -27,12 +27,6 @@ export type ModelInputModality = 'text' | 'image';
 
 export type CacheRetention = 'none' | 'short' | 'long';
 
-export type Transport =
-	| 'sse'
-	| 'websocket'
-	| 'websocket-cached'
-	| 'auto';
-
 export type JsonValue =
 	| null
 	| boolean
@@ -85,13 +79,6 @@ export interface ModelPromptCache {
 	short?: number;
 	long?: number;
 }
-
-/** Extra request-body parameters for OpenAI-compatible servers. */
-export type SamplingParams = WireObject;
-
-export type SamplingParamsByThinkingLevel = Partial<
-	Record<ModelThinkingLevel, SamplingParams>
->;
 
 /** Provider-scoped environment overrides; these win over process.env. */
 export type ProviderEnv = Record<string, string>;
@@ -344,26 +331,18 @@ export interface ProviderRequestOptions<TModel = Model<Api>> {
 	maxRetryDelayMs?: number;
 }
 
-export interface StreamOptions extends ProviderRequestOptions<
+export interface SimpleStreamOptions extends ProviderRequestOptions<
 	Model<Api>
 > {
 	temperature?: number;
 	/** Arbitrary sampling parameters merged into the request body. */
-	samplingParams?: SamplingParams;
+	samplingParams?: WireObject;
 	maxTokens?: number;
-	transport?: Transport;
 	/** Prompt cache retention; providers map it to what they support. */
 	cacheRetention?: CacheRetention;
 	/** Session id for session-scoped caching and routing. */
 	sessionId?: string;
-	/** Ignore and do not record server-side continuation state for this request. */
-	disableContinuation?: boolean;
-	/** WebSocket connect handshake timeout in milliseconds. */
-	websocketConnectTimeoutMs?: number;
 	metadata?: WireObject;
-}
-
-export interface SimpleStreamOptions extends StreamOptions {
 	/** Requested thinking level. Absent means the model's default. */
 	reasoning?: ThinkingLevel;
 	thinkingBudgets?: ThinkingBudgets;
@@ -391,8 +370,6 @@ export interface Model<TApi extends Api = Api> {
 	promptCache?: ModelPromptCache;
 	contextWindow: number;
 	maxTokens: number;
-	samplingParams?: SamplingParams;
-	samplingParamsByThinkingLevel?: SamplingParamsByThinkingLevel;
 	/** Per-API compatibility overrides, keyed as the adapter understands them. */
 	compat?: WireObject;
 }

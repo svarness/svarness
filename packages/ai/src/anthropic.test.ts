@@ -794,7 +794,6 @@ void test('sends tool choice, sampling, metadata and fallback models', async () 
 			messages: [{ role: 'user', content: 'hi', timestamp: 0 }],
 		},
 		model: claude({
-			samplingParams: { top_p: 0.9 },
 			compat: {
 				allowedFallbackModels: [
 					{ provider: 'anthropic', model: 'claude-opus-5' },
@@ -803,7 +802,7 @@ void test('sends tool choice, sampling, metadata and fallback models', async () 
 		}),
 		simple: {
 			toolChoice: 'none',
-			samplingParams: { top_k: 5 },
+			samplingParams: { top_p: 0.9, top_k: 5 },
 			metadata: { user_id: 'user_a' },
 		},
 	});

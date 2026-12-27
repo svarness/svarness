@@ -6,7 +6,9 @@
 // SDK plus explicit hooks below.
 
 import type {
+	Message as BedrockMessage,
 	BedrockRuntimeClientConfig,
+	Tool as BedrockTool,
 	CachePointBlock,
 	ContentBlock,
 	ContentBlockDeltaEvent,
@@ -18,9 +20,7 @@ import type {
 	ConverseStreamOutput,
 	ImageBlock,
 	InferenceConfiguration,
-	Message as BedrockMessage,
 	SystemContentBlock,
-	Tool as BedrockTool,
 	ToolConfiguration,
 	ToolResultContentBlock,
 	ToolSpecification,
@@ -37,6 +37,10 @@ import {
 	ToolResultStatus,
 } from '@aws-sdk/client-bedrock-runtime';
 import * as v from 'valibot';
+import {
+	cache_retention,
+	thinking_budget,
+} from './adapter-shared.ts';
 import {
 	clamp_thinking_level,
 	normalize_context,
@@ -66,8 +70,8 @@ import type {
 	ToolResultMessage,
 	UserMessage,
 } from './types.ts';
-import { is_object } from './wire-values.ts';
 import type { WireObject } from './wire-values.ts';
+import { is_object } from './wire-values.ts';
 import { reply_for, set_usage } from './wire.ts';
 
 const EMPTY_TEXT_PLACEHOLDER = '<empty>';
@@ -97,15 +101,6 @@ const GPT_OSS_EFFORT: Record<ThinkingLevel, string> = {
 	high: 'high',
 	xhigh: 'high',
 	max: 'high',
-};
-
-const DEFAULT_THINKING_BUDGETS: Record<ThinkingLevel, number> = {
-	minimal: 1024,
-	low: 2048,
-	medium: 8192,
-	high: 16384,
-	xhigh: 16384,
-	max: 16384,
 };
 
 /**
@@ -225,17 +220,6 @@ function resolve_region(
 	if (arn) return arn[1];
 
 	return undefined;
-}
-
-function resolve_cache_retention(
-	options: SimpleStreamOptions,
-): string {
-	if (options.cacheRetention !== undefined)
-		return options.cacheRetention;
-
-	return env_value('PI_CACHE_RETENTION', options.env) === 'long'
-		? 'long'
-		: 'short';
 }
 
 function model_candidates(model: Model): string[] {
@@ -809,14 +793,10 @@ function reasoning_fields(
 			};
 		}
 
-		const budget_level =
-			reasoning === 'xhigh' || reasoning === 'max'
-				? 'high'
-				: reasoning;
-
-		const budget =
-			options.thinkingBudgets?.[budget_level] ??
-			DEFAULT_THINKING_BUDGETS[reasoning];
+		const budget = thinking_budget(
+			reasoning,
+			options.thinkingBudgets,
+		);
 
 		return {
 			thinking: {
@@ -1430,7 +1410,10 @@ export async function bedrock(
 	const reply = reply_for(model);
 	reply.stopReason = 'pending';
 	const open = new Map<number, OpenBlock>();
-	const retention = resolve_cache_retention(options);
+
+	const retention = cache_retention(options, 'short', (name) =>
+		env_value(name, options.env),
+	);
 
 	const config = client_config(model, options);
 	const client = new BedrockRuntimeClient(config);

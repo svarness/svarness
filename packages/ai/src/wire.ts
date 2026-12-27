@@ -1,4 +1,5 @@
 import { setTimeout as delay } from 'node:timers/promises';
+import { ProviderResponseError } from './provider-error.ts';
 import type {
 	AssistantMessage,
 	ClassifierModel,
@@ -12,7 +13,6 @@ import {
 	is_string,
 	type WireObject,
 } from './wire-values.ts';
-import { ProviderResponseError } from './provider-error.ts';
 
 export class HttpError extends ProviderResponseError {
 	declare readonly status: number;
@@ -361,4 +361,27 @@ export function parse_args(raw: string): JsonObject {
 		throw new Error('Expected a JSON object for tool arguments');
 
 	return value;
+}
+
+/** The parsed tool-call arguments, plus the raw text when it did not parse. */
+export interface FinishedArguments {
+	arguments: JsonObject;
+	arguments_error?: string;
+}
+
+/** The final parse of one tool call's argument text. */
+export function finished_arguments(text: string): FinishedArguments {
+	if (text.trim() === '') return { arguments: {} };
+
+	try {
+		return { arguments: parse_args(text) };
+	} catch (error) {
+		const message =
+			error instanceof Error ? error.message : String(error);
+
+		return {
+			arguments: {},
+			arguments_error: `${message}\n\nReceived arguments:\n${text}`,
+		};
+	}
 }

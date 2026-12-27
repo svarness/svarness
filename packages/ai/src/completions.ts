@@ -13,9 +13,16 @@
  */
 import * as v from 'valibot';
 
+import {
+	apply_sampling,
+	cache_retention,
+	clamp_prompt_cache_key,
+	thinking_budget,
+} from './adapter-shared.ts';
 import { azure_base_url, azure_deployment } from './azure.ts';
 import {
 	clamp_thinking_level,
+	content_text,
 	openai_tool_schema,
 } from './helpers.ts';
 import { ProviderResponseError } from './provider-error.ts';
@@ -27,23 +34,14 @@ import type {
 	JsonObject,
 	Message,
 	Model,
-	ModelThinkingLevel,
 	SimpleStreamOptions,
 	TextContent,
-	ThinkingBudgets,
 	ThinkingContent,
 	Tool,
 	ToolCall,
 	ToolResultMessage,
 	UserMessage,
 } from './types.ts';
-import {
-	parse_args,
-	post_json,
-	reply_for,
-	set_usage,
-	sse,
-} from './wire.ts';
 import {
 	is_boolean,
 	is_number,
@@ -54,6 +52,13 @@ import {
 	wire_object,
 	type WireObject,
 } from './wire-values.ts';
+import {
+	finished_arguments,
+	post_json,
+	reply_for,
+	set_usage,
+	sse,
+} from './wire.ts';
 
 // ---------------------------------------------------------------------------
 // Facts and defaults
@@ -74,21 +79,8 @@ const reasoning_fields: ReadonlySet<string> = new Set(
 /** OpenAI's limit on a tool call id, applied when replaying to `openai`. */
 const max_tool_call_id_length = 40;
 
-/** OpenAI's limit on `prompt_cache_key`. */
-const max_prompt_cache_key_length = 64;
-
 /** Tokens always left for the answer when a thinking budget shares the ceiling. */
 const minimum_answer_tokens = 1024;
-
-type ThinkingBudgetLevel = keyof ThinkingBudgets;
-
-const default_thinking_budgets: Record<ThinkingBudgetLevel, number> =
-	{
-		minimal: 1024,
-		low: 2048,
-		medium: 8192,
-		high: 16384,
-	};
 
 const user_image_placeholder =
 	'(image omitted: model does not support images)';
@@ -491,17 +483,6 @@ function resolve_api_key(
 	throw new Error(`No API key for provider: ${model.provider}`);
 }
 
-function resolve_cache_retention(
-	options: SimpleStreamOptions,
-): 'none' | 'short' | 'long' {
-	if (options.cacheRetention !== undefined)
-		return options.cacheRetention;
-
-	return options.env?.PI_CACHE_RETENTION === 'long'
-		? 'long'
-		: 'short';
-}
-
 function supports_prompt_cache_key(
 	model: Model,
 	compat: CompatSettings,
@@ -610,7 +591,7 @@ function build_body(
 
 	apply_thinking(body, model, options, compat);
 	apply_routing(body, compat);
-	apply_sampling(body, model, options);
+	apply_sampling(body, options);
 
 	if (
 		retention !== 'none' &&
@@ -681,14 +662,6 @@ function convert_tools(
 	}));
 }
 
-function clamp_prompt_cache_key(key: string): string {
-	const characters = Array.from(key);
-
-	return characters.length <= max_prompt_cache_key_length
-		? key
-		: characters.slice(0, max_prompt_cache_key_length).join('');
-}
-
 /** Map our thinking level to what this host accepts, and send it in the host's own format. */
 function apply_thinking(
 	body: WireObject,
@@ -716,7 +689,10 @@ function apply_thinking(
 
 	const effort_string = is_string(effort) ? effort : undefined;
 
-	const budget = thinking_budget(level, options);
+	const budget =
+		level === 'off'
+			? undefined
+			: thinking_budget(level, options.thinkingBudgets);
 
 	switch (compat.thinking_format) {
 		case 'zai': {
@@ -872,20 +848,6 @@ function effect_choice(
 	return off_value ?? undefined;
 }
 
-function thinking_budget(
-	level: ModelThinkingLevel,
-	options: SimpleStreamOptions,
-): number | undefined {
-	if (level === 'off') return undefined;
-
-	const effective: ThinkingBudgetLevel =
-		level === 'xhigh' || level === 'max' ? 'high' : level;
-
-	const configured = options.thinkingBudgets?.[effective];
-
-	return configured ?? default_thinking_budgets[effective];
-}
-
 /** One `chatTemplateArgs` value: a JSON scalar, or a `$var` template object. */
 const chat_template_arg = v.union([
 	v.string(),
@@ -973,28 +935,6 @@ function apply_routing(
 
 	if (Array.isArray(order)) gateway.order = order;
 	body.providerOptions = { gateway };
-}
-
-/** Model and per-request sampling parameters win over the named request fields. */
-function apply_sampling(
-	body: WireObject,
-	model: Model,
-	options: SimpleStreamOptions,
-): void {
-	const level = clamp_thinking_level(
-		model,
-		options.reasoning ?? 'off',
-	);
-
-	const by_level = model.samplingParamsByThinkingLevel?.[level];
-
-	const merged: WireObject = {
-		...model.samplingParams,
-		...by_level,
-		...options.samplingParams,
-	};
-
-	if (Object.keys(merged).length > 0) Object.assign(body, merged);
 }
 
 /** Anthropic-style prompt caching on an OpenAI-compatible route: mark the tail. */
@@ -1125,7 +1065,7 @@ function convert_messages(
 				});
 			}
 
-			const text = system_text(message.content);
+			const text = content_text(message.content, '\n\n');
 
 			if (text.length > 0)
 				params.push({
@@ -1231,15 +1171,6 @@ function with_system_prompt(context: Context): Message[] {
 		{ role: 'system', content: prompt, timestamp: 0 },
 		...context.messages,
 	];
-}
-
-function system_text(content: string | TextContent[]): string {
-	if (!Array.isArray(content)) return content;
-
-	return content
-		.filter((block): block is TextContent => block.type === 'text')
-		.map((block) => block.text)
-		.join('\n\n');
 }
 
 /** `undefined` means the turn has nothing sendable left. */
@@ -1883,7 +1814,7 @@ export async function completions(
 ): Promise<AssistantMessage> {
 	const compat = resolve_compat(model);
 	const api_key = resolve_api_key(model, options);
-	const retention = resolve_cache_retention(options);
+	const retention = cache_retention(options, 'short');
 
 	const session_id =
 		retention === 'none' ? undefined : options.sessionId;
@@ -2321,10 +2252,11 @@ function finish_block(
 	const text = state.call_text.get(block) ?? '';
 	state.call_text.delete(block);
 
-	const parsed = parse_tool_arguments(text);
+	const parsed = finished_arguments(text);
 	block.arguments = parsed.arguments;
 
-	if (parsed.error !== undefined) block.argumentsError = parsed.error;
+	if (parsed.arguments_error !== undefined)
+		block.argumentsError = parsed.arguments_error;
 
 	state.emit({
 		type: 'toolcall_end',
@@ -2344,27 +2276,6 @@ function apply_reasoning_signature(
 		state.reasoning_details.length > 0
 	) {
 		block.thinkingSignature = JSON.stringify(state.reasoning_details);
-	}
-}
-
-interface ParsedToolArguments {
-	arguments: ToolCall['arguments'];
-	error?: string;
-}
-
-function parse_tool_arguments(text: string): ParsedToolArguments {
-	if (text.trim() === '') return { arguments: {} };
-
-	try {
-		return { arguments: parse_args(text) };
-	} catch (error) {
-		const message =
-			error instanceof Error ? error.message : String(error);
-
-		return {
-			arguments: {},
-			error: `${message}\n\nReceived arguments:\n${text}`,
-		};
 	}
 }
 

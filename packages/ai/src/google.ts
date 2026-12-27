@@ -15,6 +15,7 @@
  * `thinkingLevel` for Gemini 3+ else `thinkingBudget`, and usage read from
  * `usageMetadata`.
  */
+import { apply_sampling, budget_level } from './adapter-shared.ts';
 import {
 	clamp_thinking_level,
 	normalize_context,
@@ -418,7 +419,7 @@ function disabled_thinking(model: Model): WireObject {
 
 /** The documented default token budget of a 2.5 model, or `-1` (dynamic). */
 function default_budget(id: string, level: GoogleLevel): number {
-	const bounded = level === 'xhigh' ? 'high' : level;
+	const bounded = budget_level(level);
 
 	for (const family of default_budgets)
 		if (id.includes(family.match)) return family.budgets[bounded];
@@ -431,7 +432,7 @@ function thinking_budget(
 	level: GoogleLevel,
 	custom: ThinkingBudgets | undefined,
 ): number {
-	const bounded = level === 'xhigh' ? 'high' : level;
+	const bounded = budget_level(level);
 	const override = custom?.[bounded];
 
 	return override !== undefined
@@ -879,23 +880,6 @@ function convert_messages(
 // Request body
 // ---------------------------------------------------------------------------
 
-/** Sampling parameters for the level in effect, request values last. */
-function sampling_params(
-	model: Model,
-	options: SimpleStreamOptions,
-): WireObject | undefined {
-	const level = options.reasoning ?? 'off';
-	const by_level = model.samplingParamsByThinkingLevel?.[level];
-
-	const merged = {
-		...model.samplingParams,
-		...by_level,
-		...options.samplingParams,
-	};
-
-	return Object.keys(merged).length > 0 ? merged : undefined;
-}
-
 function build_body(
 	model: Model,
 	context: Context,
@@ -923,9 +907,7 @@ function build_body(
 
 	if (thinking) generation.thinkingConfig = thinking;
 
-	const sampling = sampling_params(model, options);
-
-	if (sampling) Object.assign(generation, sampling);
+	apply_sampling(generation, options);
 
 	const body: WireObject = { contents };
 

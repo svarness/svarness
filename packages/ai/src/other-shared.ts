@@ -15,7 +15,8 @@ import type {
 	Tool,
 	ToolCall,
 } from './types.ts';
-import { parse_args } from './wire.ts';
+import type { FinishedArguments } from './wire.ts';
+import { finished_arguments, parse_args } from './wire.ts';
 
 /** The leading prompt text of one system message, sections included. */
 export function system_text(message: SystemMessage): string {
@@ -312,12 +313,6 @@ export function prepare_transcript(
 	return result;
 }
 
-/** The parsed tool-call arguments, plus the raw text when it did not parse. */
-export interface FinishedArguments {
-	arguments: JsonObject;
-	arguments_error?: string;
-}
-
 /**
  * Live tool-call argument text. Deltas arrive as fragments of one JSON object;
  * `append` returns the object as far as it parses, for live display only, and
@@ -336,19 +331,7 @@ export class ArgumentStream {
 		const text = this.#text;
 		this.#text = '';
 
-		if (text.trim() === '') return { arguments: {} };
-
-		try {
-			return { arguments: parse_args(text) };
-		} catch (error) {
-			const message =
-				error instanceof Error ? error.message : String(error);
-
-			return {
-				arguments: {},
-				arguments_error: `${message}\n\nReceived arguments:\n${text}`,
-			};
-		}
+		return finished_arguments(text);
 	}
 }
 

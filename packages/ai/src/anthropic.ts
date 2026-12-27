@@ -7,9 +7,15 @@
  * `make_stream` owns `start`/`done`/`error`, so this module only emits block
  * updates and returns the final message.
  */
+import {
+	apply_sampling,
+	cache_retention,
+	thinking_budget,
+} from './adapter-shared.ts';
 import { reply_room } from './estimate.ts';
 import {
 	clamp_thinking_level,
+	content_text,
 	normalize_context,
 } from './helpers.ts';
 import { ProviderResponseError } from './provider-error.ts';
@@ -40,7 +46,7 @@ import {
 	type WireObject,
 } from './wire-values.ts';
 import {
-	parse_args,
+	finished_arguments,
 	post_json,
 	reply_for,
 	set_usage,
@@ -62,17 +68,6 @@ const redacted_thinking_text = '[Reasoning redacted]';
 
 /** Tokens always left for the answer when a thinking budget shares the ceiling. */
 const minimum_answer_tokens = 1024;
-
-/** Thinking token budgets when the caller does not supply `thinkingBudgets`. */
-const default_thinking_budgets = {
-	minimal: 1024,
-	low: 2048,
-	medium: 8192,
-	high: 16384,
-} satisfies Record<'minimal' | 'low' | 'medium' | 'high', number>;
-
-/** A thinking level that names a token budget. */
-type BudgetLevel = keyof typeof default_thinking_budgets;
 
 /** Text standing in for an unreadable image. */
 const user_image_placeholder =
@@ -293,17 +288,6 @@ function is_oauth_token(api_key: string): boolean {
 	return api_key.startsWith(oauth_token_prefix);
 }
 
-function resolve_retention(
-	options: SimpleStreamOptions,
-): 'none' | 'short' | 'long' {
-	if (options.cacheRetention !== undefined)
-		return options.cacheRetention;
-
-	return options.env?.PI_CACHE_RETENTION === 'long'
-		? 'long'
-		: 'short';
-}
-
 function cache_control_for(
 	compat: AnthropicCompat,
 	retention: 'none' | 'short' | 'long',
@@ -401,25 +385,6 @@ function effort_for(model: Model, level: ModelThinkingLevel): string {
 	}
 }
 
-/** The budget key for a thinking level: `xhigh` and `max` share `high`. */
-function budget_level(level: ModelThinkingLevel): BudgetLevel {
-	if (level === 'minimal' || level === 'low' || level === 'medium')
-		return level;
-
-	return 'high';
-}
-
-function thinking_budget(
-	level: ModelThinkingLevel,
-	options: SimpleStreamOptions,
-): number {
-	const key = budget_level(level);
-
-	return (
-		options.thinkingBudgets?.[key] ?? default_thinking_budgets[key]
-	);
-}
-
 /**
  * What this request asks of thinking. Older models take a token budget, whose
  * ceiling shares `max_tokens` with the answer; adaptive models take an effort
@@ -470,7 +435,7 @@ function thinking_plan(
 		return plan;
 	}
 
-	const budget = thinking_budget(level, options);
+	const budget = thinking_budget(level, options.thinkingBudgets);
 
 	const adjusted = Math.min(carry + budget, model.maxTokens, room);
 
@@ -619,30 +584,12 @@ function build_body(
 		);
 	}
 
-	apply_sampling(body, model, plan.level, options);
+	apply_sampling(body, options);
 
 	return {
 		body,
 		provider_thinking_level: plan.provider_thinking_level,
 	};
-}
-
-/** Model and per-request sampling parameters win over the named request fields. */
-function apply_sampling(
-	body: WireObject,
-	model: Model,
-	level: ModelThinkingLevel,
-	options: SimpleStreamOptions,
-): void {
-	const by_level = model.samplingParamsByThinkingLevel?.[level];
-
-	const merged: WireObject = {
-		...model.samplingParams,
-		...by_level,
-		...options.samplingParams,
-	};
-
-	if (Object.keys(merged).length > 0) Object.assign(body, merged);
 }
 
 // ---------------------------------------------------------------------------
@@ -801,7 +748,7 @@ function collect_system(messages: Message[]): CollectedSystem {
 	for (const message of messages) {
 		if (message.role !== 'system') continue;
 
-		const text = system_text(message.content);
+		const text = content_text(message.content, '\n\n');
 
 		if (text.length > 0) texts.push(text);
 
@@ -812,20 +759,6 @@ function collect_system(messages: Message[]): CollectedSystem {
 	return { text: texts.join('\n\n'), tools };
 }
 
-function system_text(content: string | TextContent[]): string {
-	if (is_string(content)) return content;
-
-	return content
-		.filter((block): block is TextContent => block.type === 'text')
-		.map((block) => block.text)
-		.join('\n\n');
-}
-
-/**
- * Replay-side normalisation: drop another model's thinking, strip replay data
- * only its own model can use, and answer orphaned or aborted tool rounds so the
- * transcript is one Anthropic accepts.
- */
 function prepare_messages(
 	messages: Message[],
 	model: Model,
@@ -1299,7 +1232,7 @@ export async function anthropic(
 ): Promise<AssistantMessage> {
 	const compat = resolve_compat(model);
 	const api_key = resolve_api_key(model, options);
-	const retention = resolve_retention(options);
+	const retention = cache_retention(options, 'short');
 	const cache_control = cache_control_for(compat, retention);
 
 	const session_id =
@@ -1718,18 +1651,13 @@ function stop_block(state: StreamState, payload: WireObject): void {
 		return;
 	}
 
-	const text = open.arguments_text.trim();
+	if (open.arguments_text.trim() !== '') {
+		const parsed = finished_arguments(open.arguments_text);
 
-	if (text !== '') {
-		try {
-			open.block.arguments = parse_args(text);
-		} catch (error) {
-			const message =
-				error instanceof Error ? error.message : String(error);
+		open.block.arguments = parsed.arguments;
 
-			open.block.arguments = {};
-			open.block.argumentsError = `${message}\n\nReceived arguments:\n${open.arguments_text}`;
-		}
+		if (parsed.arguments_error !== undefined)
+			open.block.argumentsError = parsed.arguments_error;
 	}
 
 	state.emit({

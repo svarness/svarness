@@ -7,9 +7,8 @@ description: Use when checking Pi releases, dependency updates or advisories for
 # Review Pi changes
 
 Read [the comparison map](references/pi.json). It records the starting
-commit, source paths and intentional differences. The installed
-`pi-ai` version is not a record of which upstream changes have been
-reviewed.
+commit, source paths and intentional differences. Use the recorded
+commit to identify the last reviewed upstream changes.
 
 ## Establish the range
 

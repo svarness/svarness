@@ -61,10 +61,10 @@ export const fields = [
 	{
 		key: 'prompt_cache',
 		label: 'Prompt cache',
-		hint: 'How long the provider keeps the start of each request (system prompt, tools, earlier turns) so the next request reads it at a lower price. Every request of a session sends the session id as the cache key. Off: nothing is cached. Providers that cache by themselves may ignore the length.',
+		hint: 'Ask the provider to reuse the start of a request for cheaper reads. Off stops Svarness from requesting caching. Providers may cache automatically or use a different duration.',
 		kind: 'choice',
 		options: [
-			{ value: 'short', label: '5 minutes (Pi default)' },
+			{ value: 'short', label: '5 minutes (default)' },
 			{ value: 'long', label: '1 hour' },
 			{ value: 'none', label: 'Off' },
 		],

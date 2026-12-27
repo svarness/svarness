@@ -12,10 +12,10 @@ export const request_fields = [
 	{
 		key: 'request_timeout',
 		label: 'Request timeout',
-		hint: "How long to wait for the provider to answer a model request before it fails. Pi default: the provider client's own (10 minutes for OpenAI and Anthropic). A slow reasoning model may need a long wait.",
+		hint: 'How long to wait for the provider to answer a model request before it fails. Default: no explicit timeout, so the provider and network limits decide. A slow reasoning model may need a long wait.',
 		kind: 'choice',
 		options: [
-			{ value: 'pi', label: 'Pi default' },
+			{ value: 'pi', label: 'Default' },
 			...[
 				['60000', '1 minute'],
 				['120000', '2 minutes'],
@@ -28,10 +28,10 @@ export const request_fields = [
 	{
 		key: 'request_retries',
 		label: 'Request retries',
-		hint: "How many times the provider client retries a model request that fails on a network error, rate limit or server error, with backoff. Pi default: the client's own (2 for OpenAI and Anthropic). Applies to every model request, side requests included.",
+		hint: 'How many times to retry a network error, rate limit or server error, including side requests. Default: 2. The AWS SDK uses its own retry policy.',
 		kind: 'choice',
 		options: [
-			{ value: 'pi', label: 'Pi default' },
+			{ value: 'pi', label: '2 retries' },
 			{ value: '0', label: 'None' },
 			...['1', '4', '8'].map((n) => ({ value: n, label: n })),
 		],
@@ -39,10 +39,10 @@ export const request_fields = [
 	{
 		key: 'max_reply',
 		label: 'Max reply length',
-		hint: "Most tokens the model may write in one reply, thinking included; never above the model's own limit. A reply cut off at the limit ends there. Pi default: the model's limit.",
+		hint: "Most tokens the model may write in one reply, thinking included. Default: the provider's output limit, reduced to fit the space left in the context window. A reply cut off at the limit ends there.",
 		kind: 'choice',
 		options: [
-			{ value: 'pi', label: "Pi default (model's limit)" },
+			{ value: 'pi', label: 'Model max' },
 			...['4096', '8192', '16384', '32768'].map((n) => ({
 				value: n,
 				label: `${Number(n) / 1024}k tokens`,

@@ -379,7 +379,7 @@ test.each([48, 100])(
 		keys.pressArrow('down');
 		const moving = await wait('› Request retries');
 		expect(moving).toContain('How long to wait');
-		expect(moving).not.toContain('requests included.');
+		expect(moving).not.toContain('policy.');
 		expect(await wait('How many times')).toContain(
 			'How long to wait',
 		);
@@ -387,10 +387,13 @@ test.each([48, 100])(
 		await ui.renderOnce();
 		const settled = ui.captureCharFrame();
 		expect(settled).not.toContain('How long to wait');
-		expect(settled).toContain('requests included.');
+		expect(settled).toContain('policy.');
+		expect(settled).toContain('2 retries');
 		expect(settled).toContain('Esc clear filter');
 		keys.pressArrow('up');
-		expect(await wait('› Request timeout')).toContain('wait.');
+		const timeout = await wait('› Request timeout');
+		expect(timeout).toContain('How long to wait');
+		expect(timeout).toContain('no explicit timeout');
 	},
 );
 

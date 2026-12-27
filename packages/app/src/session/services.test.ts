@@ -362,71 +362,52 @@ test('save and resume keep provider bytes, not secrets in summaries or lookalike
 	});
 });
 
-test('resume drops a damaged signature, not its summary or neighbouring tool calls', async () => {
+test('resume skips damaged encrypted reasoning but keeps the surrounding round', () => {
 	const { chat, history, services } = recording_session({
 		model: { async reply() {} },
 	});
 
-	const item = {
-		type: 'reasoning',
-		encrypted_content: 'gAAAA-[REDACTED:OpenAI/Anthropic API Key]==',
+	const replay = {
+		kind: 'response',
+		item: { type: 'reasoning' },
+		encrypted: 'intact',
 	};
 
-	const intact = JSON.stringify({
-		...item,
-		encrypted_content: 'intact',
-	});
+	const intact = { type: 'thinking', thinking: 'Second.', replay };
 
-	const messages = [
-		{
-			role: 'assistant',
-			api: 'openai-codex-responses',
-			content: [
-				{
-					type: 'thinking',
-					thinking: 'First.',
-					thinkingSignature: JSON.stringify(item),
-				},
-				{
-					type: 'thinking',
-					thinking: 'Second.',
-					thinkingSignature: intact,
-				},
-				{
-					type: 'toolCall',
-					id: 'a',
-					name: 'read',
-					arguments: { path: 'a.ts' },
-				},
-			],
+	const call = {
+		type: 'toolCall',
+		id: 'a',
+		name: 'read',
+		arguments: { path: 'a.ts' },
+	};
+
+	const first = { type: 'thinking', thinking: 'First.' };
+
+	const damaged = {
+		...first,
+		replay: {
+			...replay,
+			encrypted: 'gAAAA-[REDACTED:OpenAI/Anthropic API Key]==',
 		},
-	];
+	};
 
-	history.save('/project', 'old', [
+	const round = {
+		role: 'assistant',
+		api: 'openai-codex-responses',
+		content: [damaged, intact, call],
+	};
+
+	history.save('/project', 'saved', [
 		{
 			role: 'assistant',
 			text: 'Done.',
-			tool_context: { messages, text_end: 0 },
+			tool_context: { messages: [round], text_end: 0 },
 		},
 	]);
-	services.resume_session('old');
+	services.resume_session('saved');
 	expect(chat.messages[0].tool_context?.messages).toEqual([
-		{
-			...messages[0],
-			content: [
-				{ type: 'thinking', thinking: 'First.' },
-				{
-					type: 'thinking',
-					thinking: 'Second.',
-					replay: {
-						kind: 'response',
-						item: { type: 'reasoning' },
-						encrypted: 'intact',
-					},
-				},
-				messages[0].content[2],
-			],
-		},
+		{ ...round, content: [first, intact, call] },
 	]);
 });
 

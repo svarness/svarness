@@ -33,8 +33,6 @@ function saved_rounds(messages: unknown[], mask: Redact) {
 	return stored;
 }
 
-// Older saves can contain a redaction marker inside a signature. Recover
-// the readable context without changing the stored transcript on open.
 export function restore_rounds(messages: ChatMessage[]) {
 	for (const { tool_context } of messages) {
 		if (tool_context)

@@ -68,18 +68,16 @@ export function tool_messages(message: ChatMessage) {
 	return checked_rounds(message.tool_context?.messages);
 }
 
-/** Upgrade only the freshly loaded copy, before any provider can replay it. */
+/** Validate provider metadata before replaying a saved round. */
 export function restore_tool_rounds(
 	messages: unknown[],
 	opaque: (value: string) => string | undefined,
 ) {
 	for (const message of checked_rounds(messages)) {
 		if (message.role !== 'assistant') continue;
-		message.content = message.content.map((block) => {
-			restore_block(message.api, block);
-
-			return saved_block(block, (value) => value, opaque);
-		});
+		message.content = message.content.map((block) =>
+			saved_block(restore_block(block), (value) => value, opaque),
+		);
 	}
 }
 

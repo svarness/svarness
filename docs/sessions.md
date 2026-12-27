@@ -216,8 +216,10 @@ it is not given. Settings are global except the
   thinking summaries.
   [Provider signatures and encrypted reasoning](../packages/ai/src/replay.ts)
   are kept intact unless they contain a known secret or a redaction
-  marker. Tool output can still contain sensitive data. Sessions saved
-  without these rounds cannot recover them.
+  marker. Sessions saved with the previous signature format retain
+  their text and tool rounds, but the model does not receive the old
+  signatures. Tool output can still contain sensitive data. Sessions
+  saved without these rounds cannot recover them.
   [session/context.ts](../packages/app/src/session/context.ts),
   [transcript.ts](../packages/core/src/transcript.ts).
 - Each module owns its tables in `packages/<module>/src/schema.sql`

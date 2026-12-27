@@ -1,9 +1,12 @@
 Model catalog data and context-based output budgeting derived from @earendil-works/pi-ai 1.10.0.
 https://github.com/earendil-works/pi/tree/v1.10.0/packages/ai
 
+Additional model metadata from models.dev (https://models.dev/experimental/v2.0/api.json).
+
 MIT License
 
 Copyright (c) 2026 Earendil Inc.
+Copyright (c) 2025 models.dev
 
 Permission is hereby granted, free of charge, to any person obtaining a copy
 of this software and associated documentation files (the "Software"), to deal

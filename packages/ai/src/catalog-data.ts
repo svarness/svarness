@@ -1,6 +1,5 @@
-// GENERATED FACTUAL DATA. Do not edit by hand.
-// Source: the locked @earendil-works/pi-ai 1.10.0 install, read offline.
-// Catalog data generation timestamp from the package: 1797026730887.
+// Generated with pnpm catalog:apply from reviewed models.dev v2 entries.
+// Base: @earendil-works/pi-ai 1.10.0 (snapshot 1797026730887).
 // See THIRD_PARTY_NOTICES.txt for upstream attribution.
 import type { ClassifierModel, Model, Provider } from './types.ts';
 
@@ -7218,6 +7217,54 @@ export const catalog_data: readonly CatalogDataEntry[] = [
 					},
 					maxTokens: 128000,
 					name: 'Claude Sonnet 5.5',
+					promptCache: { long: 3600, short: 300 },
+					provider: 'anthropic',
+					reasoning: true,
+					thinkingLevelMap: {
+						high: 'high',
+						low: 'low',
+						max: 'max',
+						medium: 'medium',
+						minimal: null,
+						off: null,
+						xhigh: 'xhigh',
+					},
+					type: 'chat',
+				},
+				{
+					api: 'anthropic-messages',
+					baseUrl: 'https://api.anthropic.com',
+					compat: {
+						forceAdaptiveThinking: true,
+						supportsMidConvoEffort: true,
+						supportsMidConvoSystemMessages: true,
+						supportsMidConvoToolChanges: true,
+						supportsStrictTools: true,
+						supportsTemperature: false,
+					},
+					contextWindow: 1000000,
+					cost: {
+						cacheRead: 0.1,
+						cacheWrite: 2.5,
+						input: 2,
+						output: 10,
+					},
+					id: 'claude-sonnet-5-6',
+					input: ['text', 'image'],
+					inputLimits: {
+						images: {
+							maxPerRequest: 600,
+							resize: {
+								jpegQuality: 80,
+								maxBytes: 4718592,
+								maxHeight: 2000,
+								maxWidth: 2000,
+							},
+						},
+						maxRequestBytes: 33554432,
+					},
+					maxTokens: 128000,
+					name: 'Claude Sonnet 5.6',
 					promptCache: { long: 3600, short: 300 },
 					provider: 'anthropic',
 					reasoning: true,
@@ -14918,6 +14965,51 @@ export const catalog_data: readonly CatalogDataEntry[] = [
 						medium: null,
 						minimal: null,
 						off: null,
+						xhigh: null,
+					},
+					type: 'chat',
+				},
+				{
+					api: 'anthropic-messages',
+					baseUrl: 'https://api.fireworks.ai/inference',
+					compat: {
+						allowEmptySignature: true,
+						forceAdaptiveThinking: true,
+						sendSessionAffinityHeaders: true,
+						supportsCacheControlOnTools: false,
+						supportsEagerToolInputStreaming: false,
+						supportsLongCacheRetention: false,
+					},
+					contextWindow: 1048576,
+					cost: {
+						cacheRead: 0.003,
+						cacheWrite: 0,
+						input: 0.15,
+						output: 0.6,
+					},
+					id: 'accounts/fireworks/models/deepseek-v4p1-flash-1214',
+					input: ['text', 'image'],
+					inputLimits: {
+						images: {
+							resize: {
+								jpegQuality: 80,
+								maxBytes: 4718592,
+								maxHeight: 2000,
+								maxWidth: 2000,
+							},
+						},
+					},
+					maxTokens: 384000,
+					name: 'DeepSeek V4.1 Flash 1214',
+					provider: 'fireworks',
+					reasoning: true,
+					thinkingLevelMap: {
+						high: 'high',
+						low: 'low',
+						max: 'max',
+						medium: null,
+						minimal: null,
+						off: 'none',
 						xhigh: null,
 					},
 					type: 'chat',

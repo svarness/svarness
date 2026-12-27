@@ -541,6 +541,23 @@ test('the prompt lists the skill and reading its SKILL.md announces it, by any p
 	expect(skill_names(tilde.events)).toEqual(['deploy']);
 });
 
+test('the prompt distinguishes project snippets from personal snippets in the configured folder', async () => {
+	const { cwd, home } = project_fixture();
+	const config = join(home, 'my config');
+	vi.stubEnv('XDG_CONFIG_HOME', config);
+	const agent = create_agent_source(cwd, () => true, home);
+	const { requests } = await read_turn(agent, 'notes.md');
+	const prompt = requests[0].systemPrompt;
+
+	expect(prompt).toContain(';name');
+	expect(prompt).toContain(
+		join(cwd, '.svarness', 'snippets', '<name>.md'),
+	);
+	expect(prompt).toContain(
+		join(config, 'svarness', 'snippets', '<name>.md'),
+	);
+});
+
 test('a local checkout keeps parent instructions and uses its own project skills', async () => {
 	const { home, cwd, user_skills } = project_fixture();
 	const repo = dirname(cwd);

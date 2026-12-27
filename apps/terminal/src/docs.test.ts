@@ -43,7 +43,7 @@ test('has_word matches whole words only', () => {
 	expect(has_word('setup, on, off', 'on')).toBe(true);
 });
 
-test('docs/commands.md lists the trace and report options for /observability', () => {
+test('the guide and model prompt list trace and report options for /observability', () => {
 	const page = readFileSync(join(docs, 'commands.md'), 'utf8');
 
 	const row =
@@ -51,8 +51,14 @@ test('docs/commands.md lists the trace and report options for /observability', (
 			.split('\n')
 			.find((line) => line.includes('| `/observability`')) ?? '';
 
-	for (const option of ['tui', ...observability_ranges])
+	const summary = capabilities_summary(
+		commands.filter((c) => c.id === 'observability'),
+	);
+
+	for (const option of ['tui', ...observability_ranges]) {
 		expect(has_word(row, option)).toBe(true);
+		expect(has_word(summary, option)).toBe(true);
+	}
 });
 
 test('docs/commands.md lists exactly the commands that wait for a reply', () => {

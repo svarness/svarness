@@ -48,4 +48,5 @@ export {
 	is_home_path,
 	outside_root,
 	process_env,
+	snippet_dir_parts,
 } from './paths.ts';

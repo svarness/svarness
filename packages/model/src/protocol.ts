@@ -21,10 +21,7 @@ import type {
 	TurnAudio,
 	WorkspaceTools,
 } from '@svarness/domain';
-import {
-	read_receipt,
-	type AgentContext,
-} from './context/agent/context.ts';
+import type { AgentContext } from './context/agent/context.ts';
 import { create_context_view } from './context/breakdown.ts';
 import { without_images } from './images/index.ts';
 import { reply_prompt_parts, system_prompt } from './prompt/index.ts';
@@ -324,6 +321,7 @@ export function bind_model(
 			const { signal, on_event } = input;
 			let { messages } = input;
 			const loaded = agent?.();
+			const call_input = { ...input, agent: loaded };
 
 			const capabilities =
 				typeof summary === 'function' ? summary() : summary;
@@ -460,19 +458,18 @@ export function bind_model(
 					const on_tool = (name: string) =>
 						on_event({ type: 'tool_start', call_id: call.id, name });
 
-					const { result, display, metrics } = await run_call(
-						call,
-						input,
-						on_tool,
-						tools,
-						docs_dir,
-					);
+					const { result, display, metrics, receipt } =
+						await run_call(
+							call,
+							call_input,
+							on_tool,
+							tools,
+							docs_dir,
+						);
 
 					on_event(
 						finished_tool(call, started_at, result, display, metrics),
 					);
-
-					const receipt = read_receipt(call, result.isError, loaded);
 
 					if (receipt) on_event(receipt);
 

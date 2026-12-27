@@ -418,6 +418,42 @@ void test('tools are function items and carry strict only where the route takes 
 	);
 });
 
+void test('preserves dictionary keys for preferred and required strict tools', async () => {
+	const parameters = {
+		type: 'object',
+		properties: {
+			source: { type: 'string' },
+			args: {
+				type: 'object',
+				additionalProperties: { type: 'string' },
+			},
+		},
+		required: ['source', 'args'],
+		additionalProperties: false,
+	};
+
+	const watch = { ...lookup_tool, name: 'watch', parameters };
+
+	const required: Tool = {
+		...watch,
+		name: 'required',
+		constrainedSampling: { type: 'json_schema', strict: 'require' },
+	};
+
+	const { requests } = await run(
+		{ ...user('watch'), tools: [watch, required, lookup_tool] },
+		text_frame(['ok']),
+	);
+
+	const tools = wire_list(requests[0]!.body.tools, 'tools');
+	assert.deepEqual(
+		tools.map((tool) => tool.strict),
+		[false, true, true],
+	);
+	assert.deepEqual(tools[0]!.parameters, parameters);
+	assert.deepEqual(tools[1]!.parameters, parameters);
+});
+
 void test('tool choice is sent only when asked for', async () => {
 	const implicit = await run(user('hi'), text_frame(['ok']));
 	assert.equal('tool_choice' in implicit.requests[0]!.body, false);

@@ -620,19 +620,32 @@ function rejects_null(schema: JsonValue): boolean {
 
 // The wire schema for strict OpenAI tools requires every property. Preserve
 // optionality with null; drop_optional_nulls reverses this before dispatch.
-function strict_schema(schema: JsonValue): JsonValue {
+function strict_schema(
+	schema: JsonValue,
+	status: { open_dictionary: boolean },
+): JsonValue {
 	if (!is_json_object(schema)) return schema;
 
+	if (
+		schema.additionalProperties === true ||
+		is_json_object(schema.additionalProperties)
+	) {
+		status.open_dictionary = true;
+
+		return schema;
+	}
+
+	const convert = (value: JsonValue) => strict_schema(value, status);
 	const out = { ...schema };
 
 	for (const key of ['items', 'additionalItems']) {
-		if (key in schema) out[key] = strict_schema(schema[key]);
+		if (key in schema) out[key] = convert(schema[key]);
 	}
 
 	for (const key of ['anyOf', 'oneOf', 'allOf', 'prefixItems']) {
 		const members = schema[key];
 
-		if (Array.isArray(members)) out[key] = members.map(strict_schema);
+		if (Array.isArray(members)) out[key] = members.map(convert);
 	}
 
 	for (const key of ['$defs', 'definitions']) {
@@ -642,7 +655,7 @@ function strict_schema(schema: JsonValue): JsonValue {
 			out[key] = Object.fromEntries(
 				Object.entries(definitions).map(([name, value]) => [
 					name,
-					strict_schema(value),
+					convert(value),
 				]),
 			);
 		}
@@ -659,7 +672,7 @@ function strict_schema(schema: JsonValue): JsonValue {
 
 		out.properties = Object.fromEntries(
 			Object.entries(properties).map(([name, value]) => {
-				const member = strict_schema(value);
+				const member = convert(value);
 
 				return [
 					name,
@@ -680,17 +693,27 @@ export function openai_tool_schema(
 	tool: Tool,
 	supports_strict: boolean,
 ) {
-	const parameters = tool.parameters;
+	const { parameters, constrainedSampling } = tool;
 
 	if (!supports_strict) return { parameters };
 
-	const strict =
-		tool.constrainedSampling &&
-		tool.constrainedSampling.type === 'json_schema';
+	if (
+		!constrainedSampling ||
+		constrainedSampling.type !== 'json_schema'
+	)
+		return { parameters, strict: false };
 
-	if (!strict) return { parameters, strict: false };
+	const status = { open_dictionary: false };
+	const converted = strict_schema(parameters, status);
 
-	return { parameters: strict_schema(parameters), strict: true };
+	// Closing a dictionary would forbid the very keys the tool needs.
+	if (status.open_dictionary)
+		return {
+			parameters,
+			strict: constrainedSampling.strict === 'require',
+		};
+
+	return { parameters: converted, strict: true };
 }
 
 /**

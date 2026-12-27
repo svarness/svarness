@@ -1330,9 +1330,24 @@ void test('Codex declares strict tools once, with nullable placeholders for opti
 
 	const tool = { ...lookup_tool, name: 'read', parameters };
 
-	const { requests } = await run(
+	const item = {
+		type: 'function_call',
+		name: 'read',
+		call_id: 'call_a',
+	};
+
+	const { requests, reply } = await run(
 		{ ...user('hi'), systemPrompt: 'test', tools: [tool] },
-		text_frame(['ok']),
+		[
+			added(0, { ...item, arguments: '' }),
+			item_done(0, {
+				...item,
+				arguments:
+					'{"path":"a.ts","offset":null,"edits":[{"line":null}]}',
+			}),
+			completed({ id: 'resp_1', status: 'completed', output: [] }),
+			done_frame,
+		],
 		{
 			model: {
 				...codex_model,
@@ -1369,6 +1384,12 @@ void test('Codex declares strict tools once, with nullable placeholders for opti
 	assert.deepEqual(nested.required, ['line']);
 	assert.deepEqual(parameters.required, ['path']);
 	assert.equal(parameters.properties.offset, optional);
+
+	const call = reply.content.find(
+		(block) => block.type === 'toolCall',
+	);
+
+	assert.deepEqual(call?.arguments, { path: 'a.ts', edits: [{}] });
 });
 
 void test('a Codex token without an account claim fails before any request', async () => {

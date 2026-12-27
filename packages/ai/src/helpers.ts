@@ -689,31 +689,45 @@ function strict_schema(
 	return out;
 }
 
-export function openai_tool_schema(
-	tool: Tool,
-	supports_strict: boolean,
-) {
-	const { parameters, constrainedSampling } = tool;
+// Remember only declarations rewritten for this request. Built-ins with their
+// own validators need the same null reversal as validate_tool_arguments.
+export function openai_tool_schemas(supports_strict: boolean) {
+	const rewritten = new Map<string, JsonObject>();
 
-	if (!supports_strict) return { parameters };
+	function declare(tool: Tool) {
+		const { name, parameters, constrainedSampling } = tool;
+		rewritten.delete(name);
 
-	if (
-		!constrainedSampling ||
-		constrainedSampling.type !== 'json_schema'
-	)
-		return { parameters, strict: false };
+		if (!supports_strict) return { parameters };
 
-	const status = { open_dictionary: false };
-	const converted = strict_schema(parameters, status);
+		if (
+			!constrainedSampling ||
+			constrainedSampling.type !== 'json_schema'
+		)
+			return { parameters, strict: false };
 
-	// Closing a dictionary would forbid the very keys the tool needs.
-	if (status.open_dictionary)
-		return {
-			parameters,
-			strict: constrainedSampling.strict === 'require',
-		};
+		const status = { open_dictionary: false };
+		const converted = strict_schema(parameters, status);
 
-	return { parameters: converted, strict: true };
+		// Closing a dictionary would forbid the very keys the tool needs.
+		if (status.open_dictionary)
+			return {
+				parameters,
+				strict: constrainedSampling.strict === 'require',
+			};
+
+		rewritten.set(name, parameters);
+
+		return { parameters: converted, strict: true };
+	}
+
+	function restore(call: ToolCall) {
+		const schema = rewritten.get(call.name);
+
+		if (schema) drop_optional_nulls(call.arguments, schema);
+	}
+
+	return { declare, restore };
 }
 
 /**

@@ -11,7 +11,7 @@ when repeated eval runs show it helps. The method is from Joel
 Niklaus, "Don't Train the Model, Evolve the Harness"
 (<https://huggingface.co/spaces/joelniklaus/harness-optimization>).
 Run the developer benchmarks in `tools/benchmarks/cases` with
-`pnpm run eval`. See `docs/evals.md` for the suite shortcuts and
+`pnpm run eval`. See `docs/evals.md` for benchmark definitions and
 result comparisons; what is recorded is in `docs/observability.md`.
 Baselines and results go as comments on epic #148.
 

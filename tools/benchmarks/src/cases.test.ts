@@ -6,28 +6,26 @@ import {
 } from '@svarness/eval/testing';
 import { expect, test } from 'vite-plus/test';
 import { cases, named } from './cases.ts';
-import { solutions } from './solutions.ts';
 
-function solution(name: string) {
-	const steps = solutions.get(name);
+test('benchmarks have distinct names and checks', () => {
+	const names = cases.map(({ item }) => item.name);
 
-	if (!steps) throw new Error(`No solution for ${name}`);
+	expect(new Set(names).size).toBe(names.length);
 
-	return steps;
-}
+	for (const { item } of cases) {
+		const checks = item.checks.map((check) => check.name);
 
-test('each benchmark has a reference solution', () => {
-	expect(cases.map((item) => item.name).sort()).toEqual(
-		[...solutions.keys()].sort(),
-	);
+		expect(checks.length).toBeGreaterThan(0);
+		expect(new Set(checks).size).toBe(checks.length);
+	}
 });
 
-for (const eval_case of cases) {
+for (const { item: eval_case, solution } of cases) {
 	test(`${eval_case.name}: a correct change passes every check, a bare reply fails the task`, async () => {
 		const good = await run_attempt(
 			eval_case,
 			1,
-			scripted_source('script/good', solution(eval_case.name)),
+			scripted_source('script/good', solution),
 		);
 
 		expect(good.error).toBeUndefined();
@@ -45,13 +43,12 @@ for (const eval_case of cases) {
 }
 
 test('records rounds, tokens, cost and the check outcomes', async () => {
+	const { item, solution } = named('add-function-with-test');
+
 	const record = await run_attempt(
-		named('add-function-with-test'),
+		item,
 		2,
-		scripted_source(
-			'script/good',
-			solution('add-function-with-test'),
-		),
+		scripted_source('script/good', solution),
 	);
 
 	expect(record).toMatchObject({
@@ -77,7 +74,7 @@ test('records rounds, tokens, cost and the check outcomes', async () => {
 
 test('a partial change scores the checks it meets and fails the task', async () => {
 	const record = await run_attempt(
-		named('rename-across-files'),
+		named('rename-across-files').item,
 		1,
 		scripted_source('script/partial', [
 			writes([

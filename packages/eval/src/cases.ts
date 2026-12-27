@@ -5,13 +5,8 @@ import * as v from 'valibot';
 
 export type EvalCheck = { name: string; argv: readonly string[] };
 
-export type ExpandCase = (
-	root: string,
-	text: string,
-) => { input: unknown; template?: string } | undefined;
-
 export type CaseStart =
-	| { kind: 'fixture'; dir: string; template?: string }
+	| { kind: 'fixture'; dir: string }
 	| { kind: 'base'; commit: string; patch?: string };
 
 export type EvalCase = {
@@ -87,17 +82,13 @@ async function load_case(
 	root: string,
 	name: string,
 	defaults: v.InferOutput<typeof defaults_schema>,
-	expand?: ExpandCase,
 ) {
 	const dir = join(root, name);
 
-	const text = await readFile(join(dir, 'case.json'), 'utf8');
-
-	const { input, template } = expand?.(root, text) ?? {
-		input: JSON.parse(text),
-	};
-
-	const parsed = v.safeParse(case_schema, input);
+	const parsed = v.safeParse(
+		case_schema,
+		JSON.parse(await readFile(join(dir, 'case.json'), 'utf8')),
+	);
 
 	if (!parsed.success)
 		throw new Error(
@@ -106,8 +97,6 @@ async function load_case(
 
 	const { base, ...rest } = parsed.output;
 	const start = await case_start(dir, name, base);
-
-	if (start.kind === 'fixture' && template) start.template = template;
 
 	const names = parsed.output.checks.map((c) => c.name);
 
@@ -123,11 +112,10 @@ async function load_case(
 	} satisfies EvalCase;
 }
 
-export async function load_cases(
+export async function case_names(
 	root: string,
 	only?: readonly string[],
-	expand?: ExpandCase,
-): Promise<EvalCase[]> {
+): Promise<string[]> {
 	const entries = await readdir(root, { withFileTypes: true });
 
 	const names = entries
@@ -145,9 +133,17 @@ export async function load_cases(
 
 	if (!names.length) throw new Error(`No cases in ${root}.`);
 
+	return names;
+}
+
+export async function load_cases(
+	root: string,
+	only?: readonly string[],
+): Promise<EvalCase[]> {
+	const names = await case_names(root, only);
 	const defaults = await load_defaults(root);
 
 	return Promise.all(
-		names.map((name) => load_case(root, name, defaults, expand)),
+		names.map((name) => load_case(root, name, defaults)),
 	);
 }

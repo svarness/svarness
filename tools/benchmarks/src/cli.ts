@@ -1,12 +1,14 @@
 import {
 	check_tokens,
 	compare_command,
-	run_eval,
+	prepare_eval,
 	run_help,
 } from '@svarness/eval';
+import { mkdtempDisposable } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { improve_command } from './improve/command.ts';
-import { cases_dir, expand_case } from './suite.ts';
+import { benchmarks, held_out, tuning } from './suite.ts';
 
 const help_text = `Usage:
   pnpm run eval verify [--case name] [--cases dir]
@@ -32,10 +34,9 @@ Options for improve (svarness proposes a harness change and gates it):
 Real runs call your model providers and bill your account.`;
 
 const repo_defaults = {
-	cases: () => join(cases_dir, 'tuning'),
+	cases: () => tuning,
 	results: (workspace: string) => join(workspace, 'eval-results'),
 	tokens: () => check_tokens(join(import.meta.dirname, '../../..')),
-	expand_case,
 };
 
 const [command, ...rest] = process.argv.slice(2);
@@ -43,15 +44,25 @@ const [command, ...rest] = process.argv.slice(2);
 const start_dir = process.env.PWD ?? process.cwd();
 
 try {
-	if (command === 'run' || command === 'verify')
-		await run_eval(
+	if (command === 'run' || command === 'verify') {
+		const { cases_dir, only, run } = await prepare_eval(
 			rest,
 			start_dir,
 			repo_defaults,
 			help_text,
 			command,
 		);
-	else if (command === 'compare')
+
+		if (cases_dir === tuning || cases_dir === held_out) {
+			await using scratch = await mkdtempDisposable(
+				join(tmpdir(), 'svarness-benchmarks-'),
+			);
+
+			const tasks = await benchmarks(cases_dir, scratch.path, only);
+
+			await run(tasks.map(({ item }) => item));
+		} else await run();
+	} else if (command === 'compare')
 		await compare_command(rest, start_dir, help_text);
 	else if (command === 'improve')
 		await improve_command(rest, help_text);

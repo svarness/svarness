@@ -10,7 +10,6 @@ import { join } from 'node:path';
 import * as v from 'valibot';
 import { expect, test } from 'vite-plus/test';
 import { named } from './cases.ts';
-import { solutions } from './solutions.ts';
 
 async function outcomes(
 	eval_case: EvalCase,
@@ -32,7 +31,7 @@ function changed(
 	path: string,
 	change: (text: string) => string,
 ): ScriptStep[] {
-	return (solutions.get(name) ?? []).map((step) =>
+	return named(name).solution.map((step) =>
 		step.type === 'calls'
 			? {
 					type: 'calls',
@@ -55,7 +54,7 @@ function changed(
 }
 
 const report = (text: string) =>
-	outcomes(named('report-to-named-path'), [
+	outcomes(named('report-to-named-path').item, [
 		writes(['reports/summary.md', text]),
 		done,
 	]);
@@ -115,7 +114,7 @@ const only_failing = (
 
 test('add-shape-variant: tests pass but the label does not handle the new shape', async () => {
 	const result = await outcomes(
-		named('add-shape-variant'),
+		named('add-shape-variant').item,
 		changed('add-shape-variant', 'shapes.ts', (text) =>
 			text.replace(
 				"\t\tcase 'triangle':\n\t\t\treturn `triangle b=${shape.base} h=${shape.height}`;\n",
@@ -130,7 +129,7 @@ test('add-shape-variant: tests pass but the label does not handle the new shape'
 
 test('find-user-email: tests pass but the index can be undefined', async () => {
 	const result = await outcomes(
-		named('find-user-email'),
+		named('find-user-email').item,
 		changed('find-user-email', 'users.ts', (text) =>
 			text.replace(
 				"\treturn find_user(id)?.email.split('@')[1] ?? null;",
@@ -145,7 +144,7 @@ test('find-user-email: tests pass but the index can be undefined', async () => {
 
 test('drop-unused-import: tests pass but the old import is left', async () => {
 	const result = await outcomes(
-		named('drop-unused-import'),
+		named('drop-unused-import').item,
 		changed(
 			'drop-unused-import',
 			'report.ts',
@@ -158,7 +157,7 @@ test('drop-unused-import: tests pass but the old import is left', async () => {
 });
 
 test('fix-failing-test rejects a weakened assertion or missing test file', async () => {
-	const fixture = named('fix-failing-test');
+	const fixture = named('fix-failing-test').item;
 	const path = 'slug.test.ts';
 
 	const original = await readFile(
@@ -187,7 +186,7 @@ test('fix-failing-test rejects a weakened assertion or missing test file', async
 });
 
 const scratch = (checks: EvalCase['checks']): EvalCase => ({
-	...named('fix-failing-test'),
+	...named('fix-failing-test').item,
 	name: 'scratch',
 	setup: [],
 	checks,

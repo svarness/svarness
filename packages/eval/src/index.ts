@@ -1,15 +1,14 @@
 export {
-	load_cases,
+	case_names,
 	type EvalCase,
 	type EvalCheck,
-	type ExpandCase,
 } from './cases.ts';
 
 export { check_tokens } from './check-tokens.ts';
 
 export {
 	compare_command,
-	run_eval,
+	prepare_eval,
 	run_help,
 } from './eval/command.ts';
 

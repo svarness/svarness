@@ -1,19 +1,17 @@
-import { load_cases, type EvalCase } from '@svarness/eval';
-import { join } from 'node:path';
-import { cases_dir, expand_case } from './suite.ts';
+import { eval_workspace } from '@svarness/eval-case/testing';
+import { benchmarks, held_out, tuning } from './suite.ts';
 
-const suite = (name: string) =>
-	load_cases(join(cases_dir, name), undefined, expand_case);
+const { scratch } = await eval_workspace();
 
 export const cases = [
-	...(await suite('tuning')),
-	...(await suite('held-out')),
+	...(await benchmarks(tuning, scratch)),
+	...(await benchmarks(held_out, scratch)),
 ];
 
-export function named(name: string): EvalCase {
-	const found = cases.find((item) => item.name === name);
+export function named(name: string) {
+	const found = cases.find(({ item }) => item.name === name);
 
 	if (!found) throw new Error('No case ' + name);
 
-	return structuredClone(found);
+	return found;
 }

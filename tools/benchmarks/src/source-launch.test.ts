@@ -80,21 +80,11 @@ beforeAll(async () => {
 			export const live_sources = names => names.map(name => scripted_source(name,
 				name === 'script/down' ? [{ type: 'throw' }] : [writes(['answer.txt', '42']), done]));`,
 		[`${task}/fixture/answer.txt`]: '',
-		[`${task}/case.json`]: JSON.stringify({
+		[`${task}/case.ts`]: `export default {
 			prompt: 'Write 42 to answer.txt.',
-			checks: [
-				{
-					name: 'answer',
-					argv: [
-						'node',
-						'{checks}/file-text.js',
-						'answer.txt',
-						'--has',
-						'42',
-					],
-				},
-			],
-		}),
+			checks: [{ name: 'answer', argv: ['node', '{checks}/file-text.js','answer.txt','--has','42'] }],
+			solution: [],
+		};`,
 	});
 });
 
@@ -122,6 +112,31 @@ test('improve keeps the exit code and last 20,000 characters of output', async (
 		output: 'end'.padStart(20_000, 'x'),
 	});
 });
+
+test('an external suite uses project JSON without importing case.ts', async () => {
+	await write_files(scratch, {
+		'project/probe/fixture/input.txt': 'before',
+		'project/probe/case.ts':
+			"throw new Error('not a built-in benchmark');",
+		'project/probe/case.json': JSON.stringify({
+			prompt: 'Write the answer.',
+			checks: [
+				{ name: 'answer exists', argv: ['test', '-f', 'answer.txt'] },
+			],
+		}),
+	});
+
+	const result = await run_argv(
+		scratch,
+		['pnpm', 'run', 'eval', 'verify', '--cases', 'project'],
+		{ PWD: scratch },
+	);
+
+	expect(result.code, result.output).toBe(0);
+	expect(result.output).toContain(
+		'probe: fails at start: answer exists',
+	);
+}, 15_000);
 
 test('pnpm run eval runs a tool turn and reports provider failures', async () => {
 	const out = join(scratch, 'results.json');

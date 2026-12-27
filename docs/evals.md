@@ -206,22 +206,19 @@ capture; the attempt continues.
 
 ## Suites
 
-The benchmarks in `tools/benchmarks/cases` are not part of the
-published CLI. For those suites only,
-[the developer CLI](../tools/benchmarks/src/suite.ts) expands these
-shortcuts before the runner validates each case:
+The [developer CLI](../tools/benchmarks/src/cli.ts) loads TypeScript
+only from the two built-in benchmark suites. They are not part of the
+published CLI. Project cases and other `--cases` directories use
+[JSON](#add-a-case).
 
-- `"template": "typescript"` copies
-  `tools/benchmarks/fixtures/typescript` into the workspace first.
-  Files in the case's `fixture/` override those defaults.
-- `"setup": "git"` commits the starting files so checks can detect
-  changes.
-- A string in `checks` names a shared command. See
-  [fix-failing-test](../tools/benchmarks/cases/tuning/fix-failing-test/case.json)
-  for an example.
-
-For project cases use the explicit commands in
-[Add a case](#add-a-case).
+Each benchmark keeps the prompt, checks and scripted solution in
+[case.ts](../tools/benchmarks/cases/tuning/fix-failing-test/case.ts).
+Import
+[shared checks and fixture builders](../tools/benchmarks/src/benchmark.ts)
+as needed. `typescript_fixture` copies the shared TypeScript
+configuration first, then overlays the case's `fixture/` files.
+`git_setup` commits the starting files before a turn. Only the offline
+tests use the solution.
 
 The cases are split in two directories, and each is a suite (`--suite`
 defaults to the directory's name):
@@ -244,9 +241,7 @@ against it.
 
 ## Add a case
 
-A case is a folder in `tools/benchmarks/cases/tuning` or
-`tools/benchmarks/cases/held-out` for a built-in benchmark, or in
-`.svarness/evals/` of your project:
+A project case is a folder in `.svarness/evals/`:
 
 ```
 cases/<name>/
@@ -346,9 +341,8 @@ cases/defaults.json optional: setup every case runs first
   type check and test discovery exclude them (`vite.config.ts`,
   `tsconfig.json`, `tools/vitest/projects.ts`).
 - [Benchmark tests](../tools/benchmarks/src/cases.test.ts) run each
-  case with a scripted solution and a bare reply. Add a reference
-  answer in [solutions.ts](../tools/benchmarks/src/solutions.ts) for
-  each new benchmark.
+  case with a scripted solution and a bare reply. Keep the reference
+  answer outside the model’s `fixture/`.
   [Check tests](../tools/benchmarks/src/checks.test.ts) cover
   individual assertions.
 

@@ -5,7 +5,7 @@ import { mkdir, realpath, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
 import * as v from 'valibot';
-import { load_cases, type ExpandCase } from '../cases.ts';
+import { load_cases, type EvalCase } from '../cases.ts';
 import type { CheckTokens } from '../check-tokens.ts';
 import {
 	experiment_plan,
@@ -39,7 +39,6 @@ export type EvalDefaults = {
 	cases(workspace: string): string;
 	results(workspace: string): string;
 	tokens(workspace: string): CheckTokens;
-	expand_case?: ExpandCase;
 	trust?: { setting: string };
 	sources?: typeof live_sources;
 	report?: (text: string) => void;
@@ -126,12 +125,6 @@ async function run_target(
 		if (problem) throw new Error(problem);
 	}
 
-	const cases = await load_cases(
-		cases_dir,
-		values.case,
-		defaults.expand_case,
-	);
-
 	const options = {
 		...default_run_options,
 		signal: defaults.signal,
@@ -151,7 +144,7 @@ async function run_target(
 			),
 	};
 
-	return { workspace, cases_dir, cases, options };
+	return { workspace, cases_dir, options };
 }
 
 function validate_options(
@@ -205,55 +198,79 @@ async function write_results(results: Results, out: string) {
 }
 
 export async function run_eval(
+	...args: Parameters<typeof prepare_eval>
+) {
+	const evaluation = await prepare_eval(...args);
+
+	return evaluation.run();
+}
+
+export async function prepare_eval(
 	args: string[],
 	start: string,
 	defaults: EvalDefaults,
 	help: string,
 	command: 'run' | 'verify' = 'run',
 ) {
-	const report = defaults.report ?? console.log;
 	defaults.signal?.throwIfAborted();
 	const values = parse_run(args);
 	validate_options(values, command, help);
 	const target = await run_target(values, start, defaults);
 
-	if (command === 'verify') {
-		report(await verify_cases(target.cases, target.options));
+	async function run(prepared?: EvalCase[]) {
+		const original =
+			prepared ?? (await load_cases(target.cases_dir, values.case));
 
-		return;
+		const report = defaults.report ?? console.log;
+
+		if (command === 'verify') {
+			report(await verify_cases(original, target.options));
+
+			return;
+		}
+
+		const { cases, skill } = await with_eval_skill(
+			original,
+			target.workspace,
+			values.skill,
+		);
+
+		const plan = await experiment_plan(
+			start,
+			target.workspace,
+			values,
+		);
+
+		if (skill) report(`Skill: ${skill_label(skill)}`);
+		report(
+			preview_plan(plan, cases.length * Number(values.attempts)),
+		);
+
+		if (values.preview) return;
+		await run_prepared({
+			start,
+			defaults,
+			values,
+			target,
+			original,
+			cases,
+			skill,
+			plan,
+		});
 	}
 
-	const { cases, skill } = await with_eval_skill(
-		target.cases,
-		target.workspace,
-		values.skill,
-	);
-
-	const plan = await experiment_plan(start, target.workspace, values);
-
-	if (skill) report(`Skill: ${skill_label(skill)}`);
-	report(preview_plan(plan, cases.length * Number(values.attempts)));
-
-	if (values.preview) return;
-	await run_prepared({
-		target,
-		cases,
-		skill,
-		plan,
-		start,
-		defaults,
-		values,
-	});
+	return { cases_dir: target.cases_dir, only: values.case, run };
 }
 
 type PreparedTrial = {
 	target: Awaited<ReturnType<typeof run_target>>;
-	cases: Awaited<ReturnType<typeof load_cases>>;
-	skill: Results['skill'];
-	plan: Awaited<ReturnType<typeof experiment_plan>>;
+	original: EvalCase[];
 	start: string;
 	defaults: EvalDefaults;
 	values: RunValues;
+	cases: EvalCase[];
+	skill: Results['skill'];
+	plan: Awaited<ReturnType<typeof experiment_plan>>;
 };
 
 function results_path(
@@ -269,8 +286,16 @@ function results_path(
 }
 
 async function run_prepared(trial: PreparedTrial) {
-	const { target, cases, skill, plan, start, defaults, values } =
-		trial;
+	const {
+		target,
+		original,
+		cases,
+		skill,
+		plan,
+		start,
+		defaults,
+		values,
+	} = trial;
 
 	const { workspace, cases_dir } = target;
 	const report = defaults.report ?? console.log;
@@ -286,10 +311,7 @@ async function run_prepared(trial: PreparedTrial) {
 	const started_at = new Date().toISOString();
 
 	const checkpoint = values.checkpoints
-		? create_checkpoints(
-				resolve(start, values.checkpoints),
-				target.cases,
-			)
+		? create_checkpoints(resolve(start, values.checkpoints), original)
 		: undefined;
 
 	if (!defaults.sources)
@@ -331,7 +353,7 @@ async function run_prepared(trial: PreparedTrial) {
 			runs,
 			skill,
 			thinking: values.thinking,
-			suite_hash: suite_hash(target.cases),
+			suite_hash: suite_hash(original),
 			...(plan.fingerprints.length && {
 				strategies: plan.fingerprints,
 			}),

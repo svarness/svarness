@@ -145,9 +145,6 @@ async function prepare_workspace(
 	let dir = join(root, 'workspace');
 
 	if (start.kind === 'fixture') {
-		if (start.template)
-			await cp(start.template, dir, { recursive: true });
-
 		await cp(start.dir, dir, {
 			recursive: true,
 			filter:
@@ -303,7 +300,7 @@ export async function run_attempt(
 					}),
 					workspace_label:
 						eval_case.start.kind === 'fixture'
-							? eval_case.start.dir
+							? join(eval_case.dir, 'fixture')
 							: (options.repo ?? eval_case.dir),
 				},
 				check,

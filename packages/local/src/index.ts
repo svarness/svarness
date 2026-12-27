@@ -29,7 +29,11 @@ export {
 	type LocalSourceOptions,
 } from './widgets.ts';
 
-export { redact_text, type Redacted } from './redact/index.ts';
+export {
+	keep_opaque,
+	redact_text,
+	type Redacted,
+} from './redact/index.ts';
 
 export { min_known_length } from './redact/known-values.ts';
 

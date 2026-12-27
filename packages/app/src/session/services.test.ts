@@ -20,6 +20,7 @@ import { temp_folder } from '@svarness/test-support';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { choose_model } from '../models/choices.ts';
+import { log_redactor } from '../observe.ts';
 import { capture_reload, reopen_session } from '../reload.ts';
 import { Settings } from '../settings/settings.svelte.ts';
 import { test_stores } from '../test/stores.ts';
@@ -269,6 +270,151 @@ test('a fresh launch restores the request and replays completed rounds once', as
 	expect(services.usage('session').totals.requests).toBe(2);
 	await chat.send('after reload');
 	expect(sent[1][1]).toEqual(sent[0][1]);
+});
+
+test('save and resume keep provider bytes, not secrets in summaries or lookalike tool fields', async () => {
+	const cipher = 'gAAAA-sk-abcdefghijklmnopqrstuvwxyz==';
+	const secret = 'private-service-value';
+
+	const signature = JSON.stringify({
+		type: 'reasoning',
+		encrypted_content: cipher,
+		summary: [{ type: 'summary_text', text: secret }],
+	});
+
+	let sent: readonly ChatMessage[] = [];
+
+	const { chat, services, saved } = recording_session({
+		redact: log_redactor(undefined, undefined, () => [secret]),
+		model: {
+			async reply({ messages, on_round, on_event }) {
+				sent = messages;
+				on_event({ type: 'thinking', delta: secret });
+				on_event({ type: 'text', delta: 'Checking.' });
+				on_event({ type: 'thinking', delta: 'Next.' });
+				on_round!([
+					{
+						role: 'assistant',
+						api: 'openai-codex-responses',
+						content: [
+							{
+								type: 'thinking',
+								thinking: secret,
+								thinkingSignature: signature,
+							},
+							{
+								type: 'thinking',
+								thinking: 'Next.',
+								thinkingSignature: signature.replace(cipher, secret),
+							},
+							{
+								type: 'toolCall',
+								id: 'a',
+								name: 'lookup',
+								arguments: {
+									encrypted_content: cipher,
+									thinkingSignature: secret,
+								},
+							},
+						],
+					},
+					{
+						role: 'toolResult',
+						toolCallId: 'a',
+						toolName: 'lookup',
+						content: [{ type: 'text', text: secret }],
+					},
+				]);
+				on_event({ type: 'text', delta: 'Done.' });
+			},
+		},
+	});
+
+	const id = services.current_session();
+	await chat.send('inspect');
+	services.flush_session!();
+	const disk = JSON.stringify(saved());
+	expect(disk).not.toContain(secret);
+	expect(disk.split(cipher)).toHaveLength(2);
+	expect(thinking_block(chat.messages[1], 0)?.text).toBe(secret);
+	services.new_session();
+	services.resume_session(id);
+	expect(thinking_block(chat.messages[1], 0)?.text).toBe(
+		'[REDACTED:Known Secret]',
+	);
+	expect(thinking_block(chat.messages[1], 1)?.text).toBe('Next.');
+	await chat.send('continue');
+	expect(sent[1].tool_context?.messages[0]).toMatchObject({
+		content: [
+			{
+				thinkingSignature: signature.replace(
+					secret,
+					'[REDACTED:Known Secret]',
+				),
+			},
+			{ type: 'thinking', thinking: 'Next.' },
+			{ type: 'toolCall', id: 'a' },
+		],
+	});
+});
+
+test('resume drops a damaged signature, not its summary or neighbouring tool calls', async () => {
+	const { chat, history, services } = recording_session({
+		model: { async reply() {} },
+	});
+
+	const item = {
+		type: 'reasoning',
+		encrypted_content: 'gAAAA-[REDACTED:OpenAI/Anthropic API Key]==',
+	};
+
+	const intact = JSON.stringify({
+		...item,
+		encrypted_content: 'intact',
+	});
+
+	const messages = [
+		{
+			role: 'assistant',
+			api: 'openai-codex-responses',
+			content: [
+				{
+					type: 'thinking',
+					thinking: 'First.',
+					thinkingSignature: JSON.stringify(item),
+				},
+				{
+					type: 'thinking',
+					thinking: 'Second.',
+					thinkingSignature: intact,
+				},
+				{
+					type: 'toolCall',
+					id: 'a',
+					name: 'read',
+					arguments: { path: 'a.ts' },
+				},
+			],
+		},
+	];
+
+	history.save('/project', 'old', [
+		{
+			role: 'assistant',
+			text: 'Done.',
+			tool_context: { messages, text_end: 0 },
+		},
+	]);
+	services.resume_session('old');
+	expect(chat.messages[0].tool_context?.messages).toEqual([
+		{
+			...messages[0],
+			content: [
+				{ type: 'thinking', thinking: 'First.' },
+				...messages[0].content.slice(1),
+			],
+		},
+	]);
 });
 
 test('resume keeps only uncompacted rounds, with secrets masked on disk', async () => {

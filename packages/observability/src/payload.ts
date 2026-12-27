@@ -1,5 +1,6 @@
 export type Redact = ((text: string) => string) & {
-	snapshot?: () => (text: string) => string;
+	snapshot?: () => Redact;
+	keep_opaque?: (value: string) => string | undefined;
 };
 
 export const redaction_snapshot = (redact: Redact) =>

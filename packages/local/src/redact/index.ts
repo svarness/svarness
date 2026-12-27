@@ -5,6 +5,7 @@ import {
 import { find_known_value_spans } from './known-values.ts';
 import {
 	find_pattern_spans,
+	marker_pattern,
 	redaction_marker,
 	type RedactionSpan,
 } from './patterns.ts';
@@ -33,6 +34,21 @@ function merge_spans(
 }
 
 export type Redacted = { text: string; count: number };
+
+// Opaque provider data can resemble a token by chance. Check for actual
+// configured secrets and markers left by a previous save, not token shapes.
+export function keep_opaque(
+	value: string,
+	known_values: readonly string[] = [],
+) {
+	if (
+		value.search(marker_pattern) !== -1 ||
+		find_known_value_spans(value, known_values).length
+	)
+		return undefined;
+
+	return value;
+}
 
 export function redact_text(
 	text: string,

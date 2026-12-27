@@ -63,6 +63,7 @@ export class Conversation {
 	readonly queue: MessageQueue;
 	readonly tasks: ShellTasks;
 	readonly #task_mail = new QueuedMail<string>(this);
+	on_reply_end?: () => void;
 	queue_paused?: () => boolean;
 	run_queued_command?: (text: string) => Promise<void> | void;
 	readonly can_write: boolean;
@@ -358,6 +359,8 @@ export class Conversation {
 	#settle(turn?: AbortController) {
 		if (this.#turn !== turn || this.#disposed) return;
 
+		const replied = this.#reply && !turn?.signal.aborted;
+
 		if (this.#reply) end_thinking(this.#reply);
 		this.#turn = undefined;
 		this.#reply = undefined;
@@ -368,6 +371,8 @@ export class Conversation {
 		this.phase = this.shell_running ? 'shell' : 'idle';
 
 		if (this.phase === 'idle') this.resume_queue();
+
+		if (replied) this.on_reply_end?.();
 	}
 
 	dismiss_suggestion() {

@@ -349,6 +349,29 @@ test('F2 saves choices and text fields', async () => {
 });
 
 test.each([48, 120])(
+	'F2 saves desktop notifications at %i columns',
+	async (width) => {
+		const store = memory();
+
+		const { keys, wait } = await open_panel(
+			new Settings(store),
+			width,
+		);
+
+		await keys.typeText('notifications');
+		expect(await wait('Desktop notifications')).toContain(
+			'‹ Unfocused ›',
+		);
+		keys.pressEnter();
+		await wait('‹ Always ›');
+		expect(new Settings(store).desktop_notifications).toBe('always');
+		keys.pressEnter();
+		await wait('‹ Off ›');
+		expect(new Settings(store).desktop_notifications).toBe('off');
+	},
+);
+
+test.each([48, 120])(
 	'F2 saves Reduce motion without replacing splash and spinner choices at %i columns',
 	async (width) => {
 		const store = memory();

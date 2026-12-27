@@ -12,6 +12,7 @@ import {
 	type WireObject,
 } from '../wire-values.ts';
 import { poll_device_code } from './device-code.ts';
+import { token_expiry } from './expiry.ts';
 import type { OAuthFlow, OAuthFlowInteraction } from './flow.ts';
 import {
 	error_code,
@@ -31,7 +32,6 @@ const SCOPE =
 
 const DEVICE_CODE_URL = 'https://auth.x.ai/oauth2/device/code';
 const TOKEN_URL = 'https://auth.x.ai/oauth2/token';
-const REFRESH_SKEW_MS = 5 * 60 * 1000;
 const DEFAULT_TOKEN_LIFETIME_SECONDS = 3600;
 
 type DeviceCode = {
@@ -103,10 +103,10 @@ function credential_from_token(
 		type: 'oauth',
 		access,
 		refresh,
-		expires:
-			Date.now() +
-			(expires_in ?? DEFAULT_TOKEN_LIFETIME_SECONDS) * 1000 -
-			REFRESH_SKEW_MS,
+		expires: token_expiry(
+			'xai',
+			expires_in ?? DEFAULT_TOKEN_LIFETIME_SECONDS,
+		),
 	};
 }
 

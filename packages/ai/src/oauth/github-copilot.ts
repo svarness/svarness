@@ -21,6 +21,7 @@ import {
 	abortable_sleep,
 	poll_device_code,
 } from './device-code.ts';
+import { absolute_expiry } from './expiry.ts';
 import type { OAuthFlow, OAuthFlowInteraction } from './flow.ts';
 import { error_code, error_detail, to_error } from './request.ts';
 import { trusted_http_url } from './trusted.ts';
@@ -37,7 +38,6 @@ const COPILOT_HEADERS = {
 
 const COPILOT_API_VERSION = '2026-06-01';
 const DEFAULT_DOMAIN = 'github.com';
-const TOKEN_SKEW_MS = 5 * 60 * 1000;
 
 type CopilotToken = {
 	type: 'oauth';
@@ -525,7 +525,7 @@ async function copilot_token(
 		type: 'oauth',
 		refresh: github_token,
 		access: token,
-		expires: expires_at * 1000 - TOKEN_SKEW_MS,
+		expires: absolute_expiry('github-copilot', expires_at * 1000),
 	};
 
 	if (enterprise_domain) credential.enterpriseUrl = enterprise_domain;

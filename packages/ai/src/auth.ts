@@ -1,5 +1,4 @@
 import type { CatalogEntry } from './catalog.ts';
-import { MissingProviderSdk } from './optional.ts';
 import {
 	cloud_auth_hooks,
 	cloud_authorization_header,
@@ -11,6 +10,7 @@ import {
 	type CloudAuthOverrides,
 	type CloudAuthPlan,
 } from './cloud-auth.ts';
+import { MissingProviderSdk } from './optional.ts';
 import type {
 	ApiKeyCredential,
 	AuthCheck,
@@ -35,8 +35,9 @@ import type {
  *   nothing is stored, or when a stored api_key has no key;
  * - a stored credential without a matching method is an error, never a silent
  *   environment fallback;
- * - an OAuth token within five minutes of expiry is refreshed once under the
- *   credential store's lock and persisted before the lock is released;
+ * - an OAuth token within the shared refresh window of expiry
+ *   (`oauth/expiry.ts`) is refreshed once under the credential store's lock and
+ *   persisted before the lock is released;
  * - a provider's own `auth.oauth` hooks win over the built-in flow for its id,
  *   so a registered provider keeps its own login, refresh and toAuth;
  * - providers with no auth method (keyless local servers) and providers whose
@@ -48,7 +49,6 @@ import type {
  *   only when a request is authorized.
  */
 
-const MIN_OAUTH_VALIDITY_MS = 5 * 60 * 1000;
 const OAUTH_REFRESH_TIMEOUT_MS = 15_000;
 
 type AuthFailureCode = 'provider' | 'auth' | 'oauth';
@@ -75,6 +75,7 @@ export type AuthorizedRequest = SimpleStreamOptions & {
  */
 export type { OAuthLoginOptions as AuthLoginOptions } from './oauth/flow.ts';
 
+import { credential_needs_refresh } from './oauth/expiry.ts';
 import type { OAuthLoginOptions as AuthLoginOptions } from './oauth/flow.ts';
 
 function operation_signal(
@@ -525,10 +526,6 @@ export function create_auth(
 		}
 	}
 
-	function expires_soon(credential: OAuthCredential) {
-		return Date.now() + MIN_OAUTH_VALIDITY_MS >= credential.expires;
-	}
-
 	/** Provider hooks win over the built-in flow for the same id. */
 	function oauth_flows_for(provider: Provider) {
 		const oauth = provider.auth.oauth;
@@ -859,12 +856,12 @@ export function create_auth(
 			const oauth = oauth_flows_for(provider);
 			let credential = stored;
 
-			if (expires_soon(credential)) {
+			if (credential_needs_refresh(credential)) {
 				const refreshed = await refresh_stored_oauth(
 					store,
 					id,
 					oauth.refresh,
-					expires_soon,
+					credential_needs_refresh,
 					signal,
 				);
 

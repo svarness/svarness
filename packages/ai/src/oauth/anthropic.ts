@@ -17,6 +17,7 @@ import {
 	wait_for_callback_or_code,
 } from './callback-server.ts';
 import { LOGIN_CANCELLED } from './device-code.ts';
+import { token_expiry } from './expiry.ts';
 import type {
 	OAuthFlow,
 	OAuthFlowInteraction,
@@ -52,9 +53,6 @@ const COPY_CODE_REDIRECT_URI =
 
 const LOGIN_METHOD_BROWSER = 'browser';
 const LOGIN_METHOD_COPY_CODE = 'copy_code';
-
-/** Seconds subtracted from every token lifetime so a request never starts on a dying token. */
-const EXPIRY_SKEW_MS = 5 * 60 * 1000;
 
 type AuthorizationInput = { code?: string; state?: string };
 
@@ -115,7 +113,7 @@ function credential_from_token(
 		type: 'oauth',
 		access,
 		refresh,
-		expires: Date.now() + expires_in * 1000 - EXPIRY_SKEW_MS,
+		expires: token_expiry('anthropic', expires_in),
 	};
 }
 

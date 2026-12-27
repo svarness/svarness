@@ -21,6 +21,7 @@ import {
 } from '../wire-values.ts';
 import { start_callback_server } from './callback-server.ts';
 import { LOGIN_CANCELLED, poll_device_code } from './device-code.ts';
+import { token_expiry } from './expiry.ts';
 import type {
 	OAuthFlow,
 	OAuthFlowInteraction,
@@ -48,7 +49,6 @@ const DEVICE_CODE_GRANT_TYPE =
 const CALLBACK_HOST = '127.0.0.1';
 const CALLBACK_PORT = 1456;
 const CALLBACK_PATH = '/oauth/callback';
-const EXPIRY_SKEW_MS = 60_000;
 
 const LOGIN_METHOD_BROWSER = 'browser';
 const LOGIN_METHOD_DEVICE_CODE = 'device-code';
@@ -147,7 +147,7 @@ async function request_token(
 		type: 'oauth',
 		access,
 		refresh,
-		expires: Date.now() + expires_in * 1000 - EXPIRY_SKEW_MS,
+		expires: token_expiry('radius', expires_in),
 	};
 
 	if (scope !== undefined) credential.scope = scope;

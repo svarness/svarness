@@ -204,11 +204,3 @@ export function positive_number(
 
 	return value !== undefined && value > 0 ? value : undefined;
 }
-
-/** Credential expiry, with a skew so a request never starts on a token about to die. */
-export function expiry_from_now(
-	expires_in_seconds: number,
-	skew_ms = 0,
-): number {
-	return Date.now() + expires_in_seconds * 1000 - skew_ms;
-}

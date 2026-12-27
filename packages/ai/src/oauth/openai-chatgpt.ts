@@ -15,6 +15,7 @@ import {
 } from '../wire-values.ts';
 import { start_callback_server } from './callback-server.ts';
 import { LOGIN_CANCELLED } from './device-code.ts';
+import { token_expiry } from './expiry.ts';
 import type {
 	OAuthFlow,
 	OAuthFlowInteraction,
@@ -50,8 +51,6 @@ const REDIRECT_URI = `http://${CALLBACK_HOST}:${CALLBACK_PORT}${CALLBACK_PATH}`;
 
 const DIRECT_TOKEN_SCOPE = 'chatgpt.tokens.use.direct';
 const SCOPE = `openid profile email offline_access resource.invoke ${DIRECT_TOKEN_SCOPE}`;
-
-const EXPIRY_SKEW_MS = 3 * 60 * 1000;
 
 function agent_host_id(
 	get_device_id: (() => string) | undefined,
@@ -179,7 +178,7 @@ function credential_from_token_response(
 		type: 'oauth',
 		access,
 		refresh,
-		expires: Date.now() + expires_in * 1000 - EXPIRY_SKEW_MS,
+		expires: token_expiry('openai', expires_in),
 		clientId: client_id,
 		scopes,
 	};

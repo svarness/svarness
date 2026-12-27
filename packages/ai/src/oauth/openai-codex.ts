@@ -20,6 +20,7 @@ import {
 	wait_for_callback_or_code,
 } from './callback-server.ts';
 import { LOGIN_CANCELLED, poll_device_code } from './device-code.ts';
+import { token_expiry } from './expiry.ts';
 import type { OAuthFlow, OAuthFlowInteraction } from './flow.ts';
 import { generate_pkce } from './pkce.ts';
 import { base64url_decode, random_hex } from './random.ts';
@@ -149,7 +150,7 @@ async function read_token(
 	return {
 		access,
 		refresh,
-		expires: Date.now() + expires_in * 1000,
+		expires: token_expiry('openai-codex', expires_in),
 	};
 }
 

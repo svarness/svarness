@@ -14,6 +14,7 @@ import {
 	type WireObject,
 } from '../wire-values.ts';
 import { abortable_sleep, poll_device_code } from './device-code.ts';
+import { token_expiry } from './expiry.ts';
 import type { OAuthFlow, OAuthFlowInteraction } from './flow.ts';
 import {
 	error_code,
@@ -62,7 +63,7 @@ function token_from_body(
 		type: 'oauth',
 		access,
 		refresh,
-		expires: Date.now() + expires_in * 1000,
+		expires: token_expiry('kimi-coding', expires_in),
 	};
 }
 

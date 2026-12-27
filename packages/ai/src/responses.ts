@@ -25,7 +25,7 @@ import {
 	clamp_thinking_level,
 	content_text,
 	normalize_context,
-	openai_tool_schema,
+	openai_tool_schemas,
 } from './helpers.ts';
 import {
 	error_kind,
@@ -134,7 +134,7 @@ function abort_error(signal: AbortSignal): Error {
 
 interface ResponsesCompat {
 	supports_developer_role: boolean;
-	supports_strict_mode: boolean;
+	tool_schemas: ReturnType<typeof openai_tool_schemas>;
 	supports_max_output_tokens: boolean;
 	supports_long_cache_retention: boolean;
 	supports_explicit_prompt_cache: boolean;
@@ -159,10 +159,12 @@ function compat_for(model: Model): ResponsesCompat {
 			'supportsDeveloperRole',
 			true,
 		),
-		supports_strict_mode: boolean_override(
-			compat,
-			'supportsStrictMode',
-			model.api !== 'openai-responses',
+		tool_schemas: openai_tool_schemas(
+			boolean_override(
+				compat,
+				'supportsStrictMode',
+				model.api !== 'openai-responses',
+			),
 		),
 		supports_max_output_tokens: boolean_override(
 			compat,
@@ -808,7 +810,7 @@ function convert_tools(
 		type: 'function',
 		name: tool.name,
 		description: tool.description,
-		...openai_tool_schema(tool, compat.supports_strict_mode),
+		...compat.tool_schemas.declare(tool),
 	}));
 }
 
@@ -961,6 +963,7 @@ interface Slot {
 
 interface StreamState {
 	model: Model;
+	tool_schemas: ResponsesCompat['tool_schemas'];
 	reply: AssistantMessage;
 	emit: Emit;
 	slots: Map<number, Slot>;
@@ -1281,6 +1284,9 @@ function finish_call(
 	const item_name = text_of(item.name);
 
 	if (item_name !== undefined) block.name = item_name;
+
+	if (block.argumentsError === undefined)
+		state.tool_schemas.restore(block);
 
 	if (is_string(item.namespace)) block.namespace = item.namespace;
 
@@ -1692,6 +1698,7 @@ export async function responses(
 
 	const state: StreamState = {
 		model,
+		tool_schemas: compat.tool_schemas,
 		reply,
 		emit,
 		slots: new Map(),

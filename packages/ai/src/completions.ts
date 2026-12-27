@@ -23,7 +23,7 @@ import { azure_base_url, azure_deployment } from './azure.ts';
 import {
 	clamp_thinking_level,
 	content_text,
-	openai_tool_schema,
+	openai_tool_schemas,
 } from './helpers.ts';
 import { ProviderResponseError } from './provider-error.ts';
 import {
@@ -105,7 +105,7 @@ interface CompatSettings {
 	chat_template_args: WireObject;
 	supports_thinking_token_budget: boolean;
 	thinking_token_budget_field: string | undefined;
-	supports_strict_mode: boolean;
+	tool_schemas: ReturnType<typeof openai_tool_schemas>;
 	supports_mid_convo_tool_additions: boolean;
 	cache_control_format: string | undefined;
 	send_session_affinity_headers: boolean;
@@ -163,7 +163,9 @@ function object_override(
  * Defaults for one host. Detection uses the provider id and the request host,
  * the two facts every catalog entry carries; `model.compat` overrides them.
  */
-function detect_compat(model: Model): CompatSettings {
+function detect_compat(
+	model: Model,
+): Omit<CompatSettings, 'tool_schemas'> {
 	const provider = model.provider;
 	const host = model.baseUrl.toLowerCase();
 
@@ -273,7 +275,6 @@ function detect_compat(model: Model): CompatSettings {
 		chat_template_args: {},
 		supports_thinking_token_budget: false,
 		thinking_token_budget_field: undefined,
-		supports_strict_mode: false,
 		supports_mid_convo_tool_additions: false,
 		cache_control_format:
 			provider === 'openrouter' && model.id.startsWith('anthropic/')
@@ -387,10 +388,8 @@ function resolve_compat(model: Model): CompatSettings {
 			'thinkingTokenBudgetField',
 			detected.thinking_token_budget_field,
 		),
-		supports_strict_mode: boolean_override(
-			declared,
-			'supportsStrictMode',
-			detected.supports_strict_mode,
+		tool_schemas: openai_tool_schemas(
+			boolean_override(declared, 'supportsStrictMode', false),
 		),
 		supports_mid_convo_tool_additions: boolean_override(
 			declared,
@@ -651,7 +650,7 @@ function convert_tools(
 		function: {
 			name: tool.name,
 			description: tool.description,
-			...openai_tool_schema(tool, compat.supports_strict_mode),
+			...compat.tool_schemas.declare(tool),
 		},
 	}));
 }
@@ -2166,6 +2165,7 @@ function finish_block(
 
 	if (parsed.arguments_error !== undefined)
 		block.argumentsError = parsed.arguments_error;
+	else state.compat.tool_schemas.restore(block);
 
 	state.emit({
 		type: 'toolcall_end',

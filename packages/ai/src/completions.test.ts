@@ -278,6 +278,59 @@ void test('sends a strict flag only where the catalog says the host accepts one'
 	assert.equal(strict_tool(plain_host.requests[0].body), undefined);
 });
 
+void test('only strict declarations turn optional nulls back into omissions', async () => {
+	const tool = {
+		name: 'list',
+		description: 'List entries',
+		parameters: {
+			type: 'object',
+			properties: { path: { type: 'string' } },
+			additionalProperties: false,
+		},
+		constrainedSampling: {
+			type: 'json_schema',
+			strict: 'prefer',
+		} as const,
+	};
+
+	const open = {
+		...tool,
+		name: 'open',
+		parameters: { ...tool.parameters, additionalProperties: true },
+	};
+
+	const { requests, reply } = await run(
+		{ messages: [], tools: [tool, open] },
+		[
+			delta_frame({
+				tool_calls: [tool, open].map(({ name }, index) => ({
+					index,
+					id: 'call_' + index,
+					type: 'function',
+					function: { name, arguments: '{"path":null}' },
+				})),
+			}),
+			finish_frame('tool_calls'),
+			done_frame,
+		],
+		{ model: model_with({ compat: { supportsStrictMode: true } }) },
+	);
+
+	const [, plain] = wire_list(requests[0].body.tools, 'tools');
+	assert.deepEqual(plain.function, {
+		name: open.name,
+		description: open.description,
+		parameters: open.parameters,
+		strict: false,
+	});
+	assert.deepEqual(
+		reply.content
+			.filter((c) => c.type === 'toolCall')
+			.map((c) => c.arguments),
+		[{}, { path: null }],
+	);
+});
+
 void test('keys the prompt cache for OpenAI and enables 24h retention on request', async () => {
 	const frames = [finish_frame('stop'), done_frame];
 

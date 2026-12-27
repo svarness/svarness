@@ -620,19 +620,32 @@ function rejects_null(schema: JsonValue): boolean {
 
 // The wire schema for strict OpenAI tools requires every property. Preserve
 // optionality with null; drop_optional_nulls reverses this before dispatch.
-function strict_schema(schema: JsonValue): JsonValue {
+function strict_schema(
+	schema: JsonValue,
+	status: { open_dictionary: boolean },
+): JsonValue {
 	if (!is_json_object(schema)) return schema;
 
+	if (
+		schema.additionalProperties === true ||
+		is_json_object(schema.additionalProperties)
+	) {
+		status.open_dictionary = true;
+
+		return schema;
+	}
+
+	const convert = (value: JsonValue) => strict_schema(value, status);
 	const out = { ...schema };
 
 	for (const key of ['items', 'additionalItems']) {
-		if (key in schema) out[key] = strict_schema(schema[key]);
+		if (key in schema) out[key] = convert(schema[key]);
 	}
 
 	for (const key of ['anyOf', 'oneOf', 'allOf', 'prefixItems']) {
 		const members = schema[key];
 
-		if (Array.isArray(members)) out[key] = members.map(strict_schema);
+		if (Array.isArray(members)) out[key] = members.map(convert);
 	}
 
 	for (const key of ['$defs', 'definitions']) {
@@ -642,7 +655,7 @@ function strict_schema(schema: JsonValue): JsonValue {
 			out[key] = Object.fromEntries(
 				Object.entries(definitions).map(([name, value]) => [
 					name,
-					strict_schema(value),
+					convert(value),
 				]),
 			);
 		}
@@ -659,7 +672,7 @@ function strict_schema(schema: JsonValue): JsonValue {
 
 		out.properties = Object.fromEntries(
 			Object.entries(properties).map(([name, value]) => {
-				const member = strict_schema(value);
+				const member = convert(value);
 
 				return [
 					name,
@@ -676,21 +689,45 @@ function strict_schema(schema: JsonValue): JsonValue {
 	return out;
 }
 
-export function openai_tool_schema(
-	tool: Tool,
-	supports_strict: boolean,
-) {
-	const parameters = tool.parameters;
+// Remember only declarations rewritten for this request. Built-ins with their
+// own validators need the same null reversal as validate_tool_arguments.
+export function openai_tool_schemas(supports_strict: boolean) {
+	const rewritten = new Map<string, JsonObject>();
 
-	if (!supports_strict) return { parameters };
+	function declare(tool: Tool) {
+		const { name, parameters, constrainedSampling } = tool;
+		rewritten.delete(name);
 
-	const strict =
-		tool.constrainedSampling &&
-		tool.constrainedSampling.type === 'json_schema';
+		if (!supports_strict) return { parameters };
 
-	if (!strict) return { parameters, strict: false };
+		if (
+			!constrainedSampling ||
+			constrainedSampling.type !== 'json_schema'
+		)
+			return { parameters, strict: false };
 
-	return { parameters: strict_schema(parameters), strict: true };
+		const status = { open_dictionary: false };
+		const converted = strict_schema(parameters, status);
+
+		// Closing a dictionary would forbid the very keys the tool needs.
+		if (status.open_dictionary)
+			return {
+				parameters,
+				strict: constrainedSampling.strict === 'require',
+			};
+
+		rewritten.set(name, parameters);
+
+		return { parameters: converted, strict: true };
+	}
+
+	function restore(call: ToolCall) {
+		const schema = rewritten.get(call.name);
+
+		if (schema) drop_optional_nulls(call.arguments, schema);
+	}
+
+	return { declare, restore };
 }
 
 /**

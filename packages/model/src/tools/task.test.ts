@@ -57,6 +57,8 @@ test('only the task port offers task tools; direct calls get its text', async ()
 	expect(requests[0].tools?.map((tool) => tool.name)).toEqual(
 		calls.map((call) => call.name),
 	);
+	expect(requests[0].systemPrompt).toContain('wake: true');
+	expect(requests[0].systemPrompt).toContain('end your turn');
 	expect(seen).toEqual([
 		{ action: 'start', ...start },
 		{ action: 'status', id: 't1' },
@@ -70,6 +72,7 @@ test('only the task port offers task tools; direct calls get its text', async ()
 		on_command: async () => outcome,
 	});
 
+	expect(other.requests[0].systemPrompt).not.toContain('start_task');
 	expect(other.requests[0].tools?.map((tool) => tool.name)).toEqual([
 		'run_command',
 	]);

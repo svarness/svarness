@@ -171,7 +171,8 @@
 					value={selected.value}
 					allowDeselect={false}
 					onValueChange={(value) =>
-						change(key, value === items[0].value ? '' : value)}
+						change(key, value === items[0].value ? '' : value)
+					}
 				>
 					<Select.Trigger
 						aria-label={label}
@@ -198,9 +199,8 @@
 		{/if}
 		<p class="mt-4 text-secondary-foreground">
 			Extensions run with your permissions. Review the publisher and
-			code before installing. <a
-				href={doc_path('official-extensions')}
-			>
+			code before installing.
+			<a href={doc_path('official-extensions')}>
 				Choose an official extension
 			</a>
 			or
@@ -228,16 +228,18 @@
 			</label>
 		</div>
 		<p class="mb-5 text-sm text-secondary-foreground">
-			{#if project}Project extensions load only in a <a
-					href={doc_path('trust')}
-				>
-					trusted workspace
-				</a>.{:else}Personal extensions load in every workspace.{/if}
+			{#if project}
+				Project extensions load only in a
+				<a href={doc_path('trust')}>trusted workspace</a>.
+			{:else}
+				Personal extensions load in every workspace.
+			{/if}
 		</p>
 		<p role="status" class="mb-4 text-sm text-secondary-foreground">
 			{#if !listings.length}
 				Publisher and download data unavailable. Showing official
-				guides. <a
+				guides.
+				<a
 					href="https://www.npmjs.com/search?q=keywords%3Asvarness-extension"
 				>
 					Search npm
@@ -248,13 +250,16 @@
 				{results.length}
 				{results.length === 1 ? 'extension' : 'extensions'}
 			{/if}
-			{#if params.size}<button
+			{#if params.size}
+				<button
 					class="ml-2 text-link underline"
 					onclick={() =>
-						goto(page.url.pathname, { shallow: true, replace: true })}
+						goto(page.url.pathname, { shallow: true, replace: true })
+					}
 				>
 					Clear filters
-				</button>{/if}
+				</button>
+			{/if}
 		</p>
 		<div class="grid gap-5 md:grid-cols-2">
 			{#each results as item (item.packages[0])}
@@ -277,11 +282,13 @@
 							>
 								Official guide <Icon name="next" size={14} />
 							</a>
-						{:else}<span
+						{:else}
+							<span
 								class="font-mono text-sm text-secondary-foreground"
 							>
 								Community
-							</span>{/if}
+							</span>
+						{/if}
 					</div>
 					<p
 						class="mt-2 flex flex-wrap gap-x-3 font-mono text-[0.8125rem]"
@@ -302,16 +309,22 @@
 						<p
 							class="mt-2 flex flex-wrap gap-x-4 text-sm text-secondary-foreground"
 						>
-							{#if listing.publisher}<button
+							{#if listing.publisher}
+								<button
 									class="text-link hover:underline"
 									onclick={() =>
-										change('name', listing.publisher ?? '')}
+										change('name', listing.publisher ?? '')
+									}
 								>
 									By {listing.publisher}
-								</button>{/if}
-							{#if listing.monthly !== undefined}<span>
-									{listing.monthly.toLocaleString('en')} monthly downloads
-								</span>{/if}
+								</button>
+							{/if}
+							{#if listing.monthly !== undefined}
+								<span>
+									{listing.monthly.toLocaleString('en')} monthly
+									downloads
+								</span>
+							{/if}
 						</p>
 					{/if}
 					{#if listing?.video}
@@ -335,11 +348,15 @@
 						/>
 					{/if}
 					<p class="my-5 flex-1">
-						{#each item.next.split('`') as part, i (i)}{#if i % 2}<code
-									class="text-code"
-								>
+						{#each item.next.split('`') as part, i (i)}
+							{#if i % 2}
+								<code class="text-code">
 									{part}
-								</code>{:else}{part}{/if}{/each}
+								</code>
+							{:else}
+								{part}
+							{/if}
+						{/each}
 					</p>
 					<div
 						class="flex items-center gap-1 rounded-lg border bg-background py-2 pr-1 pl-3 font-mono text-sm"
@@ -365,12 +382,15 @@
 				Community extensions
 			</h2>
 			<p class="my-3 max-w-[55ch]">
-				Publish on npm with the <a
-					href={doc_path('extension-api') +
-						'#publish-an-npm-extension'}
+				Publish on npm with the
+				<a
+					href={
+						doc_path('extension-api') + '#publish-an-npm-extension'
+					}
 				>
 					<code>svarness-extension</code> keyword
-				</a> to appear here.
+				</a>
+				to appear here.
 			</p>
 			<div class="flex flex-wrap gap-x-5 gap-y-2">
 				<a
@@ -379,8 +399,10 @@
 					Search npm <Icon name="external" size={14} />
 				</a>
 				<a
-					href={doc_path('installing-extensions') +
-						'#install-an-npm-extension'}
+					href={
+						doc_path('installing-extensions') +
+						'#install-an-npm-extension'
+					}
 				>
 					Install a package
 				</a>

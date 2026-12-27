@@ -57,9 +57,11 @@
 {/if}
 <BorderLabel
 	position="top-right"
-	content={jump
-		? border_label(name, jump.room)
-		: name_label(name, title, dimensions.width)}
+	content={
+		jump
+			? border_label(name, jump.room)
+			: name_label(name, title, dimensions.width)
+	}
 	fg={tinted ? theme.background : theme.muted}
 	bg={tinted ? theme.accent : undefined}
 />

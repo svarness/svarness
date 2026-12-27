@@ -41,7 +41,9 @@
 <section class="trace-axis muted" aria-hidden="true">
 	<span>Time from prompt start</span>
 	<span class="trace-track">
-		{#each trace_ticks(prompt.to - prompt.from) as tick (tick.percent)}
+		{#each
+			trace_ticks(prompt.to - prompt.from) as tick (tick.percent)
+		}
 			<span
 				class={['trace-tick', { end: tick.percent === 100 }]}
 				style:left="{tick.percent}%"
@@ -90,14 +92,14 @@
 							>
 								<span class="trace-name">
 									<small>
-										{#if span.parent_id !== undefined}<CornerDownRight
-											/>
+										{#if span.parent_id !== undefined}
+											<CornerDownRight />
 										{/if}{span.kind}
 									</small>
 									<span>{span.failed ? '✗ ' : ''}{span.name}</span>
-									{#if span.interrupted}<small class="warning">
-											Interrupted
-										</small>{/if}
+									{#if span.interrupted}
+										<small class="warning">Interrupted</small>
+									{/if}
 								</span>
 								<span class="trace-track" aria-hidden="true">
 									<span
@@ -114,12 +116,15 @@
 										{span_time_text(
 											Math.max(0, run.ended_at - span.started_at),
 										)}
-									{:else if span.ended_at === null}No end
-									{:else if by_cost && span.cost_usd !== null}{money(
-											span.cost_usd,
-										)}
-									{:else if span.duration_ms === null}Unknown
-									{:else}{span_time_text(span.duration_ms)}{/if}
+									{:else if span.ended_at === null}
+										No end
+									{:else if by_cost && span.cost_usd !== null}
+										{money(span.cost_usd)}
+									{:else if span.duration_ms === null}
+										Unknown
+									{:else}
+										{span_time_text(span.duration_ms)}
+									{/if}
 								</span>
 							</a>
 						{/snippet}

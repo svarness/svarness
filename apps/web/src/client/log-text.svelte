@@ -21,9 +21,9 @@
 			style:background-color={span.style.bg}
 			style:font-weight={span.style.bold ? 'bold' : undefined}
 			style:font-style={span.style.italic ? 'italic' : undefined}
-			style:text-decoration={span.style.strike
-				? 'line-through'
-				: undefined}
+			style:text-decoration={
+				span.style.strike ? 'line-through' : undefined
+			}
 		>
 			{span.text}
 		</span>

@@ -246,9 +246,9 @@
 		{const snapshot = $derived(trace)}
 		{#if trace.capped}<p class="warning">{trace_capped_text}</p>{/if}
 		<StatTiles label="Session totals" stats={activity.stats} />
-		{#if activity.turns.length}<TurnChart
-				turns={activity.turns}
-			/>{/if}
+		{#if activity.turns.length}
+			<TurnChart turns={activity.turns} />
+		{/if}
 		<Tabs label="Session views" {items} value={tab} onchange={select}>
 			{#snippet children(id)}
 				{#if id === 'trace'}
@@ -310,7 +310,9 @@
 					<TraceDetail span={detail} />
 				{:else if missing}
 					<p class="danger">{span_not_found_text}</p>
-				{:else}<p class="muted">Loading…</p>{/if}
+				{:else}
+					<p class="muted">Loading…</p>
+				{/if}
 			</Sheet>
 		{/if}
 	{:else if !failed}

@@ -182,7 +182,8 @@
 
 <svelte:document
 	onfullscreenchange={() =>
-		(fullscreen = document.fullscreenElement === showcase)}
+		(fullscreen = document.fullscreenElement === showcase)
+	}
 />
 
 {#snippet control(
@@ -251,9 +252,11 @@
 			</div>
 		</div>
 		<div
-			class={fullscreen
-				? 'grid flex-1 place-items-center @container-size'
-				: ''}
+			class={
+				fullscreen
+					? 'grid flex-1 place-items-center @container-size'
+					: ''
+			}
 			bind:clientWidth={available}
 			{@attach watch_view}
 		>

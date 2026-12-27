@@ -121,8 +121,10 @@
 		/>
 		<Text
 			fg={theme[command_tone(task)]}
-			content={task_heading(task, running ? now() : undefined) +
-				(task.wake ? '  • wake' : '')}
+			content={
+				task_heading(task, running ? now() : undefined) +
+				(task.wake ? '  • wake' : '')
+			}
 		/>
 		{#key task.id}
 			<scrollbox
@@ -145,11 +147,9 @@
 					wrap
 					spans={ansi_spans(task.output, theme)}
 				/>
-				{#if task.error}<Text
-						fg={theme.danger}
-						wrap
-						content={task.error}
-					/>{/if}
+				{#if task.error}
+					<Text fg={theme.danger} wrap content={task.error} />
+				{/if}
 				{#if task.full_output_path}
 					<Text
 						fg={theme.muted}
@@ -169,12 +169,14 @@
 		{#if running}
 			<Hints
 				{theme}
-				hints={foreground
-					? shortcuts(
-							['b', 'background'],
-							task.bang !== '!!' && ['w', 'background + wake'],
-						)
-					: shortcuts(['x', 'cancel'])}
+				hints={
+					foreground
+						? shortcuts(
+								['b', 'background'],
+								task.bang !== '!!' && ['w', 'background + wake'],
+							)
+						: shortcuts(['x', 'cancel'])
+				}
 			/>
 		{/if}
 		<Hints

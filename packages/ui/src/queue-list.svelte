@@ -58,11 +58,13 @@
 				<Text
 					fg={theme.text}
 					onclick={() => onedit(item.id)}
-					content={clip_text(
-						item.text,
-						Math.max(1, width - prefix.length - images.length - 7),
-						text_width,
-					) + images}
+					content={
+						clip_text(
+							item.text,
+							Math.max(1, width - prefix.length - images.length - 7),
+							text_width,
+						) + images
+					}
 				/>
 				<Text
 					fg={theme.danger}

@@ -79,7 +79,9 @@
 	<StatTiles label="Totals" {stats} />
 	{#if t.nested_tool_calls}
 		<p>
-			Nested codemode calls: {t.nested_tool_calls} ({t.nested_tool_errors}
+			Nested codemode calls: {t.nested_tool_calls} ({
+				t.nested_tool_errors
+			}
 			failed)
 		</p>
 	{/if}

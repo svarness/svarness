@@ -85,7 +85,8 @@
 		{theme}
 		onpreview={(name) => (settings.preview_theme = name)}
 		onpick={(name) =>
-			feedback.attempt(() => settings.set('theme', name))}
+			feedback.attempt(() => settings.set('theme', name))
+		}
 		onclose={close}
 	/>
 {:else if panel === 'history'}

@@ -231,8 +231,10 @@
 					focused
 					masked={secret}
 					value={entry}
-					placeholder={pending.prompt.placeholder ??
-						(secret ? 'paste or type' : '')}
+					placeholder={
+						pending.prompt.placeholder ??
+						(secret ? 'paste or type' : '')
+					}
 					fg={theme.text}
 					bg={secret ? theme.surface : theme.background}
 					placeholder_color={theme.muted}

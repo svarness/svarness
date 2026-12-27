@@ -126,7 +126,10 @@
 	linked: boolean,
 	mention?: string,
 )}
-	{#if linked || (!text.includes(':') && !(mention && text.includes('@')))}
+	{#if
+		linked ||
+		(!text.includes(':') && !(mention && text.includes('@')))
+	}
 		{text}
 	{:else}
 		{#each text_pieces(text, link_href, {}, mention) as piece, i (i)}
@@ -151,7 +154,9 @@
 	flat = false,
 	linked = false,
 )}
-	{#each items as child, i (typeof child === 'string' ? 's' + i : child.id)}
+	{#each
+		items as child, i (typeof child === 'string' ? 's' + i : child.id)
+	}
 		{#if typeof child === 'string'}
 			{@render inline_text(child, linked, colors.mention)}
 		{:else}
@@ -171,7 +176,11 @@
 	flat: boolean,
 	linked: boolean,
 )}
-	{#if role === 'strong' || role === 'emphasis' || role === 'strikethrough'}
+	{#if
+		role === 'strong' ||
+		role === 'emphasis' ||
+		role === 'strikethrough'
+	}
 		{@render styled_text(n, role, flat, linked)}
 	{:else if role === 'link'}
 		{@render inline_link(n, flat)}
@@ -235,19 +244,21 @@
 	bold: boolean,
 )}
 	<Text fg={table_text} pre>
-		<Span fg={theme.border}>
-			│
-		</Span>{#each widths as width, c (c)}{const cell = $derived(
-				cells[c],
-			)}{const pad = $derived(
+		<Span fg={theme.border}>│</Span>{#each widths as width, c (c)}
+			{const cell = $derived(cells[c])}
+			{const pad = $derived(
 				cell_padding(used.get(cell) ?? 0, width, alignments[c]),
-			)}{pad[0]}{#if cell}{#if bold}<Span bold>
+			)}
+			{pad[0]}{#if cell}
+				{#if bold}
+					<Span bold>
 						{@render inline(cell.children, cell, true)}
-					</Span>{:else}{@render inline(
-						cell.children,
-						cell,
-						true,
-					)}{/if}{/if}{pad[1]}<Span fg={theme.border}>│</Span>{/each}
+					</Span>
+				{:else}
+					{@render inline(cell.children, cell, true)}
+				{/if}
+			{/if}{pad[1]}<Span fg={theme.border}>│</Span>
+		{/each}
 	</Text>
 {/snippet}
 
@@ -390,7 +401,11 @@
 
 {#snippet prose(items: MarkdownChild[], parent: MarkdownNode)}
 	{const heading = $derived(parent.kind === 'heading')}
-	{#each show_images(area) ? image_runs(items) : [{ text: items }] as run, i (i)}
+	{#each
+		show_images(area)
+			? image_runs(items)
+			: [{ text: items }] as run, i (i)
+	}
 		{#if 'text' in run}
 			<Text
 				fg={heading ? colors.heading : (fg ?? theme.text)}
@@ -398,9 +413,9 @@
 				pre
 				wrap
 			>
-				{#if heading && i === 0 && parent.extra > 2}{'#'.repeat(
-						parent.extra,
-					) + ' '}{/if}{@render inline(run.text, parent)}
+				{#if heading && i === 0 && parent.extra > 2}
+					{'#'.repeat(parent.extra) + ' '}
+				{/if}{@render inline(run.text, parent)}
 			</Text>
 		{:else}
 			{const alt = $derived(plain_text(run.image) || 'Image')}
@@ -481,7 +496,9 @@
 		></Box>
 	{:else if n.kind === 'table'}
 		{@render table(n)}
-	{:else if n.kind === 'directive_leaf' || n.kind === 'directive_container'}
+	{:else if
+		n.kind === 'directive_leaf' || n.kind === 'directive_container'
+	}
 		<Directive node={n} {theme} {streaming} {area} {directory} />
 	{:else}
 		<Markdown

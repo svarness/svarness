@@ -79,7 +79,13 @@
 			marginTop={1}
 			{...bordered_frame(theme.user, theme)}
 		>
-			{#each user_message_parts(message) as { text, team, commands }, index (index)}
+			{#each
+				user_message_parts(message) as {
+					text,
+					team,
+					commands,
+				}, index (index)
+			}
 				{#if team}
 					<TeamMessage message={team} {commands} {theme} {body} />
 				{:else}
@@ -102,7 +108,11 @@
 				{/if}
 			{/each}
 		</Box>
-	{:else if message.text || message.reads?.length || (open && message.thinking?.text.trim())}
+	{:else if
+		message.text ||
+		message.reads?.length ||
+		(open && message.thinking?.text.trim())
+	}
 		<Reply
 			{message}
 			{latest}
@@ -131,9 +141,11 @@
 			pre
 			wrap
 			fg={theme.muted}
-			content={open
-				? usage_line(message.telemetry)
-				: worked_text(message.telemetry)}
+			content={
+				open
+					? usage_line(message.telemetry)
+					: worked_text(message.telemetry)
+			}
 		/>
 	{/if}
 {:else}

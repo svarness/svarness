@@ -67,11 +67,11 @@
 			<Box flexDirection="row" height={1}>
 				<Text pre fg={theme.muted} content={fact.label} />
 				<Text pre>
-					{#each fact.value as char, column (column)}<Span
-							fg={value_colors[column]}
-						>
+					{#each fact.value as char, column (column)}
+						<Span fg={value_colors[column]}>
 							{char}
-						</Span>{/each}
+						</Span>
+					{/each}
 				</Text>
 			</Box>
 		{/each}

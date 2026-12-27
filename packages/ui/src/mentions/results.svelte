@@ -155,12 +155,14 @@
 		{#each rows.slice(start, start + opening()) as entry, i (entry)}
 			{const active = $derived(i + start === selected)}
 			<ListRow {active} {theme} onclick={() => pick(entry, false)}>
-				{#each line(entry) as run, j (j)}<Span
+				{#each line(entry) as run, j (j)}
+					<Span
 						fg={run_color(run, active)}
 						bold={active || ('hit' in run && run.hit)}
 					>
 						{run.text}
-					</Span>{/each}
+					</Span>
+				{/each}
 			</ListRow>
 		{:else}
 			<Text fg={theme.warning} content="No matches" />
@@ -172,7 +174,9 @@
 				<Text fg={theme.muted} content="Loading…" />
 			{:then body}
 				{#if typeof body === 'string'}
-					{#each preview_lines(body).slice(0, visible()) as row, i (i)}
+					{#each
+						preview_lines(body).slice(0, visible()) as row, i (i)
+					}
 						<StyledText {theme} segments={row} width={room - 1} />
 					{/each}
 				{:else}

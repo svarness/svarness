@@ -65,7 +65,8 @@
 								· {report.review.length}
 								{report.review.length === 1
 									? 'review note'
-									: 'review notes'}{/if}
+									: 'review notes'}
+							{/if}
 						</p>
 					</div>
 					<Button
@@ -76,9 +77,8 @@
 						})}
 						download={report.file}
 					>
-						<Icon name="arrow-down" size={16} /> Download CycloneDX JSON<span
-							class="sr-only"
-						>
+						<Icon name="arrow-down" size={16} /> Download CycloneDX
+						JSON<span class="sr-only">
 							for {spec}
 							{report.platform}
 						</span>
@@ -130,7 +130,8 @@
 						</div>
 						{#if report.modified}
 							<p class="mt-3">
-								The source checkout was modified for this inspection. <a
+								The source checkout was modified for this inspection.
+								<a
 									href={`${site.repository}/blob/main/security/inventory.md#historical-reports`}
 								>
 									Rebuild notes
@@ -143,9 +144,11 @@
 								establish a licence violation.
 							</p>
 							<ul class="mt-2 list-disc space-y-1 pl-5 wrap-anywhere">
-								{#each report.review as note (note)}<li>
+								{#each report.review as note (note)}
+									<li>
 										{note}
-									</li>{/each}
+									</li>
+								{/each}
 							</ul>
 						{/if}
 					</div>
@@ -158,18 +161,17 @@
 		<h2 id="verify">How to verify a download</h2>
 		<p>
 			Open the package’s integrity details and run the npm command
-			shown there. Compare the result with <code>
-				svarness:integrity
-			</code> in the downloaded report. The checksum covers the npm tarball,
-			not the JSON file.
+			shown there. Compare the result with
+			<code>svarness:integrity</code> in the downloaded report. The
+			checksum covers the npm tarball, not the JSON file.
 		</p>
 		<p>
-			If the values differ, don’t use the report for that release. The <a
-				href={`${site.repository}/blob/main/security/inventory.md`}
-			>
+			If the values differ, don’t use the report for that release. The
+			<a href={`${site.repository}/blob/main/security/inventory.md`}>
 				verification guide
-			</a> shows how to hash the archive itself, interpret the licence fields
-			and check provenance separately.
+			</a>
+			shows how to hash the archive itself, interpret the licence
+			fields and check provenance separately.
 		</p>
 	</section>
 </main>

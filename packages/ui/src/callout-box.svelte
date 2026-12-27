@@ -39,8 +39,9 @@
 
 <Box {...bordered_frame(color, theme)}>
 	<Text fg={color} bold content={text_of(title) || label} />
-	{#if children}{@render children()}{:else if content}<Text
-			fg={theme.text}
-			{content}
-		/>{/if}
+	{#if children}
+		{@render children()}
+	{:else if content}
+		<Text fg={theme.text} {content} />
+	{/if}
 </Box>

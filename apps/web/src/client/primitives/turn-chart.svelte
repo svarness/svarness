@@ -88,7 +88,8 @@
 	<ul class="chart-values">
 		{#each turns as turn (turn.run.turn_id)}
 			<li>
-				{headers.get(turn.label)}. {visible
+				{headers.get(turn.label)}.
+				{visible
 					.map(
 						({ key, label }) =>
 							`${label}: ${duration_text(turn[key])}`,

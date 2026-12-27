@@ -106,7 +106,8 @@
 			data={report.data}
 			{where}
 			onfilter={(filter) =>
-				(location.hash = observability_hash({ ...where, ...filter }))}
+				(location.hash = observability_hash({ ...where, ...filter }))
+			}
 		/>
 	{:else if report?.view === 'tools'}
 		<Tools data={report.data} />

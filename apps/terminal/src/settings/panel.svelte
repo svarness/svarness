@@ -435,12 +435,14 @@
 						flexShrink={0}
 					>
 						<Text fg={theme.muted} wrap>
-							{#each parts as part, index (index)}<Span
+							{#each parts as part, index (index)}
+								<Span
 									italic={!part.token}
 									{...token_style(part.token, theme)}
 								>
 									{part.text}
-								</Span>{/each}
+								</Span>
+							{/each}
 						</Text>
 					</Box>
 				{/if}

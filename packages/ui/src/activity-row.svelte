@@ -120,10 +120,11 @@
 				...(heading?.(shown, marker) ?? []),
 			]}
 		>
-			{#if label}{@render label(
-					shown,
-					marker,
-				)}{:else if summary}{summary}{/if}
+			{#if label}
+				{@render label(shown, marker)}
+			{:else if summary}
+				{summary}
+			{/if}
 		</StyledText>
 	{/if}
 	{#if error && shown}

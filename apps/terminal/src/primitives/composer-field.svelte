@@ -187,7 +187,8 @@
 					renderer.nativeScene,
 					theme,
 					language,
-				)}
+				)
+			}
 			{@attach (el) => {
 				const field = el.renderable;
 
@@ -199,6 +200,7 @@
 				return () => {
 					field.onLifecyclePass = null;
 				};
-			}}></textarea>
+			}}
+		></textarea>
 	</line-number>
 </Box>

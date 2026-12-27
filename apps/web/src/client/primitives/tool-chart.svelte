@@ -45,9 +45,11 @@
 			padding={defaultChartPadding({ left: 170, bottom: 24 })}
 		/>
 		<ul class="chart-values">
-			{#each tools as tool (tool.name)}<li>
+			{#each tools as tool (tool.name)}
+				<li>
 					{tool.label ?? tool.name}: {duration_text(tool[field])}
-				</li>{/each}
+				</li>
+			{/each}
 		</ul>
 	</div>
 {:else}

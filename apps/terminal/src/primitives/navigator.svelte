@@ -135,18 +135,16 @@
 			{const kind = $derived(nav.turns[index].kind)}
 			<text
 				selectable={false}
-				fg={hot || signal
-					? theme.accent
-					: here && kind === 'prompt'
-						? theme.text
-						: theme[status[kind].tone]}
-				content={signal
-					? nav.live
-						? '●'
-						: '↓'
-					: here || hot
-						? '━'
-						: '─'}
+				fg={
+					hot || signal
+						? theme.accent
+						: here && kind === 'prompt'
+							? theme.text
+							: theme[status[kind].tone]
+				}
+				content={
+					signal ? (nav.live ? '●' : '↓') : here || hot ? '━' : '─'
+				}
 				onMouseOver={() => (hover = index)}
 				onMouseOut={() => (hover = undefined)}
 				onMouseScroll={(event) => {
@@ -180,9 +178,11 @@
 			>
 				{#each card.rows as spans, i (i)}
 					<Text pre selectable={false} fg={theme.muted}>
-						{#each spans as span, j (j)}<Span {...span.style}>
+						{#each spans as span, j (j)}
+							<Span {...span.style}>
 								{span.text}
-							</Span>{/each}
+							</Span>
+						{/each}
 					</Text>
 				{/each}
 			</Box>

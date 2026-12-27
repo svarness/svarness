@@ -15,6 +15,5 @@
 </script>
 
 <span role="img" aria-label={token_label({ input, output })}>
-	<ArrowUp />{compact(input)}
-	<ArrowDown />{compact(output)}
+	<ArrowUp />{compact(input)} <ArrowDown />{compact(output)}
 </span>

@@ -99,7 +99,9 @@
 	}
 </script>
 
-<svelte:head><title>Observability · svarness</title></svelte:head>
+<svelte:head>
+	<title>Observability · svarness</title>
+</svelte:head>
 <svelte:window onhashchange={navigate} onkeydown={shortcut} />
 <div class="dashboard">
 	<header class="status">
@@ -128,9 +130,11 @@
 			role="status"
 			variant={connected && !paused ? 'success' : 'warning'}
 		>
-			{#if !connected}Reconnecting…{:else}{paused
-					? trace_paused_text
-					: trace_live_text}{/if}
+			{#if !connected}
+				Reconnecting…
+			{:else}
+				{paused ? trace_paused_text : trace_live_text}
+			{/if}
 		</Badge>
 		<Button
 			onclick={toggle}
@@ -142,13 +146,15 @@
 		</Button>
 	</header>
 	{#if route}
-		{#key route.session}<TracePage
+		{#key route.session}
+			<TracePage
 				bind:this={trace_page}
 				{route}
 				{now}
 				{revision}
 				{paused}
-			/>{/key}
+			/>
+		{/key}
 	{:else}
 		<Reports {where} {revision} />
 	{/if}

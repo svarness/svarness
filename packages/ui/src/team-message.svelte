@@ -48,23 +48,25 @@
 </script>
 
 {#snippet peer_label()}
-	{#each mention_parts(summary) as part, i (i)}<Span
-			fg={part.path
-				? theme.user
-				: i === 0
-					? theme.accent
-					: theme.muted}
+	{#each mention_parts(summary) as part, i (i)}
+		<Span
+			fg={
+				part.path ? theme.user : i === 0 ? theme.accent : theme.muted
+			}
 			bold={!!part.path || i === 0}
 		>
 			{part.text}
-		</Span>{/each}
+		</Span>
+	{/each}
 {/snippet}
 
 <ActivityRow
 	item="team_message"
-	label={message.kind === 'peer' && !message.heading
-		? peer_label
-		: undefined}
+	label={
+		message.kind === 'peer' && !message.heading
+			? peer_label
+			: undefined
+	}
 	{summary}
 	{theme}
 	open={initially_open}

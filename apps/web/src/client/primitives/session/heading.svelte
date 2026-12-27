@@ -63,32 +63,37 @@
 						onclick={copy_id}
 						onblur={() => (copied = false)}
 					>
-						{#snippet child({ props })}<Button {...props}>
+						{#snippet child({ props })}
+							<Button {...props}>
 								<small>
-									{#if copied}Copied{:else}{session_id.slice(0, 8)}
-										<Copy />{/if}
+									{#if copied}
+										Copied
+									{:else}
+										{session_id.slice(0, 8)} <Copy />
+									{/if}
 								</small>
-							</Button>{/snippet}
+							</Button>
+						{/snippet}
 					</Trigger>
 				{/snippet}
 			</Tooltips>
 		{/if}
 	</h1>
 	{#if workspace}<small>{workspace}</small>{/if}
-	{#if info?.model}<small>
-			{workspace ? ' · ' : ''}{info.model}
-		</small>{/if}
+	{#if info?.model}
+		<small>{workspace ? ' · ' : ''}{info.model}</small>
+	{/if}
 	{#if info?.used !== undefined}
 		<div class="muted">
 			Context: {info.used.toLocaleString()}
 			{#if info.window}/ {info.window.toLocaleString()}{/if}
-			{#if info.percent !== undefined}({info.percent.toFixed(
-					1,
-				)}%){/if}
+			{#if info.percent !== undefined}
+				({info.percent.toFixed(1)}%)
+			{/if}
 			{#if info.estimated}· estimated{/if}
-			{#if info.timestamp}· {new Date(
-					info.timestamp,
-				).toLocaleString()}{/if}
+			{#if info.timestamp}
+				· {new Date(info.timestamp).toLocaleString()}
+			{/if}
 		</div>
 	{/if}
 </header>

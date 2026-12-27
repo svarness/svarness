@@ -99,9 +99,11 @@
 		{:catch error}
 			<Text
 				fg={theme.danger}
-				content={error instanceof Error
-					? error.message
-					: 'File preview unavailable.'}
+				content={
+					error instanceof Error
+						? error.message
+						: 'File preview unavailable.'
+				}
 			/>
 		{/await}
 	{/snippet}

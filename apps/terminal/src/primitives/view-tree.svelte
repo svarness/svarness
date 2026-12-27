@@ -95,15 +95,19 @@
 	>
 		{@render children()}
 	</scrollbox>
-{:else if node.type === 'row' || node.type === 'column' || node.type === 'box'}
+{:else if
+	node.type === 'row' || node.type === 'column' || node.type === 'box'
+}
 	<Box
 		{...layout}
 		flexDirection={node.type === 'row' ? 'row' : 'column'}
 		gap={node.gap}
 		padding={node.padding}
-		{...node.border
-			? { border: node.border, borderColor: theme.border }
-			: {}}
+		{...
+			node.border
+				? { border: node.border, borderColor: theme.border }
+				: {}
+		}
 		overflow="hidden"
 	>
 		{@render children()}
@@ -132,13 +136,18 @@
 	</Box>
 {:else if node.type === 'divider'}
 	<Box {...layout} border={['top']} borderColor={theme.border} />
-{:else if node.type === 'button' || node.type === 'input' || node.type === 'composer'}
+{:else if
+	node.type === 'button' ||
+	node.type === 'input' ||
+	node.type === 'composer'
+}
 	<box
 		{...layout}
-		backgroundColor={node.type === 'button' &&
-		(active || node.selected)
-			? theme.background
-			: undefined}
+		backgroundColor={
+			node.type === 'button' && (active || node.selected)
+				? theme.background
+				: undefined
+		}
 		onMouseDown={select}
 		{@attach reveal}
 	>
@@ -220,9 +229,9 @@
 				alt={node.alt}
 				area="extensions"
 				width={typeof node.width === 'number' ? node.width : room()}
-				maxHeight={typeof node.height === 'number'
-					? node.height
-					: undefined}
+				maxHeight={
+					typeof node.height === 'number' ? node.height : undefined
+				}
 			/>
 		{:else if node.type === 'markdown'}
 			{const doc = $derived(MarkdownDocument.parse(node.content))}

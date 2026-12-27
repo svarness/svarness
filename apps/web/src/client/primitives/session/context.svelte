@@ -81,11 +81,15 @@
 				<dd>
 					{info.used.toLocaleString()}
 					{#if info.window}
-						/ {info.window.toLocaleString()}{/if} tokens
+						/ {info.window.toLocaleString()}
+					{/if}
+					tokens
 					{#if info.percent !== undefined}
-						({info.percent}%){/if}
+						({info.percent}%)
+					{/if}
 					{#if info.estimated}
-						· estimated after compaction{/if}
+						· estimated after compaction
+					{/if}
 				</dd>
 			{/if}
 			{#if info.timestamp !== undefined}
@@ -94,10 +98,12 @@
 			{/if}
 		</dl>
 		{@render prompt('First user prompt', info.prompt, info.truncated)}
-		{#if info.system_preview}{@render prompt(
+		{#if info.system_preview}
+			{@render prompt(
 				'Initial system prompt preview',
 				info.system_preview,
-			)}{/if}
+			)}
+		{/if}
 	</Card.Root>
 {:else}
 	<p class="muted">Session context unavailable.</p>

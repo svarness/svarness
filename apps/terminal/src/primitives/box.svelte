@@ -42,11 +42,13 @@
 	border={edges}
 	borderStyle={edges ? 'rounded' : undefined}
 	title={title ? ` ${title} ` : undefined}
-	onMouseDown={onclick
-		? (e) => {
-				if (e.button === MouseButton.LEFT) onclick();
-			}
-		: undefined}
+	onMouseDown={
+		onclick
+			? (e) => {
+					if (e.button === MouseButton.LEFT) onclick();
+				}
+			: undefined
+	}
 >
 	{@render children?.()}
 </box>

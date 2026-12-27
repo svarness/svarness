@@ -85,10 +85,9 @@
 		}}
 	/>
 {:else if f.kind === 'heading'}
-	{#if layout.summaries && f.hint}<Text
-			fg={theme.muted}
-			content={f.hint}
-		/>{/if}
+	{#if layout.summaries && f.hint}
+		<Text fg={theme.muted} content={f.hint} />
+	{/if}
 {:else if f.kind === 'toggle'}
 	<Text
 		fg={f.tone ? theme[f.tone] : value_color}
@@ -101,7 +100,9 @@
 	/>
 {:else if f.kind === 'extension'}
 	<Text fg={value_color} content={value(f.value)} />
-{:else if f.kind === 'group' || f.kind === 'file' || f.kind === 'action'}
+{:else if
+	f.kind === 'group' || f.kind === 'file' || f.kind === 'action'
+}
 	<Text
 		fg={value_color}
 		content={f.kind === 'action' ? 'Enter' : 'Open ›'}
@@ -118,9 +119,11 @@
 	<Text pre {...preview.style} content={preview.text} />
 {:else}
 	<Text
-		fg={f.kind === 'text' && !settings.get(f.key)
-			? theme.muted
-			: value_color}
+		fg={
+			f.kind === 'text' && !settings.get(f.key)
+				? theme.muted
+				: value_color
+		}
 		content={value(settings.shown(f))}
 	/>
 {/if}

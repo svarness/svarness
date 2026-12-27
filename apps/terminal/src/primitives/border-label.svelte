@@ -26,15 +26,19 @@
 	);
 </script>
 
-{#if content.length}<text
+{#if content.length}
+	<text
 		position="absolute"
-		{...position === 'bottom-left'
-			? { bottom: -1, left: 1 }
-			: position === 'top-right'
-				? { top: -1, right: 1 }
-				: { top: -1, left: position.left }}
+		{...
+			position === 'bottom-left'
+				? { bottom: -1, left: 1 }
+				: position === 'top-right'
+					? { top: -1, right: 1 }
+					: { top: -1, left: position.left }
+		}
 		selectable={typeof position === 'object' ? false : undefined}
 		{fg}
 		{bg}
 		content={label}
-	></text>{/if}
+	></text>
+{/if}

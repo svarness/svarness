@@ -104,7 +104,14 @@
 		Common questions
 	</h2>
 	<Accordion.Root type="multiple">
-		{#each docs_copy.questions as [question, answer, title, slug] (question)}
+		{#each
+			docs_copy.questions as [
+				question,
+				answer,
+				title,
+				slug,
+			] (question)
+		}
 			<Accordion.Item value={question}>
 				<Accordion.Trigger>{question}</Accordion.Trigger>
 				<Accordion.Content>

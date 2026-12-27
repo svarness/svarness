@@ -53,9 +53,11 @@
 		{#if restored !== undefined}
 			<Callout
 				kind={restored ? 'info' : 'warning'}
-				title={restored
-					? 'Conversation restored.'
-					: 'New conversation started. No saved conversation was found.'}
+				title={
+					restored
+						? 'Conversation restored.'
+						: 'New conversation started. No saved conversation was found.'
+				}
 				text="Reload rereads settings and extensions."
 			/>
 		{/if}

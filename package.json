@@ -4,6 +4,8 @@
 	"private": true,
 	"type": "module",
 	"scripts": {
+		"catalog:review": "node packages/ai/catalog/review.ts",
+		"catalog:apply": "node packages/ai/catalog/apply.ts",
 		"eval": "node --experimental-ffi --disable-warning=ExperimentalWarning --import opentui-svelte/register packages/eval/src/cli.ts",
 		"start": "node --experimental-ffi --disable-warning=ExperimentalWarning --import opentui-svelte/register apps/terminal/src/main.ts --workspace \"$PWD\"",
 		"test": "pnpm --filter @svarness/ai test && pnpm --filter @svarness/codemode test && vp test run && pnpm --filter @svarness/site run test",

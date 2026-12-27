@@ -369,6 +369,25 @@ interface RequestHeaders {
 }
 
 /**
+ * A credential sent straight to OpenAI that is not an API key (`sk-…`) is a
+ * Sign in with ChatGPT access token. That endpoint rejects request fields an
+ * API key request accepts, such as `max_output_tokens`.
+ */
+function is_chatgpt_sign_in(
+	model: Model,
+	options: SimpleStreamOptions,
+): boolean {
+	const api_key = options.apiKey;
+
+	return (
+		model.provider === 'openai' &&
+		model.baseUrl === 'https://api.openai.com/v1' &&
+		api_key !== undefined &&
+		!api_key.startsWith('sk-')
+	);
+}
+
+/**
  * Auth headers per route. `post_json` merges `model.headers` and then
  * `options.headers` over these, so a host that supplies its own credential
  * suppresses ours by setting an empty or null header.
@@ -966,7 +985,8 @@ function build_body(
 	if (
 		options.maxTokens !== undefined &&
 		options.maxTokens > 0 &&
-		compat.supports_max_output_tokens
+		compat.supports_max_output_tokens &&
+		!is_chatgpt_sign_in(model, options)
 	) {
 		body.max_output_tokens = Math.max(
 			Math.floor(options.maxTokens),

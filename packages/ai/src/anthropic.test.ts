@@ -781,6 +781,21 @@ void test('sends a thinking budget under the response ceiling', async () => {
 	});
 });
 
+void test('thinking cannot push the reply past the remaining context', async () => {
+	const { captured } = await run([message_start(), ...end_turn()], {
+		model: claude({ contextWindow: 12_289, maxTokens: 12_289 }),
+		simple: { reasoning: 'high' },
+	});
+
+	const body = captured[0]?.body;
+	assert.equal(body?.max_tokens, 8192);
+	assert.deepEqual(body?.thinking, {
+		type: 'enabled',
+		budget_tokens: 8192 - 1024,
+		display: 'summarized',
+	});
+});
+
 void test('sends adaptive thinking as an effort level for adaptive models', async () => {
 	const { reply, captured } = await run(
 		[message_start(), ...end_turn()],

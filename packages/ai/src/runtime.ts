@@ -7,6 +7,7 @@ import {
 } from './auth.ts';
 import type { CatalogEntry } from './catalog.ts';
 import { catalog } from './catalog.ts';
+import { with_reply_cap } from './estimate.ts';
 import { failure_reply, lazy_stream, make_stream } from './stream.ts';
 import type {
 	AssistantStream,
@@ -406,10 +407,15 @@ export class Models {
 						{ signal: request_options.signal },
 					);
 
+				const capped = with_reply_cap(
+					request_model,
+					context,
+					request_options,
+				);
+
 				return make_stream(
 					request_model,
-					(emit) =>
-						adapter(request_model, context, request_options, emit),
+					(emit) => adapter(request_model, context, capped, emit),
 					{ signal: request_options.signal },
 				);
 			},

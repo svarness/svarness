@@ -7,6 +7,7 @@
  * `make_stream` owns `start`/`done`/`error`, so this module only emits block
  * updates and returns the final message.
  */
+import { reply_room } from './estimate.ts';
 import {
 	clamp_thinking_level,
 	normalize_context,
@@ -427,6 +428,7 @@ function thinking_plan(
 	model: Model,
 	options: SimpleStreamOptions,
 	compat: AnthropicCompat,
+	room: number,
 ): ThinkingPlan {
 	const requested = options.reasoning;
 
@@ -436,7 +438,7 @@ function thinking_plan(
 			: 'off';
 
 	const enabled = model.reasoning && level !== 'off';
-	const carry = options.maxTokens ?? model.maxTokens;
+	const carry = Math.min(options.maxTokens ?? model.maxTokens, room);
 
 	const plan: ThinkingPlan = {
 		level,
@@ -469,10 +471,7 @@ function thinking_plan(
 
 	const budget = thinking_budget(level, options);
 
-	const adjusted =
-		options.maxTokens === undefined
-			? model.maxTokens
-			: Math.min(options.maxTokens + budget, model.maxTokens);
+	const adjusted = Math.min(carry + budget, model.maxTokens, room);
 
 	const capped = Math.min(
 		budget,
@@ -549,7 +548,13 @@ function build_body(
 	);
 
 	const tools = convert_tools(system.tools, compat, cache_control);
-	const plan = thinking_plan(model, options, compat);
+
+	const plan = thinking_plan(
+		model,
+		options,
+		compat,
+		reply_room(model.contextWindow, normalized.messages),
+	);
 
 	const betas = beta_features(
 		model,

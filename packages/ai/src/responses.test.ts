@@ -509,6 +509,26 @@ void test('an output limit is raised to the API minimum and sampling parameters 
 	assert.equal(body.store, true);
 });
 
+void test('a Sign in with ChatGPT request carries no output limit', async () => {
+	// An OpenAI credential that is not an API key is a subscription token, and
+	// that endpoint rejects max_output_tokens.
+	const { requests } = await run(user('hi'), text_frame(['ok']), {
+		maxTokens: 4096,
+		apiKey: 'chatgpt-access-token',
+	});
+
+	assert.equal(requests[0]!.body.max_output_tokens, undefined);
+});
+
+void test('an API key request carries the output limit it is given', async () => {
+	const { requests } = await run(user('hi'), text_frame(['ok']), {
+		maxTokens: 4096,
+		apiKey: 'sk-test',
+	});
+
+	assert.equal(requests[0]!.body.max_output_tokens, 4096);
+});
+
 void test('assistant history replays reasoning, message ids and tool calls', async () => {
 	const assistant: AssistantMessage = {
 		role: 'assistant',

@@ -1,4 +1,4 @@
-Model catalog data derived from @earendil-works/pi-ai 1.10.0.
+Model catalog data and context-based output budgeting derived from @earendil-works/pi-ai 1.10.0.
 https://github.com/earendil-works/pi/tree/v1.10.0/packages/ai
 
 MIT License

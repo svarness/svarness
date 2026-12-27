@@ -8,6 +8,8 @@ export type ScriptStep =
 	| { type: 'calls'; calls: readonly Block[] }
 	| { type: 'throw' };
 
+export const done: ScriptStep = { type: 'text', text: 'Done.' };
+
 const scripted_usage: ModelReply['usage'] = {
 	input: 100,
 	output: 10,
@@ -51,6 +53,15 @@ export function write_call(
 		id,
 		name: 'write_file',
 		arguments: { path, contents },
+	};
+}
+
+export function writes(...files: [string, string][]): ScriptStep {
+	return {
+		type: 'calls',
+		calls: files.map(([path, contents], i) =>
+			write_call(`call-${i}`, path, contents),
+		),
 	};
 }
 

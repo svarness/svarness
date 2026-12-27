@@ -1,6 +1,6 @@
+import { argv_schema, case_schema } from '@svarness/eval-case';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
-import { argv_schema, case_schema } from '@svarness/eval-case';
 import * as v from 'valibot';
 
 export type EvalCheck = { name: string; argv: readonly string[] };
@@ -112,10 +112,10 @@ async function load_case(
 	} satisfies EvalCase;
 }
 
-export async function load_cases(
+export async function case_names(
 	root: string,
 	only?: readonly string[],
-): Promise<EvalCase[]> {
+): Promise<string[]> {
 	const entries = await readdir(root, { withFileTypes: true });
 
 	const names = entries
@@ -133,6 +133,14 @@ export async function load_cases(
 
 	if (!names.length) throw new Error(`No cases in ${root}.`);
 
+	return names;
+}
+
+export async function load_cases(
+	root: string,
+	only?: readonly string[],
+): Promise<EvalCase[]> {
+	const names = await case_names(root, only);
 	const defaults = await load_defaults(root);
 
 	return Promise.all(

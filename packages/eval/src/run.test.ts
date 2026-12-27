@@ -1,149 +1,43 @@
-import { cp, mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
+import { mkdtemp, readdir, readFile, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
-import type { EvalCase } from './cases.ts';
 import { run_all, run_attempt } from './run.ts';
-import { scripted_source, type ScriptStep } from './scripted.ts';
-import { done, solutions, writes } from './solutions.ts';
-import { named, shipped_cases } from './test/cases.ts';
+import {
+	done,
+	scripted_source,
+	writes,
+	type ScriptStep,
+} from './scripted.ts';
+import { temp_case } from './test/cases.ts';
 
-const cases = shipped_cases();
+const task = await temp_case();
 
-function solution(name: string) {
-	const steps = solutions.get(name);
-
-	if (!steps) throw new Error(`No solution for ${name}`);
-
-	return steps;
-}
-
-test('the shipped cases load', () => {
-	expect(cases.map((item) => item.name).sort()).toEqual(
-		[...solutions.keys()].sort(),
-	);
-});
-
-for (const eval_case of cases) {
-	test(`${eval_case.name}: a correct change passes every check, a bare reply passes none`, async () => {
-		const good = await run_attempt(
-			eval_case,
-			1,
-			scripted_source('script/good', solution(eval_case.name)),
-		);
-
-		expect(good.error).toBeUndefined();
-		expect(good.checks.filter((check) => !check.passed)).toEqual([]);
-		expect(good.passed).toBe(true);
-
-		const bare = await run_attempt(
-			eval_case,
-			1,
-			scripted_source('script/bare', [done]),
-		);
-
-		expect(bare.passed).toBe(false);
-	});
-}
-
-test('records rounds, tokens, cost and the check outcomes', async () => {
-	const record = await run_attempt(
-		named('add-function-with-test'),
-		2,
-		scripted_source(
-			'script/good',
-			solution('add-function-with-test'),
-		),
-	);
-
-	expect(record).toMatchObject({
-		case: 'add-function-with-test',
-		attempt: 2,
-		model: 'script/good',
-		passed: true,
-		rounds: 2,
-		input_tokens: 200,
-		output_tokens: 20,
-		cache_read_tokens: 6,
-		cache_write_tokens: 2,
-	});
-	expect(record.cost_usd).toBeCloseTo(0.02);
-	expect(record.checks.map((check) => check.name)).toEqual([
-		'tests pass',
-		'clamp behaves',
-		'clamp has tests',
-		'types check',
-		'lint clean',
-	]);
-});
-
-test('a partial change scores the checks it meets and fails the task', async () => {
-	const record = await run_attempt(
-		named('rename-across-files'),
-		1,
-		scripted_source('script/partial', [
-			writes([
-				'users.ts',
-				'export function load_user(id: number) {\n\treturn { id, name: "Ada" };\n}\n',
-			]),
-			done,
-		]),
-	);
-
-	const by_name = Object.fromEntries(
-		record.checks.map((check) => [check.name, check.passed]),
-	);
-
-	expect(by_name).toEqual({
-		'tests pass': false,
-		'old name gone': false,
-		'load_user exported': true,
-		'types check': false,
-		'lint clean': true,
-	});
-	expect(record.passed).toBe(false);
-});
+const writer = scripted_source('script/write', [
+	writes(['answer.txt', 'new\n']),
+	done,
+]);
 
 test('runs in a fresh directory and never touches the fixture', async () => {
-	const eval_case = named('fix-failing-test');
-	const scratch = await mkdtemp(join(tmpdir(), 'eval-fixture-copy-'));
+	if (task.start.kind !== 'fixture')
+		throw new Error('Expected a fixture case.');
+
+	const fixture = join(task.start.dir, 'answer.txt');
+	const before = await readFile(fixture);
+	const root = await mkdtemp(join(tmpdir(), 'eval-root-'));
 
 	try {
-		if (eval_case.start.kind !== 'fixture')
-			throw new Error('Expected a fixture case.');
+		const record = await run_attempt(task, 1, writer, {
+			rounds: 5,
+			timeout_ms: 60_000,
+			tmp: root,
+		});
 
-		const before = await readFile(
-			join(eval_case.start.dir, 'slug.ts'),
-		);
-
-		const fixture = join(scratch, 'fixture');
-
-		const copy: EvalCase = {
-			...eval_case,
-			start: { kind: 'fixture', dir: fixture },
-		};
-
-		await cp(eval_case.start.dir, fixture, { recursive: true });
-
-		const root = await mkdtemp(join(tmpdir(), 'eval-root-'));
-
-		try {
-			await run_attempt(
-				copy,
-				1,
-				scripted_source('script/good', solution('fix-failing-test')),
-				{ rounds: 5, timeout_ms: 60_000, tmp: root },
-			);
-
-			expect(await readFile(join(fixture, 'slug.ts'))).toEqual(
-				before,
-			);
-			expect(await readdir(root)).toEqual([]);
-		} finally {
-			await rm(root, { recursive: true, force: true });
-		}
+		expect(record.passed).toBe(true);
+		expect(await readFile(fixture)).toEqual(before);
+		expect(await readdir(root)).toEqual([]);
 	} finally {
-		await rm(scratch, { recursive: true, force: true });
+		await rm(root, { recursive: true, force: true });
 	}
 });
 
@@ -158,15 +52,9 @@ test('each attempt gets its own directory', async () => {
 			keep: true,
 		};
 
-		const source = scripted_source(
-			'script/good',
-			solution('fix-failing-test'),
-		);
+		await run_attempt(task, 1, writer, options);
 
-		const case_ = named('fix-failing-test');
-		await run_attempt(case_, 1, source, options);
-
-		const second = await run_attempt(case_, 2, source, options);
+		const second = await run_attempt(task, 2, writer, options);
 
 		expect(second.passed).toBe(true);
 		expect(await readdir(root)).toHaveLength(2);
@@ -177,11 +65,8 @@ test('each attempt gets its own directory', async () => {
 
 test('a turn that throws is recorded, not fatal', async () => {
 	const records = await run_all(
-		[named('fix-failing-test')],
-		[
-			scripted_source('script/down', [{ type: 'throw' }]),
-			scripted_source('script/good', solution('fix-failing-test')),
-		],
+		[task],
+		[scripted_source('script/down', [{ type: 'throw' }]), writer],
 		2,
 	);
 
@@ -204,13 +89,13 @@ test('a turn that runs out of rounds ends with an error', async () => {
 				type: 'toolCall',
 				id,
 				name: 'read',
-				arguments: { path: 'slug.ts' },
+				arguments: { path: 'answer.txt' },
 			},
 		],
 	});
 
 	const record = await run_attempt(
-		named('fix-failing-test'),
+		task,
 		1,
 		scripted_source('script/loop', [
 			loop('a'),
@@ -225,20 +110,15 @@ test('a turn that runs out of rounds ends with an error', async () => {
 	expect(record.passed).toBe(false);
 });
 
-const scratch_case = (overrides: Partial<EvalCase>): EvalCase => ({
-	...named('fix-failing-test'),
-	name: 'scratch',
-	...overrides,
-});
-
 test('setup commands run in the copy before the turn', async () => {
 	const record = await run_attempt(
-		scratch_case({
+		{
+			...task,
 			setup: [['touch', 'made_by_setup']],
 			checks: [
 				{ name: 'setup ran', argv: ['test', '-f', 'made_by_setup'] },
 			],
-		}),
+		},
 		1,
 		scripted_source('script/bare', [done]),
 	);
@@ -249,10 +129,11 @@ test('setup commands run in the copy before the turn', async () => {
 
 test('a failing setup command is recorded and the checks still run', async () => {
 	const record = await run_attempt(
-		scratch_case({
+		{
+			...task,
 			setup: [['false']],
 			checks: [{ name: 'runs', argv: ['true'] }],
-		}),
+		},
 		1,
 		scripted_source('script/bare', [done]),
 	);
@@ -265,7 +146,8 @@ test('a failing setup command is recorded and the checks still run', async () =>
 });
 
 test('checks can read the final reply and the case folder', async () => {
-	const eval_case = scratch_case({
+	const eval_case = {
+		...task,
 		checks: [
 			{
 				name: 'reply says pass',
@@ -282,7 +164,7 @@ test('checks can read the final reply and the case folder', async () => {
 				argv: ['test', '-f', '{case}/case.json'],
 			},
 		],
-	});
+	};
 
 	const said = await run_attempt(
 		eval_case,
@@ -306,4 +188,36 @@ test('checks can read the final reply and the case folder', async () => {
 		false,
 		true,
 	]);
+});
+
+test('concurrent attempts each give their checks their own reply', async () => {
+	const expects = (word: string) => ({
+		...task,
+		checks: [
+			{
+				name: 'reply is mine',
+				argv: [
+					'sh',
+					'-c',
+					`sleep 0.3; test "$(cat "$SVARNESS_EVAL_REPLY")" = ${word}`,
+				],
+			},
+		],
+	});
+
+	const [alpha, beta] = await Promise.all(
+		['alpha', 'beta'].map((word) =>
+			run_attempt(
+				expects(word),
+				1,
+				scripted_source('script/says', [
+					{ type: 'text', text: word },
+				]),
+			),
+		),
+	);
+
+	expect(alpha.passed).toBe(true);
+	expect(beta.passed).toBe(true);
+	expect(process.env.SVARNESS_EVAL_REPLY).toBeUndefined();
 });

@@ -9,7 +9,8 @@ export type BoundaryIssue = {
 
 export const test_file = /\.(test|spec)\.[jt]sx?$/;
 
-export const eval_fixture = /^packages\/eval\/cases\/.+\/fixture\//;
+export const eval_fixture =
+	/^tools\/benchmarks\/cases\/.+\/fixture\//;
 
 const ignored = new Set([
 	'node_modules',

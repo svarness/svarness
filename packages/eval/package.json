@@ -4,6 +4,7 @@
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
+		"./testing": "./src/scripted.ts",
 		"./command": "./src/command.ts",
 		"./library": "./src/library/index.ts"
 	},

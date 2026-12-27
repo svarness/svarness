@@ -6,7 +6,16 @@ export type PackagePolicy = {
 };
 
 export const package_policy = {
-	'svarness-monorepo': { packages: [] },
+	'svarness-monorepo': {
+		packages: [
+			'@svarness/core',
+			'@svarness/eval',
+			'@svarness/eval-case',
+			'@svarness/local',
+			'@svarness/observability',
+			'@svarness/sqlite',
+		],
+	},
 
 	'@svarness/domain': {
 		packages: [],

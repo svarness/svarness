@@ -1,6 +1,5 @@
 import { cases_folder } from '@svarness/eval-case';
-import { existsSync } from 'node:fs';
-import { join } from 'node:path';
+import { check_tokens } from './check-tokens.ts';
 import {
 	compare_command,
 	run_eval,
@@ -23,29 +22,10 @@ ${run_help('svarness')}
 
 Real runs call your model providers and bill your account.`;
 
-export function bundled_checks_dir(
-	here: string = import.meta.dirname,
-): string | undefined {
-	const bundled = join(here, 'eval-checks');
-
-	if (existsSync(join(bundled, 'file-text.js'))) return bundled;
-
-	const source = join(here, '..', 'checks');
-
-	if (existsSync(join(source, 'file-text.ts'))) return source;
-}
-
 export const project_defaults = () => ({
 	cases: cases_folder,
 	results: project_results,
-	tokens: (workspace: string) => {
-		const checks = bundled_checks_dir();
-
-		if (!checks)
-			throw new Error('The shared check scripts are missing.');
-
-		return { checks, bin: join(workspace, 'node_modules', '.bin') };
-	},
+	tokens: check_tokens,
 });
 
 export async function eval_main(

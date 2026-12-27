@@ -1,12 +1,8 @@
-import { join } from 'node:path';
+import {
+	eval_workspace,
+	write_files,
+} from '@svarness/eval-case/testing';
 import { load_cases, type EvalCase } from '../cases.ts';
-
-const cases_dir = join(import.meta.dirname, '..', '..', 'cases');
-
-const cases = [
-	...(await load_cases(join(cases_dir, 'tuning'))),
-	...(await load_cases(join(cases_dir, 'held-out'))),
-];
 
 export const says = (name: string, file: string, text: string) => ({
 	name,
@@ -19,12 +15,18 @@ export const says = (name: string, file: string, text: string) => ({
 	],
 });
 
-export const shipped_cases = () => structuredClone(cases);
+export async function temp_case(): Promise<EvalCase> {
+	const { scratch } = await eval_workspace();
 
-export function named(name: string): EvalCase {
-	const found = cases.find((item) => item.name === name);
+	await write_files(scratch, {
+		'scratch/case.json': JSON.stringify({
+			prompt: 'Update answer.txt.',
+			checks: [says('says new', 'answer.txt', 'new')],
+		}),
+		'scratch/fixture/answer.txt': 'old\n',
+	});
 
-	if (!found) throw new Error(`No case ${name}`);
+	const [task] = await load_cases(scratch);
 
-	return structuredClone(found);
+	return task;
 }

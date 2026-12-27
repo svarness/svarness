@@ -12,8 +12,11 @@ core CLI. You don’t need an extension to run a saved case.
 
 The `/eval` command in chat comes from the optional
 [Workflows extension](workflows.md). Use it to save a task from a
-session or compare models. The `improve` command is only for this
-repository.
+session or compare models.
+
+In the Svarness repository, `pnpm run eval` runs the
+[developer benchmarks](#suites). The `improve` command is only
+available there.
 
 _Real runs call your model providers and bill your account._ Each run
 is a full tool loop with several model requests, and there is one run
@@ -34,8 +37,8 @@ pnpm run eval run --model <provider>/<cheap-model> --model <provider>/<strong-mo
 - `--attempts N`: attempts per case and model, default 3.
 - `--case name`: run only this case; repeat for several.
 - `--cases dir`: a different directory of cases, default
-  `packages/eval/cases/tuning` (`.svarness/evals` for
-  `svarness eval`). `--cases packages/eval/cases/held-out` runs the
+  `tools/benchmarks/cases/tuning` (`.svarness/evals` for
+  `svarness eval`). `--cases tools/benchmarks/cases/held-out` runs the
   held-out suite (see Suites).
 - `--out file`: results file, default `eval-results/<time>.json`
   (git-ignored; `.svarness/eval-results/<time>.json` for
@@ -43,7 +46,7 @@ pnpm run eval run --model <provider>/<cheap-model> --model <provider>/<strong-mo
 - `--workspace dir`: the project folder, default where the command
   started. A `base` case is checked out from its git repository.
 - `--rounds N` and `--timeout seconds`: limits for one turn, defaults
-  in `packages/eval/src/run.ts` and `cli.ts`.
+  in `packages/eval/src/run.ts`.
 - `--thinking level`: the thinking level for every model.
 - `--keep`: keep each run's temp directory to see what the model left.
   A `base` case's directory is a git worktree registered in the
@@ -203,17 +206,31 @@ capture; the attempt continues.
 
 ## Suites
 
+The [developer CLI](../tools/benchmarks/src/cli.ts) loads TypeScript
+only from the two built-in benchmark suites. They are not part of the
+published CLI. Project cases and other `--cases` directories use
+[JSON](#add-a-case).
+
+Each benchmark keeps the prompt, checks and scripted solution in
+[case.ts](../tools/benchmarks/cases/tuning/fix-failing-test/case.ts).
+Import
+[shared checks and fixture builders](../tools/benchmarks/src/benchmark.ts)
+as needed. `typescript_fixture` copies the shared TypeScript
+configuration first, then overlays the case's `fixture/` files.
+`git_setup` commits the starting files before a turn. Only the offline
+tests use the solution.
+
 The cases are split in two directories, and each is a suite (`--suite`
 defaults to the directory's name):
 
-- `packages/eval/cases/tuning`: what `pnpm run eval run` runs. Use it
-  while developing a harness change.
-- `packages/eval/cases/held-out`: not run while developing. Run it
+- `tools/benchmarks/cases/tuning`: what `pnpm run eval run` runs. Use
+  it while developing a harness change.
+- `tools/benchmarks/cases/held-out`: not run while developing. Run it
   once, before adopting a change, with the same models and attempts as
   its baseline on `main`:
 
 ```sh
-pnpm run eval run --cases packages/eval/cases/held-out --model <provider>/<model> --out eval-results/held-out-candidate.json
+pnpm run eval run --cases tools/benchmarks/cases/held-out --model <provider>/<model> --out eval-results/held-out-candidate.json
 ```
 
 Adopt the change only if the held-out comparison agrees with the
@@ -224,9 +241,7 @@ against it.
 
 ## Add a case
 
-A case is a folder in `packages/eval/cases/tuning` or
-`packages/eval/cases/held-out`, or in `.svarness/evals/` of your
-project:
+A project case is a folder in `.svarness/evals/`:
 
 ```
 cases/<name>/
@@ -295,20 +310,21 @@ cases/defaults.json optional: setup every case runs first
   `node_modules`, so a check reaches the repository's tools through
   `{bin}`. Scripts in a case's `checks/` import the model's code from
   the working directory, not from `{case}` (`expand_tokens` in
-  `packages/eval/src/run.ts`).
-- Every case with TypeScript has a type check and a lint check:
+  `packages/eval/src/check-tokens.ts`).
+- To check TypeScript and lint in a project case, include these
+  checks:
 
   ```json
   { "name": "types check", "argv": ["{bin}/tsc", "--noEmit", "-p", ".", "--typeRoots", "{bin}/../@types"] }
   { "name": "lint clean", "argv": ["{bin}/vp", "lint", "-c", ".oxlintrc.json", "--deny-warnings", "."] }
   ```
 
-  The fixture ships `tsconfig.json` (strict), `.oxlintrc.json` and a
-  `package.json` (`vp lint` needs a package to run in; there is no
-  standalone oxlint binary in `node_modules/.bin`, so it is `vp`'s,
-  the one `pnpm run lint` uses). `--typeRoots` points the copy at the
-  repository's `@types/node`, for `node:test`. A case where the
-  obvious change passes `node --test` but not these checks
+  Put `tsconfig.json` (strict), `.oxlintrc.json` and a `package.json`
+  in the project case’s `fixture/` (`vp lint` needs a package to run
+  in; there is no standalone oxlint binary in `node_modules/.bin`, so
+  it is `vp`'s, the one `pnpm run lint` uses). `--typeRoots` points
+  the copy at the repository's `@types/node`, for `node:test`. A case
+  where the obvious change passes `node --test` but not these checks
   (`add-shape-variant`, `find-user-email`, `drop-unused-import`) shows
   a model that skipped them as a failed check. `report-to-named-path`
   has no TypeScript, so it has neither.
@@ -321,16 +337,14 @@ cases/defaults.json optional: setup every case runs first
   `process.env`.
 - The fixture is never modified; it is copied for every attempt. A
   `base` case's worktree is made for every attempt too.
-- Fixtures sit under `packages/`, so they are formatted with the code
-  and name identifiers in `snake_case`. They are not linted, and the
-  root `tsconfig.json` leaves them out of its type check, because a
-  fixture can be wrong on purpose (`vite.config.ts`, `tsconfig.json`).
-  `pnpm run test` only runs `src/`, so a fixture's failing tests do
-  not fail the repository's tests.
-- `src/run.test.ts` runs every case with a scripted model: add a
-  correct change for the new case in `src/solutions.ts`, so a check
-  that cannot pass or cannot fail is caught offline.
-  `src/checks.test.ts` holds the tests for individual checks.
+- Benchmark fixtures can fail intentionally. The repository's lint,
+  type check and test discovery exclude them (`vite.config.ts`,
+  `tsconfig.json`, `tools/vitest/projects.ts`).
+- [Benchmark tests](../tools/benchmarks/src/cases.test.ts) run each
+  case with a scripted solution and a bare reply. Keep the reference
+  answer outside the model’s `fixture/`.
+  [Check tests](../tools/benchmarks/src/checks.test.ts) cover
+  individual assertions.
 
 The cases cover what a user asks of the harness: fixing a vaguely
 reported bug, writing to the path named, changing the right one of two
@@ -461,8 +475,8 @@ pnpm run eval improve --model fireworks/accounts/fireworks/models/deepseek-v4p1-
 ```
 
 svarness proposes a harness change and a gate decides whether to keep
-it (`packages/eval/src/improve/index.ts`,
-`packages/eval/src/improve/live.ts`):
+it (`tools/benchmarks/src/improve/index.ts`,
+`tools/benchmarks/src/improve/live.ts`):
 
 1. Baseline: the tuning and held-out suites on `--model` (and the
    tuning suite on `--confirm`) in a detached git worktree of `--base`

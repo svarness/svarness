@@ -1,7 +1,6 @@
 import type { Conversation } from '@svarness/core';
 import {
 	default_observability_range,
-	observability_ranges,
 	type ObservabilityOverview,
 	type ObservabilityRangeName,
 	type ObservabilityTools,
@@ -37,20 +36,17 @@ import {
 } from '@svarness/rules';
 import type { AppServices } from '../services.ts';
 import { string_width } from '../string-width.ts';
-import { argument_choices } from './commands.ts';
+import {
+	argument_choices,
+	observability_options,
+} from './commands.ts';
 
 export type ObservabilityServices = Pick<
 	AppServices,
 	'observability' | 'dashboard_url'
 >;
 
-const report_options = [
-	'tui',
-	'trace',
-	...observability_ranges,
-] as const;
-
-const range_usage = `Usage: /observability [${report_options.join('|')}]`;
+const range_usage = `Usage: /observability [${observability_options.join('|')}]`;
 const tools_shown = 5;
 const failures_shown = 5;
 const traces_shown = 3;
@@ -102,7 +98,7 @@ export function parse_range(args: string): ObservabilityRangeName {
 }
 
 export const range_completion = argument_choices(
-	report_options.map((name) => ({
+	observability_options.map((name) => ({
 		id: name,
 		label: name,
 		description:

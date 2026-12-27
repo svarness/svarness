@@ -12,6 +12,7 @@ export const message = (text: NoticeContent) =>
 	({ kind: 'message', text }) as const;
 
 export type Choice = PickerOption & {
+	prompt_hint?: string;
 	changes?: boolean;
 	takes_args?: boolean;
 };
@@ -32,15 +33,24 @@ export function listed_command({
 	description,
 	changes,
 	takes_args,
-}: Omit<ExtensionSlashCommand, 'run'>): Choice {
+	prompt_hint,
+}: Omit<ExtensionSlashCommand, 'run'> &
+	Pick<Choice, 'prompt_hint'>): Choice {
 	return {
 		id: name,
 		label: `/${name}`,
 		description,
+		prompt_hint,
 		changes,
 		takes_args,
 	};
 }
+
+export const observability_options = [
+	'tui',
+	'trace',
+	...observability_ranges,
+] as const;
 
 export const commands: readonly Choice[] = [
 	listed_command({
@@ -71,6 +81,7 @@ export const commands: readonly Choice[] = [
 	}),
 	listed_command({
 		name: 'history',
+		prompt_hint: '(resume chat/agent)',
 		description: 'Resume a workspace session or an ended agent',
 		changes: true,
 	}),
@@ -81,21 +92,25 @@ export const commands: readonly Choice[] = [
 	}),
 	listed_command({
 		name: 'new',
+		prompt_hint: '(empty chat)',
 		description: 'Start a fresh workspace session',
 		changes: true,
 	}),
 	listed_command({
 		name: 'fork',
+		prompt_hint: 'title (copy chat, shared files)',
 		description:
 			'Copy this chat and switch to it. Optional: /fork name',
 		changes: true,
 	}),
 	listed_command({
 		name: 'session',
+		prompt_hint: '(ID/name/workspace)',
 		description: 'Show this session’s ID, name and workspace',
 	}),
 	listed_command({
 		name: 'name',
+		prompt_hint: 'title',
 		takes_args: true,
 		description: 'Name this session; empty shows the current name',
 	}),
@@ -107,16 +122,19 @@ export const commands: readonly Choice[] = [
 	}),
 	listed_command({
 		name: 'undo',
+		prompt_hint: '(last edits)',
 		description: "Revert the last turn's file changes (^Z)",
 		changes: true,
 	}),
 	listed_command({
 		name: 'rewind',
+		prompt_hint: '(go back or branch)',
 		description: 'Go back to an earlier turn, or branch (Esc Esc)',
 		changes: true,
 	}),
 	listed_command({
 		name: 'compact',
+		prompt_hint: 'focus (summarise)',
 		description:
 			'Summarise older turns to free context; text after it is the focus',
 		changes: true,
@@ -127,10 +145,12 @@ export const commands: readonly Choice[] = [
 	}),
 	listed_command({
 		name: 'observability',
+		prompt_hint: `${observability_options.join('|')} (dashboard/trace/report)`,
 		description: `Open the dashboard in your browser; tui for terminal trace; ${observability_ranges.join(', ')} for reports`,
 	}),
 	listed_command({
 		name: 'storage',
+		prompt_hint: 'compact (shrink database)',
 		description:
 			'Show the database file, its size and row counts; compact shrinks it',
 	}),
@@ -141,6 +161,7 @@ export const commands: readonly Choice[] = [
 	}),
 	listed_command({
 		name: 'context',
+		prompt_hint: '(prompt and AGENTS.md)',
 		description:
 			'Show what fills the context, and its AGENTS.md files',
 	}),
@@ -150,6 +171,7 @@ export const commands: readonly Choice[] = [
 	}),
 	listed_command({
 		name: 'watch',
+		prompt_hint: '(start live widget)',
 		takes_args: true,
 		description: 'Pin a live widget; Tab lists the sources',
 	}),
@@ -159,16 +181,19 @@ export const commands: readonly Choice[] = [
 	}),
 	listed_command({
 		name: 'pin',
+		prompt_hint: 'id',
 		takes_args: true,
 		description: 'Move a live widget from a reply to the pinned area',
 	}),
 	listed_command({
 		name: 'unwatch',
+		prompt_hint: 'id',
 		takes_args: true,
 		description: 'Stop and unpin a widget by id (^X: the newest pin)',
 	}),
 	listed_command({
 		name: 'model',
+		prompt_hint: 'default (save for new chats)',
 		description:
 			'Choose a session model; /model default saves it for new sessions',
 	}),
@@ -316,14 +341,22 @@ export const tools_help = {
 	],
 };
 
-export const capabilities_summary = (
+export function capabilities_summary(
 	list: readonly Choice[] = commands,
-) =>
-	'You run inside svarness, a terminal coding harness. ' +
-	'The user can type slash commands (' +
-	list
-		.flatMap((c) => (c.id.startsWith(skill_prefix) ? [] : [c.label]))
-		.join(' ') +
-	`), /${skill_prefix}name [request] to invoke a skill, @ to search workspace files and folders (Ctrl+G previews, Enter inserts a path only), drag in image paths, and press F2 for settings. ` +
-	'In the composer ! and !! run immediately, even during a reply. ! shares output on the next turn; !! keeps it local. ' +
-	'You can suggest them when they fit, for example /watch to pin something live or /observability to open the dashboard.';
+) {
+	const entries = list.flatMap(({ id, label, prompt_hint }) => {
+		if (id.startsWith(skill_prefix)) return [];
+
+		return prompt_hint ? `${label} ${prompt_hint}` : label;
+	});
+
+	entries.push(`/${skill_prefix}name [request] runs a skill`);
+
+	return (
+		'You run inside svarness, a terminal coding harness. ' +
+		'User slash commands (not shell): ' +
+		entries.join('; ') +
+		'. @ searches files and folders (Ctrl+G previews, Enter inserts a path only). Drag in image paths. F2 opens settings. ' +
+		'! and !! run immediately, even mid-reply. ! shares output next turn; !! keeps it local.'
+	);
+}

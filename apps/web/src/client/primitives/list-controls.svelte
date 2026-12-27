@@ -36,17 +36,23 @@
 	bind:value={query}
 />
 <Label>
-	Sort <NativeSelect.Root bind:value={order}>
-		{#each orders as item (item)}<NativeSelect.Option value={item}>
+	Sort
+	<NativeSelect.Root bind:value={order}>
+		{#each orders as item (item)}
+			<NativeSelect.Option value={item}>
 				{item}
-			</NativeSelect.Option>{/each}
+			</NativeSelect.Option>
+		{/each}
 	</NativeSelect.Root>
 </Label>
 <Label>
-	Type <NativeSelect.Root bind:value={kind}>
-		{#each kinds as item (item)}<NativeSelect.Option value={item}>
+	Type
+	<NativeSelect.Root bind:value={kind}>
+		{#each kinds as item (item)}
+			<NativeSelect.Option value={item}>
 				{item}
-			</NativeSelect.Option>{/each}
+			</NativeSelect.Option>
+		{/each}
 	</NativeSelect.Root>
 </Label>
 <Button aria-keyshortcuts="a" onclick={ontoggle}>

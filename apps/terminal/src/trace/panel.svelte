@@ -170,9 +170,11 @@
 						<Text
 							fg={theme.muted}
 							onclick={() => list.key('a', capacity)}
-							content={list.rows.some((row) => row.open)
-								? 'a fold all'
-								: 'a open all'}
+							content={
+								list.rows.some((row) => row.open)
+									? 'a fold all'
+									: 'a open all'
+							}
 						/>
 						<Text
 							fg={theme.muted}

@@ -24,15 +24,19 @@
 	>
 		<span class="text-link" aria-hidden="true">$</span>
 		<code class="flex-1 text-[1em] wrap-anywhere">
-			{#each command.split(' ') as word, index (index)}<span
-					class={[
-						'font-(--syntax-function-weight) text-(--syntax-function)',
-						'text-foreground',
-						'text-(--syntax-keyword)',
-					][index]}
+			{#each command.split(' ') as word, index (index)}
+				<span
+					class={
+						[
+							'font-(--syntax-function-weight) text-(--syntax-function)',
+							'text-foreground',
+							'text-(--syntax-keyword)',
+						][index]
+					}
 				>
 					{index ? ` ${word}` : word}
-				</span>{/each}
+				</span>
+			{/each}
 		</code>
 		<CopyButton value={command} />
 	</div>

@@ -64,14 +64,15 @@
 		>
 			<Collapsible.Trigger class="trace-run-head">
 				<strong>
-					<ChevronRight class="group-aria-expanded:rotate-90" /> Run {run.number}
+					<ChevronRight class="group-aria-expanded:rotate-90" /> Run
+					{run.number}
 				</strong>
-				{#if run.failures}<Badge variant="destructive">
-						{run.failures} failed
-					</Badge>{/if}
-				{#if run.interrupted}<Badge variant="warning">
-						Interrupted
-					</Badge>{/if}
+				{#if run.failures}
+					<Badge variant="destructive">{run.failures} failed</Badge>
+				{/if}
+				{#if run.interrupted}
+					<Badge variant="warning">Interrupted</Badge>
+				{/if}
 				{#if running || run.unfinished}
 					<Badge variant={running ? 'success' : 'default'}>
 						{running ? 'Running' : 'No end event'}
@@ -81,9 +82,9 @@
 				<span class="trace-stats muted">
 					<span>{run.requests} requests</span>
 					<span>{run.tools} direct tool calls</span>
-					{#if run.nested_tools}<span>
-							{run.nested_tools} nested
-						</span>{/if}
+					{#if run.nested_tools}
+						<span>{run.nested_tools} nested</span>
+					{/if}
 				</span>
 				<span class="trace-stats muted">
 					<Tokens

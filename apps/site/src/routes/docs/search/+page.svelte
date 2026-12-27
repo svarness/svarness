@@ -88,7 +88,12 @@
 		</div>
 	{:else if hits.length}
 		<ol>
-			{#each hits.slice(0, most_hits) as { section, excerpt } (section.slug)}
+			{#each
+				hits.slice(0, most_hits) as {
+					section,
+					excerpt,
+				} (section.slug)
+			}
 				<li>
 					<a
 						class="group block border-t border-border py-5 text-secondary-foreground no-underline"

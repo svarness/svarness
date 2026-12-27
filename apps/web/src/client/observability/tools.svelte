@@ -168,20 +168,19 @@
 											})}
 										>
 											<strong>{f.label ?? f.tool_name}</strong>
-											{#if f.tool_scope === 'nested'}<Badge>
-													Nested
-												</Badge>{/if}
-											{#if f.exit_code !== null}<Badge
-													variant="destructive"
-												>
+											{#if f.tool_scope === 'nested'}
+												<Badge>Nested</Badge>
+											{/if}
+											{#if f.exit_code !== null}
+												<Badge variant="destructive">
 													exit {f.exit_code}
-												</Badge>{/if}
+												</Badge>
+											{/if}
 											<time>{ago(f.ts, Date.now())}</time>
 											<small class="muted">
-												{project_label(f.workspace)} › session {f.session_id.slice(
-													0,
-													8,
-												)} › turn {f.turn_id.slice(0, 8)} › call {f.call_id}
+												{project_label(f.workspace)} › session
+												{f.session_id.slice(0, 8)} › turn
+												{f.turn_id.slice(0, 8)} › call {f.call_id}
 											</small>
 											<pre><LogText
 													text={f.error_text ||

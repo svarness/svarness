@@ -24,8 +24,8 @@
 {#if span.events?.length}
 	<Collapsible.Root bind:open>
 		<Collapsible.Trigger>
-			<ChevronRight class="group-aria-expanded:rotate-90" /> Raw events
-			({span.events.length})
+			<ChevronRight class="group-aria-expanded:rotate-90" /> Raw
+			events ({span.events.length})
 		</Collapsible.Trigger>
 		<Collapsible.Content>
 			{#if open}

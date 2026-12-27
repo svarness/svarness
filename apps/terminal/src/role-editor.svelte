@@ -59,7 +59,8 @@
 		keyBindings={[{ name: 'a', ctrl: true, action: 'select-all' }]}
 		{@attach (el) => {
 			editor = el.renderable;
-		}}></textarea>
+		}}
+	></textarea>
 	{#if error}<Text fg={theme.danger} content={error} />{/if}
 	<Hints
 		{theme}

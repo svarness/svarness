@@ -23,13 +23,21 @@
 	whiteSpace={pre ? 'pre' : 'normal'}
 	wrapMode={wrap ? 'word' : undefined}
 	selectable={onclick ? false : selectable}
-	onMouseDown={onclick
-		? (e) => {
-				if (e.button === MouseButton.LEFT) onclick();
-			}
-		: undefined}
+	onMouseDown={
+		onclick
+			? (e) => {
+					if (e.button === MouseButton.LEFT) onclick();
+				}
+			: undefined
+	}
 >
-	{#if bold || italic}<span {bold} {italic}>
+	{#if bold || italic}
+		<span {bold} {italic}>
 			{#if children}{@render children()}{:else}{content}{/if}
-		</span>{:else if children}{@render children()}{:else}{content}{/if}
+		</span>
+	{:else if children}
+		{@render children()}
+	{:else}
+		{content}
+	{/if}
 </text>

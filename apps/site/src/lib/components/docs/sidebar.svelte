@@ -61,16 +61,13 @@
 					<Accordion.Content class="pb-1" hiddenUntilFound>
 						<ul class="border-s border-border">
 							{#each topic.docs as doc (doc.slug)}
+								{const active = $derived(current === doc.slug)}
 								<li>
 									<a
 										class="-ms-px block border-s-2 border-transparent px-3 py-1.5 text-sm/[1.4] text-foreground no-underline hover:bg-primary/7 hover:text-primary aria-[current=page]:border-primary aria-[current=page]:bg-primary/7 aria-[current=page]:font-semibold aria-[current=page]:text-primary max-[52rem]:py-3 max-[52rem]:text-base/[1.4]"
 										href={doc_path(doc.slug)}
-										aria-current={current === doc.slug
-											? 'page'
-											: undefined}
-										{@attach current === doc.slug
-											? reveal
-											: undefined}
+										aria-current={active ? 'page' : undefined}
+										{@attach active ? reveal : undefined}
 									>
 										{doc.title}
 									</a>

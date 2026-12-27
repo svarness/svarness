@@ -24,17 +24,20 @@
 	{#if heading}<Text fg={theme.text} bold content={heading} />{/if}
 	{#if lines.length || entries}
 		<Text fg={theme.text} pre>
-			{#each lines as line, i (i)}<Span fg={theme.border}>
+			{#each lines as line, i (i)}
+				<Span fg={theme.border}>
 					{line.prefix}
-				</Span>{#if line.folder}<Span fg={theme.accent} bold>
+				</Span>{#if line.folder}
+					<Span fg={theme.accent} bold>
 						{line.name}
-					</Span>{:else}{line.name}{/if}{i + 1 < lines.length
-					? '\n'
-					: ''}{/each}
+					</Span>
+				{:else}
+					{line.name}
+				{/if}{i + 1 < lines.length ? '\n' : ''}
+			{/each}
 		</Text>
 	{/if}
-	{#if !lines.length}<Text
-			fg={theme.muted}
-			content="Empty tree"
-		/>{/if}
+	{#if !lines.length}
+		<Text fg={theme.muted} content="Empty tree" />
+	{/if}
 </Box>

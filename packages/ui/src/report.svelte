@@ -28,16 +28,12 @@
 </script>
 
 {#snippet section_body(section: ReportSection)}
-	{#if section.text}<Text
-			fg={theme.muted}
-			wrap
-			content={section.text}
-		/>{/if}
-	{#if section.rows?.length}<ReportRows
-			rows={section.rows}
-			{columns}
-			{theme}
-		/>{/if}
+	{#if section.text}
+		<Text fg={theme.muted} wrap content={section.text} />
+	{/if}
+	{#if section.rows?.length}
+		<ReportRows rows={section.rows} {columns} {theme} />
+	{/if}
 {/snippet}
 
 <Box {...bordered_frame(theme.accent, theme)}>
@@ -46,7 +42,8 @@
 			<Span bold fg={theme.accent}>
 				{report.title}
 			</Span>{#if report.summary}
-				<Span bold>{'  ' + report.summary}</Span>{/if}
+				<Span bold>{'  ' + report.summary}</Span>
+			{/if}
 		</Text>
 	{/if}
 	{@render children()}
@@ -61,12 +58,9 @@
 					{@render section_body(section)}
 				</ActivityRow>
 			{:else}
-				{#if section.title}<Text
-						fg={theme.text}
-						bold
-						wrap
-						content={section.title}
-					/>{/if}
+				{#if section.title}
+					<Text fg={theme.text} bold wrap content={section.title} />
+				{/if}
 				{@render section_body(section)}
 			{/if}
 		</Box>

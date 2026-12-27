@@ -259,20 +259,22 @@
 <Box
 	width="100%"
 	height="100%"
-	{...spec.frame === false
-		? {}
-		: {
-				border: true,
-				title:
-					spec.title +
-					(side
-						? active
-							? '   Alt+S chat   Esc close'
-							: '   Alt+S focus'
-						: '   Esc close'),
-				titleColor: theme.accent,
-				borderColor: side && active ? theme.accent : theme.border,
-			}}
+	{...
+		spec.frame === false
+			? {}
+			: {
+					border: true,
+					title:
+						spec.title +
+						(side
+							? active
+								? '   Alt+S chat   Esc close'
+								: '   Alt+S focus'
+							: '   Esc close'),
+					titleColor: theme.accent,
+					borderColor: side && active ? theme.accent : theme.border,
+				}
+	}
 	onclick={side?.activate}
 	backgroundColor={theme.surface}
 	overflow="hidden"

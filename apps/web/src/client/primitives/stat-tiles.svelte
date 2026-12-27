@@ -29,15 +29,19 @@
 					<dd>
 						{stat.value}
 						<Trigger
-							payload={typeof stat.detail === 'string'
-								? stat.detail
-								: token_label(stat.detail)}
+							payload={
+								typeof stat.detail === 'string'
+									? stat.detail
+									: token_label(stat.detail)
+							}
 						>
 							{#snippet child({ props })}
 								<small {...props} class={{ danger: stat.danger }}>
-									{#if typeof stat.detail === 'string'}{stat.detail}{:else}<Tokens
-											{...stat.detail}
-										/>{/if}
+									{#if typeof stat.detail === 'string'}
+										{stat.detail}
+									{:else}
+										<Tokens {...stat.detail} />
+									{/if}
 								</small>
 							{/snippet}
 						</Trigger>

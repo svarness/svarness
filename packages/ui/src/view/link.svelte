@@ -15,8 +15,12 @@
 	const target = $derived(safe_href(href));
 </script>
 
-{#if target}<Link href={target} fg={text_of(fg) || undefined}>
+{#if target}
+	<Link href={target} fg={text_of(fg) || undefined}>
 		{@render children?.()}
-	</Link>{:else}<Span fg={text_of(fg) || undefined}>
+	</Link>
+{:else}
+	<Span fg={text_of(fg) || undefined}>
 		{@render children?.()}
-	</Span>{/if}
+	</Span>
+{/if}

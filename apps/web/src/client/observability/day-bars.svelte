@@ -43,9 +43,9 @@
 			padding={defaultChartPadding({ left: 64, bottom: 24 })}
 		/>
 		<ul class="chart-values">
-			{#each days as row (row.day)}<li>
-					{row.day}: {format(row[field])}
-				</li>{/each}
+			{#each days as row (row.day)}
+				<li>{row.day}: {format(row[field])}</li>
+			{/each}
 		</ul>
 	</div>
 {:else}

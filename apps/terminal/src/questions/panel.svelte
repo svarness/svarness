@@ -262,18 +262,18 @@
 							draft.text = value;
 							draft.answer = undefined;
 						}}
-						placeholder={current.masked
-							? 'Paste or type a secret…'
-							: 'Your answer…'}
+						placeholder={
+							current.masked
+								? 'Paste or type a secret…'
+								: 'Your answer…'
+						}
 						fg={theme.text}
 						bg={theme.surface}
 						onsubmit={typed}
 					/>
-					{#if error}<Text
-							wrap
-							fg={theme.danger}
-							content={error}
-						/>{/if}
+					{#if error}
+						<Text wrap fg={theme.danger} content={error} />
+					{/if}
 					<Hints
 						{theme}
 						hints={shortcuts(!error && ['Enter', 'answer'], [
@@ -292,9 +292,11 @@
 					initial_filter={draft.filter}
 					{selected_id}
 					onfilter={(text) => (draft.filter = text)}
-					placeholder={current.multiple
-						? 'Type to filter   Space ticks, Enter answers'
-						: 'Type to filter…'}
+					placeholder={
+						current.multiple
+							? 'Type to filter   Space ticks, Enter answers'
+							: 'Type to filter…'
+					}
 					onchoose={choose}
 					onclose={dismiss}
 				/>

@@ -86,18 +86,16 @@
 		)}
 	/>
 {/if}
-{#if draft}<MentionSummary
-		{draft}
-		width={dimensions.width}
-		{theme}
-	/>{/if}
+{#if draft}
+	<MentionSummary {draft} width={dimensions.width} {theme} />
+{/if}
 {#if error}<Text fg={theme.danger} content={error} />{/if}
 {#if chat}
 	<QueueList
 		items={queue_rows(chat.queue.items)}
-		onsend={chat.phase === 'replying'
-			? () => chat?.send_now()
-			: undefined}
+		onsend={
+			chat.phase === 'replying' ? () => chat?.send_now() : undefined
+		}
 		{theme}
 		width={dimensions.width}
 		{onedit}

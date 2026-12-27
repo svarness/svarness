@@ -44,8 +44,8 @@
 			Penguin-Flavoured Markdown (PFM) as the model streams its reply.
 			<a href={doc_path('components')}>Directives</a> turn short
 			pieces of Markdown into components. For example,
-			<code>:status[Passed](kind=success)</code> produces the badge in the
-			table above.
+			<code>:status[Passed](kind=success)</code> produces the badge in
+			the table above.
 		</p>
 		<p>
 			For a custom <a href={doc_path('views')}>view</a>, the model can
@@ -56,28 +56,30 @@
 
 		<h2>Compare models and workflows</h2>
 		<p>
-			Ask in chat to <a href={doc_path('workflows')}>save a replay</a>
-			with a test that fails before the fix. Try another model or run the
-			same task with and without a review step. Compare pass rates, cost
-			per pass and time per attempt. Save the approach that works as an
-			editable <a href={doc_path('skills')}>project skill</a>.
+			Ask in chat to
+			<a href={doc_path('workflows')}>save a replay</a> with a test
+			that fails before the fix. Try another model or run the same
+			task with and without a review step. Compare pass rates, cost
+			per pass and time per attempt. Save the approach that works as
+			an editable <a href={doc_path('skills')}>project skill</a>.
 		</p>
 		<p>
 			<a href={`${resolve('/')}?demo=workflows#showcase`}>
 				See what a second agent cost on a TypeScript rename
-			</a> and compare the two runs.
+			</a>
+			and compare the two runs.
 		</p>
 
 		<h2>Work across sessions and projects</h2>
 		<p>
-			Search <a href={doc_path('sessions')}>past sessions</a> for a decision
-			in the current project, or send a handoff to another open session
-			on the same machine, even in a different repository.
+			Search <a href={doc_path('sessions')}>past sessions</a> for a
+			decision in the current project, or send a handoff to another
+			open session on the same machine, even in a different
+			repository.
 		</p>
 		<p>
-			Delegate work to <a href={doc_path('agents')}>
-				background agents
-			</a>
+			Delegate work to
+			<a href={doc_path('agents')}>background agents</a>
 			locally or in a
 			<a href={doc_path('sandboxes')}>
 				Daytona or Docker Cloud sandbox
@@ -95,20 +97,19 @@
 			<a href={doc_path('settings')}>settings</a>.
 		</p>
 		<p>
-			svarness connects to <a href={doc_path('providers')}>
-				model providers
-			</a>
-			through its built-in runtime. <a href="https://pi.dev/">Pi</a>
+			svarness connects to
+			<a href={doc_path('providers')}>model providers</a> through its
+			built-in runtime. <a href="https://pi.dev/">Pi</a>
 			inspired how extensions work in svarness.
 		</p>
 
 		<h2>Build on the Harness API</h2>
 		<p>
 			<a href={doc_path('talk')}>Talk</a> listens for a held key.
-			<a href={doc_path('mcp')}>MCP</a> updates the tools available to the
-			model as servers connect. Your own JavaScript or TypeScript extensions
-			can use those same hooks, open a picker, edit a draft or add a slash
-			command.
+			<a href={doc_path('mcp')}>MCP</a> updates the tools available to
+			the model as servers connect. Your own JavaScript or TypeScript
+			extensions can use those same hooks, open a picker, edit a draft
+			or add a slash command.
 		</p>
 		<p>
 			<a href={doc_path('custom-extensions')}>Write an extension</a>
@@ -123,8 +124,8 @@
 			Turn installed extensions on or off in
 			<a href={doc_path('settings') + '#extensions'}>
 				F2 <Icon name="arrow-right" size={16} /> Extensions
-			</a>. Run <code>/reload</code> to apply the changes without leaving
-			your session.
+			</a>. Run <code>/reload</code> to apply the changes without
+			leaving your session.
 		</p>
 	</article>
 
@@ -151,8 +152,8 @@
 			<Features />
 		</div>
 		<p>
-			<a href={doc_path('getting-started')}>Try the offline demo</a> without
-			an API key.
+			<a href={doc_path('getting-started')}>Try the offline demo</a>
+			without an API key.
 		</p>
 	</section>
 </main>

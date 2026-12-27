@@ -57,11 +57,13 @@
 			check_box(checked?.get(option.id)) +
 			option.label}{option.marker
 			? ' ' + option.marker
-			: ''}{option.description
-			? '  ' + option.description
-			: ''}{#if option.hint}<Span fg={theme.muted}>
+			: ''}{option.description ? '  ' + option.description : ''}{#if
+			option.hint
+		}
+			<Span fg={theme.muted}>
 				{' ' + option.hint}
-			</Span>{/if}
+			</Span>
+		{/if}
 	</ListRow>
 {:else}
 	<Text fg={theme.warning} content={empty} />

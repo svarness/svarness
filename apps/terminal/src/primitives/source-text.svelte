@@ -57,12 +57,14 @@
 		flexShrink={0}
 		fg={theme.muted}
 		bg={theme.surface}
-		lineColors={new Map([
-			[
-				line - 1,
-				{ gutter: theme.background, content: theme.background },
-			],
-		])}
+		lineColors={
+			new Map([
+				[
+					line - 1,
+					{ gutter: theme.background, content: theme.background },
+				],
+			])
+		}
 	>
 		<text
 			flexGrow={1}

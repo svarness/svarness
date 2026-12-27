@@ -119,20 +119,21 @@
 			<NativeSelect.Option value="">
 				All {category}
 			</NativeSelect.Option>
-			{#each categories as name (name)}<NativeSelect.Option
-					value={name}
-				>
+			{#each categories as name (name)}
+				<NativeSelect.Option value={name}>
 					{name}
-				</NativeSelect.Option>{/each}
+				</NativeSelect.Option>
+			{/each}
 		</NativeSelect.Root>
 	{/if}
 	<Label>
-		Sort <NativeSelect.Root bind:value={sort}>
-			{#each headings as heading, i (heading)}<NativeSelect.Option
-					value={i}
-				>
+		Sort
+		<NativeSelect.Root bind:value={sort}>
+			{#each headings as heading, i (heading)}
+				<NativeSelect.Option value={i}>
 					{heading}
-				</NativeSelect.Option>{/each}
+				</NativeSelect.Option>
+			{/each}
 		</NativeSelect.Root>
 	</Label>
 	<NativeSelect.Root aria-label="Order" bind:value={descending}>
@@ -142,14 +143,13 @@
 			Ascending
 		</NativeSelect.Option>
 	</NativeSelect.Root>
-	<Label>
-		<Checkbox bind:checked={failures} /> Failures only
-	</Label>
-	{#if search}<span class="muted">
-			Search JSON, e.g. <code>
-				tool:read type:tool_end json:arguments.path=src
-			</code>
-		</span>{/if}
+	<Label><Checkbox bind:checked={failures} /> Failures only</Label>
+	{#if search}
+		<span class="muted">
+			Search JSON, e.g.
+			<code>tool:read type:tool_end json:arguments.path=src</code>
+		</span>
+	{/if}
 </div>
 {#await matching}
 	<p class="muted">Searching…</p>
@@ -190,7 +190,8 @@
 									title={cell.title}
 									class={{ danger: cell.danger }}
 								>
-									{#if cell.href}<a href={cell.href}>
+									{#if cell.href}
+										<a href={cell.href}>
 											{cell.text ?? cell.value}
 										</a>
 									{:else if cell.inspect}
@@ -199,11 +200,15 @@
 											aria-keyshortcuts="Enter Space"
 											onclick={cell.inspect}
 										>
-											{#snippet child({ props })}<Button {...props}>
+											{#snippet child({ props })}
+												<Button {...props}>
 													{cell.text ?? cell.value}
-												</Button>{/snippet}
+												</Button>
+											{/snippet}
 										</Trigger>
-									{:else}{cell.text ?? cell.value}{/if}
+									{:else}
+										{cell.text ?? cell.value}
+									{/if}
 								</Table.Cell>
 							{/each}
 						</Table.Row>
@@ -220,12 +225,13 @@
 	</Tooltips>
 	{#if filtered.length > batch}
 		<Label>
-			Rows <NativeSelect.Root bind:value={limit}>
-				{#each [batch, 500, 1000] as size (size)}<NativeSelect.Option
-						value={size}
-					>
+			Rows
+			<NativeSelect.Root bind:value={limit}>
+				{#each [batch, 500, 1000] as size (size)}
+					<NativeSelect.Option value={size}>
 						{size}
-					</NativeSelect.Option>{/each}
+					</NativeSelect.Option>
+				{/each}
 				<NativeSelect.Option value={Infinity}>
 					All
 				</NativeSelect.Option>

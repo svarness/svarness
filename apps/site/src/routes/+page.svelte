@@ -126,15 +126,15 @@
 			<div>
 				{@render prompt(review, '/review')}
 				<p class="mt-4">
-					Start with <a href="?demo=extensions#showcase">
+					Start with
+					<a href="?demo=extensions#showcase">
 						a simple /review command
 					</a>, then ask for changes in the same chat. You get a
 					JavaScript or TypeScript file you can edit and commit.
 				</p>
 				<p>
-					Extensions run with your permissions. Review the code, run <code>
-						/reload
-					</code>, then try <code>/review</code>.
+					Extensions run with your permissions. Review the code, run
+					<code>/reload</code>, then try <code>/review</code>.
 				</p>
 				<p class="flex flex-wrap gap-x-5 gap-y-2">
 					<a href={doc_path('custom-extensions') + '#add-a-command'}>
@@ -153,10 +153,8 @@
 				</p>
 				<p>
 					<a href={resolve('/extensions')}>
-						Browse all extensions <Icon
-							name="arrow-right"
-							size={16}
-						/>
+						Browse all extensions
+						<Icon name="arrow-right" size={16} />
 					</a>
 				</p>
 			</div>
@@ -170,8 +168,8 @@
 					</div>
 				{/each}
 				<p>
-					Run <code>/reload</code>, then <code>/extensions</code> to see
-					what loaded.
+					Run <code>/reload</code>, then <code>/extensions</code> to
+					see what loaded.
 				</p>
 			</div>
 		</section>
@@ -181,8 +179,8 @@
 				<p class="mt-4">
 					<a href="https://mdsvex.com/">mdsvex</a> parses Markdown as
 					the reply streams in. Svelte turns short
-					<a href={doc_path('components')}>directives</a> into badges, charts,
-					file trees and expandable details in your terminal.
+					<a href={doc_path('components')}>directives</a> into badges,
+					charts, file trees and expandable details in your terminal.
 				</p>
 			</div>
 			<div>
@@ -223,14 +221,15 @@
 			<div>
 				<p>
 					Ask one agent to reproduce a checkout failure while another
-					reviews the code. <a href="?demo=agents#showcase">
+					reviews the code.
+					<a href="?demo=agents#showcase">
 						Follow both investigations
-					</a> without leaving your conversation.
+					</a>
+					without leaving your conversation.
 				</p>
 				<p>
-					Add <a href={doc_path('agents') + '#rooms'}>
-						Collaboration
-					</a>
+					Add
+					<a href={doc_path('agents') + '#rooms'}>Collaboration</a>
 					to join the discussion in a shared room, or run agents in
 					<a href={doc_path('sandboxes')}>remote sandboxes</a>.
 				</p>
@@ -239,11 +238,8 @@
 		<section>
 			{@render entry('Question the process.')}
 			<p>
-				Was the second agent worth it? Use <a
-					href={doc_path('workflows')}
-				>
-					Workflows
-				</a>
+				Was the second agent worth it? Use
+				<a href={doc_path('workflows')}>Workflows</a>
 				to
 				<a href="?demo=workflows#showcase">
 					replay a task with and without a reviewer
@@ -262,12 +258,16 @@
 			<div>
 				<InstallLine description={landing_copy.demo} args="--demo" />
 				<p class="mt-4">
-					Ready to build an extension? <a
-						href={doc_path('getting-started') +
-							'#start-your-first-session'}
+					Ready to build an extension?
+					<a
+						href={
+							doc_path('getting-started') +
+							'#start-your-first-session'
+						}
 					>
 						Start a live session
-					</a> in your project.
+					</a>
+					in your project.
 				</p>
 			</div>
 		</section>

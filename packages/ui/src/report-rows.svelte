@@ -38,9 +38,11 @@
 		</Text>
 	{:else}
 		<Text wrap fg={theme.muted}>
-			{#if row.share !== undefined}<Span fg={theme.accent}>
+			{#if row.share !== undefined}
+				<Span fg={theme.accent}>
 					{bar(row.share, 12) + ' '}
-				</Span>{/if}<Span
+				</Span>
+			{/if}<Span
 				bold
 				fg={row.value === undefined ? color : theme.text}
 			>
@@ -48,10 +50,13 @@
 			</Span>{#if row.value !== undefined}
 				<Span fg={row.tone ? color : theme.muted} bold={!!row.tone}>
 					{': ' + report_value(row.value)}
-				</Span>{/if}
+				</Span>
+			{/if}
 		</Text>
 	{/if}
-	{#if row.detail}<Box paddingLeft={2} flexShrink={0}>
+	{#if row.detail}
+		<Box paddingLeft={2} flexShrink={0}>
 			<Text fg={theme.muted} wrap content={row.detail} />
-		</Box>{/if}
+		</Box>
+	{/if}
 {/each}

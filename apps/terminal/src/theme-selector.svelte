@@ -77,7 +77,9 @@
 			['Enter', 'or click keeps it'],
 		)}
 	/>
-	{#each palettes.slice(start, start + count) as option, i (option.name)}
+	{#each
+		palettes.slice(start, start + count) as option, i (option.name)
+	}
 		{const active = $derived(start + i === selected)}
 		<ListRow
 			{active}

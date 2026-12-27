@@ -124,7 +124,8 @@
 									<br /><span
 										class={{ danger: s.nested_tool_errors > 0 }}
 									>
-										{s.nested_tool_errors} / {s.nested_tool_calls} nested
+										{s.nested_tool_errors} /
+										{s.nested_tool_calls} nested
 									</span>
 								{/if}
 							</Table.Cell>
@@ -134,9 +135,11 @@
 							<Table.Cell class="text-right">
 								{money(s.cost_usd)}
 							</Table.Cell>
-							{#if !recent}<Table.Cell class="text-right">
+							{#if !recent}
+								<Table.Cell class="text-right">
 									{duration_text(s.last_at - s.first_at)}
-								</Table.Cell>{/if}
+								</Table.Cell>
+							{/if}
 							<Trigger payload={new Date(s.last_at).toLocaleString()}>
 								{#snippet child({ props })}
 									<Table.Cell {...props} class="text-right">

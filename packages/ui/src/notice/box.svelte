@@ -44,7 +44,10 @@
 
 {#snippet body()}
 	{#each lines as parts, l (l)}
-		{#if Array.isArray(parts) && parts.every((part) => part.role === 'failure')}
+		{#if
+			Array.isArray(parts) &&
+			parts.every((part) => part.role === 'failure')
+		}
 			<StyledText
 				body={themed_log(parts, theme)}
 				{theme}
@@ -52,21 +55,23 @@
 			/>
 		{:else if Array.isArray(parts)}
 			<Text fg={theme.text} pre>
-				{#each parts as part, i (i)}{#if part.href}<Link
-							href={link_href(part.href)}
-							fg={theme.accent}
-						>
+				{#each parts as part, i (i)}
+					{#if part.href}
+						<Link href={link_href(part.href)} fg={theme.accent}>
 							{part.text}
-						</Link>{:else if part.role === 'heading'}<Span
-							bold
-							fg={theme.accent}
-						>
+						</Link>
+					{:else if part.role === 'heading'}
+						<Span bold fg={theme.accent}>
 							{part.text}
-						</Span>{:else if part.role === 'failure'}<Span
-							fg={theme.danger}
-						>
+						</Span>
+					{:else if part.role === 'failure'}
+						<Span fg={theme.danger}>
 							{part.text}
-						</Span>{:else}{part.text}{/if}{/each}
+						</Span>
+					{:else}
+						{part.text}
+					{/if}
+				{/each}
 			</Text>
 		{:else}
 			{const node = $derived(notice_node(parts))}
@@ -82,9 +87,11 @@
 		{#if plain_notice(notice)}
 			{@render body()}
 		{:else}
-			{#key notice}<Report {report} {theme}>
+			{#key notice}
+				<Report {report} {theme}>
 					{@render body()}
-				</Report>{/key}
+				</Report>
+			{/key}
 		{/if}
 	</Box>
 {/if}

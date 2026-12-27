@@ -25,9 +25,11 @@
 		fg={shown.fg}
 		onclick={props.onclick}
 	>
-		{#each shown.spans as span, i (i)}<Span {...span.style}>
+		{#each shown.spans as span, i (i)}
+			<Span {...span.style}>
 				{span.text}
-			</Span>{/each}{@render props.children?.()}
+			</Span>
+		{/each}{@render props.children?.()}
 	</Text>
 {/snippet}
 

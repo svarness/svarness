@@ -50,9 +50,9 @@
 				<a
 					class="-ms-px block border-s-2 border-transparent py-1 ps-3 text-muted-foreground no-underline hover:text-foreground aria-[current=location]:border-primary aria-[current=location]:text-foreground max-[72rem]:py-2.5 max-[72rem]:text-[0.9375rem] max-[72rem]:text-foreground"
 					href={`#${heading.id}`}
-					aria-current={active === heading.id
-						? 'location'
-						: undefined}
+					aria-current={
+						active === heading.id ? 'location' : undefined
+					}
 				>
 					{doc_commands(heading.text, package_manager.current)}
 				</a>

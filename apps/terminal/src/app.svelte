@@ -485,7 +485,8 @@
 							theme,
 							settings.scroll,
 							navigator,
-						)}
+						)
+					}
 				>
 					<Transcript
 						chat={shown}
@@ -497,16 +498,18 @@
 					/>
 					<NoticeBox
 						notice={feedback.notice}
-						completed={nav.viewed
-							? undefined
-							: chat.tasks.items.filter((task) =>
-									completed.has(task.id),
-								)}
+						completed={
+							nav.viewed
+								? undefined
+								: chat.tasks.items.filter((task) =>
+										completed.has(task.id),
+									)
+						}
 						{startup_notice}
 						{theme}
-						notices={nav.viewed
-							? undefined
-							: services?.extension_notices?.()}
+						notices={
+							nav.viewed ? undefined : services?.extension_notices?.()
+						}
 						error={shown.error}
 					/>
 				</scrollbox>
@@ -528,7 +531,8 @@
 					current={settings.session_model.effective()}
 					theme={framed}
 					onchoose={(option) =>
-						run('/model ' + option.id, composer.draft)}
+						run('/model ' + option.id, composer.draft)
+					}
 					oncomplete={composer.complete_command}
 					onclose={composer.dismiss_picker}
 				/>
@@ -538,9 +542,9 @@
 					options={args?.options ?? commands.listed}
 					query={args ? '' : composer.draft}
 					theme={framed}
-					onchoose={args
-						? composer.complete_command
-						: commands.choose}
+					onchoose={
+						args ? composer.complete_command : commands.choose
+					}
 					oncomplete={composer.complete_command}
 					onclose={composer.dismiss_picker}
 				/>
@@ -570,9 +574,9 @@
 			{/if}
 			<ComposerExtras
 				{theme}
-				draft={composer.completions.visible
-					? ''
-					: composer.expanded_body}
+				draft={
+					composer.completions.visible ? '' : composer.expanded_body
+				}
 				address={composer.address?.target}
 				error={services?.save_error?.() ?? feedback.error}
 				chips={composer.chips}
@@ -599,9 +603,11 @@
 						{services}
 						{settings}
 						{status}
-						mention_title={nav.viewed
-							? undefined
-							: extensions.user.found.mention_title}
+						mention_title={
+							nav.viewed
+								? undefined
+								: extensions.user.found.mention_title
+						}
 						view={nav.viewed}
 						focused={!blocked()}
 						active={ready}
@@ -614,44 +620,53 @@
 							composer.paste(
 								e,
 								stripAnsiSequences(new TextDecoder().decode(e.bytes)),
-							)}
+							)
+						}
 					/>
 				{/snippet}
 			</ComposerPanes>
 		</box>
 		<Footer
 			{theme}
-			item={!panel && !nav.viewed
-				? extensions.user.found.footer
-				: undefined}
+			item={
+				!panel && !nav.viewed
+					? extensions.user.found.footer
+					: undefined
+			}
 			messages={shown.messages}
-			tasks={!panel &&
-			!nav.viewed &&
-			(active_tasks || chat.tasks.foreground.length)
-				? {
-						label: active_tasks ? '/tasks ' + active_tasks : '/tasks',
-						open: () => show('tasks'),
-					}
-				: undefined}
+			tasks={
+				!panel &&
+				!nav.viewed &&
+				(active_tasks || chat.tasks.foreground.length)
+					? {
+							label: active_tasks
+								? '/tasks ' + active_tasks
+								: '/tasks',
+							open: () => show('tasks'),
+						}
+					: undefined
+			}
 			notice={quit.hint || clipboard.notice}
-			hint={preview
-				? shortcuts(
-						['Alt+P', 'close preview'],
-						['Enter', 'send'],
-						['Shift+Enter', 'newline'],
-					)
-				: expanded
+			hint={
+				preview
 					? shortcuts(
-							['Alt+M', 'shrink'],
-							['Alt+P', 'preview'],
-							['^G', 'compose'],
+							['Alt+P', 'close preview'],
+							['Enter', 'send'],
+							['Shift+Enter', 'newline'],
 						)
-					: composer.has_pastes
+					: expanded
 						? shortcuts(
-								['^G', 'expand pasted text'],
+								['Alt+M', 'shrink'],
 								['Alt+P', 'preview'],
+								['^G', 'compose'],
 							)
-						: (nav.viewed?.hint ?? composer.keys(idle, has_pins))}
+						: composer.has_pastes
+							? shortcuts(
+									['^G', 'expand pasted text'],
+									['Alt+P', 'preview'],
+								)
+							: (nav.viewed?.hint ?? composer.keys(idle, has_pins))
+			}
 		/>
 	</Box>
 	{#if panel}

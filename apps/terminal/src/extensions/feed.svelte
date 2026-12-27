@@ -150,10 +150,16 @@
 		expanded = false;
 		return true;
 	}}
-	footer={expanded
-		? shortcuts(['↑↓', 'scroll'], ['Esc', 'back'])
-		: (spec.footer ??
-			shortcuts(['↑↓', 'move'], ['Enter', action], ['Esc', 'close']))}
+	footer={
+		expanded
+			? shortcuts(['↑↓', 'scroll'], ['Esc', 'back'])
+			: (spec.footer ??
+				shortcuts(
+					['↑↓', 'move'],
+					['Enter', action],
+					['Esc', 'close'],
+				))
+	}
 >
 	{#snippet children(width)}
 		{#if spec.text || spec.detail || spec.error}
@@ -161,23 +167,15 @@
 				flexShrink={0}
 				on_height={(height) => (header_height = height)}
 			>
-				{#if spec.text}<Text
-						pre
-						wrap
-						fg={theme.text}
-						content={spec.text}
-					/>{/if}
-				{#if spec.detail}<Text
-						pre
-						wrap
-						fg={theme.muted}
-						content={spec.detail}
-					/>{/if}
-				{#if spec.error}<Text
-						wrap
-						fg={theme.danger}
-						content={spec.error}
-					/>{/if}
+				{#if spec.text}
+					<Text pre wrap fg={theme.text} content={spec.text} />
+				{/if}
+				{#if spec.detail}
+					<Text pre wrap fg={theme.muted} content={spec.detail} />
+				{/if}
+				{#if spec.error}
+					<Text wrap fg={theme.danger} content={spec.error} />
+				{/if}
 			</Box>
 		{/if}
 		{#if error}

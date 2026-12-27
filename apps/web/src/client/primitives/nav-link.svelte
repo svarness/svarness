@@ -11,6 +11,7 @@
 
 <Button variant="ghost" aria-current={current} {...rest}>
 	{@render children?.()}
-	{#if current}<span aria-hidden="true" class="nav-cursor"
-		></span>{/if}
+	{#if current}
+		<span aria-hidden="true" class="nav-cursor"></span>
+	{/if}
 </Button>

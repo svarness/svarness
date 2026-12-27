@@ -49,9 +49,15 @@
 				</dd>
 			</div>
 		{/if}
-		{#each [['Requested model', [span.provider, span.model]
-					.filter(Boolean)
-					.join(' › ')], ['Responding model', span.response_model]] as [label, value] (label)}
+		{#each
+			[
+				[
+					'Requested model',
+					[span.provider, span.model].filter(Boolean).join(' › '),
+				],
+				['Responding model', span.response_model],
+			] as [label, value] (label)
+		}
 			{#if value}
 				<div>
 					<dt>{label}</dt>

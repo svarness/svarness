@@ -97,7 +97,9 @@
 		oninput={() => (status = '')}
 	/>
 	<Command.List aria-label="Results">
-		{#each items as item (`${item.kind}-${item.label}-${item.detail}`)}
+		{#each
+			items as item (`${item.kind}-${item.label}-${item.detail}`)
+		}
 			<Command.Item
 				value={`${item.kind}-${item.label}-${item.detail}`}
 				onSelect={() => choose(item)}
@@ -108,10 +110,9 @@
 						style:background={item.theme.background}
 						style:color={item.theme.accent}
 					>
-						{#if chosen === item.theme.slug}<Icon
-								name="check"
-								size={14}
-							/>{/if}
+						{#if chosen === item.theme.slug}
+							<Icon name="check" size={14} />
+						{/if}
 					</span>
 				{:else if item.kind === 'page'}
 					<Icon name={item.icon} />
@@ -133,23 +134,26 @@
 		class="border-t px-5 py-3 font-mono text-[0.8125rem] text-secondary-foreground"
 	>
 		<p role="status">
-			{#if status}{status}
-			{:else if sections.progress === 'loading'}{docs_copy.search
-					.loading}
-			{:else if sections.progress === 'failed'}{docs_copy.search
-					.failed}
-			{:else if !items.length}No matching pages or commands.
-			{:else}<span class="pointer-coarse:hidden">
+			{#if status}
+				{status}
+			{:else if sections.progress === 'loading'}
+				{docs_copy.search.loading}
+			{:else if sections.progress === 'failed'}
+				{docs_copy.search.failed}
+			{:else if !items.length}
+				No matching pages or commands.
+			{:else}
+				<span class="pointer-coarse:hidden">
 					Use arrow keys to navigate and Enter to select.
 				</span><span class="hidden pointer-coarse:inline">
 					Select a page or command.
-				</span>{/if}
+				</span>
+			{/if}
 		</p>
-		{#if query.trim()}<a
-				class="mt-2 inline-block"
-				href={search_href(query)}
-			>
+		{#if query.trim()}
+			<a class="mt-2 inline-block" href={search_href(query)}>
 				View full search results
-			</a>{/if}
+			</a>
+		{/if}
 	</div>
 </Command.Dialog>

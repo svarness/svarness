@@ -1,14 +1,9 @@
 import { expect } from 'vite-plus/test';
 
 declare module 'vitest' {
-	interface Assertion {
-		toStartWith(prefix: string): void;
-		toEndWith(suffix: string): void;
-	}
-
-	interface AsymmetricMatchersContaining {
-		toStartWith(prefix: string): void;
-		toEndWith(suffix: string): void;
+	interface Matchers<R> {
+		toStartWith(prefix: string): R;
+		toEndWith(suffix: string): R;
 	}
 }
 

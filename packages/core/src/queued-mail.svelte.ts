@@ -1,6 +1,6 @@
-import type { Conversation } from '@svarness/core';
 import type { MessageDisplay, QueueMail } from '@svarness/domain';
 import type { ExtensionDelivery as OnDelivery } from '@svarness/domain/harness-api';
+import type { Conversation } from './conversation.svelte.ts';
 
 export type MailPort = Pick<Conversation, 'enqueue' | 'queue'>;
 

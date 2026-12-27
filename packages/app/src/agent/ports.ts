@@ -1,4 +1,4 @@
-import type { ConversationOptions } from '@svarness/core';
+import type { ConversationOptions, MailPort } from '@svarness/core';
 import {
 	child_tools,
 	type ChatModel,
@@ -11,7 +11,6 @@ import type {
 	LocalWorkspace,
 	WorkspacePlace,
 } from '@svarness/domain/harness-api';
-import type { MailPort } from './queued-mail.svelte.ts';
 
 export type ModelPlace =
 	| WorkspacePlace

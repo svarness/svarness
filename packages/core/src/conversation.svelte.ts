@@ -27,6 +27,7 @@ import {
 import { ComposerShell } from './composer-shell.svelte.ts';
 import type { ConversationOptions } from './conversation-options.ts';
 import { MessageQueue } from './queue.svelte.ts';
+import { QueuedMail } from './queued-mail.svelte.ts';
 import { reply_ports } from './reply/ports.ts';
 import { ShellTasks, task_summary } from './shell-tasks.svelte.ts';
 import { SideRequests } from './side-requests.ts';
@@ -61,7 +62,7 @@ export class Conversation {
 	widgets = $state.raw<Widget[]>([]);
 	readonly queue: MessageQueue;
 	readonly tasks: ShellTasks;
-	#task_mail = new Set<number>();
+	readonly #task_mail = new QueuedMail<string>(this);
 	queue_paused?: () => boolean;
 	run_queued_command?: (text: string) => Promise<void> | void;
 	readonly can_write: boolean;
@@ -112,19 +113,13 @@ export class Conversation {
 			if (!task_wakes(task)) return;
 			const body = task_summary(task);
 
-			const item = this.enqueue(body, [], 'steer', undefined, {
+			this.#task_mail.deliver(task.id, body, {
 				display: {
 					sender: 'Shell',
 					body,
 					heading: 'Background task finished',
 				},
 			});
-
-			if (item) {
-				this.#task_mail.add(item.id);
-				const done = () => this.#task_mail.delete(item.id);
-				this.queue.on_consumed(item.id, done, done);
-			}
 		});
 	}
 
@@ -626,9 +621,7 @@ export class Conversation {
 		this.#stop_widgets();
 		const restored = restore_transcript(messages);
 		this.tasks.clear();
-
-		for (const id of this.#task_mail) this.queue.take(id);
-		this.#task_mail.clear();
+		this.#task_mail.interrupt();
 		this.#shell.rewind(-1);
 		this.messages = restored.messages;
 		this.#next_widget = restored.next_widget;
@@ -640,6 +633,7 @@ export class Conversation {
 		this.#turn?.abort();
 		this.#shell.stop(true);
 		this.tasks.clear();
+		this.#task_mail.interrupt();
 		this.dismiss_suggestion();
 		this.#stop_widgets();
 	}

@@ -83,7 +83,7 @@ beforeAll(async () => {
 		[`${task}/case.ts`]: `export default {
 			prompt: 'Write 42 to answer.txt.',
 			checks: [{ name: 'answer', argv: ['node', '{checks}/file-text.js','answer.txt','--has','42'] }],
-			solution: [],
+			solution: { files: { 'answer.txt': '42' } },
 		};`,
 	});
 });

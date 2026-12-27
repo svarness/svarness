@@ -1,12 +1,11 @@
 import type { EvalCase, EvalCheck } from '@svarness/eval';
-import type { ScriptStep } from '@svarness/eval/testing';
 import { cp } from 'node:fs/promises';
 import { join } from 'node:path';
 
 export type Benchmark = Pick<EvalCase, 'prompt' | 'checks'> & {
 	fixture?: (source: string, target: string) => Promise<void>;
 	setup?: EvalCase['setup'];
-	solution: ScriptStep[];
+	solution: { files: Record<string, string> } | { reply: string };
 };
 
 export async function typescript_fixture(
@@ -37,34 +36,47 @@ export const git_setup = [
 	],
 ];
 
-export const tests_pass: EvalCheck = {
-	name: 'tests pass',
-	argv: ['node', '--test'],
-};
+export const node = (
+	name: string,
+	command: string,
+	...args: string[]
+): EvalCheck => ({
+	name,
+	argv: ['node', command, ...args],
+});
 
-export const types_check: EvalCheck = {
-	name: 'types check',
-	argv: [
-		'{bin}/tsc',
-		'--noEmit',
-		'-p',
-		'.',
-		'--typeRoots',
-		'{bin}/../@types',
-	],
-};
+export const assert_js = (name: string, script: string) =>
+	node(name, '-e', script);
 
-export const lint_clean: EvalCheck = {
-	name: 'lint clean',
-	argv: [
-		'{bin}/vp',
-		'lint',
-		'-c',
-		'.oxlintrc.json',
-		'--deny-warnings',
-		'.',
-	],
-};
+export const answer_lines = (name: string, ...lines: string[]) =>
+	node(name, '{checks}/lines-equal.js', 'answer.txt', ...lines);
+
+export const tests_pass = node('tests pass', '--test');
+
+export const typescript_checks: readonly EvalCheck[] = [
+	{
+		name: 'types check',
+		argv: [
+			'{bin}/tsc',
+			'--noEmit',
+			'-p',
+			'.',
+			'--typeRoots',
+			'{bin}/../@types',
+		],
+	},
+	{
+		name: 'lint clean',
+		argv: [
+			'{bin}/vp',
+			'lint',
+			'-c',
+			'.oxlintrc.json',
+			'--deny-warnings',
+			'.',
+		],
+	},
+];
 
 export const unchanged = (name: string, path: string): EvalCheck => ({
 	name,
@@ -74,7 +86,4 @@ export const unchanged = (name: string, path: string): EvalCheck => ({
 export const only_changed = (
 	path: string,
 	name = 'nothing else changed',
-): EvalCheck => ({
-	name,
-	argv: ['node', '{checks}/changed-files.js', path],
-});
+) => node(name, '{checks}/changed-files.js', path);

@@ -7,9 +7,8 @@ import {
 } from '@svarness/eval/testing';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import * as v from 'valibot';
 import { expect, test } from 'vite-plus/test';
-import { named } from './cases.ts';
+import { named, steps } from './cases.ts';
 
 async function outcomes(
 	eval_case: EvalCase,
@@ -30,27 +29,18 @@ function changed(
 	name: string,
 	path: string,
 	change: (text: string) => string,
-): ScriptStep[] {
-	return named(name).solution.map((step) =>
-		step.type === 'calls'
-			? {
-					type: 'calls',
-					calls: step.calls.map((call) =>
-						call.type === 'toolCall' && call.arguments.path === path
-							? {
-									...call,
-									arguments: {
-										...call.arguments,
-										contents: change(
-											v.parse(v.string(), call.arguments.contents),
-										),
-									},
-								}
-							: call,
-					),
-				}
-			: step,
-	);
+) {
+	const { item, solution } = named(name);
+
+	if (!('files' in solution) || !Object.hasOwn(solution.files, path))
+		throw new Error('No reference file: ' + path);
+
+	const files = {
+		...solution.files,
+		[path]: change(solution.files[path]),
+	};
+
+	return outcomes(item, steps({ files }));
 }
 
 const report = (text: string) =>
@@ -113,14 +103,14 @@ const only_failing = (
 		.every((check) => check === name) && result[name] === false;
 
 test('add-shape-variant: tests pass but the label does not handle the new shape', async () => {
-	const result = await outcomes(
-		named('add-shape-variant').item,
-		changed('add-shape-variant', 'shapes.ts', (text) =>
+	const result = await changed(
+		'add-shape-variant',
+		'shapes.ts',
+		(text) =>
 			text.replace(
 				"\t\tcase 'triangle':\n\t\t\treturn `triangle b=${shape.base} h=${shape.height}`;\n",
 				'',
 			),
-		),
 	);
 
 	expect(result['tests pass']).toBe(true);
@@ -128,14 +118,14 @@ test('add-shape-variant: tests pass but the label does not handle the new shape'
 });
 
 test('find-user-email: tests pass but the index can be undefined', async () => {
-	const result = await outcomes(
-		named('find-user-email').item,
-		changed('find-user-email', 'users.ts', (text) =>
+	const result = await changed(
+		'find-user-email',
+		'users.ts',
+		(text) =>
 			text.replace(
 				"\treturn find_user(id)?.email.split('@')[1] ?? null;",
 				"\tconst user = find_user(id);\n\n\treturn user ? user.email.split('@')[1] : null;",
 			),
-		),
 	);
 
 	expect(result['tests pass']).toBe(true);
@@ -143,13 +133,10 @@ test('find-user-email: tests pass but the index can be undefined', async () => {
 });
 
 test('drop-unused-import: tests pass but the old import is left', async () => {
-	const result = await outcomes(
-		named('drop-unused-import').item,
-		changed(
-			'drop-unused-import',
-			'report.ts',
-			(text) => `import { format_date } from './dates.ts';\n${text}`,
-		),
+	const result = await changed(
+		'drop-unused-import',
+		'report.ts',
+		(text) => `import { format_date } from './dates.ts';\n${text}`,
 	);
 
 	expect(result['tests pass']).toBe(true);

@@ -5,7 +5,7 @@ import {
 	writes,
 } from '@svarness/eval/testing';
 import { expect, test } from 'vite-plus/test';
-import { cases, named } from './cases.ts';
+import { cases, named, steps } from './cases.ts';
 
 test('benchmarks have distinct names and checks', () => {
 	const names = cases.map(({ item }) => item.name);
@@ -25,7 +25,7 @@ for (const { item: eval_case, solution } of cases) {
 		const good = await run_attempt(
 			eval_case,
 			1,
-			scripted_source('script/good', solution),
+			scripted_source('script/good', steps(solution)),
 		);
 
 		expect(good.error).toBeUndefined();
@@ -48,7 +48,7 @@ test('records rounds, tokens, cost and the check outcomes', async () => {
 	const record = await run_attempt(
 		item,
 		2,
-		scripted_source('script/good', solution),
+		scripted_source('script/good', steps(solution)),
 	);
 
 	expect(record).toMatchObject({

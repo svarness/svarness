@@ -1,6 +1,5 @@
 import {
 	builtin_models,
-	register_session_resource_cleanup,
 	type AuthInteraction,
 	type SimpleStreamOptions,
 } from '@svarness/ai';
@@ -173,53 +172,14 @@ test('an API key login is stored 0600 in svarness’s file and removed by logout
 	await access.close();
 });
 
-function cleanup_log() {
-	const log: (string | undefined)[] = [];
-	onTestFinished(
-		register_session_resource_cleanup((id) => log.push(id)),
-	);
-
-	return log;
-}
-
-test('close releases cached sessions once, without closing a session still in use', async () => {
-	const cleaned = cleanup_log();
+test('closing one owner aborts only its requests, even for a shared session', async () => {
 	const first = await open_model_access({ auth_path: auth_path() });
-	const next = await open_model_access({ auth_path: auth_path() });
-	const scripted = scripted_provider();
-	first.register(scripted.provider);
-	next.register(scripted.provider);
-
-	function ask(access: typeof first, session?: string) {
-		scripted.append_responses([scripted_assistant_message('hello')]);
-		const options = { sessionId: session };
-
-		return access
-			.stream(scripted.get_model(), { messages: [] }, options)
-			.result();
-	}
-
-	await Promise.all([
-		ask(first, 'parent'),
-		ask(first, 'agent'),
-		ask(first, 'agent'),
-		ask(first),
-		ask(next, 'parent'),
-	]);
-	expect(cleaned).toEqual([]);
-	await Promise.all([first.close(), first.close()]);
-	expect(cleaned).toEqual(['agent']);
-	await next.close();
-	expect(cleaned).toEqual(['agent', 'parent']);
-});
-
-test('close does not wait for a provider that ignores abort and cleans up a late result', async () => {
-	const access = await open_model_access({ auth_path: auth_path() });
+	const other = await open_model_access({ auth_path: auth_path() });
 	const scripted = scripted_provider();
 	const started = Promise.withResolvers<void>();
 	const finish = Promise.withResolvers<void>();
-	const cleaned = cleanup_log();
-	access.register(scripted.provider);
+	first.register(scripted.provider);
+	other.register(scripted.provider);
 	scripted.set_responses([
 		async () => {
 			started.resolve();
@@ -227,50 +187,26 @@ test('close does not wait for a provider that ignores abort and cleans up a late
 
 			return scripted_assistant_message('late');
 		},
+		scripted_assistant_message('still running'),
 	]);
 
 	const options = {
-		sessionId: 'agent',
+		sessionId: 'shared',
 		signal: new AbortController().signal,
 	};
 
-	const result = access
-		.stream(scripted.get_model(), { messages: [] }, options)
-		.result();
-
-	await started.promise;
-	await access.close();
-	expect(cleaned).toEqual(['agent']);
-	finish.resolve();
-	expect((await result).stopReason).toBe('aborted');
-	expect(cleaned).toEqual(['agent', 'agent']);
-});
-
-test('a failing cleanup does not skip the next session', async () => {
-	const access = await open_model_access({ auth_path: auth_path() });
-	const scripted = scripted_provider();
-	const cleaned = cleanup_log();
-	onTestFinished(
-		register_session_resource_cleanup((id) => {
-			if (id === 'parent') throw new Error('cleanup failed');
-		}),
-	);
-	access.register(scripted.provider);
-	scripted.set_responses([
-		scripted_assistant_message('a'),
-		scripted_assistant_message('b'),
-	]);
-
-	for (const id of ['parent', 'agent']) {
-		const options = { sessionId: id };
-
-		await access
+	const ask = (access: typeof first) =>
+		access
 			.stream(scripted.get_model(), { messages: [] }, options)
 			.result();
-	}
 
-	await access.close();
-	expect(cleaned).toEqual(['parent', 'agent']);
+	const pending = ask(first);
+	await started.promise;
+	await Promise.all([first.close(), first.close()]);
+	finish.resolve();
+	expect((await pending).stopReason).toBe('aborted');
+	expect((await ask(other)).stopReason).toBe('stop');
+	await other.close();
 });
 
 test('a refused credential file is not used, but environment keys still work', async () => {

@@ -10,10 +10,9 @@ import { is_object } from './wire-values.ts';
 // `lazy_stream` wraps a stream that is produced asynchronously, such as one
 // that waits for credential resolution first. It forwards the inner stream's
 // events verbatim and ends with the inner result.
-//
-// Session resources are app-owned cleanups (extensions keep SQLite handles,
-// watchers and the like). They are registered here and released by session id.
 
+import { MissingProviderSdk } from './optional.ts';
+import { ProviderResponseError } from './provider-error.ts';
 import type {
 	AssistantMessage,
 	AssistantMessageEvent,
@@ -24,8 +23,6 @@ import type {
 	ToolCall,
 	Usage,
 } from './types.ts';
-import { ProviderResponseError } from './provider-error.ts';
-import { MissingProviderSdk } from './optional.ts';
 
 /** Message recorded when a response is cut short by an abort signal. */
 const aborted_text = 'Request was aborted';
@@ -525,46 +522,4 @@ export function lazy_stream(
 	})();
 
 	return stream;
-}
-
-/** Cleanup called when a session's resources are released. */
-export type SessionResourceCleanup = (session_id?: string) => void;
-
-const session_cleanups = new Set<SessionResourceCleanup>();
-
-/**
- * Register a cleanup for session resources. Returns a function that removes it.
- * Sessions release resources by id; a cleanup that ignores the id is released
- * with any session.
- */
-export function register_session_resource_cleanup(
-	cleanup: SessionResourceCleanup,
-): () => void {
-	session_cleanups.add(cleanup);
-
-	return () => {
-		session_cleanups.delete(cleanup);
-	};
-}
-
-/**
- * Release the resources held for `session_id`. Every cleanup runs even when an
- * earlier one throws; the failures are then reported together.
- */
-export function cleanup_session_resources(session_id?: string): void {
-	const failures: unknown[] = [];
-
-	for (const cleanup of session_cleanups) {
-		try {
-			cleanup(session_id);
-		} catch (error) {
-			failures.push(error);
-		}
-	}
-
-	if (failures.length)
-		throw new AggregateError(
-			failures,
-			'Failed to cleanup session resources',
-		);
 }

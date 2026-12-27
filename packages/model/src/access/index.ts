@@ -1,7 +1,6 @@
 import {
 	builtin_models,
 	clamp_thinking_level,
-	cleanup_session_resources,
 	get_supported_thinking_levels,
 	InMemoryCredentialStore,
 	type Api,
@@ -81,36 +80,15 @@ function model_info(model: Model<Api>): ModelInfo {
 	};
 }
 
-const session_owners = new Map<string, number>();
-
-function cleanup_if_unused(id: string) {
-	if (session_owners.has(id)) return;
-
-	try {
-		cleanup_session_resources(id);
-	} catch {}
-}
-
 function model_requests(
 	runtime: Models,
 	settle: () => Promise<void>,
 ) {
-	const sessions = new Set<string>();
 	const stop = new AbortController();
 	let closing: Promise<void> | undefined;
 
 	function close() {
 		stop.abort();
-
-		for (const id of sessions) {
-			const remaining = session_owners.get(id)! - 1;
-
-			if (remaining) session_owners.set(id, remaining);
-			else {
-				session_owners.delete(id);
-				cleanup_if_unused(id);
-			}
-		}
 
 		return settle();
 	}
@@ -128,25 +106,12 @@ function model_requests(
 			if (!id || options.cacheRetention === 'none')
 				return runtime.stream_simple(model, context, options);
 
-			const events = runtime.stream_simple(model, context, {
+			return runtime.stream_simple(model, context, {
 				...options,
 				signal: signal
 					? AbortSignal.any([signal, stop.signal])
 					: stop.signal,
 			});
-
-			if (!sessions.has(id)) {
-				sessions.add(id);
-				session_owners.set(id, (session_owners.get(id) ?? 0) + 1);
-			}
-
-			const settled = () => {
-				if (stop.signal.aborted) cleanup_if_unused(id);
-			};
-
-			void events.result().then(settled, settled);
-
-			return events;
 		},
 		close: () => (closing ??= close()),
 	};

@@ -9,11 +9,6 @@ export { InMemoryCredentialStore } from './auth.ts';
 export { builtin_models, Models } from './runtime.ts';
 
 export {
-	cleanup_session_resources,
-	register_session_resource_cleanup,
-} from './stream.ts';
-
-export {
 	clamp_thinking_level,
 	content_text,
 	get_supported_thinking_levels,

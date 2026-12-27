@@ -1,10 +1,6 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
-import {
-	cleanup_session_resources,
-	make_stream,
-	register_session_resource_cleanup,
-} from './stream.ts';
+import { make_stream } from './stream.ts';
 import type {
 	AssistantMessage,
 	AssistantMessageEvent,
@@ -382,33 +378,4 @@ void test('no event reaches a consumer after the terminal one', async () => {
 		events.filter((event) => event.type === 'done').length,
 		1,
 	);
-});
-
-void test('session cleanups run by id until unregistered, and one failure does not skip the rest', () => {
-	const seen: (string | undefined)[] = [];
-
-	const remove = register_session_resource_cleanup((id) =>
-		seen.push(id),
-	);
-
-	const remove_failing = register_session_resource_cleanup(() => {
-		throw new Error('cleanup failed');
-	});
-
-	assert.throws(
-		() => cleanup_session_resources('agent'),
-		(error: Error) => error instanceof AggregateError,
-	);
-	assert.deepEqual(seen, ['agent']);
-
-	remove();
-	assert.throws(
-		() => cleanup_session_resources('agent'),
-		(error: Error) => error instanceof AggregateError,
-	);
-	assert.deepEqual(seen, ['agent']);
-
-	remove_failing();
-	cleanup_session_resources('agent');
-	assert.deepEqual(seen, ['agent']);
 });

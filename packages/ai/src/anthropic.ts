@@ -12,6 +12,7 @@ import {
 	clamp_thinking_level,
 	normalize_context,
 } from './helpers.ts';
+import { ProviderResponseError } from './provider-error.ts';
 import type {
 	AssistantMessage,
 	Context,
@@ -1839,7 +1840,10 @@ function stream_error(raw: string): Error {
 
 			const message = text_of(error?.message ?? payload.message);
 
-			if (message !== undefined) return new Error(message);
+			return new ProviderResponseError(
+				message ?? 'Anthropic stream error',
+				payload,
+			);
 		}
 	} catch {
 		// Not JSON: report the data as sent.

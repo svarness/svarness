@@ -1,4 +1,3 @@
-import { is_string, is_object } from './wire-values.ts';
 import { setTimeout as delay } from 'node:timers/promises';
 import type {
 	AssistantMessage,
@@ -8,12 +7,18 @@ import type {
 	SimpleStreamOptions,
 	Usage,
 } from './types.ts';
+import {
+	is_object,
+	is_string,
+	type WireObject,
+} from './wire-values.ts';
+import { ProviderResponseError } from './provider-error.ts';
 
-export class HttpError extends Error {
-	readonly status: number;
-	constructor(status: number, detail: string) {
-		super(`HTTP ${status}: ${detail}`);
-		this.status = status;
+export class HttpError extends ProviderResponseError {
+	declare readonly status: number;
+
+	constructor(status: number, detail: string, payload: WireObject) {
+		super(`HTTP ${status}: ${detail}`, payload, status);
 	}
 }
 
@@ -35,14 +40,19 @@ function retry_delay(headers: Headers | undefined, attempt: number) {
 }
 
 async function failure(response: Response) {
-	const data = await response.json().catch(() => undefined);
+	const data: unknown = await response.json().catch(() => undefined);
+	const payload: WireObject = is_object(data) ? data : {};
+	const error = payload.error;
 
 	const detail =
-		data?.error?.message ?? data?.message ?? response.statusText;
+		(is_object(error) ? error.message : error) ??
+		payload.message ??
+		response.statusText;
 
 	return new HttpError(
 		response.status,
 		is_string(detail) ? detail : 'Provider request failed',
+		payload,
 	);
 }
 

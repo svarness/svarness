@@ -25,8 +25,8 @@ import type {
 	ToolCall,
 } from './types.ts';
 import {
-	text_of as wire_text,
 	wire_object,
+	text_of as wire_text,
 	type WireObject,
 } from './wire-values.ts';
 
@@ -998,6 +998,7 @@ void test('a failed response keeps what arrived and reports the provider error',
 
 	assert.equal(reply.stopReason, 'error');
 	assert.equal(reply.errorMessage, 'boom');
+	assert.equal(reply.error_kind, 'service_unavailable');
 	assert.equal(text_of(reply), 'half');
 });
 

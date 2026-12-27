@@ -23,6 +23,10 @@ import {
 	normalize_context,
 	openai_tool_schema,
 } from './helpers.ts';
+import {
+	error_kind,
+	ProviderResponseError,
+} from './provider-error.ts';
 import type {
 	AssistantMessage,
 	Context,
@@ -41,7 +45,6 @@ import type {
 	Usage,
 	UserMessage,
 } from './types.ts';
-import { post_json, reply_for, set_usage, sse } from './wire.ts';
 import {
 	is_boolean,
 	is_object,
@@ -51,6 +54,7 @@ import {
 	wire_object,
 	type WireObject,
 } from './wire-values.ts';
+import { post_json, reply_for, set_usage, sse } from './wire.ts';
 
 // ---------------------------------------------------------------------------
 // Facts
@@ -1593,6 +1597,7 @@ function fail_response(
 
 	state.reply.stopReason = 'error';
 	state.reply.rawStopReason = text_of(response.status);
+	state.reply.error_kind = error_kind(response);
 	state.reply.errorMessage =
 		message ??
 		(code !== undefined ? `${code}: ${fallback}` : fallback);
@@ -1769,10 +1774,11 @@ function handle_event(state: StreamState, data: string): void {
 				text_of(nested.message) ??
 				'Unknown error';
 
-			throw new Error(
+			throw new ProviderResponseError(
 				code !== undefined
 					? `Error Code ${code}: ${message}`
 					: `OpenAI Responses error: ${message}`,
+				payload,
 			);
 		}
 

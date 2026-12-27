@@ -19,6 +19,7 @@ import {
 	clamp_thinking_level,
 	normalize_context,
 } from './helpers.ts';
+import { ProviderResponseError } from './provider-error.ts';
 import type {
 	AssistantMessage,
 	Context,
@@ -1217,11 +1218,6 @@ function apply_part(state: StreamState, part: WireObject): void {
 		apply_function_call(state, part);
 }
 
-/** An error carrying the provider's HTTP status, when it sent one. */
-interface HttpFailure extends Error {
-	status?: number;
-}
-
 function error_from_chunk(payload: WireObject): Error | undefined {
 	const error = payload.error;
 
@@ -1233,11 +1229,7 @@ function error_from_chunk(payload: WireObject): Error | undefined {
 
 	const status = number_of(error.code) ?? number_of(payload.status);
 
-	const failure: HttpFailure = new Error(message);
-
-	if (status !== undefined) failure.status = status;
-
-	return failure;
+	return new ProviderResponseError(message, payload, status);
 }
 
 function handle_chunk(state: StreamState, data: string): void {

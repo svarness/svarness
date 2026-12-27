@@ -192,6 +192,15 @@ export type ProviderSdk =
 	| '@aws-sdk/client-bedrock-runtime'
 	| 'google-auth-library';
 
+export type ProviderErrorKind =
+	| 'authentication'
+	| 'billing'
+	| 'rate_limit'
+	| 'access'
+	| 'model_unavailable'
+	| 'context_overflow'
+	| 'service_unavailable';
+
 export interface AssistantMessage {
 	role: 'assistant';
 	content: (TextContent | ThinkingContent | ToolCall)[];
@@ -207,6 +216,7 @@ export interface AssistantMessage {
 	usage: Usage;
 	stopReason: StopReason;
 	http_status?: number;
+	error_kind?: ProviderErrorKind;
 	missing_sdk?: ProviderSdk;
 	errorMessage?: string;
 	rawStopReason?: string;

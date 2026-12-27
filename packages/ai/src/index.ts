@@ -2,6 +2,8 @@ export type * from './types.ts';
 
 export { MissingProviderSdk } from './optional.ts';
 
+export { provider_failure } from './provider-error.ts';
+
 export { InMemoryCredentialStore } from './auth.ts';
 
 export { builtin_models, Models } from './runtime.ts';

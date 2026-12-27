@@ -18,6 +18,7 @@ import {
 	clamp_thinking_level,
 	openai_tool_schema,
 } from './helpers.ts';
+import { ProviderResponseError } from './provider-error.ts';
 import type {
 	AssistantMessage,
 	Context,
@@ -2485,18 +2486,7 @@ function error_from_payload(payload: WireObject): Error | undefined {
 		.map(number_of)
 		.find((value) => value !== undefined);
 
-	return provider_error(message, status);
-}
-
-function provider_error(
-	message: string,
-	status: number | undefined,
-): Error {
-	const error: Error & { status?: number } = new Error(message);
-
-	if (status !== undefined) error.status = status;
-
-	return error;
+	return new ProviderResponseError(message, payload, status);
 }
 
 function abort_error(signal: AbortSignal): Error {

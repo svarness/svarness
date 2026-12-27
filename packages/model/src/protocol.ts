@@ -2,11 +2,13 @@ import {
 	is_context_overflow,
 	is_recoverable_length,
 	MissingProviderSdk,
+	provider_failure,
 	type AssistantMessage,
 	type AssistantMessageEvent,
 	type Context,
 	type ImageContent,
 	type Message,
+	type ProviderErrorKind,
 	type TextContent,
 	type ToolCall,
 } from '@svarness/ai';
@@ -36,17 +38,25 @@ import { tool_messages, type RoundMessage } from './tool-rounds.ts';
 import { offered_tools, run_call } from './tools/dispatch.ts';
 import { bundled_docs_dir } from './tools/docs.ts';
 
-class ProviderHttpError extends Error {
-	constructor(status: number) {
-		super(`Model request failed (HTTP ${status}).`);
-	}
-}
+const guidance: Record<ProviderErrorKind, string> = {
+	authentication: 'Check your API key or sign in again with /login.',
+	billing:
+		'Check your spending limit, available credit or unpaid invoices.',
+	rate_limit: 'Rate limit reached. Wait a moment and try again.',
+	access: 'Check that your account has access to this model.',
+	model_unavailable:
+		'This model is unavailable. Choose another with /model.',
+	context_overflow:
+		"The conversation no longer fits the model's context window. Use /compact, or choose a model with a larger window.",
+	service_unavailable:
+		'The service is temporarily unavailable. Try again shortly.',
+};
 
-export class ContextOverflowError extends Error {
-	constructor() {
-		super(
-			"The conversation no longer fits the model's context window. Use /compact, or choose a model with a larger window.",
-		);
+class ProviderRequestError extends Error {}
+
+export class ContextOverflowError extends ProviderRequestError {
+	constructor(prefix = '') {
+		super(prefix + guidance.context_overflow);
 	}
 }
 
@@ -69,24 +79,26 @@ export async function consume_stream(
 		if (event.type === 'done') return event.message;
 
 		if (event.type === 'error') {
-			if (is_context_overflow(event.error))
-				throw new ContextOverflowError();
-
 			if (event.error.missing_sdk)
 				throw new ConfigurationError(
 					new MissingProviderSdk(event.error.missing_sdk).message,
 				);
 
-			// Error bodies may echo prompts or credentials. Surface only the HTTP status.
-			const status = event.error.http_status;
+			const failure = provider_failure(event.error);
 
-			if (
-				status !== undefined &&
-				Number.isInteger(status) &&
-				status >= 400 &&
-				status <= 599
-			)
-				throw new ProviderHttpError(status);
+			if (failure) {
+				const { provider, kind, status } = failure;
+				const http = status ? ` (HTTP ${status})` : '';
+				const prefix = `${provider ?? 'Model provider'}${http}: `;
+
+				if (kind === 'context_overflow')
+					throw new ContextOverflowError(prefix);
+
+				throw new ProviderRequestError(
+					prefix + (kind ? guidance[kind] : 'Model request failed.'),
+				);
+			}
+
 			break;
 		}
 	}
@@ -294,8 +306,7 @@ export function bind_model(
 
 			if (
 				error instanceof ConfigurationError ||
-				error instanceof ProviderHttpError ||
-				error instanceof ContextOverflowError
+				error instanceof ProviderRequestError
 			)
 				throw error;
 			throw new Error(

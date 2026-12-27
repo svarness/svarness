@@ -24,7 +24,7 @@ import type {
 	ToolCall,
 	Usage,
 } from './types.ts';
-import { HttpError } from './wire.ts';
+import { ProviderResponseError } from './provider-error.ts';
 import { MissingProviderSdk } from './optional.ts';
 
 /** Message recorded when a response is cut short by an abort signal. */
@@ -448,8 +448,10 @@ export function make_stream(
 								error instanceof MissingProviderSdk
 									? error.sdk
 									: undefined,
-							http_status:
-								error instanceof HttpError ? error.status : undefined,
+							...(error instanceof ProviderResponseError && {
+								http_status: error.status,
+								error_kind: error.kind,
+							}),
 						},
 			);
 		}

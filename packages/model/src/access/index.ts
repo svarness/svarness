@@ -162,6 +162,10 @@ function provider_access(
 
 		if (!provider) return undefined;
 
+		// Keep retired credentials available to /logout, but not to /model.
+		if (stored?.type === 'oauth' && !provider.auth.oauth)
+			return undefined;
+
 		if (stored)
 			return { provider: id, source: 'stored', type: stored.type };
 
@@ -276,6 +280,16 @@ export async function open_model_access({
 			const credentials = provider
 				? await providers.source(provider)
 				: (await providers.configured())[0];
+
+			if (
+				!credentials &&
+				provider &&
+				(await providers.stored()).includes(provider)
+			)
+				return {
+					missing: 'credentials' as const,
+					message: `The saved sign-in for ${providers.provider_name(provider)} is no longer supported. Use /login to replace it or /logout to remove it before using an environment key.`,
+				};
 
 			if (!credentials)
 				return {

@@ -29,6 +29,13 @@ keys and [subscription sign-ins](../packages/ai/src/oauth/flows.ts).
 Check the provider's terms before using a subscription with a
 third-party client.
 
+Direct Anthropic access uses an API key, not a Claude subscription.
+Use `/login` → Anthropic to save or replace the key. To switch from a
+saved subscription to an environment key, run `/logout anthropic` and
+set `ANTHROPIC_API_KEY` before restarting. Svarness does not delete
+old credentials automatically. See
+[Anthropic’s authentication policy](https://code.claude.com/docs/en/legal-and-compliance#authentication-and-credential-use).
+
 ## Optional cloud SDKs
 
 For Amazon Bedrock, install `@aws-sdk/client-bedrock-runtime`
@@ -46,6 +53,11 @@ npm install -g google-auth-library@10
 
 For a local npm install, omit `-g` and run the command in the project
 where you installed `svarness`.
+
+After restarting, use `/login` → Amazon Bedrock to choose a bearer
+token, AWS profile or existing credential chain. For Google Vertex AI,
+choose a Google Cloud API key, Application Default Credentials or a
+service account file. Then use `/model` to choose a model.
 
 ## Use an environment key instead
 

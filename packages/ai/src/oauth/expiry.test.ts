@@ -13,10 +13,6 @@ void test('a stored expiry keeps the flow issue skew', () => {
 	const hour = 3600_000;
 
 	assert.equal(
-		token_expiry('anthropic', 3600, NOW),
-		NOW + hour - 5 * 60 * 1000,
-	);
-	assert.equal(
 		token_expiry('radius', 3600, NOW),
 		NOW + hour - 60_000,
 	);

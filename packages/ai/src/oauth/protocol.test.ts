@@ -7,7 +7,6 @@ import {
 	oauth_refresh,
 	supports_oauth,
 } from '../oauth.ts';
-import { parse_authorization_input as parse_anthropic } from './anthropic.ts';
 import { LOGIN_CANCELLED, poll_device_code } from './device-code.ts';
 import { normalize_domain } from './github-copilot.ts';
 import { parse_authorization_input as parse_codex } from './openai-codex.ts';
@@ -182,27 +181,16 @@ void test('device polling aborts out of a wait', async () => {
 	await assert.rejects(pending, { message: LOGIN_CANCELLED });
 });
 
-void test('anthropic authorization input accepts a code, code#state, a query string and a redirect url', () => {
-	const cases: [string, { code?: string; state?: string }][] = [
-		['  ', {}],
-		['the-code', { code: 'the-code' }],
-		['the-code#the-state', { code: 'the-code', state: 'the-state' }],
-		['code=abc&state=def', { code: 'abc', state: 'def' }],
-		[
-			'https://platform.claude.com/oauth/code/callback?code=abc&state=def',
-			{ code: 'abc', state: 'def' },
-		],
-	];
-
-	for (const [input, expected] of cases)
-		assert.deepEqual(parse_anthropic(input), expected, input);
-});
-
-void test('codex authorization input parses the same shapes', () => {
+void test('Codex accepts a pasted code, code and state, query string or redirect URL', () => {
+	assert.deepEqual(parse_codex('  '), {});
 	assert.deepEqual(parse_codex('abc'), { code: 'abc' });
 	assert.deepEqual(parse_codex('abc#state1'), {
 		code: 'abc',
 		state: 'state1',
+	});
+	assert.deepEqual(parse_codex('code=abc&state=def'), {
+		code: 'abc',
+		state: 'def',
 	});
 	assert.deepEqual(
 		parse_codex('https://localhost/auth/callback?code=c&state=s'),
@@ -236,11 +224,10 @@ void test('copilot domains and radius gateways normalize to a host and an origin
 	);
 });
 
-void test('the flow table covers the nine providers with built-in sign-in', () => {
+void test('the flow table covers the eight providers with built-in sign-in', () => {
 	assert.deepEqual(
 		new Set(oauth_provider_ids()),
 		new Set([
-			'anthropic',
 			'openai',
 			'openai-codex',
 			'github-copilot',
@@ -252,7 +239,8 @@ void test('the flow table covers the nine providers with built-in sign-in', () =
 		]),
 	);
 
-	assert.equal(supports_oauth('anthropic'), true);
+	// Anthropic signs in with an API key only, so it has no flow here.
+	assert.equal(supports_oauth('anthropic'), false);
 	assert.equal(supports_oauth('google'), false);
 	assert.equal(supports_oauth('google-ai-ultra'), false);
 	assert.equal(supports_oauth('prototype'), false);
@@ -270,8 +258,7 @@ void test('an unsupported provider never falls back to another flow', async () =
 	};
 
 	await assert.rejects(oauth_login('google', interaction), {
-		message:
-			/google has no OAuth sign-in here\. Supported: anthropic/,
+		message: /google has no OAuth sign-in here\. Supported: openai/,
 	});
 
 	assert.throws(
@@ -303,9 +290,6 @@ void test('authorize derives only the request auth each provider needs', () => {
 		expires: 0,
 	};
 
-	assert.deepEqual(oauth_authorize('anthropic', credential), {
-		apiKey: 'access-token',
-	});
 	assert.deepEqual(oauth_authorize('openrouter', credential), {
 		apiKey: 'access-token',
 	});
@@ -343,10 +327,10 @@ void test('a non-oauth credential is rejected instead of being coerced', async (
 	// SAFETY: the stored credential has the wrong type on purpose; the flow must
 	// reject it at runtime instead of coercing an api_key credential.
 	await assert.rejects(
-		oauth_refresh('anthropic', {
+		oauth_refresh('xai', {
 			type: 'api_key',
 			key: 'k',
 		} as never),
-		{ message: /anthropic has no stored OAuth credential/ },
+		{ message: /xai has no stored OAuth credential/ },
 	);
 });

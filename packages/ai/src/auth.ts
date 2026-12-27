@@ -929,16 +929,6 @@ export function create_auth(
 
 		if (!ambient) throw missing_credential(provider, env_keys);
 
-		if (
-			id === 'anthropic' &&
-			['ANTHROPIC_AUTH_TOKEN', 'ANTHROPIC_OAUTH_TOKEN'].includes(
-				ambient.source,
-			)
-		)
-			return apply_model_auth(request, {
-				headers: { Authorization: 'Bearer ' + ambient.key },
-			});
-
 		return { ...request, apiKey: ambient.key };
 	}
 

@@ -112,6 +112,55 @@ test('providers offer their subscription and API key methods and recognise store
 	await access.close();
 });
 
+test('Anthropic offers only API keys and keeps an old subscription removable, not ready', async () => {
+	const path = auth_path();
+	const access = await open_model_access({ auth_path: path });
+	onTestFinished(() => access.close());
+	const provider = 'anthropic';
+	const model = access.models(provider)[0].id;
+
+	const methods = access
+		.providers()
+		.find((p) => p.id === provider)?.methods;
+
+	expect(methods?.map((m) => m.type)).toEqual(['api_key']);
+	await expect(
+		access.login(provider, 'oauth', typing()),
+	).rejects.toThrow('does not offer');
+
+	process.env.ANTHROPIC_AUTH_TOKEN = 'old-bearer';
+	process.env.ANTHROPIC_OAUTH_TOKEN = 'old-subscription';
+	expect(await access.source(provider)).toBeUndefined();
+
+	const saved = JSON.stringify({
+		anthropic: {
+			type: 'oauth',
+			access: 'old',
+			refresh: 'old',
+			expires: 1,
+		},
+	});
+
+	writeFileSync(path, saved);
+	process.env.ANTHROPIC_API_KEY = 'test-key';
+	expect(await access.source(provider)).toBeUndefined();
+	await expect(access.resolve({ provider, model })).rejects.toThrow(
+		/\/login.*\/logout/,
+	);
+	expect(await access.stored()).toContain(provider);
+	expect(readFileSync(path, 'utf8')).toBe(saved);
+
+	await access.logout(provider);
+	expect(await access.source(provider)).toMatchObject({
+		source: 'ANTHROPIC_API_KEY',
+	});
+	await access.login(provider, 'api_key', typing('saved-key'));
+	expect(await access.source(provider)).toMatchObject({
+		source: 'stored',
+		type: 'api_key',
+	});
+});
+
 test('models come from the catalogue, with thinking levels only for reasoning models', async () => {
 	const access = await open_model_access({ auth_path: auth_path() });
 	const models = access.models('anthropic');

@@ -81,12 +81,6 @@ const tool_image_caption = 'Attached image(s) from tool result:';
 const no_tool_output = '(no tool output)';
 const no_result_provided = 'No result provided';
 
-/** Beta values this adapter adds to the request. Facts about the API surface. */
-const claude_code_betas = [
-	'claude-code-20250219',
-	'oauth-2025-04-20',
-];
-
 const interleaved_thinking_beta = 'interleaved-thinking-2025-05-14';
 
 const fine_grained_tool_streaming_beta =
@@ -132,9 +126,6 @@ const schema_data_keywords = new Set([
 	'examples',
 	'example',
 ]);
-
-/** Prefix of an Anthropic subscription (Claude Pro/Max) access token. */
-const oauth_token_prefix = 'sk-ant-oat';
 
 // ---------------------------------------------------------------------------
 // Compatibility settings
@@ -284,10 +275,6 @@ function resolve_api_key(
 	throw new Error(`No API key for provider: ${model.provider}`);
 }
 
-function is_oauth_token(api_key: string): boolean {
-	return api_key.startsWith(oauth_token_prefix);
-}
-
 function cache_control_for(
 	compat: AnthropicCompat,
 	retention: 'none' | 'short' | 'long',
@@ -326,11 +313,8 @@ function request_headers(
 
 	headers.accept = 'text/event-stream';
 
-	const oauth = is_oauth_token(api_key);
-
-	if (oauth) headers.authorization = `Bearer ${api_key}`;
 	// GitHub Copilot's Messages endpoint takes its own token as a bearer.
-	else if (model.provider === 'github-copilot' && api_key !== '')
+	if (model.provider === 'github-copilot' && api_key !== '')
 		headers.authorization = `Bearer ${api_key}`;
 	else if (api_key !== '') headers['x-api-key'] = api_key;
 
@@ -458,13 +442,10 @@ function beta_features(
 	model: Model,
 	options: SimpleStreamOptions,
 	compat: AnthropicCompat,
-	api_key: string,
 	tool_count: number,
 	thinking_enabled: boolean,
 ): string[] {
 	const features: string[] = [];
-
-	if (is_oauth_token(api_key)) features.push(...claude_code_betas);
 
 	if (tool_count > 0 && !compat.supports_eager_tool_input_streaming)
 		features.push(fine_grained_tool_streaming_beta);
@@ -500,7 +481,6 @@ function build_body(
 	options: SimpleStreamOptions,
 	compat: AnthropicCompat,
 	cache_control: WireObject | undefined,
-	api_key: string,
 ): BuiltBody {
 	const normalized = normalize_context(context);
 	const system = collect_system(normalized.messages);
@@ -526,7 +506,6 @@ function build_body(
 		model,
 		options,
 		compat,
-		api_key,
 		tools.length,
 		plan.enabled,
 	);
@@ -1252,7 +1231,6 @@ export async function anthropic(
 		options,
 		compat,
 		cache_control,
-		api_key,
 	);
 
 	const reply = reply_for(model);

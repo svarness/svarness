@@ -906,23 +906,32 @@ void test('prices a reply a fallback model answered at its own rates', async () 
 // Auth and headers
 // ---------------------------------------------------------------------------
 
-void test('sends a subscription token as a bearer with the Claude Code betas', async () => {
+void test('sends an API key as x-api-key and never as a bearer', async () => {
 	const { captured } = await run([message_start(), ...end_turn()], {
-		simple: { apiKey: 'sk-ant-oat01-token', reasoning: 'high' },
+		simple: { reasoning: 'high' },
 	});
 
 	const headers = captured[0]?.headers;
-	assert.equal(
-		headers?.get('authorization'),
-		'Bearer sk-ant-oat01-token',
-	);
-	assert.equal(headers?.get('x-api-key'), null);
 
-	const betas = headers?.get('anthropic-beta')?.split(',') ?? [];
-	assert.ok(betas.includes('claude-code-20250219'));
-	assert.ok(betas.includes('oauth-2025-04-20'));
-	assert.ok(betas.includes('interleaved-thinking-2025-05-14'));
+	assert.equal(headers?.get('x-api-key'), 'test-key');
+	assert.equal(headers?.get('authorization'), null);
+	// Only the reasoning beta: no Claude Code or subscription betas.
+	assert.deepEqual(headers?.get('anthropic-beta')?.split(','), [
+		'interleaved-thinking-2025-05-14',
+	]);
 	assert.equal(captured[0]?.body.betas, undefined);
+});
+
+void test('sends a GitHub Copilot token as a bearer', async () => {
+	const { captured } = await run([message_start(), ...end_turn()], {
+		model: claude({ provider: 'github-copilot' }),
+		simple: { apiKey: 'copilot-token' },
+	});
+
+	const headers = captured[0]?.headers;
+
+	assert.equal(headers?.get('authorization'), 'Bearer copilot-token');
+	assert.equal(headers?.get('x-api-key'), null);
 });
 
 void test('moves betas a payload hook adds into the request header', async () => {
@@ -995,6 +1004,27 @@ void test('accepts a credential the caller puts in a header', async () => {
 	});
 
 	assert.equal(captured[0]?.headers.get('x-api-key'), 'header-key');
+});
+
+void test('keeps the gateway authorization header the caller supplies', async () => {
+	const model = claude({
+		provider: 'openrouter',
+		id: 'anthropic/claude-sonnet-5',
+		baseUrl: 'https://openrouter.ai/api',
+	});
+
+	const { captured } = await run([message_start(), ...end_turn()], {
+		model,
+		simple: {
+			apiKey: undefined,
+			headers: { authorization: 'Bearer gateway-token' },
+		},
+	});
+
+	const headers = captured[0]?.headers;
+
+	assert.equal(headers?.get('authorization'), 'Bearer gateway-token');
+	assert.equal(headers?.get('x-api-key'), null);
 });
 
 void test('reports a missing credential instead of sending an empty one', async () => {

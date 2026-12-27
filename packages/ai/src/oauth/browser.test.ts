@@ -11,19 +11,10 @@ import {
 	loopback_get,
 	make_interaction,
 	query_value,
+	type Reply,
 	text_response,
 	transport_for,
 } from './fixtures.ts';
-
-const TOKEN_URL = 'https://platform.claude.com/v1/oauth/token';
-
-function claude_tokens() {
-	return json_response({
-		access_token: 'access-1',
-		refresh_token: 'refresh-1',
-		expires_in: 3600,
-	});
-}
 
 /** Ask the flow's own pending callback server for the redirect the browser would make. */
 async function complete_callback(
@@ -39,242 +30,6 @@ async function complete_callback(
 
 	return response.text;
 }
-
-void test(
-	'anthropic copy-code login exchanges the pasted code and reports the sign-in link',
-	{ timeout: 20_000 },
-	async (t) => {
-		const transport = transport_for(t, {
-			[`POST ${TOKEN_URL}`]: claude_tokens(),
-		});
-
-		const session = make_interaction(t, {
-			answers: [
-				'copy_code',
-				() => {
-					const link = session.events.find(
-						(event) => event.type === 'auth_url',
-					);
-
-					assert.ok(link && link.type === 'auth_url');
-
-					return `the-code#${query_value(link.url, 'state')}`;
-				},
-			],
-		});
-
-		const credential = await oauth_login(
-			'anthropic',
-			session.interaction,
-			{
-				agentName: 'svarness',
-			},
-		);
-
-		assert.equal(credential.type, 'oauth');
-		assert.equal(credential.access, 'access-1');
-		assert.equal(credential.refresh, 'refresh-1');
-		// Five minutes short of the reported lifetime, so a request never starts on
-		// a token about to expire.
-		const remaining = credential.expires - Date.now();
-		assert.ok(
-			remaining > 3600_000 - 320_000 &&
-				remaining <= 3600_000 - 295_000,
-		);
-
-		const select = session.prompts[0];
-		assert.equal(select?.type, 'select');
-		assert.deepEqual(
-			select?.type === 'select'
-				? select.options.map((option) => option.id)
-				: [],
-			['browser', 'copy_code'],
-		);
-		assert.equal(session.prompts[1]?.type, 'manual_code');
-
-		const [exchange] = transport.requests;
-		const link = session.events[0];
-
-		assert.ok(link && link.type === 'auth_url');
-
-		const body = json_body(exchange!);
-
-		const state = query_value(link.url, 'state');
-
-		assert.equal(exchange!.method, 'POST');
-		assert.equal(
-			exchange!.headers['content-type'],
-			'application/json',
-		);
-		assert.deepEqual(Object.keys(body).sort(), [
-			'client_id',
-			'code',
-			'code_verifier',
-			'grant_type',
-			'redirect_uri',
-			'state',
-		]);
-		assert.equal(body.grant_type, 'authorization_code');
-		assert.equal(
-			body.client_id,
-			'9d1c250a-e61b-44d9-88ed-5944d1962f5e',
-		);
-		assert.equal(body.code, 'the-code');
-		assert.equal(body.state, state);
-		assert.equal(
-			body.redirect_uri,
-			'https://platform.claude.com/oauth/code/callback',
-		);
-		// Anthropic receives the PKCE verifier as `state`, so the exchange carries
-		// it in both fields and the challenge never leaves the authorize URL.
-		assert.equal(body.code_verifier, state);
-		assert.notEqual(
-			body.code_verifier,
-			query_value(link.url, 'code_challenge'),
-		);
-	},
-);
-
-async function start_anthropic_browser_login(t: TestContext) {
-	const transport = transport_for(t, {
-		[`POST ${TOKEN_URL}`]: claude_tokens(),
-	});
-
-	const session = make_interaction(t, { answers: ['browser'] });
-
-	const login = oauth_login('anthropic', session.interaction, {
-		callback_port: 0,
-	});
-
-	const link = await session.wait_for_event('auth_url', login);
-
-	assert.ok(link.type === 'auth_url');
-
-	return { transport, session, login, link };
-}
-
-void test(
-	'anthropic browser login completes through the loopback callback',
-	{ timeout: 20_000 },
-	async (t) => {
-		const { transport, login, link } =
-			await start_anthropic_browser_login(t);
-
-		assert.match(
-			link.url,
-			/^https:\/\/claude\.ai\/oauth\/authorize\?/,
-		);
-
-		const redirect_uri = query_value(link.url, 'redirect_uri');
-		const state = query_value(link.url, 'state');
-
-		assert.match(redirect_uri, /^http:\/\/localhost:\d+\/callback$/);
-
-		const page = await complete_callback(redirect_uri, {
-			code: 'browser-code',
-			state,
-		});
-
-		assert.match(page, /Authorization received from Anthropic/);
-
-		const credential = await login;
-
-		assert.equal(credential.access, 'access-1');
-
-		const [exchange] = transport.requests;
-
-		const body = json_body(exchange!);
-
-		assert.equal(body.code, 'browser-code');
-		assert.equal(body.redirect_uri, redirect_uri);
-		assert.equal(body.state, state);
-		assert.equal(is_string(body.code_verifier), true);
-	},
-);
-
-void test(
-	'anthropic browser login rejects a callback with the wrong state',
-	{ timeout: 20_000 },
-	async (t) => {
-		const { transport, session, login, link } =
-			await start_anthropic_browser_login(t);
-
-		const redirect_uri = query_value(link.url, 'redirect_uri');
-
-		const page = await complete_callback(redirect_uri, {
-			code: 'browser-code',
-			state: 'not-the-verifier',
-		});
-
-		assert.match(page, /State mismatch/);
-		assert.equal(transport.requests.length, 0);
-
-		session.cancel();
-
-		await assert.rejects(login, { message: /Login cancelled/ });
-	},
-);
-
-void test(
-	'anthropic refresh exchanges the stored refresh token',
-	{ timeout: 20_000 },
-	async (t) => {
-		const transport = transport_for(t, {
-			[`POST ${TOKEN_URL}`]: json_response({
-				access_token: 'access-2',
-				refresh_token: 'refresh-2',
-				expires_in: 60,
-			}),
-		});
-
-		const credential = await oauth_refresh('anthropic', {
-			type: 'oauth',
-			access: 'access-1',
-			refresh: 'refresh-1',
-			expires: 0,
-		});
-
-		assert.equal(credential.access, 'access-2');
-		assert.equal(credential.refresh, 'refresh-2');
-
-		const [request] = transport.requests;
-
-		assert.deepEqual(JSON.parse(request!.body), {
-			grant_type: 'refresh_token',
-			client_id: '9d1c250a-e61b-44d9-88ed-5944d1962f5e',
-			refresh_token: 'refresh-1',
-		});
-	},
-);
-
-void test(
-	'anthropic refresh surfaces the provider error detail',
-	{ timeout: 20_000 },
-	async (t) => {
-		transport_for(t, {
-			[`POST ${TOKEN_URL}`]: json_response(
-				{
-					error: 'invalid_grant',
-					error_description: 'refresh token expired',
-				},
-				400,
-			),
-		});
-
-		await assert.rejects(
-			oauth_refresh('anthropic', {
-				type: 'oauth',
-				access: 'a',
-				refresh: 'r',
-				expires: 0,
-			}),
-			{
-				message:
-					/Anthropic token refresh failed \(HTTP 400\): refresh token expired/,
-			},
-		);
-	},
-);
 
 const CHATGPT_TOKEN_URL =
 	'https://auth.openai.com/api/accounts/oauth/token';
@@ -576,40 +331,57 @@ void test(
 const RADIUS_DISCOVERY_URL = 'https://radius.pi.dev/v1/oauth';
 const RADIUS_TOKEN_URL = 'https://radius.pi.dev/v1/oauth/token';
 
+async function start_radius_browser_login(
+	t: TestContext,
+	routes: Record<string, Reply> = {},
+) {
+	const transport = transport_for(t, {
+		[`GET ${RADIUS_DISCOVERY_URL}`]: json_response({
+			authorizationEndpoint: 'https://radius.pi.dev/authorize',
+		}),
+		...routes,
+	});
+
+	const session = make_interaction(t, { answers: ['browser'] });
+
+	const login = oauth_login('radius', session.interaction, {
+		callback_port: 0,
+	});
+
+	const link = await session.wait_for_event('auth_url', login);
+
+	assert.ok(link.type === 'auth_url');
+
+	return { transport, session, login, link };
+}
+
 void test(
 	'radius browser sign-in discovers the authorization endpoint and completes on the callback',
 	{ timeout: 20_000 },
 	async (t) => {
-		transport_for(t, {
-			[`GET ${RADIUS_DISCOVERY_URL}`]: json_response({
-				authorizationEndpoint: 'https://radius.pi.dev/authorize',
-			}),
-			[`POST ${RADIUS_TOKEN_URL}`]: json_response({
-				access_token: 'radius-access',
-				refresh_token: 'radius-refresh',
-				expires_in: 3600,
-				scope: 'gateway offline_access',
-			}),
-		});
+		const { session, login, link } = await start_radius_browser_login(
+			t,
+			{
+				[`POST ${RADIUS_TOKEN_URL}`]: json_response({
+					access_token: 'radius-access',
+					refresh_token: 'radius-refresh',
+					expires_in: 3600,
+					scope: 'gateway offline_access',
+				}),
+			},
+		);
 
-		const session = make_interaction(t, { answers: ['browser'] });
+		const progress = session.events.find(
+			(event) => event.type === 'progress',
+		);
 
-		const login = oauth_login('radius', session.interaction, {
-			callback_port: 0,
-		});
-
-		const progress = await session.wait_for_event('progress', login);
-
-		assert.ok(progress.type === 'progress');
+		assert.ok(progress && progress.type === 'progress');
 
 		const redirect_uri = progress.message.replace(
 			'Listening for the OAuth callback on ',
 			'',
 		);
 
-		const link = await session.wait_for_event('auth_url', login);
-
-		assert.ok(link.type === 'auth_url');
 		assert.match(link.url, /^https:\/\/radius\.pi\.dev\/authorize\?/);
 		assert.equal(query_value(link.url, 'client_id'), 'pi-gateway');
 		assert.equal(
@@ -632,6 +404,90 @@ void test(
 		assert.equal(credential.scope, 'gateway offline_access');
 		// The default gateway is not written to the credential.
 		assert.equal(credential.gateway, undefined);
+	},
+);
+
+void test(
+	'radius browser sign-in rejects a callback with the wrong state',
+	{ timeout: 20_000 },
+	async (t) => {
+		const { transport, session, login, link } =
+			await start_radius_browser_login(t);
+
+		const page = await complete_callback(
+			query_value(link.url, 'redirect_uri'),
+			{ code: 'radius-code', state: 'not-the-state' },
+		);
+
+		assert.match(page, /State mismatch/);
+		// The discovery request is the only one: no code was exchanged.
+		assert.equal(transport.requests.length, 1);
+
+		session.cancel();
+
+		await assert.rejects(login, { message: /Login cancelled/ });
+	},
+);
+
+void test(
+	'radius refresh exchanges the stored refresh token at the default gateway',
+	{ timeout: 20_000 },
+	async (t) => {
+		const transport = transport_for(t, {
+			[`POST ${RADIUS_TOKEN_URL}`]: json_response({
+				access_token: 'radius-access-2',
+				refresh_token: 'radius-refresh-2',
+				expires_in: 3600,
+			}),
+		});
+
+		const credential = await oauth_refresh('radius', {
+			type: 'oauth',
+			access: 'radius-access',
+			refresh: 'radius-refresh',
+			expires: 0,
+		});
+
+		assert.equal(credential.access, 'radius-access-2');
+		assert.equal(credential.refresh, 'radius-refresh-2');
+		// The default gateway and client id are not written to the credential.
+		assert.equal(credential.gateway, undefined);
+		assert.equal(credential.client_id, undefined);
+
+		const [request] = transport.requests;
+
+		assert.equal(request!.url, RADIUS_TOKEN_URL);
+		assert.deepEqual(form_body(request!), {
+			grant_type: 'refresh_token',
+			client_id: 'pi-gateway',
+			refresh_token: 'radius-refresh',
+		});
+	},
+);
+
+void test(
+	'radius refresh surfaces the provider error detail',
+	{ timeout: 20_000 },
+	async (t) => {
+		transport_for(t, {
+			[`POST ${RADIUS_TOKEN_URL}`]: json_response(
+				{ error_description: 'refresh token expired' },
+				400,
+			),
+		});
+
+		await assert.rejects(
+			oauth_refresh('radius', {
+				type: 'oauth',
+				access: 'a',
+				refresh: 'r',
+				expires: 0,
+			}),
+			{
+				message:
+					/Radius token request failed \(HTTP 400\): refresh token expired/,
+			},
+		);
 	},
 );
 

@@ -5,7 +5,6 @@
  * built-in sign-in and must not be substituted with another provider's flow.
  */
 
-import { anthropic_oauth } from './anthropic.ts';
 import type { OAuthFlow } from './flow.ts';
 import { github_copilot_oauth } from './github-copilot.ts';
 import { kimi_coding_oauth } from './kimi-coding.ts';
@@ -17,7 +16,6 @@ import { radius_oauth } from './radius.ts';
 import { xai_oauth } from './xai.ts';
 
 export const oauth_flows = {
-	anthropic: anthropic_oauth,
 	openai: openai_chatgpt_oauth,
 	'openai-codex': openai_codex_oauth,
 	'github-copilot': github_copilot_oauth,

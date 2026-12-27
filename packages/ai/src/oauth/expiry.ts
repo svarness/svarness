@@ -3,7 +3,6 @@
 const OAUTH_REFRESH_WINDOW_MS = 5 * 60 * 1000;
 
 const oauth_issue_skew_ms = {
-	anthropic: 5 * 60 * 1000,
 	openai: 3 * 60 * 1000,
 	'openai-codex': 0,
 	'github-copilot': 5 * 60 * 1000,

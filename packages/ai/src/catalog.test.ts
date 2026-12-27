@@ -51,7 +51,7 @@ void test('catalog carries the generated snapshot', () => {
 			(count, entry) => count + entry.env_keys.length,
 			0,
 		),
-		47,
+		45,
 	);
 });
 
@@ -215,13 +215,7 @@ void test('env keys are unique environment names in resolution order', () => {
 			assert.match(name, /^[A-Z][A-Z0-9_]*$/, `${id} env ${name}`);
 	}
 
-	// Order is the provider's own resolution order: an auth token, then the
-	// OAuth token, then the API key.
-	assert.deepEqual(by_id.get('anthropic'), [
-		'ANTHROPIC_AUTH_TOKEN',
-		'ANTHROPIC_OAUTH_TOKEN',
-		'ANTHROPIC_API_KEY',
-	]);
+	assert.deepEqual(by_id.get('anthropic'), ['ANTHROPIC_API_KEY']);
 	assert.deepEqual(by_id.get('openai'), ['OPENAI_API_KEY']);
 	// OAuth-only provider, and Bedrock's ambient AWS credentials, read no key env var.
 	assert.deepEqual(by_id.get('openai-codex'), []);

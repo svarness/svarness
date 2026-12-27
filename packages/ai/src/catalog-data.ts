@@ -15103,10 +15103,6 @@ const catalog_spec: readonly CatalogSpecEntry[] = [
 			baseUrl: 'https://api.anthropic.com',
 			auth: {
 				apiKey: { name: 'Anthropic API key', login: true },
-				oauth: {
-					name: 'Anthropic (Claude Pro/Max)',
-					isSubscription: true,
-				},
 			},
 		},
 		models: [
@@ -15337,11 +15333,7 @@ const catalog_spec: readonly CatalogSpecEntry[] = [
 			},
 		],
 		classifiers: [],
-		env_keys: [
-			'ANTHROPIC_AUTH_TOKEN',
-			'ANTHROPIC_OAUTH_TOKEN',
-			'ANTHROPIC_API_KEY',
-		],
+		env_keys: ['ANTHROPIC_API_KEY'],
 	},
 	{
 		provider: {

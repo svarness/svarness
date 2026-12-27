@@ -15,7 +15,7 @@ report.
 ```sh
 (
   set -eu
-  report=security/sbom/svarness-0.23.0-linux-x64.cdx.json
+  report=security/sbom/svarness-0.24.0-linux-x64.cdx.json
   spec=$(jq -r '.metadata.component | .name + "@" + .version' "$report")
   expected=$(jq -r '.metadata.properties[] | select(.name=="svarness:integrity").value' "$report")
   revision=$(jq -r '.metadata.properties[] | select(.name=="svarness:revision").value' "$report")
@@ -41,6 +41,25 @@ infer provenance from a valid registry signature. See
 [post-approval verification](../docs/releases.md#verify-provenance-after-approval)
 for the expected workflow and source. A staging rehearsal is not proof
 that npm published an attestation.
+
+## Release 0.24.0
+
+The
+[staging run](https://github.com/svarness/svarness/actions/runs/52109553044)
+at
+[9b8cc20e](https://github.com/svarness/svarness/commit/9b8cc20e45f071f051ebcf18c3f71fe13acd3df4)
+produced the Linux x64 reports for
+[CLI 0.24.0](sbom/svarness-0.24.0-linux-x64.cdx.json),
+[Agents 0.3.5](sbom/@svarness-agents-0.3.5-linux-x64.cdx.json),
+[MCP 0.3.0](sbom/@svarness-mcp-0.3.0-linux-x64.cdx.json) and
+[Sandbox 0.4.0](sbom/@svarness-sandbox-0.4.0-linux-x64.cdx.json). The
+[verification record](https://github.com/svarness/svarness/issues/875#issuecomment-8120661388)
+covers npm signatures, provenance and dependency resolution.
+
+The CLI report flags missing top-level licence or notice files for
+`@resvg/resvg-js-linux-x64-gnu`, `is-reference`, `locate-character`
+and `opentui-svelte`. The licence for `svelte-toolbelt` needs review.
+The three extension reports have no review flags.
 
 ## CLI 0.23.0 and standalone Code Mode
 

@@ -1,8 +1,9 @@
 ---
 title: Sessions and agents in extensions
 description:
-  Read chat history and usage, call extension tools, start child
-  conversations and connect remote workspaces.
+  Read chat history and usage, run background shell tasks, call
+  extension tools, start child conversations and connect remote
+  workspaces.
 ---
 
 # Sessions and agents in extensions
@@ -10,7 +11,8 @@ description:
 For a
 [slash command](extension-ui.md#add-a-command-and-an-f2-setting), use
 the [current session](#use-the-current-session) to read messages,
-[call a tool](#call-an-extension-tool) or
+[call a tool](#call-an-extension-tool),
+[run a background command](#run-a-background-command) or
 [check usage](#read-session-usage). To run your own agents, create
 [child conversations](#child-conversations) and choose a
 [workspace](#workspace-adapters) for their tools. See the
@@ -101,6 +103,45 @@ Pass `{ structured: true }` as the third argument when you need the
 full text of a structured result. Parse and validate it yourself, as
 [Agents](https://github.com/svarness/svarness/blob/main/extensions/agents/src/messaging.ts)
 does for peer discovery.
+
+### Run a background command
+
+Use [`session.tasks`](../packages/app/src/extensions/session.ts) for
+the same [background tasks](shell.md#background-tasks) as `/tasks`,
+the model and Code Mode. The handle belongs to the current session.
+Local `!!` commands are not available to extensions.
+
+```ts
+import type { HarnessApi } from 'svarness';
+
+export default function (api: HarnessApi) {
+	api.register_command({
+		name: 'project-tests',
+		description: 'Run tests or check an earlier run by ID',
+		takes_args: true,
+		async run(args, { session }) {
+			if (!session) return 'No active session.';
+			const { tasks } = session;
+			const task = args.trim()
+				? await tasks.status(args.trim())
+				: await tasks.start({ command: 'pnpm test' });
+			return `${task.id}: ${task.status}\n${task.output}`;
+		},
+	});
+}
+```
+
+`start` returns a snapshot without waiting for the process to exit.
+Pass `timeout_seconds` to limit the run or `wake: true` to request a
+model follow-up on completion. `await tasks.list()` returns masked
+snapshots, including finished tasks. `await tasks.cancel(id)` waits
+for the task to stop and returns the final snapshot. Use
+`await tasks.status(id)` to check status, output and exit code.
+
+The [task tools](../packages/model/src/tools/task.ts) run tool hooks.
+Starts also pass through the `run_command` call hook. A blocked call
+or a result hook replacing a snapshot rejects the request. This
+includes `list()`, which reads each task through `status`.
 
 ### Read session usage
 

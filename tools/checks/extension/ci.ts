@@ -7,6 +7,7 @@ import {
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { basename, join, resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
 import { extension_directories } from '../files.ts';
 
 export function check_installed_host(directory: string) {
@@ -29,6 +30,63 @@ export function check_installed_host(directory: string) {
 				`The CLI installation includes an extension: ${pkg.name}`,
 			);
 	}
+}
+
+function check_tasks(install: string) {
+	const root = resolve(import.meta.dirname, '../../..');
+	const cwd = resolve(install);
+	const fixture = join(cwd, 'task-extension.mts');
+	cpSync(
+		join(import.meta.dirname, 'task-extension.ts.fixture'),
+		fixture,
+	);
+	execFileSync(
+		join(root, 'node_modules/.bin/tsc'),
+		[
+			'--ignoreConfig',
+			'--noEmit',
+			'--strict',
+			'--skipLibCheck',
+			'--target',
+			'esnext',
+			'--module',
+			'nodenext',
+			'--typeRoots',
+			join(root, 'node_modules/@types'),
+			'--types',
+			'node',
+			fixture,
+		],
+		{ cwd, stdio: 'inherit' },
+	);
+
+	const output = execFileSync(
+		join(cwd, 'node_modules/.bin/svarness'),
+		[
+			'--approve',
+			'-e',
+			fixture,
+			'--model',
+			'deepseek/deepseek-flash',
+			'--print',
+			'Test tasks',
+		],
+		{
+			cwd,
+			timeout: 15_000,
+			encoding: 'utf8',
+			env: {
+				HOME: cwd,
+				PATH: process.env.PATH,
+				SVARNESS_DB_PATH: ':memory:',
+				DEEPSEEK_API_KEY: 'offline',
+				NODE_OPTIONS: `--import=${pathToFileURL(fixture).href}`,
+			},
+		},
+	);
+
+	if (output.trim() !== 'Packed extension tasks passed')
+		throw new Error(`Packed extension tasks failed: ${output}`);
 }
 
 export function check_extensions(
@@ -85,8 +143,10 @@ export function check_extensions(
 if (import.meta.main) {
 	const [mode, directory, selected] = process.argv.slice(2);
 
-	if (mode === 'host') check_installed_host(directory);
-	else if (mode === 'extensions') {
+	if (mode === 'host') {
+		check_installed_host(directory);
+		check_tasks(directory);
+	} else if (mode === 'extensions') {
 		const archives = readdirSync(directory).filter((name) =>
 			name.endsWith('.tgz'),
 		);

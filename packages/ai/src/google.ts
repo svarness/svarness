@@ -702,14 +702,16 @@ function model_content(
 		{ role: 'assistant' }
 	>,
 ): WireObject | undefined {
-	const same_provider_and_model =
-		message.provider === model.provider && message.model === model.id;
+	const same_model =
+		message.provider === model.provider &&
+		message.api === model.api &&
+		message.model === model.id;
 
 	const parts: WireObject[] = [];
 
 	for (const block of message.content) {
 		if (block.type === 'text') {
-			const signature = same_provider_and_model
+			const signature = same_model
 				? replayable_signature(block.textSignature)
 				: undefined;
 
@@ -729,34 +731,26 @@ function model_content(
 		}
 
 		if (block.type === 'thinking') {
-			if (same_provider_and_model) {
-				const signature = replayable_signature(
-					block.thinkingSignature,
-				);
+			// Another model's thinking, signed or not, is not replay data here.
+			if (!same_model) continue;
 
-				if (block.thinking.trim() === '' && signature === undefined)
-					continue;
+			const signature = replayable_signature(block.thinkingSignature);
 
-				const part: WireObject = {
-					thought: true,
-					text: sanitize_surrogates(block.thinking),
-				};
-
-				if (signature !== undefined)
-					part.thoughtSignature = signature;
-
-				parts.push(part);
+			if (block.thinking.trim() === '' && signature === undefined)
 				continue;
-			}
 
-			// Another provider's or model's signature is unusable; the text stays.
-			if (block.thinking.trim() === '') continue;
+			const part: WireObject = {
+				thought: true,
+				text: sanitize_surrogates(block.thinking),
+			};
 
-			parts.push({ text: sanitize_surrogates(block.thinking) });
+			if (signature !== undefined) part.thoughtSignature = signature;
+
+			parts.push(part);
 			continue;
 		}
 
-		const signature = same_provider_and_model
+		const signature = same_model
 			? replayable_signature(block.thoughtSignature)
 			: undefined;
 

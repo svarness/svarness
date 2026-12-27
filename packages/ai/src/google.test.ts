@@ -68,6 +68,21 @@ function gemini_model(overrides: Partial<Model> = {}): Model {
 	return { ...gemini_base, ...overrides };
 }
 
+const usage = {
+	input: 0,
+	output: 0,
+	cacheRead: 0,
+	cacheWrite: 0,
+	totalTokens: 0,
+	cost: {
+		input: 0,
+		output: 0,
+		cacheRead: 0,
+		cacheWrite: 0,
+		total: 0,
+	},
+};
+
 function vertex_model(overrides: Partial<Model> = {}): Model {
 	return { ...vertex_base, ...overrides };
 }
@@ -739,41 +754,99 @@ void test('replays the transcript in the Gemini shape', async () => {
 	assert.equal(contents.length, 3);
 });
 
-void test("drops another model's thinking signature but keeps its text", async () => {
+void test("drops another model's thinking but keeps the reply and its tool round", async () => {
+	const { requests } = await run(
+		{
+			messages: [
+				{ role: 'user', content: 'where is Oslo?', timestamp: 0 },
+				{
+					role: 'assistant',
+					api: 'anthropic-messages',
+					provider: 'anthropic',
+					model: 'claude-sonnet-4-5',
+					content: [
+						{
+							type: 'thinking',
+							thinking: 'the user wants the lookup',
+							thinkingSignature: 'c2ln',
+						},
+						{ type: 'text', text: 'looking it up' },
+						{
+							type: 'toolCall',
+							id: 'toolu_1',
+							name: 'lookup',
+							arguments: { city: 'Oslo' },
+							thoughtSignature: 'c2ln',
+						},
+					],
+					usage,
+					stopReason: 'toolUse',
+					timestamp: 0,
+				},
+				{
+					role: 'toolResult',
+					toolCallId: 'toolu_1',
+					toolName: 'lookup',
+					content: [{ type: 'text', text: 'oslo' }],
+					isError: false,
+					timestamp: 0,
+				},
+			],
+		},
+		[finish_chunk('STOP')],
+		{ model: vertex_base, env: { GOOGLE_CLOUD_LOCATION: 'global' } },
+	);
+
+	// The thinking is not replayed as a text part the new model would read as
+	// its own reply; the text, the tool call and its result stay.
+	const contents = wire_list(requests[0].body.contents, 'contents');
+
+	assert.deepEqual(contents[1], {
+		role: 'model',
+		parts: [
+			{ text: 'looking it up' },
+			{
+				functionCall: {
+					name: 'lookup',
+					args: { city: 'Oslo' },
+					id: 'toolu_1',
+				},
+			},
+		],
+	});
+	assert.deepEqual(contents[2], {
+		role: 'user',
+		parts: [
+			{
+				functionResponse: {
+					name: 'lookup',
+					response: { output: 'oslo' },
+					id: 'toolu_1',
+				},
+			},
+		],
+	});
+	assert.equal(contents.length, 3);
+});
+
+void test('drops a signature from another api of the same provider and model', async () => {
 	const { requests } = await run(
 		{
 			messages: [
 				{
 					role: 'assistant',
-					api: 'google-vertex',
-					provider: 'google-vertex',
-					model: 'gemini-4-neon',
+					api: 'google-generative-ai',
+					provider: vertex_base.provider,
+					model: vertex_base.id,
 					content: [
 						{
 							type: 'thinking',
-							thinking: 'other',
+							thinking: 'other api',
 							thinkingSignature: 'AAAA',
 						},
-						{
-							type: 'text',
-							text: 'older answer',
-							textSignature: 'AAAA',
-						},
+						{ type: 'text', text: 'answer', textSignature: 'AAAA' },
 					],
-					usage: {
-						input: 0,
-						output: 0,
-						cacheRead: 0,
-						cacheWrite: 0,
-						totalTokens: 0,
-						cost: {
-							input: 0,
-							output: 0,
-							cacheRead: 0,
-							cacheWrite: 0,
-							total: 0,
-						},
-					},
+					usage,
 					stopReason: 'stop',
 					timestamp: 0,
 				},
@@ -787,7 +860,7 @@ void test("drops another model's thinking signature but keeps its text", async (
 		wire_list(requests[0].body.contents, 'contents')[0],
 		{
 			role: 'model',
-			parts: [{ text: 'other' }, { text: 'older answer' }],
+			parts: [{ text: 'answer' }],
 		},
 	);
 });

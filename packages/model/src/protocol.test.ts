@@ -1260,7 +1260,7 @@ const image = {
 
 const text_only = { ...model_info, input: ['text'] };
 
-test('user images become image content, and omitted ones a text note', async () => {
+test('replay names omitted images and renumbers the remaining references', async () => {
 	const {
 		requests: [request],
 	} = await tool_reply('Hello!', {
@@ -1269,7 +1269,6 @@ test('user images become image content, and omitted ones a text note', async () 
 				role: 'user',
 				text: 'look [Image #1] [Image #2]',
 				images: [
-					{ ...image, data: 'AAAA', bytes: 3 },
 					{
 						...image,
 						name: 'old.png',
@@ -1277,6 +1276,7 @@ test('user images become image content, and omitted ones a text note', async () 
 						bytes: 9,
 						omitted: true,
 					},
+					{ ...image, data: 'AAAA', bytes: 3 },
 				],
 			},
 		],
@@ -1285,7 +1285,7 @@ test('user images become image content, and omitted ones a text note', async () 
 	expect(request.messages[0].content).toEqual([
 		{
 			type: 'text',
-			text: 'look [Image #1] [Image #2]\n[image omitted: old.png]',
+			text: 'look [image omitted: old.png] [Image #1]',
 		},
 		{ type: 'image', data: 'AAAA', mimeType: 'image/png' },
 	]);

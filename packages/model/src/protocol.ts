@@ -12,6 +12,7 @@ import {
 	type TextContent,
 	type ToolCall,
 } from '@svarness/ai';
+import { restore_image_chips } from '@svarness/core';
 import type {
 	ChatModel,
 	ImageAttachment,
@@ -141,17 +142,15 @@ export function user_content(
 	text: string,
 	images: readonly ImageAttachment[],
 ): (TextContent | ImageContent)[] {
-	const notes = images.flatMap((i) =>
-		i.omitted ? [`[image omitted: ${i.name}]`] : [],
-	);
+	const restored = restore_image_chips(text, images);
 
 	return [
-		{ type: 'text', text: [text, ...notes].join('\n') },
-		...images.flatMap((i): ImageContent[] =>
-			i.omitted
-				? []
-				: [{ type: 'image', data: i.data, mimeType: i.mime }],
-		),
+		{ type: 'text', text: restored.text },
+		...restored.images.map((image): ImageContent => ({
+			type: 'image',
+			data: image.data,
+			mimeType: image.mime,
+		})),
 	];
 }
 

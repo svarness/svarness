@@ -1,6 +1,6 @@
 import { PhotonImage } from '@silvia-odwyer/photon-node';
-import type { ExtensionAttachment } from '@svarness/domain/harness-api';
 import { Conversation } from '@svarness/core';
+import type { ExtensionAttachment } from '@svarness/domain/harness-api';
 import { mkdtempDisposableSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -20,13 +20,13 @@ const part = {
 	file_data: data,
 };
 
-function response(tool: boolean) {
+function response(tool: number, input_tokens = 0) {
 	const item = tool
 		? {
 				type: 'function_call',
 				name: 'list',
-				call_id: 'call_1',
-				id: 'fc_1',
+				call_id: `call_${tool}`,
+				id: `fc_${tool}`,
 				arguments: '{"path":"."}',
 			}
 		: {
@@ -38,7 +38,10 @@ function response(tool: boolean) {
 	const events = [
 		{ type: 'response.output_item.added', output_index: 0, item },
 		{ type: 'response.output_item.done', output_index: 0, item },
-		{ type: 'response.completed', response: { status: 'completed' } },
+		{
+			type: 'response.completed',
+			response: { status: 'completed', usage: { input_tokens } },
+		},
 	];
 
 	return new Response(
@@ -83,6 +86,7 @@ async function offline(provider: string, fail = false) {
 	const access = await open_model_access({ auth_path });
 	onTestFinished(() => access.close());
 	const compaction = { enabled: false, keep_recent_tokens: 1 };
+	const second = vi.fn((_window: number) => response(0));
 	const bodies: string[] = [];
 	const contexts: string[] = [];
 	const stream = access.stream.bind(access);
@@ -102,15 +106,11 @@ async function offline(provider: string, fail = false) {
 
 				bodies.push(json);
 
-				if (compaction.enabled && bodies.length === 2)
-					return Response.json(
-						{ error: { code: 'context_length_exceeded' } },
-						{ status: 400 },
-					);
+				if (fail) return new Response(json, { status: 400 });
 
-				return fail
-					? new Response(json, { status: 400 })
-					: response(bodies.length === 1);
+				if (bodies.length === 2) return second(model.contextWindow);
+
+				return response(bodies.length === 1 ? 1 : 0);
 			},
 		});
 	};
@@ -149,6 +149,7 @@ async function offline(provider: string, fail = false) {
 	return {
 		chat,
 		compaction,
+		second,
 		images,
 		send: () =>
 			chat.send_batch([{ text: 'Read the file' }], {
@@ -305,39 +306,49 @@ test.each([codex.provider, openai.provider])(
 	},
 );
 
-test('overflow after steering keeps the attachment on its original message, not the summary or steer', async () => {
-	const { chat, send, model, bodies, compaction } = await offline(
-		openai.provider,
-	);
+test.each(['threshold', 'overflow'])(
+	'%s compaction after steering keeps the attachment on its original message',
+	async (trigger) => {
+		const { chat, send, model, bodies, compaction, second } =
+			await offline(openai.provider);
 
-	compaction.enabled = true;
-	chat.restore([
-		{ role: 'user', text: 'Earlier' },
-		{ role: 'assistant', text: 'Done' },
-		{ role: 'user', text: 'Earlier again' },
-		{ role: 'assistant', text: 'Done' },
-	]);
-	model.summarize = async ({ messages }) => {
-		expect(JSON.stringify(messages)).not.toContain(data);
+		compaction.enabled = true;
+		second.mockImplementationOnce((window) =>
+			trigger === 'threshold'
+				? response(2, window - 1000)
+				: Response.json(
+						{ error: { code: 'context_length_exceeded' } },
+						{ status: 400 },
+					),
+		);
+		chat.restore([
+			{ role: 'user', text: 'Earlier' },
+			{ role: 'assistant', text: 'Done' },
+			{ role: 'user', text: 'Earlier again' },
+			{ role: 'assistant', text: 'Done' },
+		]);
+		model.summarize = async ({ messages }) => {
+			expect(JSON.stringify(messages)).not.toContain(data);
 
-		return { summary: 'Earlier tasks', tokens: 3 };
-	};
+			return { summary: 'Earlier tasks', tokens: 3 };
+		};
 
-	const sent = send();
-	chat.enqueue('Also', [], 'steer');
-	await sent;
-	expect(chat.error).toBeUndefined();
-	expect(bodies).toHaveLength(3);
-	const final = bodies[2];
-	expect(final).toContain('Earlier tasks');
-	expect(final).toContain('Also');
-	expect(final.match(/input_file/g)).toHaveLength(1);
-	expect(JSON.parse(final).input).toContainEqual({
-		role: 'user',
-		content: [{ type: 'input_text', text: 'Read the file' }, part],
-	});
-	expect(JSON.stringify(chat.messages)).not.toContain(data);
-});
+		const sent = send();
+		chat.enqueue('Also', [], 'steer');
+		await sent;
+		expect(chat.error).toBeUndefined();
+		expect(bodies).toHaveLength(3);
+		const final = bodies[2];
+		expect(final).toContain('Earlier tasks');
+		expect(final).toContain('Also');
+		expect(final.match(/input_file/g)).toHaveLength(1);
+		expect(JSON.parse(final).input).toContainEqual({
+			role: 'user',
+			content: [{ type: 'input_text', text: 'Read the file' }, part],
+		});
+		expect(JSON.stringify(chat.messages)).not.toContain(data);
+	},
+);
 
 test('switching providers cannot redirect an attachment', async () => {
 	const { chat, send, target, bodies } = await offline(

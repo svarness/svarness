@@ -16,7 +16,6 @@ import type {
 import { last_request, task_wakes } from '@svarness/rules';
 import { revert_all, type RevertSummary } from './change/run.ts';
 import {
-	type AttachedTurn,
 	apply_compaction,
 	model_message,
 	once_per_request,
@@ -24,6 +23,7 @@ import {
 	sent_messages,
 	turn_compactor,
 	write_compaction,
+	type AttachedTurn,
 } from './compaction.ts';
 import { ComposerShell } from './composer-shell.svelte.ts';
 import type { ConversationOptions } from './conversation-options.ts';
@@ -262,18 +262,20 @@ export class Conversation {
 	) {
 		const settings = this.#options.compaction;
 
-		// Steering can add later user messages. Keep the attachment's own turn in the retained tail.
-		const through = attached && this.messages.length;
+		// Count steering messages, but never cut past the attachment's owner.
+		const keep_from =
+			attached && this.messages.indexOf(attached.owner);
 
 		return turn_compactor(
 			(added) =>
 				live() && settings?.().enabled
 					? plan_compaction(
-							$state.snapshot(this.messages.slice(0, through)),
+							$state.snapshot(this.messages),
 							this.#model,
 							{
 								settings: settings(),
 								force: added === undefined,
+								keep_from,
 								added,
 							},
 						)

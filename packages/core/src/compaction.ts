@@ -117,10 +117,12 @@ export function plan_compaction(
 		settings = { enabled: false },
 		force,
 		added = 0,
+		keep_from,
 	}: {
 		settings?: CompactionSettings;
 		force: boolean;
 		added?: number;
+		keep_from?: number;
 	},
 ): CompactionPlan | undefined {
 	if (force && !(model.plan_compaction && model.summarize))
@@ -132,6 +134,7 @@ export function plan_compaction(
 		settings,
 		used: meter && meter.used + added,
 		window: meter?.window,
+		keep_from,
 		force,
 	});
 }

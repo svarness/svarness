@@ -5,6 +5,8 @@ on:
     - cron: '17 6 * * *'
   workflow_dispatch:
 
+concurrency: model-catalog-${{ github.ref }}
+
 permissions:
   contents: read
 
@@ -39,5 +41,40 @@ jobs:
           path: |
             ${{ runner.temp }}/catalog/models-dev.json
             ${{ runner.temp }}/catalog/report.json
+            ${{ runner.temp }}/catalog/selection.json
             ${{ runner.temp }}/catalog/summary.md
           if-no-files-found: error
+      - name: Generate and test the proposed catalog
+        run: |
+          pnpm run catalog:apply "$RUNNER_TEMP/catalog/models-dev.json" "$RUNNER_TEMP/catalog/selection.json"
+          if ! git diff --quiet -- packages/ai/src/catalog-data.ts; then
+            pnpm --filter @svarness/ai test
+          fi
+      - uses: actions/upload-artifact@v7
+        with:
+          name: catalog-proposal
+          overwrite: true
+          path: packages/ai/src/catalog-data.ts
+          if-no-files-found: error
+
+  propose:
+    needs: catalog
+    if:
+      github.ref == format('refs/heads/{0}',
+      github.event.repository.default_branch)
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+      - uses: actions/download-artifact@v8
+        with:
+          name: catalog-proposal
+          path: ${{ runner.temp }}/proposal
+      - name: Open or refresh the catalog pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: bash packages/ai/catalog/open-pr.sh

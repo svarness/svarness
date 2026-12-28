@@ -2,10 +2,14 @@
 
 From the repository root, run `pnpm run catalog:review /tmp/catalog`.
 [The daily job](../../../.github/workflows/model-catalog.yml) runs the
-same comparison. Both produce a summary, a JSON report and the exact
-[models.dev v2](https://models.dev/experimental/v2.0/api.json) input.
-To replay a report offline, pass the saved `models-dev.json` as the
-second argument.
+same comparison. Both save a summary, a report, a selection and the
+exact [models.dev v2](https://models.dev/experimental/v2.0/api.json)
+input. To replay a report offline, pass the saved `models-dev.json` as
+the second argument.
+
+The daily job opens or updates one PR for price and token limit
+changes to bundled models. To reproduce the diff locally, run
+`pnpm run catalog:apply /tmp/catalog/models-dev.json /tmp/catalog/selection.json`.
 
 ## Compare reviews
 

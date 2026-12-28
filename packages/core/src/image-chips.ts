@@ -1,3 +1,5 @@
+import type { ImageAttachment } from '@svarness/domain';
+
 export const chip_token = (n: number) => `[Image #${n}]`;
 
 export const chip_pattern = /\[Image #(\d+)\]/gu;
@@ -13,6 +15,29 @@ export function replace_chips(
 		chip_pattern,
 		(token, n: string) => labels[Number(n) - 1] ?? token,
 	);
+}
+
+export function restore_image_chips(
+	text: string,
+	images: readonly ImageAttachment[],
+) {
+	if (!images.some((image) => image.omitted)) return { text, images };
+	let next = 1;
+	const notes: string[] = [];
+
+	const labels = images.map((image, i) => {
+		if (!image.omitted) return chip_token(next++);
+		const note = '[image omitted: ' + image.name + ']';
+
+		if (!text.includes(chip_token(i + 1))) notes.push(note);
+
+		return note;
+	});
+
+	return {
+		text: [replace_chips(text, labels), ...notes].join('\n'),
+		images: images.filter((image) => !image.omitted),
+	};
 }
 
 export const chip_label = (index: number, name: string) =>

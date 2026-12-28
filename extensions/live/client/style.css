@@ -1,0 +1,164 @@
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@source './**/*.svelte';
+
+@theme inline {
+	--color-card: var(--panel);
+	--color-destructive: var(--danger);
+	--color-warning: var(--warning);
+	--color-success: var(--success);
+	--color-foreground: var(--text);
+	--color-secondary: var(--surface);
+	--color-primary: var(--accent);
+	--color-muted-foreground: var(--muted);
+	--color-link: var(--accent);
+	--color-input: var(--border);
+	--color-border: var(--border);
+	--color-ring: var(--accent);
+}
+
+/* The standalone client uses the observability dashboard's Midnight defaults. */
+:root {
+	color-scheme: dark;
+	--bg: #101724;
+	--surface: #1b2638;
+	--text: #eef3fa;
+	--muted: #adbad0;
+	--accent: #96c6ff;
+	--border: #74859e;
+	--success: #89dec1;
+	--warning: #f4c979;
+	--danger: #ffacac;
+	--user: #d4b7ff;
+	--mono: monospace;
+	--panel: color-mix(in srgb, var(--surface) 45%, var(--bg));
+}
+
+@layer base {
+	*,
+	::before,
+	::after {
+		box-sizing: border-box;
+		border: 0 solid;
+	}
+	body,
+	h1,
+	h2,
+	p {
+		margin: 0;
+	}
+	body {
+		background: var(--bg);
+		color: var(--text);
+		font: var(--font-weight, normal) 14px/1.55 var(--mono);
+		font-variant-ligatures: var(--ligatures, normal);
+	}
+	h1,
+	h2 {
+		font-size: inherit;
+	}
+	button {
+		font: inherit;
+		cursor: pointer;
+	}
+	button:disabled {
+		cursor: default;
+	}
+	:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 1px;
+	}
+	svg {
+		width: 1.1em;
+		height: 1.1em;
+		flex-shrink: 0;
+	}
+}
+
+.status,
+.bar,
+.controls {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 0.5rem;
+}
+.status {
+	border-bottom: 1px solid var(--border);
+	padding: 0.8rem clamp(1rem, 3vw, 4rem);
+}
+.brand,
+.log strong {
+	color: var(--accent);
+}
+.model {
+	margin-inline-start: auto;
+	color: var(--muted);
+}
+main {
+	display: grid;
+	gap: 1rem;
+	width: min(58rem, 100% - 2rem);
+	margin: 1rem auto;
+	overflow-wrap: anywhere;
+}
+.bar {
+	justify-content: space-between;
+	min-height: 2.25rem;
+}
+[role='alert'] {
+	color: var(--danger);
+}
+video,
+audio {
+	width: 100%;
+	min-width: 0;
+}
+video {
+	max-height: 36vh;
+	background: var(--bg);
+	border-radius: 0.375rem;
+}
+.log {
+	border-top: 1px solid var(--border);
+	margin-top: 0.5rem;
+	padding-block: 0.75rem;
+	overflow-y: auto;
+	max-height: 45vh;
+}
+.log p + p {
+	margin-top: 1rem;
+}
+.log strong {
+	display: block;
+}
+.log .user {
+	color: var(--user);
+}
+.log span {
+	white-space: pre-wrap;
+}
+.empty {
+	display: grid;
+	justify-items: center;
+	gap: 0.75rem;
+	padding: 2.5rem 0;
+	color: var(--muted);
+	text-align: center;
+}
+.empty svg {
+	width: 2rem;
+	height: 2rem;
+}
+@media (max-width: 32rem) {
+	.controls button {
+		flex: 1 auto;
+	}
+	.model {
+		display: none;
+	}
+	.status [data-slot='badge'] {
+		margin-inline-start: auto;
+	}
+}

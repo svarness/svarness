@@ -39,8 +39,14 @@ the generated files before replacing local variants. Dependencies in
   from it fails `src/lib/server/docs.test.ts`.
 - [Security & Trust](../../security/README.md) is the source for
   `/security`. Its headings also supply the page outline. The
-  [recorded inventories](../../security/sbom/) supply the release
-  downloads at `/security/inventory`.
+  [inventory page](src/routes/security/inventory/+page.svelte) links
+  to CycloneDX assets on
+  [GitHub Releases](https://github.com/svarness/svarness/releases).
+  The [index](src/lib/server/inventories.ts) checks each asset digest
+  and reads the report metadata at build time. The
+  [Worker](src/worker.ts) refreshes `/api/inventories` hourly, reusing
+  unchanged summaries in KV. It redirects old `/security/sbom/` URLs
+  to the same assets.
 - Links in the docs and security index: published guides open at
   `/docs/<page>` and the inventory guide opens the release downloads;
   other local files open on GitHub (`src/lib/docs/links.ts`).
@@ -88,9 +94,9 @@ the generated files before replacing local variants. Dependencies in
 Cloudflare builds and deploys the site itself: the Cloudflare GitHub
 app watches the repository, and every push to `main` runs a Workers
 build. The [Worker config](../../wrangler.jsonc) serves the static
-assets and schedules the extension catalogue refresh. The settings
-live in the dashboard (Workers & Pages → svarness → Settings →
-Builds):
+assets and schedules the catalogue and inventory refreshes. The
+settings live in the dashboard (Workers & Pages → svarness → Settings
+→ Builds):
 
 - Production branch: `main`
 - Build command: `pnpm run site:build`

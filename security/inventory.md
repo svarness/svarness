@@ -1,9 +1,10 @@
 # Release inventories
 
 [Download the reports](https://svarness.com/security/inventory) or
-[browse the versioned JSON files](sbom/). Each CycloneDX 1.5 report
-covers one npm archive and the dependencies observed on one platform.
-The licence inventory is part of the JSON, not a separate attestation.
+[browse GitHub Release assets](https://github.com/svarness/svarness/releases).
+Each CycloneDX 1.5 report covers one npm archive and the dependencies
+observed on one platform. The licence inventory is part of the JSON,
+not a separate attestation.
 
 ## Verify a published archive
 
@@ -15,13 +16,14 @@ report.
 ```sh
 (
   set -eu
-  report=security/sbom/svarness-0.26.0-linux-x64.cdx.json
+  d=$(mktemp -d)
+  trap 'rm -rf -- "$d"' EXIT
+  report="$d/svarness-0.26.0-linux-x64.cdx.json"
+  curl -fsSL https://github.com/svarness/svarness/releases/download/svarness%400.26.0/svarness-0.26.0-linux-x64.cdx.json -o "$report"
   spec=$(jq -r '.metadata.component | .name + "@" + .version' "$report")
   expected=$(jq -r '.metadata.properties[] | select(.name=="svarness:integrity").value' "$report")
   revision=$(jq -r '.metadata.properties[] | select(.name=="svarness:revision").value' "$report")
   test "$(git rev-parse "refs/tags/$spec^{commit}")" = "$revision"
-  d=$(mktemp -d)
-  trap 'rm -rf -- "$d"' EXIT
   cd "$d"
   test "$(npm view "$spec" dist.integrity)" = "$expected"
   archive=$(npm pack --ignore-scripts --silent "$spec")
@@ -49,9 +51,11 @@ The
 at
 [8cf8a272](https://github.com/svarness/svarness/commit/8cf8a27294bf98ad6f1e1db8e86ad1d2c84b2af4)
 produced the Linux x64 reports for
-[CLI 0.26.0](sbom/svarness-0.26.0-linux-x64.cdx.json),
-[Agents 0.3.6](sbom/@svarness-agents-0.3.6-linux-x64.cdx.json) and
-[Talk 0.3.0](sbom/@svarness-talk-0.3.0-linux-x64.cdx.json). The
+[CLI 0.26.0](https://github.com/svarness/svarness/releases/download/svarness%400.26.0/svarness-0.26.0-linux-x64.cdx.json),
+[Agents 0.3.6](https://github.com/svarness/svarness/releases/download/svarness%400.26.0/%40svarness-agents-0.3.6-linux-x64.cdx.json)
+and
+[Talk 0.3.0](https://github.com/svarness/svarness/releases/download/svarness%400.26.0/%40svarness-talk-0.3.0-linux-x64.cdx.json).
+The
 [verification record](https://github.com/svarness/svarness/issues/875#issuecomment-8149018616)
 covers npm signatures, provenance and dependency resolution. The CLI
 has the same five licence and notice flags as [0.24.0](#release-0240).
@@ -64,7 +68,7 @@ The
 at
 [190263b6](https://github.com/svarness/svarness/commit/190263b63f573011589e244e9a8a98482a79ef38)
 produced the
-[CLI 0.25.0 Linux x64 report](sbom/svarness-0.25.0-linux-x64.cdx.json).
+[CLI 0.25.0 Linux x64 report](https://github.com/svarness/svarness/releases/download/svarness%400.25.0/svarness-0.25.0-linux-x64.cdx.json).
 The
 [verification record](https://github.com/svarness/svarness/issues/875#issuecomment-8131726991)
 covers npm signatures, provenance and dependency resolution. The CLI
@@ -77,10 +81,12 @@ The
 at
 [9b8cc20e](https://github.com/svarness/svarness/commit/9b8cc20e45f071f051ebcf18c3f71fe13acd3df4)
 produced the Linux x64 reports for
-[CLI 0.24.0](sbom/svarness-0.24.0-linux-x64.cdx.json),
-[Agents 0.3.5](sbom/@svarness-agents-0.3.5-linux-x64.cdx.json),
-[MCP 0.3.0](sbom/@svarness-mcp-0.3.0-linux-x64.cdx.json) and
-[Sandbox 0.4.0](sbom/@svarness-sandbox-0.4.0-linux-x64.cdx.json). The
+[CLI 0.24.0](https://github.com/svarness/svarness/releases/download/svarness%400.24.0/svarness-0.24.0-linux-x64.cdx.json),
+[Agents 0.3.5](https://github.com/svarness/svarness/releases/download/svarness%400.24.0/%40svarness-agents-0.3.5-linux-x64.cdx.json),
+[MCP 0.3.0](https://github.com/svarness/svarness/releases/download/svarness%400.24.0/%40svarness-mcp-0.3.0-linux-x64.cdx.json)
+and
+[Sandbox 0.4.0](https://github.com/svarness/svarness/releases/download/svarness%400.24.0/%40svarness-sandbox-0.4.0-linux-x64.cdx.json).
+The
 [verification record](https://github.com/svarness/svarness/issues/875#issuecomment-8120661388)
 covers npm signatures, provenance and dependency resolution.
 
@@ -103,9 +109,10 @@ report flags a missing top-level notice or licence for
 `@earendil-works/pi-mcp`.
 
 The standalone library ships compiled JavaScript and a worker. The
-[0.1.0 report](sbom/@svarness-codemode-0.1.0-linux-x64.cdx.json) and
-[0.1.1 report](sbom/@svarness-codemode-0.1.1-linux-x64.cdx.json) list
-`quickjs-wasi@3.6.2` as the only installed dependency. See the
+[0.1.0 report](https://github.com/svarness/svarness/releases/download/%40svarness/codemode%400.1.0/%40svarness-codemode-0.1.0-linux-x64.cdx.json)
+and
+[0.1.1 report](https://github.com/svarness/svarness/releases/download/%40svarness/codemode%400.1.1/%40svarness-codemode-0.1.1-linux-x64.cdx.json)
+list `quickjs-wasi@3.6.2` as the only installed dependency. See the
 [verification results](README.md#what-has-been-verified) for the
 provenance of each release.
 
@@ -176,24 +183,30 @@ the run expires. A locally modified checkout is marked
 
 ## Record a report after publication
 
-Keep each candidate report with its original archive. After an
-authorised release, run the following from a checkout with the release
-tags, passing only the packages just published:
+Keep each report beside its original archive. After verifying npm
+publication and pushing the annotated tags, pass only the published
+packages to the
+[preparation script](../apps/site/prepare-inventory.ts). For a CLI
+release with no extensions:
 
 ```sh
-node apps/site/record-inventory.ts "$out/inventory/svarness-VERSION.cdx.json"
-pnpm exec vp fmt security/sbom
+assets=$(mktemp -d)
+node apps/site/prepare-inventory.ts "$assets" "$out/inventory/svarness-$version.cdx.json"
+gh release create "svarness@$version" --verify-tag --title "svarness $version" --notes-file "$notes" "$assets"/*.cdx.json
 ```
 
-Replace `VERSION` with the published version. The
-[recorder](../apps/site/record-inventory.ts) checks the archive
-against the report, the package tag against the recorded revision and
-the integrity against the public npm registry. It writes versioned
-reports under `security/sbom/` without overwriting existing files. It
-does not publish packages or certify the dependency list. Review the
-provenance of the report itself, any checkout changes and the licence
-flags before submitting the reports in a pull request. The website
-builds downloads from those files without registry access.
+The script checks the archive against the report, the package tag
+against the recorded revision and the integrity against npm. It copies
+the original JSON to the output directory with the platform in its
+filename. It does not publish packages or certify the dependency list.
+
+Include reports for extensions shipped with the CLI in the same
+release. For a standalone package, use its own tag and
+`--latest=false`. For an existing release, use `gh release upload`
+with just the missing files. Download the public assets and compare
+them byte for byte with the prepared files. The
+[inventory page](https://svarness.com/security/inventory) links to the
+assets after the next successful refresh.
 
 ## Replay the dependency resolution
 

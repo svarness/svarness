@@ -6,13 +6,13 @@ description: Use when asked to do or continue a svarness release, prepare or und
 
 # Release svarness
 
-“Let’s do a release” covers both PRs and their merges, staging,
-verification, tags and the GitHub Release. The maintainer approves on
-npm. Continue without asking between phases. For a single step or a
+“Let’s do a release” covers the version PR and merge, staging,
+verification, tags and GitHub Release assets. The maintainer approves
+on npm. Continue without asking between phases. For a single step or a
 question, stay within that request.
 
 Use background tasks with `wake: true` for CI, staging, publication
-and deployment. Keep the selection, PRs, source SHA, run attempt and
+and live checks. Keep the selection, PR, source SHA, run attempt and
 stage IDs together. On resume or timeout, reconcile GitHub runs, npm
 stages and published versions before retrying only missing work.
 Investigate failures. Stop for a scope change, a verification mismatch
@@ -34,7 +34,7 @@ or a blocker that needs the maintainer.
    dist-tags. Packages release independently. Open the PR with that
    exact selection.
 
-For both PRs, follow [commit groups](../commit-groups/SKILL.md) and
+Follow [commit groups](../commit-groups/SKILL.md) and
 [PR checks](../subagent-prs/SKILL.md). For a PR-only request, stop
 before merging. Otherwise review the diff, wait for CI, then run
 `gh pr merge NUMBER --merge --match-head-commit HEAD_SHA`. Verify the
@@ -122,20 +122,23 @@ it.
 1. Push missing annotated `name@version` tags for verified packages at
    the staging SHA, not a later HEAD. Verify remote targets and record
    per-package evidence and exceptions in the verification issue.
-2. [Record the inventories](../../../security/inventory.md#record-a-report-after-publication).
-   Test rejection of mismatches. Commit versioned JSON, not tarballs
-   or private registry data. Update the security index and inventory
-   guide. Check [local downloads](../ui-check/SKILL.md), open the
-   inventory PR and merge using the same checks as the version PR.
-3. If the CLI shipped, check for an existing GitHub Release before
-   running
-   `gh release create "svarness@$version" --verify-tag --title "svarness $version" --notes-file "$notes"`.
-   Use shipped changelogs for highlights and upgrades. Link npm, the
-   comparison, staging run, provenance, verification and inventory PR.
-   Verify the published URL and tag, and Latest for a new stable CLI.
-4. [Verify live downloads](../site-deploy/SKILL.md) byte for byte.
-   Report published versions, release and inventory links and
-   exceptions.
+2. [Prepare the verified reports](../../../security/inventory.md#record-a-report-after-publication)
+   in a fresh directory outside the checkout. Attach only the selected
+   `.cdx.json` files, not tarballs, lockfiles or private registry
+   data. No inventory commit or second PR is needed.
+3. Check for existing GitHub Releases and drafts before creating one.
+   Group the CLI and packages shipped alongside it on the CLI tag.
+   Without a CLI release, use each package’s own tag and
+   `--latest=false`. Use `gh release create` with `--verify-tag` and
+   the prepared assets. Use shipped changelogs for highlights and
+   upgrades. Link npm, the comparison, staging run, provenance,
+   verification and downloads. For an existing release, compare the
+   assets first. Upload only missing files. Stop on a mismatch rather
+   than replacing an asset.
+4. Verify the published URL and tag, Latest for a new stable CLI and
+   every public asset against the prepared bytes. Check the
+   [live links](../site-deploy/SKILL.md) after the hourly refresh.
+   Report versions, release and inventory links and exceptions.
 
 ## Undo an accidental local bump
 

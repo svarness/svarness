@@ -54,9 +54,11 @@ phrasing or layout (`.agents/skills/one-source/SKILL.md`).
   Keep semantic links for navigation and preserve file downloads.
 - Keep content with its owner. For example, the
   [security index](../../../security/README.md) supplies the page and
-  outline; [inventory files](../../../security/sbom/) supply release
-  details. Check link rewriting, section anchors, metadata, palette,
-  sitemap and machine-readable links when relevant.
+  outline; the
+  [release index](../../../apps/site/src/lib/server/inventories.ts)
+  reads reports from GitHub Releases. Check link rewriting, section
+  anchors, metadata, palette, sitemap and machine-readable links when
+  relevant.
 - Run `pnpm --filter @svarness/site run check`,
   `pnpm --filter @svarness/site run test` and `pnpm run site:build`.
   Start a fresh `pnpm run site:preview` for the built assets. Check

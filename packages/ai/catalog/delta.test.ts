@@ -72,7 +72,7 @@ void test('accepted findings reappear if the bundled or upstream value changes',
 	}
 });
 
-void test('the daily summary omits recurring keys and does not render feed markup', () => {
+void test('the review summary omits recurring keys and does not render feed markup', () => {
 	const { items } = compare([row()]);
 	const next = row();
 	next.missing.push('bad`\n[link](https://example.invalid)');

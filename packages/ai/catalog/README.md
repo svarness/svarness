@@ -1,8 +1,7 @@
 # Review models.dev updates
 
 From the repository root, run `pnpm run catalog:review /tmp/catalog`.
-[The daily job](../../../.github/workflows/model-catalog.yml) runs the
-same comparison. Both produce a summary, a JSON report and the exact
+It saves a summary, a JSON report and the exact
 [models.dev v2](https://models.dev/experimental/v2.0/api.json) input.
 To replay a report offline, pass the saved `models-dev.json` as the
 second argument.
@@ -10,11 +9,10 @@ second argument.
 ## Compare reviews
 
 `pnpm run catalog:review /tmp/today --previous /tmp/yesterday/report.json`
-compares each finding with the previous report. The daily job caches
-the last successful report. A cache miss produces a full review. The
-summary highlights new and changed findings; `report.json` retains the
-full comparison, including recurring and resolved differences. A
-single model can have several findings.
+compares each finding with the previous report. The summary highlights
+new and changed findings; `report.json` retains the full comparison,
+including recurring and resolved differences. A single model can have
+several findings.
 
 To acknowledge a deliberate difference, copy its `key` and
 `fingerprint` from `report.json` into the `accepted` array in

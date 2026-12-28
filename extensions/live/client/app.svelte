@@ -1,4 +1,15 @@
 <script lang="ts">
+	import Badge from '#lib/components/ui/badge/badge.svelte';
+	import Button from '#lib/components/ui/button/button.svelte';
+	import Card from '#lib/components/ui/card/card.svelte';
+	import ArrowDown from '@lucide/svelte/icons/arrow-down';
+	import AudioLines from '@lucide/svelte/icons/audio-lines';
+	import Mic from '@lucide/svelte/icons/mic';
+	import MicOff from '@lucide/svelte/icons/mic-off';
+	import Phone from '@lucide/svelte/icons/phone';
+	import PhoneOff from '@lucide/svelte/icons/phone-off';
+	import ScreenShare from '@lucide/svelte/icons/screen-share';
+	import ScreenShareOff from '@lucide/svelte/icons/screen-share-off';
 	import { onMount } from 'svelte';
 	import { Call } from './call.svelte.ts';
 
@@ -40,68 +51,70 @@
 	});
 </script>
 
-<main>
-	<header>
-		<h1>
-			<svg
-				aria-hidden="true"
-				viewBox="0 0 28 28"
-				fill="none"
-				stroke="currentColor"
-				stroke-width="3"
-				stroke-linecap="round"
-			>
-				<path d="M3 12v4m5.5-9v14M14 3v22m5.5-16v10M25 12v4" />
-			</svg>
-			Svarness Live
-		</h1>
-		<span class="model">GPT-Live-1.2</span>
-	</header>
+<header class="status">
+	<strong class="brand">svarness</strong>
+	<h1>Live</h1>
+	<span class="model">GPT-Live-1.2</span>
+	<Badge role="status" variant={live ? 'success' : 'default'}>
+		{token ? (call?.phase ?? 'Ready to call') : 'Link required'}
+	</Badge>
+</header>
 
-	<section aria-label="Voice call" class="call">
+<main>
+	<Card class="grid gap-3" role="region" aria-labelledby="voice">
 		<div class="bar">
-			<h2 aria-live="polite" class={{ live }}>
-				{token ? (call?.phase ?? 'Ready to call') : 'Link required'}
-			</h2>
+			<h2 id="voice">Voice call</h2>
 			{#if live && call}
-				<span role="status">
+				<span role="status" class="text-muted-foreground">
 					{call.muted || call.mute_request ? 'Mic muted' : 'Mic on'} ·
 					{call.display ? 'Sharing display' : 'Display off'}
 				</span>
+			{:else if token && (!call || call.phase === 'Ended')}
+				<Button onclick={start} class="text-primary">
+					<Phone aria-hidden="true" /> Start call
+				</Button>
 			{/if}
 		</div>
 		{#if !token}
-			<p role="alert">Open the private Live link from Svarness.</p>
+			<p role="alert">Run /live in Svarness to open a new link.</p>
 		{:else if !call || call.phase === 'Ended'}
-			<p>
+			<p class="text-muted-foreground">
 				OpenAI bills for the call and receives your microphone audio
 				and any display you choose to share. GPT-Live can ask Svarness
 				agents to work in this workspace.
 			</p>
-			<button class="primary" onclick={start}>Start call</button>
 		{:else}
 			<div class="controls">
 				{#if live}
-					<button
+					<Button
 						disabled={!!call.mute_request}
 						onclick={() => call?.toggle_mute()}
 					>
-						{call.muted ? 'Unmute' : 'Mute'}
-					</button>
-					<button
+						{#if call.muted}
+							<Mic aria-hidden="true" /> Unmute
+						{:else}
+							<MicOff aria-hidden="true" /> Mute
+						{/if}
+					</Button>
+					<Button
 						disabled={!call.can_share || call.choosing}
 						onclick={() => call?.toggle_display()}
 					>
-						{call.display ? 'Stop sharing' : 'Share display'}
-					</button>
+						{#if call.display}
+							<ScreenShareOff aria-hidden="true" /> Stop sharing
+						{:else}
+							<ScreenShare aria-hidden="true" /> Share display
+						{/if}
+					</Button>
 				{/if}
-				<button
-					class="end"
+				<Button
+					class="ms-auto text-destructive"
 					disabled={call.phase === 'Ending'}
 					onclick={() => call?.end()}
 				>
+					<PhoneOff aria-hidden="true" />
 					{call.phase === 'Connecting' ? 'Cancel' : 'End call'}
-				</button>
+				</Button>
 			</div>
 			{#if live && !call.can_share}
 				<p>Display sharing is unavailable for this call.</p>
@@ -128,17 +141,17 @@
 			aria-label="GPT-Live audio"
 		></audio>
 		{#if call?.agent}
-			<p class="agent" role="status">{call.agent}</p>
+			<p class="text-primary" role="status">{call.agent}</p>
 		{/if}
-	</section>
+	</Card>
 
-	<section aria-labelledby="transcript">
+	<Card role="region" aria-labelledby="transcript">
 		<div class="bar">
 			<h2 id="transcript">Transcript</h2>
 			{#if !following}
-				<button class="latest" onclick={latest}>
-					Jump to latest ↓
-				</button>
+				<Button variant="ghost" onclick={latest}>
+					Jump to latest <ArrowDown aria-hidden="true" />
+				</Button>
 			{/if}
 		</div>
 		<!-- svelte-ignore a11y_no_noninteractive_tabindex (Keyboard users can scroll through the transcript.) -->
@@ -162,11 +175,12 @@
 				</p>
 			{:else}
 				<p class="empty">
+					<AudioLines aria-hidden="true" />
 					{live
 						? 'Listening for speech…'
 						: 'Both sides of the conversation will appear here.'}
 				</p>
 			{/each}
 		</div>
-	</section>
+	</Card>
 </main>

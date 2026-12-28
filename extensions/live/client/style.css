@@ -1,137 +1,114 @@
-:root {
-	color-scheme: light dark;
-	--surface: light-dark(#fff, #1b1f25);
-	--edge: light-dark(#d9dfe3, #363d46);
-	--quiet: light-dark(#52616d, #abb7c3);
-	--voice: light-dark(#006d61, #69deca);
-	--tint: light-dark(#e4f5f0, #183730);
-	--stop: light-dark(#aa3040, #ff9ca5);
-	color: light-dark(#18212a, #eef3f6);
-	background: light-dark(#f4f6f7, #12151a);
-	font:
-		1rem/1.55 system-ui,
-		sans-serif;
+@layer theme, base, components, utilities;
+@import 'tailwindcss/theme.css' layer(theme);
+@import 'tailwindcss/utilities.css' layer(utilities) source(none);
+@source './**/*.svelte';
+
+@theme inline {
+	--color-card: var(--panel);
+	--color-destructive: var(--danger);
+	--color-warning: var(--warning);
+	--color-success: var(--success);
+	--color-foreground: var(--text);
+	--color-secondary: var(--surface);
+	--color-primary: var(--accent);
+	--color-muted-foreground: var(--muted);
+	--color-link: var(--accent);
+	--color-input: var(--border);
+	--color-border: var(--border);
+	--color-ring: var(--accent);
 }
 
-* {
-	box-sizing: border-box;
+/* The standalone client uses the observability dashboard's Midnight defaults. */
+:root {
+	color-scheme: dark;
+	--bg: #101724;
+	--surface: #1b2638;
+	--text: #eef3fa;
+	--muted: #adbad0;
+	--accent: #96c6ff;
+	--border: #74859e;
+	--success: #89dec1;
+	--warning: #f4c979;
+	--danger: #ffacac;
+	--user: #d4b7ff;
+	--mono: monospace;
+	--panel: color-mix(in srgb, var(--surface) 45%, var(--bg));
 }
-body,
-h1,
-h2,
-p {
-	margin: 0;
+
+@layer base {
+	*,
+	::before,
+	::after {
+		box-sizing: border-box;
+		border: 0 solid;
+	}
+	body,
+	h1,
+	h2,
+	p {
+		margin: 0;
+	}
+	body {
+		background: var(--bg);
+		color: var(--text);
+		font: var(--font-weight, normal) 14px/1.55 var(--mono);
+		font-variant-ligatures: var(--ligatures, normal);
+	}
+	h1,
+	h2 {
+		font-size: inherit;
+	}
+	button {
+		font: inherit;
+		cursor: pointer;
+	}
+	button:disabled {
+		cursor: default;
+	}
+	:focus-visible {
+		outline: 2px solid var(--accent);
+		outline-offset: 1px;
+	}
+	svg {
+		width: 1.1em;
+		height: 1.1em;
+		flex-shrink: 0;
+	}
 }
-main {
-	width: min(44rem, 100% - 2rem);
-	margin: clamp(1rem, 5vh, 4rem) auto;
-	overflow-wrap: anywhere;
-}
-header,
-h1,
+
+.status,
 .bar,
 .controls {
 	display: flex;
 	align-items: center;
 	flex-wrap: wrap;
-	gap: 0.65rem;
+	gap: 0.5rem;
 }
-header,
-.bar {
-	justify-content: space-between;
+.status {
+	border-bottom: 1px solid var(--border);
+	padding: 0.8rem clamp(1rem, 3vw, 4rem);
 }
-header {
-	margin-bottom: 1.4rem;
-}
-h1 {
-	font-size: 1.3rem;
-	letter-spacing: -0.035em;
-}
-svg {
-	width: 1.7rem;
-	color: var(--voice);
+.brand,
+.log strong {
+	color: var(--accent);
 }
 .model {
-	font:
-		0.82rem ui-monospace,
-		monospace;
-	color: var(--quiet);
+	margin-inline-start: auto;
+	color: var(--muted);
 }
-h2 {
-	font-size: 1rem;
-	letter-spacing: -0.015em;
-}
-section {
-	background: var(--surface);
-	border: 1px solid var(--edge);
-	border-radius: 1rem;
-	padding: clamp(1rem, 4vw, 1.5rem);
-	margin-bottom: 1rem;
-}
-.bar span,
-.call p,
-.empty {
-	color: var(--quiet);
-	font-size: 0.92rem;
-}
-.call {
+main {
 	display: grid;
 	gap: 1rem;
+	width: min(58rem, 100% - 2rem);
+	margin: 1rem auto;
+	overflow-wrap: anywhere;
 }
-.call h2::before {
-	content: '';
-	display: inline-block;
-	width: 0.58rem;
-	aspect-ratio: 1;
-	border-radius: 50%;
-	background: var(--quiet);
-	margin-right: 0.62rem;
+.bar {
+	justify-content: space-between;
+	min-height: 2.25rem;
 }
-.call .live::before {
-	background: var(--voice);
-	box-shadow: 0 0 0 4px var(--tint);
-}
-.call .agent {
-	padding: 0.65rem 0.9rem;
-	background: var(--tint);
-	color: var(--voice);
-	border-radius: 0.55rem;
-}
-button {
-	font: inherit;
-	font-weight: 600;
-	font-size: 0.95rem;
-	cursor: pointer;
-	border: 1px solid var(--edge);
-	background: transparent;
-	border-radius: 0.7rem;
-	min-height: 2.85rem;
-	padding: 0.55rem 1rem;
-	color: inherit;
-}
-.primary {
-	background: var(--voice);
-	color: var(--surface);
-	border-color: transparent;
-}
-.end,
-.call [role='alert'] {
-	color: var(--stop);
-}
-.end {
-	margin-left: auto;
-	border-color: currentColor;
-}
-button:enabled:hover {
-	box-shadow: inset 0 0 0 2px currentColor;
-}
-button:disabled {
-	opacity: 0.64;
-	cursor: default;
-}
-:focus-visible {
-	outline: 3px solid var(--voice);
-	outline-offset: 3px;
+[role='alert'] {
+	color: var(--danger);
 }
 video,
 audio {
@@ -139,45 +116,49 @@ audio {
 	min-width: 0;
 }
 video {
-	background: #101114;
-	max-height: 30vh;
-	border-radius: 0.6rem;
-}
-.latest {
-	color: var(--voice);
-	font-size: 0.85rem;
-	padding: 0.25rem 0.55rem;
-	min-height: 2rem;
+	max-height: 36vh;
+	background: var(--bg);
+	border-radius: 0.375rem;
 }
 .log {
+	border-top: 1px solid var(--border);
+	margin-top: 0.5rem;
+	padding-block: 0.75rem;
 	overflow-y: auto;
 	max-height: 45vh;
-	margin-top: 0.85rem;
 }
 .log p + p {
-	margin-top: 1.2rem;
+	margin-top: 1rem;
 }
 .log strong {
 	display: block;
-	font-size: 0.82rem;
-	color: var(--voice);
 }
 .log .user {
-	color: var(--quiet);
+	color: var(--user);
 }
 .log span {
 	white-space: pre-wrap;
 }
 .empty {
-	text-align: center;
+	display: grid;
+	justify-items: center;
+	gap: 0.75rem;
 	padding: 2.5rem 0;
-	border-top: 1px solid var(--edge);
+	color: var(--muted);
+	text-align: center;
+}
+.empty svg {
+	width: 2rem;
+	height: 2rem;
 }
 @media (max-width: 32rem) {
 	.controls button {
 		flex: 1 auto;
 	}
-	main {
-		width: calc(100% - 1.25rem);
+	.model {
+		display: none;
+	}
+	.status [data-slot='badge'] {
+		margin-inline-start: auto;
 	}
 }

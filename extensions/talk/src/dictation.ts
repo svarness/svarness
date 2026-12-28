@@ -1,4 +1,8 @@
-import type { ExtensionComposer, ExtensionKeyEvent } from 'svarness';
+import type {
+	ExtensionComposer,
+	ExtensionKeyEvent,
+	HarnessApi,
+} from 'svarness';
 import { HoldSpace } from './hold-space.ts';
 import { LiveTranscript } from './live-transcript.ts';
 import { recording_time } from './providers/native-audio.ts';
@@ -31,7 +35,10 @@ export class TalkInput {
 		stop: () => void this.#finish(),
 	});
 
-	constructor(talk: Talk, error_text: (error: unknown) => string) {
+	constructor(
+		talk: Talk,
+		error_text: HarnessApi['helpers']['error_text'],
+	) {
 		this.#talk = talk;
 		this.#error_text = error_text;
 	}

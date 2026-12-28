@@ -83,21 +83,25 @@ test('open_sqlite shows a database picker without running SQL and table clicks r
 		const path = database(temp.folder, 'sample.db');
 		let tool!: ExtensionTool;
 		let view!: ExtensionView;
-		const command = vi.fn();
+		let command_name: string | undefined;
+
+		// SAFETY: Registration and opening the picker only use these hooks and the workspace.
 		register({
 			interactive: true,
 			cwd: temp.folder,
-			register_command: command,
+			register_command(command) {
+				command_name = command.name;
+			},
 			register_tool(value: ExtensionTool) {
 				tool = value;
 			},
-			ui: () => ({
+			ui: (_signal) => ({
 				view: async (spec: ExtensionView) => {
 					view = spec;
 				},
 			}),
-		} as unknown as HarnessApi);
-		expect(command.mock.calls[0][0].name).toBe('sqlite');
+		} as HarnessApi);
+		expect(command_name).toBe('sqlite');
 		expect(tool.name).toBe('open_sqlite');
 		const { view_context } = harness([]);
 		await tool.run({ path }, view_context.signal);
@@ -110,11 +114,12 @@ test('open_sqlite shows a database picker without running SQL and table clicks r
 			);
 
 			if (match?.type !== 'button') throw Error('Missing ' + label);
-			match.on_press();
+
+			return match.on_press();
 		}
 
-		click('sample.db');
-		click('users');
+		await click('sample.db');
+		await click('users');
 		const field = nodes().find((n) => n.type === 'composer')!;
 		expect(field.language).toBe('sql');
 		expect(
@@ -127,8 +132,8 @@ test('open_sqlite shows a database picker without running SQL and table clicks r
 				(n) => n.type === 'button' && n.label.includes('Ada'),
 			),
 		).toBe(false);
-		field.on_input?.('SELECT name FROM users');
-		click('empty');
+		await field.on_input?.('SELECT name FROM users');
+		await click('empty');
 		expect(nodes().find((n) => n.type === 'composer')?.value).toBe(
 			'SELECT name FROM users',
 		);
@@ -173,7 +178,7 @@ test('explicit databases outside cwd open, render tables, run SQL and copy a sel
 
 		if (database_button?.type !== 'button')
 			throw new Error('Database button missing');
-		database_button.on_press();
+		await database_button.on_press();
 		tree = view.render(view_context);
 		expect(
 			walk(tree).some(
@@ -191,7 +196,9 @@ test('explicit databases outside cwd open, render tables, run SQL and copy a sel
 
 		if (field?.type !== 'composer')
 			throw new Error('SQL editor missing');
-		field.on_input?.('SELECT id, name, note FROM users ORDER BY id');
+		await field.on_input?.(
+			'SELECT id, name, note FROM users ORDER BY id',
+		);
 		await field.on_submit?.(
 			'SELECT id, name, note FROM users ORDER BY id',
 			[],
@@ -215,7 +222,7 @@ test('explicit databases outside cwd open, render tables, run SQL and copy a sel
 		);
 
 		if (row?.type !== 'button') throw new Error('Result row missing');
-		row.on_press();
+		await row.on_press();
 		view.on_key?.(
 			{
 				name: 'c',
@@ -263,7 +270,7 @@ test('empty results and invalid SQL keep the editable draft and report the error
 
 		if (db_button?.type !== 'button')
 			throw new Error('Database button missing');
-		db_button.on_press();
+		await db_button.on_press();
 
 		const editor = () =>
 			walk(view.render(view_context)).find(
@@ -303,7 +310,7 @@ test('empty results and invalid SQL keep the editable draft and report the error
 	}
 });
 
-test('opening the view does not create or open a missing database', () => {
+test('opening the view does not create or open a missing database', async () => {
 	const temp = temp_folder();
 
 	try {
@@ -319,7 +326,7 @@ test('opening the view does not create or open a missing database', () => {
 
 		if (db_button?.type !== 'button')
 			throw new Error('Database button missing');
-		db_button.on_press();
+		await db_button.on_press();
 		expect(existsSync(path)).toBe(false);
 	} finally {
 		temp.remove();

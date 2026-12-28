@@ -1,9 +1,4 @@
-import type {
-	CommandReport,
-	Evaluation,
-	ExtensionSession,
-	HarnessApi,
-} from 'svarness';
+import type { CommandReport, Evaluation, HarnessApi } from 'svarness';
 import {
 	project_text,
 	recommendation,
@@ -17,6 +12,7 @@ import {
 	turn_list,
 } from './capture.ts';
 import { preview_comparison } from './comparison.ts';
+import type { WorkflowSession } from './replay.ts';
 import { eval_turns, save_case, type SaveHost } from './save.ts';
 import { workflow_tool, type WorkflowApi } from './tool.ts';
 
@@ -151,7 +147,7 @@ type Api = WorkflowApi &
 	Pick<HarnessApi, 'register_command' | 'register_tool'>;
 
 export function register_workflows(api: Api, engine: Evaluation) {
-	const sources = (session?: ExtensionSession): WorkflowSources => ({
+	const sources = (session?: WorkflowSession): WorkflowSources => ({
 		case_name_pattern: engine.case_name_pattern,
 		error_text: api.helpers.error_text,
 		model_history: () => session?.model_history(),

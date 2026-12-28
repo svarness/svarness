@@ -51,7 +51,7 @@ function fields(saved: Record<string, string> = {}) {
 		},
 		group: () => group,
 		registered,
-		change(key: string, value: string) {
+		change: async (key: string, value: string) => {
 			const field = registered.get(key)!;
 
 			if ('options' in field)
@@ -65,12 +65,12 @@ function fields(saved: Record<string, string> = {}) {
 			}
 
 			saved[key] = value;
-			group?.on_change?.(key);
+			await group?.on_change?.(key);
 		},
 	};
 }
 
-test('one group reads all ten preferences and requests probes only for relevant changes', () => {
+test('one group reads all ten preferences and requests probes only for relevant changes', async () => {
 	const { api, change, registered, group } = fields();
 	const probe = vi.fn();
 	const preferences = register_preferences(api, () => [], probe);
@@ -81,25 +81,25 @@ test('one group reads all ten preferences and requests probes only for relevant 
 	expect(preferences.settings()).toEqual(stored_settings);
 	expect(preferences.user_files()).toBe(false);
 	expect(preferences.prompt()).toBe(true);
-	expect(change('sandbox_images', 'broken')).toContain(
+	expect(await change('sandbox_images', 'broken')).toContain(
 		'provider=image',
 	);
 	expect(preferences.settings().images).toBe('');
-	change('sandbox_size', '2');
-	change('sandbox_network', 'allow');
-	change('sandbox_sites', 'example.com');
-	change('sandbox_limit', '4');
-	change('sandbox_life', '24');
-	change('sandbox_user_files', 'on');
-	change('sandbox_prompt', 'off');
+	await change('sandbox_size', '2');
+	await change('sandbox_network', 'allow');
+	await change('sandbox_sites', 'example.com');
+	await change('sandbox_limit', '4');
+	await change('sandbox_life', '24');
+	await change('sandbox_user_files', 'on');
+	await change('sandbox_prompt', 'off');
 	expect(preferences.user_files()).toBe(true);
 	expect(preferences.prompt()).toBe(false);
 	expect(probe).not.toHaveBeenCalled();
-	change('sandbox_providers', 'offline-test');
+	await change('sandbox_providers', 'offline-test');
 	expect(probe).toHaveBeenCalledTimes(1);
-	change('sandbox_images', 'offline-test=dev');
+	await change('sandbox_images', 'offline-test=dev');
 	expect(probe).toHaveBeenCalledTimes(2);
-	change('sandbox_probe', 'weekly');
+	await change('sandbox_probe', 'weekly');
 	expect(probe).toHaveBeenCalledTimes(3);
 	expect(preferences.settings()).toEqual({
 		providers: 'offline-test',
@@ -256,11 +256,11 @@ test('saved Off is respected before ready; one due probe publishes progress and 
 	expect(first.manager.providers()).toEqual(['offline-test']);
 	await first.ready();
 	expect(first.list).not.toHaveBeenCalled();
-	first.controls.change('sandbox_user_files', 'off');
-	first.controls.change('sandbox_images', 'offline-test=next');
+	await first.controls.change('sandbox_user_files', 'off');
+	await first.controls.change('sandbox_images', 'offline-test=next');
 	expect(first.report()[0]).toContain('next │ not probed');
 	expect(first.open).not.toHaveBeenCalled();
-	first.controls.change('sandbox_probe', 'change');
+	await first.controls.change('sandbox_probe', 'change');
 	expect(first.report()[0]).toBe('Probing now…');
 	await first.finished;
 	expect(first.controls.api.invalidate).toHaveBeenCalled();
@@ -318,7 +318,7 @@ test('opening consults the live user-files choice and returns the workspace if t
 	await expect(open()).rejects.toThrow('Unexpected workspace');
 	expect(files).not.toHaveBeenCalled();
 	expect(usage('worker')).toMatch(/^sandbox /);
-	controls.change('sandbox_user_files', 'on');
+	await controls.change('sandbox_user_files', 'on');
 	await expect(open()).rejects.toThrow('Unexpected workspace');
 	expect(files).toHaveBeenCalledOnce();
 });

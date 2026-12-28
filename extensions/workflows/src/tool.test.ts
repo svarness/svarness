@@ -4,7 +4,6 @@ import { join } from 'node:path';
 import type {
 	Evaluation,
 	ExtensionJsonObject,
-	ExtensionSession,
 	HarnessApi,
 } from 'svarness';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
@@ -29,6 +28,8 @@ function setup(trusted = false) {
 
 	const session = {
 		allow_run,
+		can_write: vi.fn(),
+		export_turn: vi.fn(),
 		turns: () => ({ phase: 'idle', turns: [] }),
 		trace: () => undefined,
 		model: () => ({ provider: 'local', model: 'first' }),
@@ -41,7 +42,7 @@ function setup(trusted = false) {
 			})),
 		redact: (text: string) => text.replace('private', 'masked'),
 		model_history: () => 'history',
-	} as unknown as ExtensionSession;
+	};
 
 	const register_tool = vi.fn<HarnessApi['register_tool']>();
 	const register_command = vi.fn<HarnessApi['register_command']>();

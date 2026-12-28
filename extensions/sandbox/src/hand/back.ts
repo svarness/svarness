@@ -118,7 +118,7 @@ async function commit_patch(
 export async function hand_back(
 	input: HandBackInput,
 ): Promise<HandBack> {
-	const { sandbox, hand_in, name, signal } = input;
+	const { hand_in, name, signal } = input;
 	const top = await repository_top(input.repo, input.helpers);
 	const branch = `agents/${name}`;
 

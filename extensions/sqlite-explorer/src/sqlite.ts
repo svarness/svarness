@@ -1,12 +1,12 @@
 import { readdirSync, statSync } from 'node:fs';
 import { basename, extname, resolve } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { DatabaseSync, type SQLOutputValue } from 'node:sqlite';
 
 export type SqliteDatabase = DatabaseSync;
 
 export type QueryResult = {
 	columns: string[];
-	rows: unknown[][];
+	rows: SQLOutputValue[][];
 };
 
 const database_extensions = new Set(['.db', '.sqlite', '.sqlite3']);
@@ -55,15 +55,12 @@ export function open_sqlite(path: string): SqliteDatabase {
 }
 
 export function table_names(db: SqliteDatabase): string[] {
-	const rows = db
+	return db
 		.prepare(
 			"SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT GLOB 'sqlite_*' ORDER BY name",
 		)
-		.all() as { name?: unknown }[];
-
-	return rows
-		.map((row) => row.name)
-		.filter((name): name is string => typeof name === 'string');
+		.all()
+		.map((row) => String(row.name));
 }
 
 export function table_fields(db: SqliteDatabase, table: string) {
@@ -104,26 +101,23 @@ export function query_database(
 	statement.setReturnArrays(true);
 	statement.setReadBigInts(true);
 
-	return { columns, rows: statement.all() as unknown as unknown[][] };
+	const rows = statement.all();
+
+	if (!rows.every((row) => Array.isArray(row)))
+		throw new Error('Expected SQLite array rows.');
+
+	return { columns, rows };
 }
 
-export function display_value(value: unknown): string {
+export function display_value(
+	value: SQLOutputValue | undefined,
+): string {
 	if (value === null) return 'NULL';
 
 	if (value === undefined) return '';
 
-	if (typeof value === 'bigint') return value.toString();
-
 	if (value instanceof Uint8Array)
 		return `<${value.byteLength} bytes>`;
-
-	if (typeof value === 'object') {
-		try {
-			return JSON.stringify(value);
-		} catch {
-			return String(value);
-		}
-	}
 
 	return String(value);
 }

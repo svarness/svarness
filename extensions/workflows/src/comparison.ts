@@ -25,12 +25,15 @@ type Fixture = {
 type Comparison = {
 	attempts?: number;
 	signal: AbortSignal;
-	open(
+	open: (
 		input: Attempt & { signal: AbortSignal },
-	): Fixture | Promise<Fixture>;
+	) => Fixture | Promise<Fixture>;
 };
 
+// SAFETY: CaseName is keyof the cases literal, which has only string keys.
 const workloads = Object.keys(cases) as CaseName[];
+
+// SAFETY: Pattern is keyof the patterns literal, which has only string keys.
 const setups = Object.keys(patterns) as Pattern[];
 
 function attempt_count(attempts: number) {
@@ -79,16 +82,16 @@ async function run_attempt(
 		measured = await fixture.check();
 	} catch {
 		error = fixture ? 'check' : 'setup';
-	} finally {
-		try {
-			await fixture?.close();
-		} catch (cause) {
-			signal.throwIfAborted();
-			throw new Error(
-				`Offline teardown failed: ${input.case_name}/${input.pattern} #${input.attempt}`,
-				{ cause },
-			);
-		}
+	}
+
+	try {
+		await fixture?.close();
+	} catch (cause) {
+		signal.throwIfAborted();
+		throw new Error(
+			`Offline teardown failed: ${input.case_name}/${input.pattern} #${input.attempt}`,
+			{ cause },
+		);
 	}
 
 	signal.throwIfAborted();
@@ -143,12 +146,13 @@ export async function compare_offline(options: Comparison) {
 
 	const summaries = summarize(runs);
 
-	const errors = runs
-		.filter((r) => r.error)
-		.map(
-			(r) =>
-				`${r.case_name}/${r.pattern} #${r.attempt}: ${r.error} failed`,
-		);
+	const errors = runs.flatMap((r) =>
+		r.error
+			? [
+					`${r.case_name}/${r.pattern} #${r.attempt}: ${r.error} failed`,
+				]
+			: [],
+	);
 
 	return {
 		runs,

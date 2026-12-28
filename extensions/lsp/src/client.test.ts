@@ -1,6 +1,6 @@
 import { ChildProcess } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
-import { afterEach, expect, test, vi } from 'vite-plus/test';
+import { afterEach, assert, expect, test, vi } from 'vite-plus/test';
 import { LspClient, StartError } from './client.ts';
 
 const fake = fileURLToPath(
@@ -115,7 +115,8 @@ test('a server request buffered until after shutdown does not crash the client',
 	);
 
 	await c.stop();
-	const server = kill.mock.contexts[0] as ChildProcess;
+	const server = kill.mock.contexts[0];
+	assert.instanceOf(server, ChildProcess);
 	expect(() => server.stdout!.emit('data', frame)).not.toThrow();
 });
 

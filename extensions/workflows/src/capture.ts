@@ -150,9 +150,7 @@ export function save_result(saved: SavedCase): CommandReport {
 					saved.check
 						? `Check saved, not run. Verify it: svarness eval verify --case ${name}`
 						: 'Add a check to "checks": [] in case.json before running the case, e.g. { "name": "test", "argv": ["pnpm", "test"] }.',
-				]
-					.filter((line): line is string => typeof line === 'string')
-					.map((label) => ({ label })),
+				].flatMap((label) => (label ? [{ label }] : [])),
 			},
 		],
 		actions: [

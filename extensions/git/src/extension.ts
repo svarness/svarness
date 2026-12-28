@@ -38,10 +38,6 @@ type GitState = {
 	refresh_id: number;
 };
 
-function error_text(error: unknown) {
-	return error instanceof Error ? error.message : String(error);
-}
-
 function git_command(api: HarnessApi, cwd: string): GitRunner {
 	return (args) =>
 		new Promise((resolve, reject) => {
@@ -196,7 +192,7 @@ async function file_diff(
 				.map((line) => '+' + line)
 				.join('\n')}`;
 		} catch (error) {
-			return `Unable to read ${file.path}: ${error_text(error)}`;
+			return `Unable to read ${file.path}: ${state.api.helpers.error_text(error)}`;
 		}
 	}
 
@@ -210,7 +206,7 @@ async function file_diff(
 
 		return head || 'No diff available.';
 	} catch (error) {
-		return `Unable to load diff: ${error_text(error)}`;
+		return `Unable to load diff: ${state.api.helpers.error_text(error)}`;
 	}
 }
 
@@ -454,7 +450,7 @@ async function refresh_data(state: GitState) {
 	} catch (error) {
 		if (id !== state.refresh_id || context.signal.aborted) return;
 		state.loading = false;
-		state.error = error_text(error);
+		state.error = state.api.helpers.error_text(error);
 		state.diff = '';
 	}
 
@@ -473,7 +469,7 @@ async function stage(state: GitState) {
 		await state.git(['add', '--', literal_path(file.path)]);
 		await refresh_data(state);
 	} catch (error) {
-		state.error = error_text(error);
+		state.error = state.api.helpers.error_text(error);
 		state.view?.refresh();
 	} finally {
 		state.busy = false;
@@ -505,7 +501,7 @@ async function commit(state: GitState) {
 		if (state.draft === message) state.draft = '';
 		await refresh_data(state);
 	} catch (error) {
-		state.error = error_text(error);
+		state.error = state.api.helpers.error_text(error);
 		state.view?.refresh();
 	} finally {
 		state.busy = false;

@@ -1,3 +1,4 @@
+import * as v from 'valibot';
 import { expect, test, vi } from 'vite-plus/test';
 import type { Attempt, ScriptedSession } from './attempt.ts';
 import {
@@ -110,7 +111,7 @@ function fixture({ pattern, expected }: Attempt) {
 			case 'room_create':
 				return JSON.stringify({ room: 'r', coordinator: 'root' });
 			case 'room_invite':
-				if (typeof input.member === 'string') {
+				if (v.is(v.string(), input.member)) {
 					invited.add(input.member);
 
 					return '{}';
@@ -124,16 +125,17 @@ function fixture({ pattern, expected }: Attempt) {
 					})),
 				});
 			case 'room_assign': {
-				if (!invited.has(String(input.owner)))
-					throw new Error('Not invited');
-				const owner = String(input.owner).slice(3);
+				const member = v.parse(v.string(), input.owner);
+
+				if (!invited.has(member)) throw new Error('Not invited');
+				const owner = member.slice(3);
 				const task = 'task-' + owner;
 				const depends = decision ? [assigned[0] ?? 'decision'] : [];
 
 				if (JSON.stringify(input.depends) !== JSON.stringify(depends))
 					throw new Error('Wrong dependency');
 				assigned.push(task);
-				await agents.send(owner, String(input.task));
+				await agents.send(owner, v.parse(v.string(), input.task));
 
 				return JSON.stringify({ task });
 			}
@@ -147,7 +149,7 @@ function fixture({ pattern, expected }: Attempt) {
 						await agents.send(id.slice(5), input.text);
 				}
 
-				decision = String(input.text);
+				decision = v.parse(v.string(), input.text);
 
 				return JSON.stringify({
 					item: 'decision',

@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import { expect, test, vi } from 'vite-plus/test';
+import { assert, expect, test, vi } from 'vite-plus/test';
 import { sandbox_command } from './commands.ts';
 import type { ProviderEntry } from './contracts.ts';
 import { SandboxKeyStore } from './setup/keys.ts';
@@ -50,12 +50,10 @@ const run = (
 function status_text(s: SandboxSetup, args = '') {
 	const report = run(args, s);
 
-	if (
-		!report ||
-		typeof report !== 'object' ||
-		!('sections' in report)
-	)
-		throw new Error('Expected a sandbox report');
+	assert(
+		report instanceof Object && 'sections' in report,
+		'Expected a sandbox report',
+	);
 
 	return report.sections
 		.flatMap((section) => [

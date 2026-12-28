@@ -177,8 +177,12 @@ test('interrupted replacement leaves the previous sign-in usable until retry', a
 });
 
 test('a malformed entry does not hide or erase a sibling sign-in', async () => {
-	const broken = { model: 42 };
-	const providers = { ...saved.providers, broken, unknown: null };
+	const providers = {
+		...saved.providers,
+		broken: { model: 42 },
+		unknown: null,
+		constructor: { model: 'custom' },
+	};
 
 	const { file, start } = await fixture(
 		JSON.stringify({ ...saved, providers }),

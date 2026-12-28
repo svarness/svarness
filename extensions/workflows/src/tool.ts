@@ -5,7 +5,7 @@ import type {
 	HarnessApi,
 } from 'svarness';
 import * as v from 'valibot';
-import { perform } from './replay.ts';
+import { perform, type WorkflowSession } from './replay.ts';
 import { replay_actions, type ReplayRequest } from './request.ts';
 
 const positive = v.pipe(v.number(), v.safeInteger(), v.minValue(1));
@@ -78,7 +78,8 @@ function properties(pattern: string) {
 	} satisfies Record<keyof ReplayRequest, ExtensionJsonObject>;
 }
 
-export type WorkflowApi = Pick<HarnessApi, 'cwd' | 'session'> & {
+export type WorkflowApi = Pick<HarnessApi, 'cwd'> & {
+	session(signal: AbortSignal): WorkflowSession | undefined;
 	helpers: Pick<HarnessApi['helpers'], 'error_text'>;
 };
 

@@ -19,9 +19,9 @@ const fingerprint = (text: string | null) =>
 		? '-'
 		: createHash('sha256').update(text, 'utf8').digest('hex');
 
-function exit_code(error: unknown) {
-	if (error instanceof Error && 'exit_code' in error)
-		return error.exit_code;
+function exit_code(cause: unknown) {
+	if (cause instanceof Error && 'exit_code' in cause)
+		return cause.exit_code;
 }
 
 async function access<T>(run: () => Promise<T>, directory = false) {

@@ -1,6 +1,13 @@
 import type { ExtensionToggle } from 'svarness';
+import * as v from 'valibot';
 import type { Attachments } from './provider.ts';
-import { expect, onTestFinished, test, vi } from 'vite-plus/test';
+import {
+	assert,
+	expect,
+	onTestFinished,
+	test,
+	vi,
+} from 'vite-plus/test';
 import { TalkInput } from './dictation.ts';
 import {
 	native_audio,
@@ -39,7 +46,7 @@ function fixture() {
 		secrets,
 		env: {},
 		recorder(on) {
-			feed = on.data;
+			feed = (pcm) => on.data(pcm);
 			on.data(new Uint8Array([1, 2]));
 			on.data(new Uint8Array([3, 4]));
 
@@ -69,10 +76,11 @@ function fixture() {
 		set_status: vi.fn<(text: string) => void>(),
 	} satisfies TalkContext;
 
-	const input = new TalkInput(
-		talk,
-		(error) => (error as Error).message,
-	);
+	const input = new TalkInput(talk, (error) => {
+		assert.instanceOf(error, Error);
+
+		return error.message;
+	});
 
 	const key = (
 		kind: 'press' | 'repeat' | 'release',
@@ -168,7 +176,7 @@ test('holding Space sends one WAV on release without sending or replacing the dr
 			),
 		},
 	);
-	const url = String(send.mock.calls[0][1].audio_url);
+	const url = v.parse(v.string(), send.mock.calls[0][1].audio_url);
 	const wav = Buffer.from(url.split(',')[1], 'base64');
 	expect(wav.toString('ascii', 0, 4)).toBe('RIFF');
 	expect(wav.readUInt32LE(24)).toBe(16_000);
@@ -307,7 +315,7 @@ test('a three-minute voice note reaches the host intact on OpenAI', async () => 
 	const pcm = new Uint8Array(3 * 60 * 32_000);
 	recording.send(pcm);
 	await recording.finish();
-	const url = String(send.mock.calls[0][1].audio_url);
+	const url = v.parse(v.string(), send.mock.calls[0][1].audio_url);
 	expect(Buffer.byteLength(url.split(',')[1], 'base64')).toBe(
 		44 + pcm.length,
 	);

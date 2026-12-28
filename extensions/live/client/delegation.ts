@@ -1,4 +1,4 @@
-import { appendSpeech, type Caption } from './transcript.ts';
+import { append_speech, type Caption } from './transcript.ts';
 
 type LiveEvent = Record<string, unknown>;
 type Options = {
@@ -21,7 +21,7 @@ function* commentary(text: string) {
 	}
 }
 
-export function createDelegation({
+export function create_delegation({
 	token,
 	send,
 	status,
@@ -29,10 +29,10 @@ export function createDelegation({
 }: Options) {
 	const history: Caption[] = [];
 	const tasks = new Map<string, string>();
-	let lastOffset = -1;
+	let last_offset = -1;
 
 	function prompt(offset?: number) {
-		let latest = lastOffset;
+		let latest = last_offset;
 		let fresh = false;
 		const lines = [
 			'Handle the latest user request in this live voice conversation.',
@@ -46,7 +46,7 @@ export function createDelegation({
 				latest = Math.max(latest, part.start);
 				if (
 					speaker === 'You' &&
-					part.start > lastOffset &&
+					part.start > last_offset &&
 					/[\p{L}\p{N}]/u.test(part.text)
 				)
 					fresh = true;
@@ -57,7 +57,7 @@ export function createDelegation({
 					`${speaker === 'You' ? 'User' : speaker}: ${text}`,
 				);
 		}
-		lastOffset = Math.max(lastOffset, offset ?? latest);
+		last_offset = Math.max(last_offset, offset ?? latest);
 		if (!fresh) return;
 		if (tasks.size)
 			lines.push('Earlier tasks (do not repeat):', ...tasks.values());
@@ -110,9 +110,9 @@ export function createDelegation({
 		if (signal.aborted) return;
 		switch (event.type) {
 			case 'session.input_transcript.delta':
-				return appendSpeech(history, 'You', event);
+				return append_speech(history, 'You', event);
 			case 'session.output_transcript.delta':
-				return appendSpeech(history, 'GPT-Live', event);
+				return append_speech(history, 'GPT-Live', event);
 			case 'session.delegation.created': {
 				const request = event.delegation as {
 					target?: unknown;

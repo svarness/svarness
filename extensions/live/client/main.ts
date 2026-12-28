@@ -1,5 +1,5 @@
 import { mount } from 'svelte';
-import App from './App.svelte';
+import App from './app.svelte';
 
 const token = new URLSearchParams(location.hash.slice(1)).get(
 	'token',

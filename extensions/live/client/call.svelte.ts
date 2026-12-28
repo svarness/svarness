@@ -1,5 +1,5 @@
-import { createDelegation } from './delegation.ts';
-import { appendSpeech, type Caption } from './transcript.ts';
+import { create_delegation } from './delegation.ts';
+import { append_speech, type Caption } from './transcript.ts';
 
 type LiveEvent = Record<string, unknown>;
 
@@ -7,7 +7,7 @@ function stop(stream?: MediaStream) {
 	stream?.getTracks().forEach((track) => track.stop());
 }
 
-async function gatherIce(
+async function gather_ice(
 	peer: RTCPeerConnection,
 	signal: AbortSignal,
 ) {
@@ -30,11 +30,11 @@ export class Call {
 	agent = $state('');
 	lines = $state<Caption[]>([]);
 	muted = $state(false);
-	muteRequest = $state('');
-	canShare = $state(false);
+	mute_request = $state('');
+	can_share = $state(false);
 	choosing = $state(false);
 	display = $state<MediaStream>();
-	playBlocked = $state(false);
+	play_blocked = $state(false);
 
 	#lifetime = new AbortController();
 	#peer?: RTCPeerConnection;
@@ -85,7 +85,7 @@ export class Call {
 				if (signal.aborted || track.kind !== 'audio') return;
 				this.#audio.srcObject = new MediaStream([track]);
 				void this.#audio.play().catch(() => {
-					if (!signal.aborted) this.playBlocked = true;
+					if (!signal.aborted) this.play_blocked = true;
 				});
 			};
 			peer.addTrack(track, mic);
@@ -94,7 +94,7 @@ export class Call {
 			});
 			const events = (this.#events =
 				peer.createDataChannel('oai-events'));
-			const delegate = createDelegation({
+			const delegate = create_delegation({
 				token,
 				signal,
 				send: (event) => this.#send(event),
@@ -115,7 +115,7 @@ export class Call {
 
 			await peer.setLocalDescription(await peer.createOffer());
 			signal.throwIfAborted();
-			await gatherIce(peer, signal);
+			await gather_ice(peer, signal);
 			const sdp = peer.localDescription?.sdp;
 			if (!sdp) return this.close(failure);
 			const response = await fetch('/session', {
@@ -170,21 +170,21 @@ export class Call {
 			case 'session.started':
 				window.clearTimeout(this.#timeout);
 				this.phase = 'Live';
-				this.canShare =
+				this.can_share =
 					this.#video?.currentDirection === 'sendonly' &&
 					typeof navigator.mediaDevices.getDisplayMedia ===
 						'function';
 				break;
 			case 'session.input_transcript.delta':
-				appendSpeech(this.lines, 'You', event);
+				append_speech(this.lines, 'You', event);
 				break;
 			case 'session.output_transcript.delta':
-				appendSpeech(this.lines, 'GPT-Live', event);
+				append_speech(this.lines, 'GPT-Live', event);
 				break;
 			case 'session.input_audio.muted':
 			case 'session.input_audio.unmuted':
-				if (event.client_event_id !== this.muteRequest) return;
-				this.muteRequest = '';
+				if (event.client_event_id !== this.mute_request) return;
+				this.mute_request = '';
 				this.muted = event.type === 'session.input_audio.muted';
 				this.#microphone!.getAudioTracks()[0].enabled = !this.muted;
 				break;
@@ -193,10 +193,10 @@ export class Call {
 					return this.close('GPT-Live could not start.');
 				const error = event.error as LiveEvent | undefined;
 				if (
-					this.muteRequest &&
-					error?.client_event_id === this.muteRequest
+					this.mute_request &&
+					error?.client_event_id === this.mute_request
 				) {
-					this.muteRequest = '';
+					this.mute_request = '';
 					this.muted = true;
 					this.notice =
 						'Microphone muted locally. GPT-Live rejected the change.';
@@ -207,20 +207,20 @@ export class Call {
 		}
 	}
 
-	toggleMute() {
+	toggle_mute() {
 		this.notice = '';
-		this.muteRequest = crypto.randomUUID();
+		this.mute_request = crypto.randomUUID();
 		// Silence capture immediately, but wait for confirmation before resuming.
 		this.#microphone!.getAudioTracks()[0].enabled = false;
 		this.#send({
 			type: this.muted
 				? 'session.input_audio.unmute'
 				: 'session.input_audio.mute',
-			event_id: this.muteRequest,
+			event_id: this.mute_request,
 		});
 	}
 
-	async toggleDisplay() {
+	async toggle_display() {
 		const video = this.#video;
 		if (!video || this.choosing) return;
 		const { signal } = this.#lifetime;
@@ -241,10 +241,10 @@ export class Call {
 				const [track] = stream.getVideoTracks();
 				await video.sender.replaceTrack(track);
 				if (signal.aborted) return;
-				track.onended = () => void this.toggleDisplay();
+				track.onended = () => void this.toggle_display();
 				if (track.readyState === 'ended') {
 					this.choosing = false;
-					return void this.toggleDisplay();
+					return void this.toggle_display();
 				}
 			}
 			this.#send({
@@ -265,13 +265,13 @@ export class Call {
 		}
 	}
 
-	#stopMedia() {
+	#stop_media() {
 		this.#lifetime.abort();
 		stop(this.#microphone);
 		stop(this.display);
 		this.display = undefined;
 		this.#audio.srcObject = null;
-		this.playBlocked = false;
+		this.play_blocked = false;
 		this.agent = '';
 	}
 
@@ -280,7 +280,7 @@ export class Call {
 		this.#send({ type: 'session.close' });
 		if (this.#lifetime.signal.aborted) return;
 		this.phase = 'Ending';
-		this.#stopMedia();
+		this.#stop_media();
 		// Let the final session.closed event drain without keeping capture open.
 		this.#timeout = window.setTimeout(
 			() => this.close('Call ended without confirmation.'),
@@ -293,7 +293,7 @@ export class Call {
 		this.phase = 'Ended';
 		this.notice = message;
 		window.clearTimeout(this.#timeout);
-		this.#stopMedia();
+		this.#stop_media();
 		this.#events?.close();
 		this.#peer?.close();
 	}

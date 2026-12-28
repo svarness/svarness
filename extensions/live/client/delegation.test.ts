@@ -1,7 +1,7 @@
 import type { ChildSpec, ConversationScope } from 'svarness';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { delegate } from '../src/agent.ts';
-import { createDelegation } from './delegation.ts';
+import { create_delegation } from './delegation.ts';
 
 function session() {
 	const controller = new AbortController();
@@ -10,7 +10,7 @@ function session() {
 	onTestFinished(() => void vi.unstubAllGlobals());
 	const send = vi.fn();
 	const status = vi.fn();
-	const receive = createDelegation({
+	const receive = create_delegation({
 		token: 'local',
 		send,
 		status,

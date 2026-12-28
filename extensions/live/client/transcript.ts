@@ -4,7 +4,7 @@ export type Caption = { speaker: Speaker; parts: Fragment[] };
 
 // Both speakers can keep talking through an interruption. Group by
 // pauses on the session clock, not the order packets reached us.
-export function appendSpeech(
+export function append_speech(
 	lines: Caption[],
 	speaker: Speaker,
 	event: Record<string, unknown>,

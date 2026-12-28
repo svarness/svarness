@@ -65,7 +65,7 @@
 			</h2>
 			{#if live && call}
 				<span role="status">
-					{call.muted || call.muteRequest ? 'Mic muted' : 'Mic on'} ·
+					{call.muted || call.mute_request ? 'Mic muted' : 'Mic on'} ·
 					{call.display ? 'Sharing display' : 'Display off'}
 				</span>
 			{/if}
@@ -83,14 +83,14 @@
 			<div class="controls">
 				{#if live}
 					<button
-						disabled={!!call.muteRequest}
-						onclick={() => call?.toggleMute()}
+						disabled={!!call.mute_request}
+						onclick={() => call?.toggle_mute()}
 					>
 						{call.muted ? 'Unmute' : 'Mute'}
 					</button>
 					<button
-						disabled={!call.canShare || call.choosing}
-						onclick={() => call?.toggleDisplay()}
+						disabled={!call.can_share || call.choosing}
+						onclick={() => call?.toggle_display()}
 					>
 						{call.display ? 'Stop sharing' : 'Share display'}
 					</button>
@@ -103,7 +103,7 @@
 					{call.phase === 'Connecting' ? 'Cancel' : 'End call'}
 				</button>
 			</div>
-			{#if live && !call.canShare}
+			{#if live && !call.can_share}
 				<p>Display sharing is unavailable for this call.</p>
 			{:else if call.display}
 				<video
@@ -118,13 +118,13 @@
 			{/if}
 		{/if}
 		{#if call?.notice}<p role="alert">{call.notice}</p>{/if}
-		{#if call?.playBlocked}
+		{#if call?.play_blocked}
 			<p role="alert">Press play to hear GPT-Live.</p>
 		{/if}
 		<audio
 			bind:this={audio}
 			controls
-			hidden={!call?.playBlocked}
+			hidden={!call?.play_blocked}
 			aria-label="GPT-Live audio"
 		></audio>
 		{#if call?.agent}

@@ -5,7 +5,7 @@ import { createServer, type ServerResponse } from 'node:http';
 import { extname } from 'node:path';
 import { json } from 'node:stream/consumers';
 
-const contentTypes = new Map([
+const content_types = new Map([
 	['.html', 'text/html; charset=utf-8'],
 	['.css', 'text/css'],
 	['.js', 'text/javascript'],
@@ -29,7 +29,7 @@ export async function listen(
 	const token = randomBytes(32).toString('base64url');
 	const files = new Map<string, { mime: string; bytes: Buffer }>();
 	for (const name of await readdir(client)) {
-		const mime = contentTypes.get(extname(name));
+		const mime = content_types.get(extname(name));
 
 		if (mime)
 			files.set(name === 'index.html' ? '/' : '/' + name, {

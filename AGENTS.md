@@ -4,6 +4,10 @@
 is its read-only observability dashboard, not a second client.
 `apps/reels` plays recorded terminal frames on `apps/site`.
 
+Prefer removing the cause of complexity over adding mechanisms to
+manage it. For fixes, see
+[whole-project](.agents/skills/whole-project/SKILL.md).
+
 Task-specific workflows live in [`.agents/skills/`](.agents/skills/).
 Read the `SKILL.md` files whose descriptions match the task.
 

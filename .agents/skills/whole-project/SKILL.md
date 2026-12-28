@@ -1,10 +1,21 @@
 ---
 name: whole-project
 # prettier-ignore
-description: Use when planning or reviewing a change that spans svarness packages or affects multiple user-facing surfaces.
+description: Use when fixing a svarness bug or planning or reviewing a change across packages or user-facing surfaces.
 ---
 
 # Trace a change across svarness
+
+Start with the failure the user saw. Trace it to the decision that
+caused it. Before adding a workaround, check whether that decision
+belongs there at all. Try removing the mistaken assumption first.
+
+Separate the immediate fix from any wider redesign. Explain which
+responsibility would move, what code could go away and how another
+caller would use the result. If the small fix is enough, stop there.
+Verify the original failure and the behaviour other callers rely on.
+
+## Check affected callers
 
 Follow the affected behaviour from its owner to its callers.
 `pnpm run check:boundaries <source-path>` lists static value imports.

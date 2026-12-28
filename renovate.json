@@ -4,13 +4,6 @@
 	"minimumReleaseAge": "2 days",
 	"packageRules": [
 		{
-			"description": "Keep Pi packages aligned across workspace packages",
-			"matchManagers": ["npm"],
-			"matchPackageNames": ["/^@earendil-works\\//"],
-			"groupName": "Pi packages",
-			"groupSlug": "pi-packages"
-		},
-		{
 			"description": "Keep Svelte, its tooling and the OpenTUI renderer aligned across the workspace",
 			"matchManagers": ["npm"],
 			"matchPackageNames": [

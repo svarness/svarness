@@ -57,9 +57,8 @@ select _Native audio_ in `/talk setup`. Talk uses the chat provider's
 sign-in. If the chat is busy or the model does not support audio, Talk
 does not record or fall back to dictation.
 
-The [native audio API](extension-ui.md#send-native-audio) accepts up
-to 5 MiB per recording (about 2 minutes 44 seconds). Only the current
-turn receives the WAV. History shows `[Voice note]`.
+The [native audio API](extension-ui.md#send-native-audio) sends the
+WAV only for the current turn. History shows `[Voice note]`.
 
 ## Dictation providers
 

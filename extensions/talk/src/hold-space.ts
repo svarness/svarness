@@ -24,7 +24,10 @@ type State =
 	| { name: 'toggled' };
 
 type HoldHandlers<Context> = {
-	start(typed: number, context: Context): boolean;
+	start(
+		typed: number,
+		context: Context,
+	): false | 'explicit' | 'infer-release';
 	stop(): void;
 };
 
@@ -129,18 +132,21 @@ export class HoldSpace<Context = void> {
 			return false;
 		}
 
-		if (!this.#on.start(state.typed, context)) {
+		const stop = this.#on.start(state.typed, context);
+		if (!stop) {
 			this.reset();
 
 			return false;
 		}
 
-		this.#state = repeat
-			? { name: 'holding' }
-			: {
-					name: 'run',
-					cancel: this.#schedule(() => this.#stop(), repeat_ms),
-				};
+		// Ghostty can send plain presses and still report a real release.
+		this.#state =
+			repeat || stop === 'explicit'
+				? { name: 'holding' }
+				: {
+						name: 'run',
+						cancel: this.#schedule(() => this.#stop(), repeat_ms),
+					};
 
 		return true;
 	}

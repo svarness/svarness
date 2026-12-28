@@ -155,6 +155,27 @@ test('holding Space sends one WAV on release without sending or replacing the dr
 	expect([...wav.subarray(44)]).toEqual([1, 2, 3, 4]);
 });
 
+test('a gap in plain Space presses never sends a voice note before release', async () => {
+	const { talk, key, send, stop } = fixture();
+	await talk.setup({ provider: 'native-audio' });
+	vi.useFakeTimers();
+	onTestFinished(() => {
+		vi.useRealTimers();
+	});
+	key('press');
+	vi.advanceTimersByTime(500);
+	key('press');
+	vi.advanceTimersByTime(30);
+	key('press');
+	vi.advanceTimersByTime(181);
+	key('press');
+	vi.advanceTimersByTime(5000);
+	expect(stop).not.toHaveBeenCalled();
+	expect(send).not.toHaveBeenCalled();
+	key('release');
+	expect(send).toHaveBeenCalledTimes(1);
+});
+
 test('a three-minute voice note reaches the host intact on OpenAI', async () => {
 	const { ctx, send } = fixture();
 	const target = { ...ctx.attachments, provider: 'openai' };

@@ -7,7 +7,10 @@ function setup(starts = true) {
 
 	const hold = new HoldSpace(
 		{
-			start: (typed) => (calls.push(`start ${typed}`), starts),
+			start: (typed) => {
+				calls.push(`start ${typed}`);
+				return starts && 'infer-release';
+			},
 			stop: () => calls.push('stop'),
 		},
 		(fn) => ((due = fn), () => (due = undefined)),

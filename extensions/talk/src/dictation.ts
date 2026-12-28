@@ -93,7 +93,7 @@ export class TalkInput {
 		return this.#state.name !== 'idle' && this.#state.turn === turn;
 	}
 
-	#start(ctx: TalkContext, typed: number): boolean {
+	#start(ctx: TalkContext, typed: number) {
 		const draft = ctx.composer;
 
 		if (!draft || ctx.signal.aborted || this.#state.name !== 'idle')
@@ -155,7 +155,8 @@ export class TalkInput {
 			meter: draft.meter(),
 		};
 
-		return true;
+		// A pause in key repeats must never send audio to the model.
+		return native ? 'explicit' : 'infer-release';
 	}
 
 	#untype(draft: ExtensionComposer, typed: number) {

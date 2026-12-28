@@ -5,36 +5,35 @@ lists the built entry under `svarness.extensions`. The CLI does not
 install these packages by default. Use `-e` or
 [load an extension automatically](../docs/installing-extensions.md#load-an-extension-automatically).
 
-## Check all packages
+## Check types in the workspace
 
-From the repository root with Node 26.4 or later, pnpm and npm:
+Root formatting and linting use the same public CLI types as the
+language server and `check:api`. From the repository root, install the
+packed CLI after cloning or changing the public API:
 
 ```sh
+pnpm install --frozen-lockfile
 packed=$(mktemp -d)
 pnpm run build
 (cd apps/terminal && pnpm pack --pack-destination "$packed")
+npm install --prefix extensions --no-save --package-lock=false "$packed"/svarness-*.tgz
+```
+
+A package’s own `node_modules/svarness` takes precedence over
+`extensions/node_modules/svarness`.
+
+## Check all packages
+
+```sh
+pnpm run lint
 pnpm run check:boundaries
+pnpm --filter './extensions/*' run check:api
 node tools/checks/extension/ci.ts extensions "$packed"
 ```
 
 The [CI runner](../tools/checks/extension/ci.ts) installs each package
 with the packed CLI in a temporary directory, then runs `check:api`,
 `build` and `test`.
-
-## Check types in the workspace
-
-The language server and `check:api` use each package’s
-`tsconfig.json`. To share the packed CLI across extensions, run from
-the repository root:
-
-```sh
-pnpm install --frozen-lockfile
-npm install --prefix extensions --no-save --package-lock=false "$packed"/svarness-*.tgz
-pnpm --filter './extensions/*' run check:api
-```
-
-A package’s own `node_modules/svarness` takes precedence over
-`extensions/node_modules/svarness`.
 
 ## Try one package
 

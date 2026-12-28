@@ -93,10 +93,12 @@ describe.each(['api', 'shell'] as const)(
 	(transfer) => {
 		test('returns the original commits and appends only unfinished edits', async () => {
 			const repo = await repo_with_history();
+
 			const { root, sh, hand_back_diff } = await hand_in_repo(
 				repo,
 				transfer,
 			);
+
 			await put(root, 'one', 'first\n');
 			await commit(root, 'First change\n\nWith details.', 'Dana');
 			await put(root, 'two', 'second\n');
@@ -344,8 +346,10 @@ describe('history is withheld', () => {
 		);
 		await git(repo, 'config', 'user.name', 'Test');
 		await git(repo, 'config', 'user.email', 't@example.com');
+
 		const { root, handed, sh, hand_back_diff } =
 			await hand_in_repo(repo);
+
 		expect(handed.history.sent).toBe(false);
 		expect(handed.history.note).toContain('shallow clone');
 		expect(await sh('git log --format=%s')).toBe('svarness baseline');

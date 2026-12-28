@@ -70,6 +70,7 @@ export function peer_sockets(
 	): Promise<ExtensionJson | undefined> {
 		const res = await exchange(key, path, signal);
 		const status = res.statusCode ?? 0;
+
 		if (status >= 200 && status < 300)
 			return JSON.parse(await text(res));
 		res.resume();
@@ -84,11 +85,13 @@ export function peer_sockets(
 		const body = JSON.stringify({ sender: instance, token, to });
 		const res = await exchange(key, '', signal, body);
 		res.resume();
+
 		return res.statusCode;
 	}
 
 	async function online(signal: AbortSignal) {
 		signal.throwIfAborted();
+
 		const probes = (await readdir(dir))
 			.filter((key) => key !== instance && v.is(peer_id, key))
 			.map((key) => probe(key, signal));
@@ -102,6 +105,7 @@ export function peer_sockets(
 	async function probe(key: string, signal: AbortSignal) {
 		try {
 			const identity = await get(key, '', signal);
+
 			if (identity !== undefined)
 				return { key, peer: host.parse_identity(identity) };
 		} catch (error) {

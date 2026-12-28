@@ -17,20 +17,25 @@ form and continue the conversation.
 svarness install npm:@svarness/ask-user-tool
 ```
 
-In an open session, run `/reload`, then `/extensions` to check the installation.
+In an open session, run `/reload`, then `/extensions` to check the
+installation.
 
 ## Questions
 
-The [entry](https://github.com/svarness/svarness/blob/main/extensions/ask-user/src/extension.ts) registers `ask_user` in interactive
-sessions. It uses `api.helpers.form` for validation and review labels
-and `api.ui(signal).form` for the [question panel](https://github.com/svarness/svarness/blob/main/docs/ask-user.md).
+The
+[entry](https://github.com/svarness/svarness/blob/main/extensions/ask-user/src/extension.ts)
+registers `ask_user` in interactive sessions. It uses
+`api.helpers.form` for validation and review labels and
+`api.ui(signal).form` for the
+[question panel](https://github.com/svarness/svarness/blob/main/docs/ask-user.md).
 
 ## Offline check
 
-After building, use the [scripted provider](https://github.com/svarness/svarness/blob/main/extensions/ask-user/test/provider.ts) from this
-folder. The first run offers one question. Choose `core` and check for
-`The user chose: core.` Quit before the print run, which expects
-`No model question tool.`
+After building, use the
+[scripted provider](https://github.com/svarness/svarness/blob/main/extensions/ask-user/test/provider.ts)
+from this folder. The first run offers one question. Choose `core` and
+check for `The user chose: core.` Quit before the print run, which
+expects `No model question tool.`
 
 ```sh
 (

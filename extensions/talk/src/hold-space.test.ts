@@ -9,6 +9,7 @@ function setup(starts = true) {
 		{
 			start: (typed) => {
 				calls.push(`start ${typed}`);
+
 				return starts && 'infer-release';
 			},
 			stop: () => calls.push('stop'),

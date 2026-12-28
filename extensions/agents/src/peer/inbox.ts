@@ -28,15 +28,19 @@ function present(
 	formats: readonly unknown[],
 ): ReceivedLetter {
 	if (mail.agent) return mail;
+
 	for (const format of formats) {
 		if (!v.is(v.function(), format)) continue;
+
 		try {
 			const result = v.safeParse(
 				presentation,
 				format({ ...mail, from: { ...mail.from } }),
 			);
+
 			if (!result.success) continue;
 			const { sender, text, reply } = result.output;
+
 			return {
 				...mail,
 				from: { ...mail.from, name: sender },
@@ -47,6 +51,7 @@ function present(
 			// A formatter must not prevent the original letter from arriving.
 		}
 	}
+
 	if (mail.from.name === 'Untitled') {
 		return {
 			...mail,
@@ -56,6 +61,7 @@ function present(
 			},
 		};
 	}
+
 	return mail;
 }
 
@@ -111,6 +117,7 @@ export class PeerInbox {
 
 	switch_session(active: boolean) {
 		this.#session.abort();
+
 		if (active) this.#session = new AbortController();
 		const pending = this.#queued.detach();
 
@@ -129,14 +136,17 @@ export class PeerInbox {
 	get notice() {
 		const pending = this.#queued.pending;
 		const count = pending.length;
+
 		if (!count) return '';
 		const summary = `${count} unread peer ${count === 1 ? 'message' : 'messages'}`;
+
 		const details = pending
 			.map(
 				({ mail: { from, text, agent } }: { mail: AgentLetter }) =>
 					`Peer message from ${agent ? 'agent ' + JSON.stringify(agent) + ' in ' : ''}${JSON.stringify(from.name)} in ${JSON.stringify(from.workspace)} (${from.id}): ${JSON.stringify(text)}`,
 			)
 			.join('\n');
+
 		return summary + '\n' + details;
 	}
 
@@ -166,6 +176,7 @@ export class PeerInbox {
 			v.strictObject({ text: peer_text }),
 			({ text }, signal) => {
 				if (this.#id() !== owner) throw new Error('Session changed.');
+
 				const active = AbortSignal.any([
 					signal,
 					this.#session.signal,
@@ -213,11 +224,13 @@ export class PeerInbox {
 				no_peer_arguments,
 				() => {
 					const letters: ReceivedLetter[] = this.#queued.take();
+
 					const header = letters.some((mail) => mail.reply)
 						? 'Use the reply field for each message that has one. For other messages, use ' +
 							send +
 							' to from.id.'
 						: peer_header;
+
 					return header + '\n' + JSON.stringify(letters);
 				},
 			),

@@ -17,6 +17,7 @@ export function oauth_client_for(
 	stored?: Client,
 ): Client | undefined {
 	if (!settings.clientId) return stored;
+
 	return {
 		client_id: settings.clientId,
 		client_secret: settings.clientSecret,
@@ -34,26 +35,33 @@ function authenticate(
 		client_secret,
 		token_endpoint_auth_method: method,
 	} = client;
+
 	const methods =
 		discovery.authorizationServerMetadata
 			?.token_endpoint_auth_methods_supported;
+
 	const supported = (name: string) =>
 		!methods?.length || methods.includes(name);
+
 	const basic = 'client_secret_basic';
 	const post = 'client_secret_post';
+
 	const use =
 		method && supported(method)
 			? method
 			: supported(basic)
 				? basic
 				: post;
+
 	if (client_secret && use === basic) {
 		const credentials = Buffer.from(
 			`${client_id}:${client_secret}`,
 		).toString('base64');
+
 		headers.set('Authorization', `Basic ${credentials}`);
 	} else {
 		form.set('client_id', client_id);
+
 		if (client_secret && use === post && supported(post))
 			form.set('client_secret', client_secret);
 	}
@@ -78,11 +86,14 @@ export async function exchange(
 	const endpoint =
 		discovery.authorizationServerMetadata?.token_endpoint ??
 		new URL('/token', discovery.authorizationServerUrl);
+
 	const headers = new Headers({ Accept: 'application/json' });
 	const body = new URLSearchParams(grant);
+
 	if (discovery.resourceMetadata)
 		body.set('resource', discovery.resourceMetadata.resource);
 	authenticate(client, discovery, headers, body);
+
 	const response = await oauth_fetch(secure_endpoint(endpoint), {
 		method: 'POST',
 		headers,
@@ -90,9 +101,12 @@ export async function exchange(
 		signal,
 		redirect: 'error',
 	});
+
 	const value = await response.json();
+
 	if (typeof value?.error === 'string')
 		throw new TokenError(value.error);
+
 	if (!response.ok)
 		throw new Error(
 			`HTTP ${response.status} exchanging OAuth tokens.`,
@@ -114,10 +128,12 @@ export async function exchange(
 				? grant.refresh_token
 				: undefined),
 	});
+
 	const tokens_expire_at =
 		tokens.expires_in === undefined
 			? undefined
 			: Date.now() + tokens.expires_in * 1000;
+
 	return { tokens, tokensExpireAt: tokens_expire_at };
 }
 
@@ -131,15 +147,19 @@ export function refresh_tokens(
 ) {
 	return store.with_refresh_lock(async () => {
 		const state = store.load();
+
 		if (state?.tokens?.access_token !== stale)
 			return state?.tokens?.access_token;
 		const { refresh_token, scope } = state.tokens;
+
 		const client = oauth_client_for(
 			settings,
 			state.clientInformation,
 		);
+
 		if (!refresh_token || !client) return;
 		const discovery = await discover(state, settings, challenge);
+
 		try {
 			const result = await exchange(
 				client,
@@ -147,12 +167,15 @@ export function refresh_tokens(
 				{ grant_type: 'refresh_token', refresh_token },
 				scope,
 			);
+
 			if (!settings.authServerMetadataUrl)
 				state.discovery = discovery;
 			store.save({ ...state, ...result });
+
 			return result.tokens.access_token;
 		} catch (error) {
 			if (!(error instanceof TokenError)) throw error;
+
 			if (
 				error.message === 'invalid_client' ||
 				error.message === 'unauthorized_client'

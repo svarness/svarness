@@ -22,6 +22,7 @@ export function child_tools(
 	return api.provided('agents.child-tools').flatMap((factory) => {
 		if (typeof factory !== 'function') return [];
 		const tools = (factory as ToolFactory)(identity);
+
 		return Array.isArray(tools) ? tools : [];
 	});
 }
@@ -44,13 +45,16 @@ export function register_messaging(
 	current: () => Team | undefined,
 ) {
 	let inbox: PeerInbox | undefined;
+
 	if (!api.interactive) return () => undefined;
 	const sessions = new Map<string, ExtensionSession>();
 	const lifetime = new AbortController();
 
 	function session(signal = lifetime.signal) {
 		const handle = api.session(signal);
+
 		if (!handle) throw new Error('No active session for messaging.');
+
 		return handle;
 	}
 
@@ -65,9 +69,11 @@ export function register_messaging(
 		status: string;
 	}> {
 		if (!team) return;
+
 		for (const agent of team.agents) {
 			if (!agent.accepts_messages) continue;
 			const id = team.scope.session_of(agent.name);
+
 			if (!id) continue;
 			yield {
 				team,
@@ -77,12 +83,14 @@ export function register_messaging(
 				status: agent.status,
 			};
 			const workers = team.workers(agent.name);
+
 			if (workers) yield* roster(workers, id);
 		}
 	}
 
 	function agents(parent?: string) {
 		const workspace = session().identity().workspace;
+
 		return Array.from(
 			roster().filter((agent) => agent.parent === parent),
 			({ id, name, status }) => ({ id, name, status, workspace }),
@@ -97,30 +105,37 @@ export function register_messaging(
 		parts(id: string) {
 			const entry = roster().find((item) => item.id === id);
 			const agent = entry?.team.agent(entry.name);
+
 			return agent?.active ? agent.child.report.parts : undefined;
 		},
 		request(id: string, request: AgentRequest) {
 			const agent = roster().find((item) => item.id === id);
+
 			if (!agent) throw new Error('Agent is no longer available.');
 			agent.team.request(agent.name, request);
 		},
 		async peers(signal: AbortSignal) {
 			const { name, input } = bindings.peers.list();
+
 			const result = await session(signal).call_tool(name, input, {
 				structured: true,
 			});
+
 			return v.parse(v.array(peer_identity), JSON.parse(result));
 		},
 		send(id: string, text: string, signal: AbortSignal) {
 			const agent = agents().find((item) => item.id === id);
+
 			const { name, input } = agent
 				? bindings.agents.send(agent.name, text)
 				: bindings.peers.send(id, text);
+
 			return session(signal).call_tool(name, input);
 		},
 	});
 	api.on('session_start', ({ id, signal }) => {
 		const handle = api.session(signal);
+
 		if (!handle) return;
 		sessions.set(id, handle);
 		inbox ??= new PeerInbox(
@@ -145,5 +160,6 @@ export function register_messaging(
 		inbox?.close();
 		sessions.clear();
 	});
+
 	return () => inbox;
 }

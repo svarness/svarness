@@ -62,10 +62,12 @@ test('an agent works in its sandbox, and its changes come back on a branch befor
 	expect(workspace.intro).toContain(
 		`commits come back on ${workspace.branch}`,
 	);
+
 	const read = await adapter.read(
 		join(adapter.place.root, 'README.md'),
 		signal,
 	);
+
 	expect(Buffer.from(read).toString()).toBe('readme\n');
 	await adapter.write(
 		join(adapter.place.root, 'src/new.ts'),
@@ -122,6 +124,7 @@ test('a malformed commit fails Git object checks before any branch is published'
 	const cwd = workspace.adapter.place.root;
 	const tree = (await run_git(cwd, ['write-tree'])).trim();
 	const parent = (await run_git(cwd, ['rev-parse', 'HEAD'])).trim();
+
 	const bad = await run_git(
 		cwd,
 		['hash-object', '-t', 'commit', '--literally', '-w', '--stdin'],
@@ -129,6 +132,7 @@ test('a malformed commit fails Git object checks before any branch is published'
 			input: `tree ${tree}\nparent ${parent}\ncommitter Test <test@example.com> 1700000000 +0000\n\nMissing author\n`,
 		},
 	);
+
 	await run_git(cwd, ['update-ref', 'HEAD', bad.trim()]);
 	await rejects(workspace.close(), /fsck|missingAuthor/i);
 	expect(await refs()).not.toContain('refs/heads/agents/malformed');
@@ -245,12 +249,14 @@ test.each(['current', 'legacy'])(
 		const head = (await run_git(cwd, ['rev-parse', 'HEAD'])).trim();
 		await writeFile(file, 'local\ntwo\nthree\n');
 		const agent = 'recover';
+
 		const { adapter } = await open_sandbox_workspace(
 			cwd,
 			provider,
 			agent,
 			git_helpers,
 		);
+
 		await writeFile(
 			join(adapter.place.root, 'file'),
 			'local\ntwo\nagent\n',
@@ -262,18 +268,21 @@ test.each(['current', 'legacy'])(
 		]);
 		await run_git(cwd, ['commit', '-qam', 'new local commit']);
 		const name = sandbox_name(cwd, agent);
+
 		if (version === 'legacy')
 			await run_git(cwd, [
 				'update-ref',
 				'-d',
 				`refs/svarness/sandbox-heads/${name}`,
 			]);
+
 		const result = await recover_sandbox(
 			cwd,
 			provider,
 			{ name, agent },
 			git_helpers,
 		);
+
 		expect(result).toEqual({ ok: true, branch: 'agents/recover' });
 		expect(
 			await run_git(cwd, [

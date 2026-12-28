@@ -3,10 +3,10 @@
 	"version": "0.3.0",
 	"description": "Connect configured servers and offer their tools to the model.",
 	"keywords": [
-		"svarness",
-		"svarness-extension",
 		"mcp",
-		"model-context-protocol"
+		"model-context-protocol",
+		"svarness",
+		"svarness-extension"
 	],
 	"homepage": "https://github.com/svarness/svarness/tree/main/extensions/mcp#readme",
 	"bugs": {
@@ -35,9 +35,6 @@
 	"publishConfig": {
 		"access": "public"
 	},
-	"engines": {
-		"node": ">=26.4"
-	},
 	"scripts": {
 		"build": "vp pack --no-config --minify --dts src/registration.ts src/client.ts",
 		"test": "vp test run",
@@ -49,6 +46,9 @@
 		"typescript": "7.1.2",
 		"valibot": "1.6.0",
 		"vite-plus": "1.12.0"
+	},
+	"engines": {
+		"node": ">=26.4"
 	},
 	"svarness": {
 		"displayName": "MCP",

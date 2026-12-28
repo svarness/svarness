@@ -12,6 +12,7 @@ function load(
 ) {
 	const dir = mkdtempSync(join(tmpdir(), 'mcp-config-'));
 	onTestFinished(() => rmSync(dir, { recursive: true, force: true }));
+
 	const files = {
 		user: join(dir, 'user.json'),
 		project: join(dir, 'project.json'),
@@ -78,6 +79,7 @@ test('transport selection checks only the selected fields and reports invalid ma
 
 test('OAuth accepts loopback callbacks and reports mismatched ports, registration and metadata errors', () => {
 	const callback_url = 'http://[::1]:8123/callback';
+
 	const { servers, problems } = load({
 		valid: {
 			url,

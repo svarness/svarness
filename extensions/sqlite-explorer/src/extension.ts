@@ -3,12 +3,15 @@ import { create_sqlite_view } from './view.ts';
 
 function path_argument(args: string): string | undefined {
 	const value = args.trim();
+
 	if (!value) return;
+
 	if (
 		(value.startsWith('"') && value.endsWith('"')) ||
 		(value.startsWith("'") && value.endsWith("'"))
 	)
 		return value.slice(1, -1);
+
 	return value;
 }
 
@@ -26,6 +29,7 @@ export default function register_sqlite_explorer(api: HarnessApi) {
 			);
 		},
 	});
+
 	if (!api.interactive) return;
 	api.register_tool({
 		name: 'open_sqlite',
@@ -45,6 +49,7 @@ export default function register_sqlite_explorer(api: HarnessApi) {
 		},
 		async run({ path }, signal) {
 			const ui = api.ui(signal);
+
 			if (!ui.view)
 				return {
 					is_error: true,
@@ -57,12 +62,14 @@ export default function register_sqlite_explorer(api: HarnessApi) {
 					{ ui },
 				),
 			);
+
 			return { text: 'SQLite Explorer closed.' };
 		},
 	});
 }
 
 export { create_sqlite_view } from './view.ts';
+
 export {
 	database_candidates,
 	database_paths,

@@ -40,6 +40,7 @@ export async function share_view(
 	{ ui, signal }: ExtensionContext,
 ) {
 	const self = host.self().id;
+
 	const choices = messages
 		.flatMap(({ parts }, index) =>
 			(parts ?? []).flatMap((part, i) =>
@@ -56,7 +57,9 @@ export async function share_view(
 			),
 		)
 		.reverse();
+
 	if (!choices.length) return 'No generated views in this session.';
+
 	const selected = await ui.panel({
 		kind: 'pick',
 		title: 'Share a view in #' + room.name,
@@ -67,14 +70,18 @@ export async function share_view(
 			description,
 		})),
 	});
+
 	const view = choices.find((item) => item.id === selected)?.part;
+
 	if (!view || signal.aborted) return;
+
 	if (host.self().id !== self || host.store.active(self) !== room.id)
 		return 'Room changed. Open the room and share again.';
 	host.store.post(room.id, self, host.everyone, view.name, [], {
 		role: 'user',
 		parts: [view],
 	});
+
 	return 'Shared ' + view.name + ' in #' + room.name;
 }
 
@@ -148,6 +155,7 @@ async function select_room(
 
 	if (!room) return create_room(host, name);
 	host.store.select(self.id, room.id);
+
 	return room;
 }
 
@@ -251,18 +259,23 @@ export async function manage_rooms(
 					{ id: 'off', label: 'Off: addressed turns only' },
 				],
 			}));
+
 		if (!mode || signal.aborted) return;
+
 		if (mode !== 'on' && mode !== 'off')
 			return 'Use /room listen on or /room listen off.';
+
 		if (store.active(self.id) !== current.id)
 			return 'Room changed. Open the room and try again.';
 		store.listen(current.id, mode === 'on');
+
 		return 'Listening ' + mode + ' in #' + current.name;
 	}
 
 	if (action === 'responsibility') {
 		const members = current.members.filter((m) => m.kind !== 'human');
 		const [alias, ...words] = rest.split(/\s+/);
+
 		const id = alias
 			? members.find((m) => m.alias === alias.replace(/^@/, ''))?.id
 			: await ui.panel({
@@ -274,10 +287,13 @@ export async function manage_rooms(
 						description: m.responsibility,
 					})),
 				});
+
 		if (signal.aborted || (!alias && !id)) return;
 		const member = members.find((m) => m.id === id);
+
 		if (!member)
 			return 'Choose a session or agent from /room members.';
+
 		const value = words.length
 			? words.join(' ')
 			: await ui.panel({
@@ -287,10 +303,13 @@ export async function manage_rooms(
 					allow_empty: true,
 					placeholder: 'Blank clears the responsibility',
 				});
+
 		if (value === undefined || signal.aborted) return;
+
 		if (store.active(self.id) !== current.id)
 			return 'Room changed. Open the room and try again.';
 		store.responsibility(current.id, member.id, value.trim());
+
 		return (
 			(value.trim() ? 'Set' : 'Cleared') +
 			' responsibility for @' +

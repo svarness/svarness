@@ -48,6 +48,7 @@ export function member_detail(
 	alias?: string,
 ) {
 	const { kind, name, workspace, id, status } = member;
+
 	if (kind === 'human') return 'Human: terminal notification';
 
 	const detail =
@@ -86,6 +87,7 @@ export function invite_prompt(
 	choices: RoomMember[],
 ) {
 	const names = Map.groupBy(choices, (item) => item.name);
+
 	return {
 		kind: 'pick' as const,
 		title: 'Invite to #' + room.name,
@@ -116,6 +118,7 @@ const roster_actions = [
 	{ command: '/room post', description: 'Post a silent update' },
 	{ command: '/room @name', description: 'Notify a member' },
 ];
+
 export const room_help = roster_actions
 	.map(({ command, description }) => command + ': ' + description)
 	.join(' • ');
@@ -127,6 +130,7 @@ export function room_roster(
 	everyone: string,
 ): CommandReport {
 	const activity = room_activity(room, session, online);
+
 	return {
 		title: 'Room',
 		summary: room.name + (room.listening ? ' • listening on' : ''),
@@ -211,13 +215,16 @@ export const preview = (post: RoomPost) =>
 
 function owner_label(owner: RoomMember | undefined, id?: string) {
 	if (owner) return '@' + owner.alias;
+
 	return id ? 'Former member ' + compact_id(id) : 'Unassigned';
 }
 
 export function question_label(room: RoomRecord, post: RoomPost) {
 	const id = post.metadata?.owner;
+
 	if (!id) return message_option(post).label;
 	const owner = room.members.find((member) => member.id === id);
+
 	return owner_label(owner, id) + ': ' + preview(post);
 }
 
@@ -231,7 +238,9 @@ function assignment_label({
 		delivery && (status === 'assigned' || status === 'review')
 			? ' • notice ' + delivery
 			: '';
+
 	const name = owner_label(owner, task.owner);
+
 	return `${name} │ ${status}${notice}: ${preview(task.latest)}`;
 }
 
@@ -241,19 +250,23 @@ export function task_summary(
 ) {
 	const name = owner_label(owner, task.owner);
 	const report = task.last_report;
+
 	const lines = [
 		`Task ${compact_id(task.id)} │ Owner: ${name} │ ` +
 			(view === 'overview'
 				? preview(task.latest)
 				: 'Version: ' + compact_id(task.version)),
 	];
+
 	if (review)
 		lines.push(
 			`Review after ${compact_id(review.id)}: ${preview(review)}`,
 		);
+
 	if (report) {
 		const label =
 			report.id === task.version ? 'Last report' : 'Previous report';
+
 		lines.push(
 			`${label}: ${report.metadata?.report}` +
 				(view === 'overview'
@@ -261,15 +274,18 @@ export function task_summary(
 					: ' • ' + compact_id(report.id)),
 		);
 	} else lines.push('No shared report for this assignment');
+
 	if (delivery)
 		lines.push(
 			(review ? 'Review' : 'Assignment') + ' delivery: ' + delivery,
 		);
+
 	if (view === 'thread')
 		for (const decision of decisions)
 			lines.push(
 				`Decision ${compact_id(decision.id)}: ${preview(decision.latest)}`,
 			);
+
 	return lines.join('\n  ');
 }
 
@@ -281,22 +297,28 @@ export function channel_label(
 	activity?: TaskActivity,
 ) {
 	const time = new Date(post.time).toTimeString().slice(0, 5);
+
 	// Refresh the current assignment in place, leaving older versions as posted.
 	if (activity?.task.latest.id === post.id)
 		return assignment_label(activity) + ' • ' + time;
+
 	if (open && post.metadata?.owner)
 		return 'Open │ ' + question_label(room, post) + ' • ' + time;
 	const delivery = results.length ? 'Addressed' : 'Passive';
+
 	if (!post.metadata && post.reply_to && !results.length && !open)
 		return `${preview(post)} │ @${post.author} • Reply • ${delivery} • ${time}`;
+
 	if (post.metadata?.report)
 		return `@${post.author} │ ${post.metadata.report} • ${delivery}: ${preview(post)} • ${time}`;
+
 	const target =
 		!post.metadata &&
 		results.length &&
 		!(post.reply_to && post.target === everyone)
 			? ' to ' + post_target(post)
 			: '';
+
 	const labels = [
 		open && 'Open',
 		post.reply_to && !post.metadata && 'Reply',
@@ -305,12 +327,14 @@ export function channel_label(
 	]
 		.filter(Boolean)
 		.join(' • ');
+
 	return `${time} @${post.author} │ ${labels}: ${preview(post)}`;
 }
 
 export function message_option(post: RoomPost) {
 	// Pickers cannot distinguish a passive post from a broadcast without outcomes.
 	const kind = post.metadata ? ' │ ' + post_target(post) : '';
+
 	return {
 		id: post.id,
 		label: `@${post.author}${kind}: ${preview(post)}`,
@@ -331,6 +355,7 @@ export function post_detail(
 
 	const target =
 		post.metadata || results.length ? post_target(post) : 'Passive';
+
 	return [
 		new Date(post.time).toLocaleString(),
 		compact_id(post.id) +

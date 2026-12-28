@@ -5,6 +5,7 @@ import {
 } from './versions.ts';
 
 export type Fields = Record<string, unknown>;
+
 export const object = (value: unknown): value is Fields =>
 	value !== null &&
 	typeof value === 'object' &&
@@ -67,6 +68,7 @@ export class Rpc {
 
 		if (this.#options.protocol === stateless) return this.#discover();
 		let hello: Fields;
+
 		try {
 			hello = await this.request('initialize', {
 				protocolVersion: LATEST_PROTOCOL_VERSION,
@@ -82,8 +84,10 @@ export class Rpc {
 				return this.#discover();
 			throw error;
 		}
+
 		if (hello.protocolVersion === stateless) return this.#discover();
 		const version = hello.protocolVersion;
+
 		if (typeof version !== 'string' || !versions.includes(version))
 			throw new Error(`Unsupported MCP version: ${String(version)}`);
 		this.#transport.set_protocol_version?.(version);
@@ -94,6 +98,7 @@ export class Rpc {
 			},
 			AbortSignal.timeout(this.#timeout),
 		);
+
 		return hello;
 	}
 
@@ -101,16 +106,19 @@ export class Rpc {
 		this.#stateless = true;
 		this.#transport.set_protocol_version?.(stateless);
 		const result = await this.request('server/discover');
+
 		if (
 			!Array.isArray(result.supportedVersions) ||
 			!result.supportedVersions.includes(stateless)
 		)
 			throw new Error('No supported MCP protocol version');
+
 		return result;
 	}
 
 	#answer(method: string) {
 		if (method === 'ping') return {};
+
 		if (method === 'roots/list' && this.#options.roots)
 			return { roots: this.#options.roots };
 	}
@@ -119,9 +127,11 @@ export class Rpc {
 		if (this.#closed || !object(message) || message.jsonrpc !== '2.0')
 			return;
 		const { id, method, result, error, params } = message;
+
 		if (typeof method === 'string') {
 			if (id !== undefined) {
 				const answer = this.#answer(method);
+
 				const reply = answer
 					? { result: answer }
 					: {
@@ -130,6 +140,7 @@ export class Rpc {
 								message: 'Unknown method ' + method,
 							},
 						};
+
 				void this.#transport
 					.send({ jsonrpc: '2.0', id, ...reply })
 					.catch(() => {});
@@ -139,10 +150,13 @@ export class Rpc {
 				this.#pending
 					.get(Number(params.requestId))
 					?.reject(new Error('MCP request cancelled by server'));
+
 			return;
 		}
+
 		if (typeof id !== 'number' && typeof id !== 'string') return;
 		const pending = this.#pending.get(Number(id));
+
 		if (object(error))
 			pending?.reject(
 				new RpcError(String(error.message ?? error.code)),
@@ -162,19 +176,24 @@ export class Rpc {
 	): Promise<Fields> {
 		// Continuations share the original call's timeout and cancellation.
 		const timeout = AbortSignal.timeout(this.#timeout);
+
 		const lifetime = signal
 			? AbortSignal.any([timeout, signal])
 			: timeout;
+
 		if (!this.#stateless) return this.#send(method, params, lifetime);
 		let input: Fields = {};
+
 		for (;;) {
 			const result = await this.#send(
 				method,
 				{ ...params, ...input },
 				lifetime,
 			);
+
 			if (!result.resultType || result.resultType === 'complete')
 				return result;
+
 			// A stateless server asks for roots in a continuation, rather
 			// than by issuing a separate JSON-RPC request to the client.
 			if (
@@ -184,17 +203,21 @@ export class Rpc {
 				throw new Error(
 					'Unsupported MCP response: ' + String(result.resultType),
 				);
+
 			const answers = Object.entries(result.inputRequests).map(
 				([key, request]) => {
 					const answer =
 						object(request) && typeof request.method === 'string'
 							? this.#answer(request.method)
 							: undefined;
+
 					if (!answer)
 						throw new Error('Unsupported MCP input request');
+
 					return [key, answer];
 				},
 			);
+
 			if (!answers.length)
 				throw new Error('Missing MCP input requests');
 			input = {
@@ -212,11 +235,15 @@ export class Rpc {
 		if (this.#closed) throw new Error('MCP connection closed');
 		signal.throwIfAborted();
 		const id = ++this.#next;
+
 		const { promise, resolve, reject } =
 			Promise.withResolvers<Fields>();
+
 		this.#pending.set(id, { resolve, reject });
+
 		const cancel = () => {
 			reject(signal.reason);
+
 			if (!this.#stateless && method !== 'initialize')
 				void this.#transport
 					.send({
@@ -226,7 +253,9 @@ export class Rpc {
 					})
 					.catch(() => {});
 		};
+
 		signal.addEventListener('abort', cancel, { once: true });
+
 		if (this.#stateless)
 			params = {
 				...params,
@@ -238,10 +267,12 @@ export class Rpc {
 						this.#client.capabilities,
 				},
 			};
+
 		try {
 			void this.#transport
 				.send({ jsonrpc: '2.0', id, method, params }, signal)
 				.catch(reject);
+
 			return await promise;
 		} finally {
 			signal.removeEventListener('abort', cancel);
@@ -251,6 +282,7 @@ export class Rpc {
 
 	#end(error: Error) {
 		this.#closed = true;
+
 		for (const request of this.#pending.values())
 			request.reject(error);
 		this.#pending.clear();

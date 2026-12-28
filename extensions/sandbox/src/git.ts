@@ -44,18 +44,21 @@ export function run_git(
 		child.once('error', reject);
 		child.once('close', (code) => {
 			if (code === 0) return resolve(Buffer.concat(out).toString());
+
 			if (args[0] === 'merge-tree' && code === 1) {
 				// With --name-only, stdout is the tree ID followed by conflicting paths.
 				const [, ...paths] = Buffer.concat(out)
 					.toString()
 					.trim()
 					.split('\n');
+
 				return reject(
 					new Error(
 						`Could not separate the agent's edits from uncommitted changes at launch: ${paths.join(', ')}`,
 					),
 				);
 			}
+
 			reject(
 				new Error(
 					`git ${args[0]} failed: ${Buffer.concat(err).toString().trim() || `exit ${code}`}`,
@@ -109,6 +112,7 @@ export async function replay_tree(
 	signal?: AbortSignal,
 ) {
 	if (snapshot === parent) return tree;
+
 	return (
 		await run_git(
 			top,
@@ -138,6 +142,7 @@ export async function commit_index(
 	signal?: AbortSignal,
 ) {
 	const staged = await staged_tree(top, snapshot, stage, signal);
+
 	const tree = await replay_tree(
 		top,
 		snapshot,
@@ -145,6 +150,7 @@ export async function commit_index(
 		staged,
 		signal,
 	);
+
 	const original = await run_git(top, [
 		'rev-parse',
 		`${parent}^{tree}`,

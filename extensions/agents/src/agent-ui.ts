@@ -14,7 +14,9 @@ type UI = ExtensionContext['ui'];
 
 export function agent_argument(args: string) {
 	const name = args.trim();
+
 	if (/\s/.test(name)) throw new Error('Usage: /agents [name]');
+
 	return name || undefined;
 }
 
@@ -42,14 +44,18 @@ export function register_agent_ui(
 	function open(ui: UI, name: string) {
 		const team = current();
 		const agent = team?.agent(name);
+
 		if (!agent || !team) {
 			const saved = ui
 				.saved_conversations()
 				.find((entry) => entry.name === name);
+
 			if (!saved) throw new Error(`There is no agent named ${name}.`);
 			ui.resume_conversation(saved.id);
+
 			return;
 		}
+
 		ui.view_conversation({
 			child: agent.child,
 			branch: agent.branch,
@@ -97,6 +103,7 @@ export function register_agent_ui(
 						: undefined,
 				mount(ctx) {
 					mounted = ctx;
+
 					return () => {
 						if (mounted === ctx) mounted = undefined;
 					};
@@ -109,6 +116,7 @@ export function register_agent_ui(
 		if (!session || session.aborted) return;
 		const ui = api.ui(session);
 		const rows = agent_rows(current(), ui.saved_conversations());
+
 		if (rows.length)
 			return {
 				text: agents_status_text(rows),
@@ -121,6 +129,7 @@ export function register_agent_ui(
 		description: 'Browse agents, or open one by name',
 		get_argument_completions(prefix, context) {
 			const query = prefix.toLowerCase();
+
 			return agent_rows(
 				current(),
 				context?.saved_conversations() ?? [],

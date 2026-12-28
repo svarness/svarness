@@ -30,6 +30,7 @@ function fields(saved: Record<string, string> = {}) {
 		string,
 		ExtensionSetting | ExtensionInput<string>
 	>();
+
 	let group: ExtensionSettingsGroup | undefined;
 
 	return {
@@ -40,6 +41,7 @@ function fields(saved: Record<string, string> = {}) {
 			) {
 				expect(registered.has(field.key)).toBe(false);
 				registered.set(field.key, field);
+
 				return () => saved[field.key] ?? field.default;
 			},
 			register_settings_group(panel: ExtensionSettingsGroup) {
@@ -51,14 +53,17 @@ function fields(saved: Record<string, string> = {}) {
 		registered,
 		change(key: string, value: string) {
 			const field = registered.get(key)!;
+
 			if ('options' in field)
 				expect(field.options.map((option) => option.value)).toContain(
 					value,
 				);
 			else {
 				const error = field.validate?.(value);
+
 				if (error) return error;
 			}
+
 			saved[key] = value;
 			group?.on_change?.(key);
 		},
@@ -70,6 +75,7 @@ test('one group reads all ten preferences and requests probes only for relevant 
 	const probe = vi.fn();
 	const preferences = register_preferences(api, () => [], probe);
 	expect(registered.size).toBe(10);
+
 	for (const field of registered.values())
 		expect(field.group).toBe(group()!.key);
 	expect(preferences.settings()).toEqual(stored_settings);
@@ -128,9 +134,11 @@ async function install({
 	let started!: (event: { id: string }) => void;
 	let ended!: () => void;
 	let usage!: (name: string) => string | undefined;
+
 	const list = vi.fn(async () => [
 		{ name: sandbox_name(cwd, 'worker'), session: 'session' },
 	]);
+
 	const open = vi.fn(async () => {
 		throw new Error('Offline image');
 	});
@@ -169,7 +177,9 @@ async function install({
 				| ['session_end', typeof ended]
 		) {
 			if (args[0] === 'ready') start = args[1];
+
 			if (args[0] === 'session_start') started = args[1];
+
 			if (args[0] === 'session_end') ended = args[1];
 		},
 		notify: vi.fn(),
@@ -186,10 +196,13 @@ async function install({
 
 	let report: readonly string[] = [];
 	const finished = Promise.withResolvers<void>();
+
 	const stop = controls.group()?.subscribe((_, lines = []) => {
 		report = lines;
+
 		if (lines[0]?.includes('Offline image')) finished.resolve();
 	});
+
 	if (stop) onTestFinished(stop);
 
 	return {
@@ -209,7 +222,9 @@ async function install({
 				ui: { panel, notify() {} },
 				signal: new AbortController().signal,
 			});
+
 			started({ id: 'session' });
+
 			return result;
 		},
 	};
@@ -220,6 +235,7 @@ test('registration reads saved provider keys from the secrets store', async () =
 		daytona: 'saved_key',
 		former: 'old',
 	});
+
 	const { manager } = await install({ secrets });
 	expect(manager.providers()).toEqual(['daytona']);
 	expect(secrets.values.size).toBe(2);
@@ -227,6 +243,7 @@ test('registration reads saved provider keys from the secrets store', async () =
 
 test('saved Off is respected before ready; one due probe publishes progress and persists across reload', async () => {
 	const config_dir = test_config_dir();
+
 	const saved = {
 		sandbox_providers: 'offline-test',
 		sandbox_images: 'offline-test=dev',
@@ -234,6 +251,7 @@ test('saved Off is respected before ready; one due probe publishes progress and 
 		sandbox_prompt: 'off',
 		sandbox_user_files: 'on',
 	};
+
 	const first = await install({ config_dir, saved });
 	expect(first.manager.providers()).toEqual(['offline-test']);
 	await first.ready();
@@ -263,6 +281,7 @@ test.each([true, false])(
 			interactive,
 			saved: { sandbox_providers: 'offline-test' },
 		});
+
 		await instance.ready();
 		expect(instance.panel).toHaveBeenCalledTimes(interactive ? 1 : 0);
 		expect(instance.list).toHaveBeenCalledTimes(interactive ? 1 : 0);
@@ -284,6 +303,7 @@ test('opening consults the live user-files choice and returns the workspace if t
 	await put(dir, 'readme', 'hello');
 	await run_git(dir, ['add', 'readme']);
 	await run_git(dir, ['commit', '-qm', 'first']);
+
 	const { manager, controls, usage } = await install({
 		local: true,
 		config_dir: dir,
@@ -292,6 +312,7 @@ test('opening consults the live user-files choice and returns the workspace if t
 			sandbox_probe: 'off',
 		},
 	});
+
 	const files = vi.fn(() => []);
 	const open = () => manager.open('offline-test', 'worker', files);
 	await expect(open()).rejects.toThrow('Unexpected workspace');

@@ -49,6 +49,7 @@ export function init_posts(db: DatabaseSync) {
 			AND post IN (SELECT id FROM room_posts WHERE room = OLD.room);
 		END;
 	`);
+
 	if (
 		!db
 			.prepare(
@@ -57,6 +58,7 @@ export function init_posts(db: DatabaseSync) {
 			.get()
 	)
 		db.exec('ALTER TABLE room_posts ADD COLUMN role TEXT');
+
 	if (
 		!db
 			.prepare(
@@ -79,6 +81,7 @@ function encode_parts(
 		if (part.type === 'markdown')
 			return { type: part.type, content: mask(part.content) };
 		const { type, name, template, data, error } = part;
+
 		return {
 			type,
 			name: mask(name),
@@ -87,12 +90,14 @@ function encode_parts(
 			error: error && mask(error),
 		};
 	});
+
 	return mask(JSON.stringify(saved));
 }
 
 function decode_parts(json: string): ReplyParts | undefined {
 	try {
 		const parts: ReplyParts = JSON.parse(json);
+
 		if (
 			Array.isArray(parts) &&
 			parts.every((part) =>
@@ -123,13 +128,16 @@ type PostRow = Omit<
 function read_post(row: Record<string, SQLOutputValue>): RoomPost {
 	const { reply_to, plan_json, parts_json, role, ...post } =
 		row as PostRow;
+
 	// Before roles, typed replies targeted a member. Passive tool replies targeted all.
 	const origin =
 		role ??
 		(reply_to && !plan_json && post.target === everyone
 			? 'assistant'
 			: undefined);
+
 	const parts = parts_json && decode_parts(parts_json);
+
 	return {
 		...post,
 		...(origin && { role: origin }),
@@ -154,12 +162,15 @@ export function insert_post(
 		reply_to,
 		metadata,
 	} = post;
+
 	const plan =
 		metadata === undefined ? null : JSON.stringify(metadata);
+
 	const row = sql.get`INSERT INTO room_posts
 		(id, room, sender, author, target, text, time, reply_to, plan_json, role)
 		VALUES (${id}, ${room}, ${sender}, ${author}, ${target},
 			${mask(post.text)}, ${time}, ${reply_to ?? null}, ${plan}, ${post.role ?? null}) RETURNING *`!;
+
 	return read_post(row);
 }
 
@@ -174,15 +185,19 @@ function post_writer(
 		write(sql.db, () => {
 			const { reply_to, online, update } = options;
 			const author = member(room, sender)?.alias;
+
 			if (!author) throw new Error('Sender is not in this room.');
+
 			if (
 				reply_to !== undefined &&
 				!sql.get`SELECT 1 FROM room_posts WHERE room = ${room} AND id = ${reply_to}`
 			)
 				throw new Error('Reply must be to a post in this room.');
+
 			if (update) {
 				const latest = sql.get`SELECT id FROM room_posts
 					WHERE room = ${room} AND plan_json IS NOT NULL ORDER BY rowid DESC LIMIT 1`;
+
 				if (latest?.id !== update.base)
 					throw new Error(
 						'The shared data changed. Reopen it before editing.',
@@ -192,10 +207,13 @@ function post_writer(
 			const target = address.replace(/^@/, '');
 			const direct = !update && target !== everyone;
 			const ids = new Set(recipients);
+
 			if (direct && ids.size !== 1)
 				throw new Error(`Expected one recipient for @${target}.`);
+
 			for (const id of ids) {
 				const recipient = member(room, id);
+
 				if (!recipient || (direct && recipient.alias !== target))
 					throw new Error(
 						'Room membership changed. Check the recipients.',
@@ -218,16 +236,20 @@ function post_writer(
 				},
 				mask,
 			);
+
 			if (options.parts?.length) {
 				const json = encode_parts(options.parts, mask);
 				sql.run`INSERT INTO room_post_parts (post, parts_json) VALUES (${row.id}, ${json})`;
 			}
+
 			for (const id of ids) {
 				const state = online?.has(id) ? 'claimed' : 'pending';
 				sql.run`INSERT INTO room_deliveries (post, recipient, state, claim_pid)
 					VALUES (${row.id}, ${id}, ${state}, ${state === 'claimed' ? process.pid : null})`;
 			}
+
 			if (options.read_along) queue_listeners(sql, row);
+
 			return row;
 		});
 }
@@ -236,8 +258,10 @@ function post_writer(
 // proves that its claim is abandoned. Older package rows have no owner PID.
 function abandoned(pid: number | null) {
 	if (pid === null) return true;
+
 	try {
 		process.kill(pid, 0);
+
 		return false;
 	} catch (error) {
 		return (
@@ -269,15 +293,19 @@ export function open_posts(
 	// SQLite keeps the originating session for peer verification. In the room,
 	// the same human writes through any of their sessions.
 	const people = new Map<string, { id: string; alias: string }>();
+
 	function attributed(post: RoomPost): RoomPost {
 		if (post.role !== 'user') return post;
 		let person = people.get(post.room);
+
 		if (!person) {
 			const row = sql.get`SELECT id, alias FROM room_members WHERE room = ${post.room} AND kind = 'human'`;
+
 			if (!row) return post;
 			person = { id: String(row.id), alias: String(row.alias) };
 			people.set(post.room, person);
 		}
+
 		return {
 			...post,
 			via: post.sender,
@@ -285,9 +313,12 @@ export function open_posts(
 			author: person.alias,
 		};
 	}
+
 	const read = (row: Record<string, SQLOutputValue>) =>
 		attributed(read_post(row));
+
 	const publish = post_writer(sql, mask);
+
 	return {
 		post: (...args) => attributed(publish(...args)),
 		history(room, options) {
@@ -295,6 +326,7 @@ export function open_posts(
 				return sql.all`SELECT p.*, r.parts_json FROM room_posts p
 					LEFT JOIN room_post_parts r ON r.post = p.id
 					WHERE p.room = ${room} ORDER BY p.rowid`.map(read);
+
 			return sql.all`SELECT * FROM room_posts WHERE room = ${room} ORDER BY rowid`.map(
 				read,
 			);
@@ -303,6 +335,7 @@ export function open_posts(
 			const row = sql.get`SELECT p.* FROM room_posts p
 				JOIN room_members m ON p.room = m.room
 				WHERE m.id = ${session} AND p.id = ${post}`;
+
 			return row && read(row);
 		},
 		outcomes(post) {
@@ -316,12 +349,14 @@ export function open_posts(
 				WHERE p.room = ${room} ORDER BY d.rowid` as (ChannelOutcome & {
 					post: string;
 				})[];
+
 			return Map.groupBy(rows, (row) => row.post);
 		},
 		recover(recipient) {
 			const owners = sql.all`SELECT DISTINCT claim_pid FROM room_deliveries
 				WHERE recipient = ${recipient} AND state = 'claimed'
 				AND legacy_claim = 0 AND claim_pid IS NOT ${process.pid}`;
+
 			for (const { claim_pid } of owners) {
 				if (!abandoned(claim_pid as number | null)) continue;
 				// Another connection may already have reclaimed or settled these rows.
@@ -339,6 +374,7 @@ export function open_posts(
 		claim(recipient, post) {
 			const result = sql.run`UPDATE room_deliveries SET state = 'claimed', claim_pid = ${process.pid}
 				WHERE recipient = ${recipient} AND post = ${post} AND state = 'pending'`;
+
 			return result.changes === 1;
 		},
 		settle(recipient, post, outcome) {

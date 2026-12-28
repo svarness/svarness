@@ -99,6 +99,7 @@ type PeerChannel = {
 };
 
 type PeerHost = Omit<ExtensionPeerHost, 'queue'>;
+
 export type AgentLetter = PeerLetter & { agent?: string };
 
 type Receive = (mail: AgentLetter, id: string) => void;
@@ -109,6 +110,7 @@ function parse_mail(
 ): AgentLetter {
 	if (value && typeof value === 'object' && 'agent' in value) {
 		const { agent, ...letter } = value;
+
 		return {
 			...host.parse_letter(letter),
 			agent: v.parse(name_schema, agent),
@@ -187,6 +189,7 @@ function connect(host: PeerHost, receive: Receive): PeerChannel {
 			const peers = await online(
 				AbortSignal.any([lifetime.signal, signal]),
 			);
+
 			return peers.map(({ peer }) => peer);
 		},
 		async send(to, text, signal, agent) {
@@ -199,13 +202,17 @@ function connect(host: PeerHost, receive: Receive): PeerChannel {
 				const target = await peer_target(sockets, mail, active);
 				outbox.set(token, agent ? { ...mail, agent } : mail);
 				outcome = 'unconfirmed';
+
 				const status = await sockets
 					.offer(target, token, to, active)
 					.catch(() => undefined);
+
 				if (status === 204) {
 					outcome = 'queued';
+
 					return;
 				}
+
 				if (status === 410 || status === 400) outcome = 'failed';
 				active.throwIfAborted();
 				throw new Error(

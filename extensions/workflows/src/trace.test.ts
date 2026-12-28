@@ -20,6 +20,7 @@ function span(
 		...changes,
 	};
 }
+
 function turn(
 	turn: number,
 	spans: ExtensionTraceSpan[],
@@ -52,6 +53,7 @@ test('first completed failure and later completed calls are evidence, not proof 
 			]),
 		],
 	});
+
 	expect(text).toContain(
 		'First recorded failure: tool run_command │ exit code 127  10ms • span #2',
 	);
@@ -83,6 +85,7 @@ test('the selected turn keeps rewound runs separate and excludes overlapping and
 		},
 		5,
 	);
+
 	expect(text).toContain('Turn 5.1: Rewound • unfinished calls');
 	expect(text).toContain('Turn 5.2\nNo failures recorded.');
 	expect(text).not.toMatch(/other|exit code 0|Later, no error/);
@@ -98,6 +101,7 @@ test('bounds failed runs and calls, preserving the first and last failures', () 
 			),
 		),
 	});
+
 	expect(text).toContain('latest 3 of 5');
 	expect(text).toContain('Turn 5');
 	expect(text).toContain('exit code 1  10ms');

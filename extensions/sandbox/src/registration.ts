@@ -61,10 +61,12 @@ function report(manager: SandboxSetup) {
 export function usage_detail(ms: number | undefined) {
 	if (ms === undefined) return;
 	const tenths = Math.round(ms / 100);
+
 	if (tenths < 600) return `sandbox ${(tenths / 10).toFixed(1)}s`;
 	const seconds = Math.floor(tenths / 10);
 	const minutes = Math.floor(seconds / 60);
 	const hours = Math.floor(minutes / 60);
+
 	return `sandbox ${hours ? `${hours}h ` : ''}${minutes % 60}m ${seconds % 60}s`;
 }
 
@@ -83,6 +85,7 @@ function provide_workspaces(
 				name,
 				user_files() ? files : undefined,
 			);
+
 			try {
 				return {
 					branch: opened.branch,
@@ -114,6 +117,7 @@ export default async function sandbox_registration(api: SandboxApi) {
 	const builtins = builtin_providers((url, init) =>
 		api.helpers.fetch_no_idle_timeout(url, init),
 	);
+
 	const setup = new SandboxSetup({
 		cwd: api.cwd,
 		store: new SandboxKeyStore(api.secrets),
@@ -127,17 +131,20 @@ export default async function sandbox_registration(api: SandboxApi) {
 			preferences.changed();
 		},
 	});
+
 	setup.registered_providers = registered_providers(
 		() => api.provided('sandbox.provider'),
 		builtins,
 		(text) => api.notify(text),
 	);
 	await setup.load_keys();
+
 	const preferences = register_preferences(
 		api,
 		() => report(setup),
 		() => setup.probes.soon(),
 	);
+
 	provide_workspaces(api, setup, preferences.user_files);
 	api.register_command({
 		...sandbox_command_info,
@@ -148,19 +155,25 @@ export default async function sandbox_registration(api: SandboxApi) {
 	api.on('ready', async ({ ui, signal }) => {
 		// Ready precedes session_start. Include providers published since setup.
 		await setup.load_keys();
+
 		if (signal.aborted) return;
+
 		if (preferences.settings().probe !== 'off') setup.probes.soon();
 		const current = session;
+
 		if (!current || !api.interactive || !preferences.prompt()) return;
+
 		const found = await setup
 			.left_over(current)
 			.catch(() => undefined);
+
 		if (
 			!found?.sandboxes.length ||
 			signal.aborted ||
 			session !== current
 		)
 			return;
+
 		const result = await clean_sandboxes(
 			setup,
 			ui.panel.bind(ui),
@@ -170,6 +183,7 @@ export default async function sandbox_registration(api: SandboxApi) {
 				found,
 			},
 		);
+
 		if (result && !signal.aborted && session === current)
 			ui.notify(result);
 	});

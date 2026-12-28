@@ -74,6 +74,7 @@ test('off and not ready until set up', () => {
 
 test('a stored key takes priority over the environment and status reports only its source', async () => {
 	const t = talk({ ECHO_KEY: 'from-env' });
+
 	const status = await t.setup({
 		provider: 'echo',
 		key: 'secret-key',
@@ -114,9 +115,9 @@ test('setup keeps choices it was not given, and empty clears', async () => {
 		model: 'e2',
 		key_source: 'stored',
 	});
-	expect(
-		(await t.setup({ provider: 'echo', model: '' })).model,
-	).toBe('e1');
+	expect((await t.setup({ provider: 'echo', model: '' })).model).toBe(
+		'e1',
+	);
 });
 
 test('forget removes the keys and turns talk off', async () => {

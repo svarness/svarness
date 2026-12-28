@@ -8,11 +8,13 @@ import { plan_tools } from './tools.ts';
 
 function plan_fixture() {
 	const fixture = room_fixture();
+
 	const tools = (id: string) =>
 		plan_tools({
 			...fixture.host,
 			self: () => ({ id, name: 'Same', workspace: '/project' }),
 		});
+
 	return { ...fixture, tools };
 }
 
@@ -21,6 +23,7 @@ const signal = new AbortController().signal;
 async function run(tool: ExtensionTool, args: ExtensionJsonObject) {
 	const result = await tool.run(args, signal);
 	expect(result.is_error, result.text).toBeFalsy();
+
 	return JSON.parse(result.text);
 }
 
@@ -33,6 +36,7 @@ test('inspection follows the saved decision, not a proposal, without selecting t
 	expect(
 		(await outside[0].run({ room: room.id }, signal)).is_error,
 	).toBe(true);
+
 	const question = store.post(
 		room.id,
 		'lead',
@@ -45,9 +49,11 @@ test('inspection follows the saved decision, not a proposal, without selecting t
 			},
 		},
 	);
+
 	const proposal = store.post(room.id, 'api', 'lead', 'v1', [], {
 		reply_to: question.id,
 	});
+
 	const task = store.post(
 		room.id,
 		'lead',
@@ -65,6 +71,7 @@ test('inspection follows the saved decision, not a proposal, without selecting t
 			},
 		},
 	);
+
 	store.post(room.id, 'lead', 'decision', 'v2', [], {
 		reply_to: proposal.id,
 		update: {
@@ -79,18 +86,22 @@ test('inspection follows the saved decision, not a proposal, without selecting t
 			rooms: [{ id: 'one' }, { id: 'two' }],
 		},
 	);
+
 	const plan = JSON.parse(
 		(await read.run({ room: room.id }, signal)).text,
 	);
+
 	expect(plan.items).toMatchObject([
 		{ kind: 'decision', text: 'v2' },
 		{ owner: 'client', review: { text: 'v2' } },
 	]);
 	expect(plan_rows(room, posts)[1].label).toContain('Review');
+
 	const detail = await read.run(
 		{ room: room.id, item: question.id },
 		signal,
 	);
+
 	expect(
 		JSON.parse(detail.text).history.map((p: RoomPost) => p.text),
 	).toEqual(['Which API?', 'v1', 'v2']);
@@ -109,11 +120,13 @@ test('progress is quiet, results return to the assigner and explicit handoffs go
 	const { tools, store, room, host, posts } = plan_fixture();
 	const [, assign] = tools('lead');
 	const [read, , report] = tools('api');
+
 	const input = {
 		room: room.id,
 		owner: 'api',
 		task: 'Verify identity',
 	};
+
 	expect(
 		(await assign.run({ ...input, owner: 'Same' }, signal)).is_error,
 	).toBe(true);
@@ -138,6 +151,7 @@ test('progress is quiet, results return to the assigner and explicit handoffs go
 		owner: 'api',
 		text: input.task,
 	});
+
 	const update = {
 		room: room.id,
 		task: result.task,
@@ -145,17 +159,22 @@ test('progress is quiet, results return to the assigner and explicit handoffs go
 		status: 'verified',
 		summary: 'Identity checked',
 	};
+
 	expect((await report.run(update, signal)).is_error).toBe(true);
+
 	const progress = await run(report, {
 		...update,
 		status: 'progress',
 	});
+
 	expect(host.deliver).toHaveBeenCalledTimes(1);
 	update.version = progress.version;
+
 	const accepted = await report.run(
 		{ ...update, evidence: 'Contract test passed' },
 		signal,
 	);
+
 	expect(accepted.is_error).toBeFalsy();
 	expect(host.deliver).toHaveBeenCalledTimes(2);
 	expect(vi.mocked(host.deliver).mock.calls.at(-1)?.[0].id).toBe(
@@ -167,6 +186,7 @@ test('progress is quiet, results return to the assigner and explicit handoffs go
 	expect(plan_rows(room, posts)[0].detail).toContain(
 		'Contract test passed',
 	);
+
 	const directed = await report.run(
 		{
 			...update,
@@ -176,6 +196,7 @@ test('progress is quiet, results return to the assigner and explicit handoffs go
 		},
 		signal,
 	);
+
 	expect(directed.is_error).toBeFalsy();
 	expect(host.deliver).toHaveBeenCalledTimes(3);
 	expect(store.post).toHaveBeenLastCalledWith(
@@ -194,19 +215,23 @@ test('long assignments use a short reference live and on reconnect, even after r
 	const [read] = tools('api');
 	const task = 'Check the public API. '.repeat(150).trim();
 	const input = { room: room.id, owner: 'api', task };
+
 	const { task: item } = JSON.parse(
 		(await assign.run(input, signal)).text,
 	);
+
 	const notices = vi.mocked(host.deliver).mock.calls;
 	const live = notices[0][1];
 	expect(live).toContain(
 		`room_plan with room ${room.id} and item ${item}`,
 	);
 	expect(live).not.toContain('Check the public API');
+
 	const inspect = async () =>
 		JSON.parse(
 			(await read.run({ room: room.id, item }, signal)).text,
 		);
+
 	expect(await inspect()).toMatchObject({
 		kind: 'task',
 		owner: 'api',
@@ -246,11 +271,13 @@ test('chat cannot create an assignment and an explicitly assigned agent receives
 	});
 	expect(notices[0][1]).toContain('Room post ' + posts[0].id);
 	expect(notices[0][1]).not.toContain('Room assignment');
+
 	const agent = {
 		...room.members[1],
 		kind: 'agent' as const,
 		owner: 'lead',
 	};
+
 	room.members[1] = agent;
 	host.agents = () => [agent];
 	const [, assign] = tools('lead');
@@ -269,10 +296,13 @@ test('a directed session notice points to the full report without repeating the 
 	const [read] = tools('client');
 	const [, , report] = tools('api');
 	const input = { room: room.id, owner: 'api', task: 'Review API' };
+
 	const { task, version } = JSON.parse(
 		(await assign.run(input, signal)).text,
 	);
+
 	const evidence = 'Check passed. '.repeat(200).trim();
+
 	const saved = await report.run(
 		{
 			room: room.id,
@@ -285,6 +315,7 @@ test('a directed session notice points to the full report without repeating the 
 		},
 		signal,
 	);
+
 	const id = JSON.parse(saved.text).version;
 	const notice = vi.mocked(host.deliver).mock.calls.at(-1)![1];
 	expect(notice).toContain('room_plan');
@@ -293,10 +324,12 @@ test('a directed session notice points to the full report without repeating the 
 	expect(notice).toContain(id);
 	expect(notice).not.toContain(input.task);
 	expect(notice).not.toContain('Check passed');
+
 	const detail = await read.run(
 		{ room: room.id, item: task },
 		signal,
 	);
+
 	expect(JSON.parse(detail.text).history.at(-1)).toMatchObject({
 		id,
 		text: 'Ready\nEvidence: ' + evidence,
@@ -309,17 +342,20 @@ test('the shared goal is versioned, and questions require a room owner', async (
 	const input = { room: room.id, kind: 'goal', text: 'Ship' };
 	const first = await run(update, input);
 	expect(first.item).toBe(first.version);
+
 	const task = await run(assign, {
 		room: room.id,
 		owner: 'api',
 		task: 'Review',
 	});
+
 	const revision = {
 		...input,
 		item: first.item,
 		version: first.version,
 		text: 'Ship v2',
 	};
+
 	const changed = await run(update, revision);
 	expect(changed.item).toBe(first.item);
 	expect(changed.version).not.toBe(first.version);
@@ -328,6 +364,7 @@ test('the shared goal is versioned, and questions require a room owner', async (
 		{ kind: 'goal', text: revision.text },
 		{ id: task.task, review: { id: changed.version } },
 	]);
+
 	for (const invalid of [
 		input,
 		revision,
@@ -347,12 +384,14 @@ test('a revised decision flags direct and indirect dependents and invalidates ol
 	const { tools, room, posts, store, host } = plan_fixture();
 	const [, assign, , update] = tools('lead');
 	const [read, , report] = tools('client');
+
 	const question = await run(update, {
 		room: room.id,
 		kind: 'question',
 		text: 'Which API?',
 		owner: 'api',
 	});
+
 	const resolve = {
 		room: room.id,
 		kind: 'decision',
@@ -360,61 +399,75 @@ test('a revised decision flags direct and indirect dependents and invalidates ol
 		item: question.item,
 		version: question.version,
 	};
+
 	const decision = await run(update, resolve);
 	expect(decision).toMatchObject({
 		item: question.item,
 		owner: 'api',
 	});
 	expect(posts.at(-1)?.reply_to).toBe(question.version);
+
 	const api = await run(assign, {
 		room: room.id,
 		owner: 'api',
 		task: 'API',
 		depends: [decision.item],
 	});
+
 	const client = await run(assign, {
 		room: room.id,
 		owner: 'client',
 		task: 'Docs',
 		depends: [api.task],
 	});
+
 	const input = {
 		room: room.id,
 		status: 'verified',
 		summary: 'Ready',
 		evidence: 'Tests passed',
 	};
+
 	const saved = await tools('api')[2].run(
 		{ ...input, task: api.task, version: api.version },
 		signal,
 	);
+
 	expect(saved.is_error).toBeFalsy();
+
 	const checked = {
 		...input,
 		task: client.task,
 		version: client.version,
 	};
+
 	const verified = await report.run(checked, signal);
 	expect(verified.is_error).toBeFalsy();
+
 	const unrelated = await run(assign, {
 		room: room.id,
 		owner: 'client',
 		task: 'Independent',
 	});
+
 	vi.mocked(host.deliver).mockClear();
+
 	const revised = await run(update, {
 		...resolve,
 		version: decision.version,
 		text: 'v2',
 	});
+
 	expect(revised.item).toBe(question.item);
 	expect(posts.at(-1)?.reply_to).toBe(decision.version);
 	expect(
 		vi.mocked(host.deliver).mock.calls.map(([member]) => member.id),
 	).toEqual(['api', 'client']);
 	expect((await update.run(resolve, signal)).is_error).toBe(true);
+
 	const inspect = (item: string) =>
 		run(read, { room: room.id, item });
+
 	expect((await inspect(api.task)).review.id).toBe(revised.version);
 	const independent = await inspect(unrelated.task);
 	expect(independent.version).toBe(unrelated.version);
@@ -429,6 +482,7 @@ test('a revised decision flags direct and indirect dependents and invalidates ol
 			)
 		).is_error,
 	).toBe(true);
+
 	const renewed = await report.run(
 		{
 			...checked,
@@ -437,6 +491,7 @@ test('a revised decision flags direct and indirect dependents and invalidates ol
 		},
 		signal,
 	);
+
 	expect(renewed.is_error).toBeFalsy();
 	expect((await inspect(client.task)).review).toBeUndefined();
 	expect((await inspect(api.task)).review.id).toBe(revised.version);
@@ -467,6 +522,7 @@ test('parallel assignments and directed reports survive peer discovery without o
 	const { tools, posts } = plan_fixture();
 	const [, assign] = tools('lead');
 	const owners = ['api', 'client'];
+
 	const results = await Promise.all(
 		owners.map((owner) =>
 			assign.run(
@@ -475,9 +531,11 @@ test('parallel assignments and directed reports survive peer discovery without o
 			),
 		),
 	);
+
 	const reports = results.map((result, i) => {
 		expect(result.is_error).toBeFalsy();
 		const { task, version } = JSON.parse(result.text);
+
 		return () =>
 			tools(owners[i])[2].run(
 				{
@@ -491,11 +549,13 @@ test('parallel assignments and directed reports survive peer discovery without o
 				signal,
 			);
 	});
+
 	const [first, second, conflict] = await Promise.all([
 		reports[0](),
 		reports[1](),
 		reports[0](),
 	]);
+
 	expect(first.is_error).toBeFalsy();
 	expect(second.is_error).toBeFalsy();
 	expect(conflict.is_error).toBe(true);

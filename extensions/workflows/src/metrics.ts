@@ -24,6 +24,7 @@ export function routed(
 	work: readonly Work[],
 ) {
 	const writes = work.filter((row) => !row.review);
+
 	return roles.every((role) => {
 		const actor =
 			pattern === 'solo'
@@ -31,9 +32,12 @@ export function routed(
 				: pattern === 'hierarchy'
 					? role + '/worker'
 					: role;
+
 		const unit = writes.filter((row) => row.unit === role + '.txt');
+
 		if (unit.some((row) => row.actor !== actor)) return false;
 		const revisions = new Set(unit.map((row) => row.revision));
+
 		return revisions.has('v1') && revisions.has(expected);
 	});
 }
@@ -44,18 +48,23 @@ export function work_metrics(work: readonly Work[]) {
 	const seen = new Set<string>();
 	let duplicates = 0;
 	let overlap: boolean | undefined = false;
+
 	const intervals: { actor: string; start: number; end: number }[] =
 		[];
+
 	for (const row of work) {
 		if (row.review) continue;
 		const key = JSON.stringify([row.unit, row.revision]);
+
 		if (seen.has(key)) duplicates++;
 		seen.add(key);
 		const { actor, start_ms: start, end_ms: end } = row;
+
 		if (start === undefined || end === undefined) {
 			if (!overlap) overlap = undefined;
 			continue;
 		}
+
 		if (
 			intervals.some(
 				(other) =>
@@ -66,6 +75,7 @@ export function work_metrics(work: readonly Work[]) {
 			overlap = true;
 		intervals.push({ actor, start, end });
 	}
+
 	return { duplicates, overlap };
 }
 
@@ -81,11 +91,13 @@ export type Run = Attempt &
 
 function total(values: readonly (number | undefined)[]) {
 	let sum = 0;
+
 	for (const value of values) {
 		if (value === undefined || !Number.isFinite(value))
 			return undefined;
 		sum += value;
 	}
+
 	return sum;
 }
 
@@ -94,10 +106,12 @@ export function summarize(runs: Run[]) {
 		runs,
 		(r) => `${r.case_name}/${r.pattern}`,
 	);
+
 	return Array.from(rows, ([setup, group]) => {
 		const passed = group.filter((r) => r.passed).length;
 		const cost = total(group.map((r) => r.cost_usd));
 		const capacity = new Set(group.map((r) => r.concurrency));
+
 		return {
 			setup,
 			attempts: group.length,
@@ -131,8 +145,10 @@ export function summarize(runs: Run[]) {
 export function result_text(summaries: ReturnType<typeof summarize>) {
 	const value = (n?: number) =>
 		n === undefined ? 'unknown' : String(n);
+
 	const price = (n?: number) =>
 		n === undefined ? 'unknown' : '$' + n.toFixed(4);
+
 	return [
 		'Offline scripts only, not model evidence. Pass requires checked output and routing. Cost includes failed attempts.',
 		...summaries.map((s) => {
@@ -158,6 +174,7 @@ export function result_text(summaries: ReturnType<typeof summarize>) {
 					`interventions ${value(s.interventions)}`,
 				].join('  '),
 			].join(' │ ');
+
 			return `${s.setup}: ${stats}`;
 		}),
 	].join('\n');

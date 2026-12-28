@@ -25,8 +25,10 @@ function stop_tree(pid: number, signal: NodeJS.Signals) {
 			stdio: 'ignore',
 			windowsHide: true,
 		});
+
 		return;
 	}
+
 	try {
 		process.kill(-pid, signal);
 	} catch {
@@ -45,6 +47,7 @@ function track(child: ChildProcessWithoutNullStreams, pid: number) {
 		// Descendants can hold the pipes open after their parent exits.
 		if (groups) stop_tree(pid, 'SIGKILL');
 		servers.delete(pid);
+
 		if (!servers.size) process.off('exit', stop_all);
 	});
 }
@@ -62,12 +65,14 @@ export class StdioTransport implements McpTransport {
 		if (this.#child || this.#closing)
 			throw new Error('MCP transport already used');
 		const { command, args, cwd, env } = this.#options;
+
 		const child = (this.#child = spawn(command, args, {
 			cwd,
 			env: { ...process.env, ...env },
 			detached: groups,
 			windowsHide: true,
 		}));
+
 		if (child.pid !== undefined) track(child, child.pid);
 
 		const fail = (error: Error) => {
@@ -75,16 +80,20 @@ export class StdioTransport implements McpTransport {
 			void this.close();
 			handlers.close(error);
 		};
+
 		child.on('error', fail);
 		child.stdin.on('error', fail);
+
 		const stdout = createInterface({
 			input: child.stdout,
 			crlfDelay: Infinity,
 		});
+
 		const stderr = createInterface({
 			input: child.stderr,
 			crlfDelay: Infinity,
 		});
+
 		let detail = '';
 		stderr.on('error', fail).on('line', (line) => {
 			if (line.trim()) detail = line.trim();
@@ -92,12 +101,14 @@ export class StdioTransport implements McpTransport {
 		stdout.on('error', fail).on('line', (line) => {
 			if (this.#closing) return;
 			let value: unknown;
+
 			try {
 				value = JSON.parse(line);
 			} catch {
 				// Some servers also log to stdout.
 				return;
 			}
+
 			for (const item of Array.isArray(value) ? value : [value])
 				handlers.message(item);
 		});
@@ -116,6 +127,7 @@ export class StdioTransport implements McpTransport {
 	async send(message: Record<string, unknown>, signal?: AbortSignal) {
 		signal?.throwIfAborted();
 		const stdin = this.#child?.stdin;
+
 		if (this.#closing || !stdin?.writable)
 			throw new Error('MCP connection closed');
 		const frame = `${JSON.stringify(message)}\n`;
@@ -124,6 +136,7 @@ export class StdioTransport implements McpTransport {
 			signal?.addEventListener('abort', abort, { once: true });
 			stdin.write(frame, (error) => {
 				signal?.removeEventListener('abort', abort);
+
 				if (error) reject(error);
 				else resolve();
 			});
@@ -136,20 +149,24 @@ export class StdioTransport implements McpTransport {
 
 	async #stop() {
 		const child = this.#child;
+
 		if (!child) return;
 		await new Promise<void>((resolve) => {
 			const stop = (signal: NodeJS.Signals) => {
 				if (child.pid && servers.has(child.pid))
 					stop_tree(child.pid, signal);
 			};
+
 			// Let EOF shut down cooperative servers before escalating.
 			const term = setTimeout(() => stop('SIGTERM'), 500);
+
 			const kill = setTimeout(() => {
 				stop('SIGKILL');
 				child.stdin.destroy();
 				child.stdout.destroy();
 				child.stderr.destroy();
 			}, 2500);
+
 			child.once('close', () => {
 				clearTimeout(term);
 				clearTimeout(kill);

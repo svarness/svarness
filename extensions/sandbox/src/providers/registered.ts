@@ -40,31 +40,39 @@ export function registered_providers(
 
 	return () => {
 		const inputs = read();
+
 		if (
 			previous.length === inputs.length &&
 			previous.every((entry, i) => entry === inputs[i])
 		)
 			return providers;
+
 		const taken = new Set([
 			'here',
 			'worktree',
 			...builtins.map((entry) => entry.id),
 		]);
+
 		previous = [...inputs];
 		providers = [];
+
 		for (const input of inputs) {
 			const parsed = v.safeParse(registration, input);
+
 			if (!parsed.success) {
 				notify(
 					`Invalid sandbox provider: ${v.getDotPath(parsed.issues[0]) ?? 'entry'}.`,
 				);
 				continue;
 			}
+
 			const { id, networks, check_sites, load } = parsed.output;
+
 			if (taken.has(id) || id in Object.prototype) {
 				notify(`Sandbox provider id "${id}" is already taken.`);
 				continue;
 			}
+
 			taken.add(id);
 			providers.push(
 				Object.freeze({
@@ -75,6 +83,7 @@ export function registered_providers(
 				}),
 			);
 		}
+
 		return providers;
 	};
 }

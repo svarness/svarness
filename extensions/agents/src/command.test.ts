@@ -20,29 +20,35 @@ function setup() {
 		tool: 'read',
 		finished: false,
 	} as ChildConversation);
+
 	const listed = [agent];
+
 	const team: Roster = {
 		listed,
 		agent: (name) => listed.find((a) => a.name === name),
 		stop: vi.fn(),
 		send: vi.fn(),
 	};
+
 	let saved = [
 		{
 			name: 'Docs',
 			id: 'a1',
 			hide: () => {
 				saved = [];
+
 				return true;
 			},
 		},
 	];
+
 	let command!: ExtensionSlashCommand;
 	let footer!: () => ExtensionFooter | undefined;
 	let start!: (event: { signal: AbortSignal }) => void;
 	let spec!: ExtensionView;
 	let view: ConversationView | undefined;
 	let after!: () => void;
+
 	const ui = {
 		saved_conversations: () => saved,
 		parent_conversation: () => undefined,
@@ -54,6 +60,7 @@ function setup() {
 			spec = picker;
 		},
 	};
+
 	const signal = new AbortController().signal;
 	const context_ui = ui as unknown as ExtensionContext['ui'];
 	register_agent_ui(
@@ -73,6 +80,7 @@ function setup() {
 		() => team,
 	);
 	start({ signal });
+
 	function run(args: string) {
 		void command.run(args, {
 			ui: context_ui,
@@ -81,8 +89,10 @@ function setup() {
 				after = callback;
 			},
 		} as ExtensionContext);
+
 		return after;
 	}
+
 	return {
 		team,
 		listed,

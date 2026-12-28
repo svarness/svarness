@@ -10,6 +10,7 @@ function flatten(node: ViewNode): ViewNode[] {
 		return node.open
 			? [node, ...node.children.flatMap(flatten)]
 			: [node];
+
 	return 'children' in node ? node.children.flatMap(flatten) : [node];
 }
 
@@ -17,6 +18,7 @@ async function workspace(width = 100) {
 	const db = store_fixture((text) =>
 		text.replaceAll('secret', '[masked]'),
 	);
+
 	const { first, room, lead, peer, agent } = db;
 	first.invite(room.id, peer);
 	const other = first.create('testing', lead);
@@ -40,6 +42,7 @@ async function workspace(width = 100) {
 	const panel = vi.fn<NonNullable<ViewContext['panel']>>(
 		async () => undefined,
 	);
+
 	const view: ViewContext = {
 		composer: undefined,
 		panel,
@@ -63,6 +66,7 @@ async function workspace(width = 100) {
 	});
 	await new Promise((resolve) => setImmediate(resolve));
 	const nodes = () => flatten(spec.render(view));
+
 	const content = () =>
 		nodes()
 			.flatMap((n) =>
@@ -79,6 +83,7 @@ async function workspace(width = 100) {
 
 		if (action?.type === 'section')
 			return action.on_toggle(!action.open);
+
 		if (action?.type !== 'button')
 			throw new Error('No button: ' + id);
 
@@ -104,12 +109,15 @@ async function workspace(width = 100) {
 		const input = field();
 		const match = input.get_completions!(text, caret)!;
 		const id = match.options[0].id;
+
 		const value =
 			text.slice(0, match.start) +
 			id +
 			text.slice(match.end ?? caret);
+
 		match.on_complete!(id);
 		await input.on_input!(value);
+
 		return { value, caret: match.start + id.length };
 	}
 
@@ -144,9 +152,11 @@ test.each([
 	async (width, keys) => {
 		const { nodes } = await workspace(width);
 		const rendered = nodes();
+
 		const footer = rendered.slice(
 			rendered.findIndex((n) => n.type === 'composer') + 1,
 		);
+
 		expect(
 			footer.flatMap((n) =>
 				n.type === 'text' && n.bold ? [n.content] : [],
@@ -171,6 +181,7 @@ test('a session assistant and its user have separate bylines, quotes and message
 		update,
 		view,
 	} = await workspace();
+
 	lead.name = 'Greeting';
 	update();
 	expect(content()).toContain('Alex (you)');
@@ -183,11 +194,14 @@ test('a session assistant and its user have separate bylines, quotes and message
 		via: lead.id,
 	});
 	const writer = open();
+
 	const reply = plan_tools({ ...host, store: writer }).find(
 		(tool) => tool.name === 'room_reply',
 	)!;
+
 	await reply.run({ post: question.id, text: 'Hello!' }, view.signal);
 	update();
+
 	const bylines = () =>
 		nodes().flatMap((node) =>
 			node.type === 'text' &&
@@ -195,6 +209,7 @@ test('a session assistant and its user have separate bylines, quotes and message
 				? [node.content]
 				: [],
 		);
+
 	expect(bylines()).toEqual(['You', 'Greeting']);
 	expect(content()).toContain('┊ You: say hi');
 	await send('Thanks');
@@ -236,6 +251,7 @@ test('a named view crosses connections with its caption, not the other views or 
 		key,
 		field,
 	} = await workspace();
+
 	const question = first.post(
 		room.id,
 		lead.id,
@@ -243,12 +259,14 @@ test('a named view crosses connections with its caption, not the other views or 
 		'Show the ticket',
 		[peer.id],
 	);
+
 	const ticket = {
 		type: 'view',
 		name: 'Ticket',
 		template: '<Text>{data.seat}</Text>',
 		data: { seat: '7A', note: 'secret' },
 	} as const;
+
 	const parts = vi.fn(
 		() =>
 			[
@@ -257,18 +275,22 @@ test('a named view crosses connections with its caption, not the other views or 
 				{ ...ticket, script: 'private source' },
 			] as const,
 	);
+
 	const writer = open();
+
 	const reply = plan_tools({
 		...host,
 		store: writer,
 		self: () => peer,
 		parts,
 	}).find((tool) => tool.name === 'room_reply')!;
+
 	const post = (view: string) =>
 		reply.run(
 			{ post: question.id, text: 'Boarding', view },
 			host.lifetime(),
 		);
+
 	expect((await post('Missing')).is_error).toBe(true);
 	expect((await post('Ticket')).is_error).toBeFalsy();
 	expect(parts).toHaveBeenCalledWith(peer.id);
@@ -303,6 +325,7 @@ test('the live channel sends plain messages to the coordinator and respects expl
 		update,
 		host,
 	} = await workspace();
+
 	const second = open();
 	const post = second.post(room.id, peer.id, 'all', 'Ready?', []);
 	update();
@@ -349,10 +372,12 @@ test('the live channel sends plain messages to the coordinator and respects expl
 test('a plain post from a guest session waits for the room creator, not the local assistant', async () => {
 	const { first, lead, peer, host, send, field, update } =
 		await workspace();
+
 	const remote = first.create('remote', {
 		...peer,
 		alias: 'organizer',
 	});
+
 	first.invite(remote.id, { ...lead, alias: 'guest' });
 	first.select(lead.id, remote.id);
 	host.peers = async () => [];
@@ -400,6 +425,7 @@ test('leading members take precedence and file references stay in the message', 
 test('picking a short name after prose addresses the message without losing the draft', async () => {
 	const { first, room, peer, field, update, send, host, pick } =
 		await workspace();
+
 	const alias = 'collaboration-session-context-transcripts';
 	const writer = { ...peer, id: 'transcripts', alias };
 	first.invite(room.id, writer);
@@ -435,6 +461,7 @@ test('picking a short name after prose addresses the message without losing the 
 		target: peer.alias,
 		text: 'Hello 👋 check @src/index.ts!',
 	});
+
 	for (const text of [
 		'email me@peer',
 		'read @src/index.ts',
@@ -446,6 +473,7 @@ test('picking a short name after prose addresses the message without losing the 
 
 test('editing the selected occurrence clears it without routing to incidental names or code', async () => {
 	const { field, pick, first, room, send } = await workspace();
+
 	for (const text of [
 		'example `see @pe`',
 		'```ts\n// @pe\n```',
@@ -476,6 +504,7 @@ test('editing the selected occurrence clears it without routing to incidental na
 test('room drafts and history recall restore the pick, even for identical text', async () => {
 	const { field, first, room, other, click, send, pick } =
 		await workspace();
+
 	const { value } = await pick('check @pe');
 	await send(value);
 	await send(value);
@@ -488,6 +517,7 @@ test('room drafts and history recall restore the pick, even for identical text',
 	expect(field().title).not.toContain('notify');
 	await click('room:' + room.id);
 	expect(field().title).toContain('notify @all');
+
 	const recall = async (index?: number, draft = original.value) => {
 		const input = field();
 		input.on_recall!(index);
@@ -495,6 +525,7 @@ test('room drafts and history recall restore the pick, even for identical text',
 			index === undefined ? draft : input.history![index],
 		);
 	};
+
 	await recall(1);
 	expect(field().title).toContain('Ask @coordinator');
 	await recall(0);
@@ -553,6 +584,7 @@ test('a direct message is private to the pair, masked at rest and never shared o
 		update,
 		key,
 	} = await workspace();
+
 	await field().on_input!('room draft');
 	await click('section:direct');
 	await click('direct:' + peer.id);
@@ -596,6 +628,7 @@ test('narrow navigation keeps drafts separate, follows membership and can create
 		update,
 		host,
 	} = await workspace(40);
+
 	const before = field();
 	await before.on_input!('first draft');
 	await click('browse');
@@ -632,7 +665,9 @@ test('narrow navigation keeps drafts separate, follows membership and can create
 test('opening and cancelling either dialog keeps the conversation and its draft visible', async () => {
 	const { first, lead, room, field, panel, click, spec, host } =
 		await workspace();
+
 	await field().on_input!('unsent message');
+
 	for (const action of ['new', 'invite']) {
 		const pending = Promise.withResolvers<string | undefined>();
 		panel.mockReturnValueOnce(pending.promise);
@@ -644,6 +679,7 @@ test('opening and cancelling either dialog keeps the conversation and its draft 
 		expect(first.active(lead.id)).toBe(room.id);
 		expect(spec.tab_title).toBe('#release');
 	}
+
 	expect(panel.mock.calls[0][0]).toMatchObject({
 		kind: 'input',
 		title: 'Create room',
@@ -660,8 +696,10 @@ test('opening and cancelling either dialog keeps the conversation and its draft 
 test('an invitation cannot land in a different room while the filter is open', async () => {
 	const { first, room, agent, other, lead, click, panel } =
 		await workspace();
+
 	panel.mockImplementationOnce(async () => {
 		first.select(lead.id, other.id);
+
 		return agent.id;
 	});
 	await click('invite');
@@ -679,6 +717,7 @@ test('folding the sidebar keeps rows for the closing animation without losing th
 	await click('section:rooms');
 	update();
 	const header = nodes().find((node) => node.id === 'section:rooms');
+
 	if (header?.type !== 'section') throw new Error('No Rooms section');
 	expect(header.open).toBe(false);
 	const selected = expect.objectContaining({ id, selected: true });
@@ -701,6 +740,7 @@ test('mentions, inline replies and selection keep messages in chronological orde
 		content,
 		nodes,
 	} = await workspace();
+
 	const initial = first.post(
 		room.id,
 		peer.id,
@@ -708,6 +748,7 @@ test('mentions, inline replies and selection keep messages in chronological orde
 		'Initial question?',
 		[],
 	);
+
 	first.post(room.id, peer.id, 'all', 'Follow-up', [], {
 		reply_to: initial.id,
 	});
@@ -774,9 +815,11 @@ test('short names complete to real aliases and grouped posts keep their own repl
 		send,
 		host,
 	} = await workspace();
+
 	const alias = 'collaboration-session-context-transcripts';
 	const writer = { ...peer, id: 'other-session', alias };
 	first.invite(room.id, writer);
+
 	const intro = first.post(
 		room.id,
 		writer.id,
@@ -784,12 +827,15 @@ test('short names complete to real aliases and grouped posts keep their own repl
 		'Review @src/index.ts with @peer',
 		[],
 	);
+
 	const code = '```ts\n// email @peer\n```';
 	const follow = first.post(room.id, writer.id, 'all', code, []);
 	update();
+
 	const names = nodes().filter(
 		(n) => n.type === 'text' && n.content === 'Transcripts',
 	);
+
 	expect(names).toHaveLength(1);
 	expect(content()).not.toContain(alias);
 	expect(content()).toContain('Review `@src/index.ts` with `@peer`');
@@ -814,6 +860,7 @@ test('short names complete to real aliases and grouped posts keep their own repl
 test('only running local agents in the selected room appear above the composer', async () => {
 	const { agent, first, room, other, update, click, content } =
 		await workspace();
+
 	expect(content()).not.toContain('working…');
 	first.invite(room.id, agent);
 	update();
@@ -834,6 +881,7 @@ test('the plan shows reported progress separately from presence and preserves th
 		click,
 		key,
 	} = await workspace(42);
+
 	const task = first.post(
 		room.id,
 		lead.id,
@@ -846,6 +894,7 @@ test('the plan shows reported progress separately from presence and preserves th
 			},
 		},
 	);
+
 	first.post(room.id, peer.id, 'task', 'Waiting on types', [], {
 		reply_to: task.id,
 		update: {
@@ -883,6 +932,7 @@ test('badges count incoming posts and direct messages separately without consumi
 		content,
 		nodes,
 	} = await workspace();
+
 	const second = open();
 	second.invite(other.id, peer);
 	second.post(other.id, peer.id, 'coordinator', 'Shared note', [
@@ -922,6 +972,7 @@ test('badges count incoming posts and direct messages separately without consumi
 test('a pending send cannot double-submit or clear a newer draft', async () => {
 	const { host, peer, click, send, field, content } =
 		await workspace();
+
 	const pending = Promise.withResolvers<string>();
 	vi.mocked(host.deliver).mockReturnValueOnce(pending.promise);
 	await click('section:direct');

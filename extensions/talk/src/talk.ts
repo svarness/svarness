@@ -107,6 +107,7 @@ export class Talk {
 
 	subscribe(update: () => void) {
 		this.#listeners.add(update);
+
 		return () => this.#listeners.delete(update);
 	}
 
@@ -118,11 +119,13 @@ export class Talk {
 
 	status() {
 		const file = this.#read();
+
 		return this.#resolve(file);
 	}
 
 	async setup(choice: SetupChoice) {
 		const provider = this.#find(choice.provider);
+
 		const apply = (file: TalkFile) => {
 			if (provider.mode === 'dictation') {
 				const before = stored_choice(file, provider.id);
@@ -189,13 +192,16 @@ export class Talk {
 
 	listen(on: SpeechHandlers, target?: Attachments): SpeechSession {
 		const file = this.#read();
+
 		if (!file.enabled)
 			throw new Error('Talk is off. /talk setup or /talk on.');
 
 		const r = this.#resolve(file);
+
 		if (r.mode === 'native') {
 			if (!r.provider.supports(target))
 				throw new Error(r.unavailable);
+
 			return r.provider.open(target);
 		}
 
@@ -207,6 +213,7 @@ export class Talk {
 		const key =
 			this.#keys.get(r.provider.id) ||
 			(r.key_source ? this.#env[r.key_source] : undefined);
+
 		return r.provider.open(
 			{ endpoint: r.endpoint, model: r.model, key },
 			on,
@@ -297,6 +304,7 @@ export class Talk {
 		const selected = this.#find(file.provider);
 		const provider = candidate ?? selected;
 		const enabled = file.enabled && selected === provider;
+
 		if (provider.mode === 'native')
 			return {
 				mode: provider.mode,
@@ -317,6 +325,7 @@ export class Talk {
 		const key_source = this.#keys.has(provider.id)
 			? 'stored'
 			: env_key;
+
 		const needs_key = provider.key === 'required' && !key_source;
 
 		return {

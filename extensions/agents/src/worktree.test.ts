@@ -166,6 +166,7 @@ test('a worktree commit uses the supplied fallback identity and reports its note
 			note: 'Missing git identity',
 		}),
 	});
+
 	writeFileSync(join(tree.root, 'b.txt'), 'new\n');
 	const result = await tree.close();
 
@@ -183,6 +184,7 @@ test('the agent is told which checkout its local operations target', async () =>
 		},
 		helpers,
 	);
+
 	const tree = await local.worktree!('a');
 
 	try {

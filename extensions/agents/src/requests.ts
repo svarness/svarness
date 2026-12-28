@@ -37,6 +37,7 @@ export class Requests {
 		if (!this.#active) return false;
 		this.#private.push({ text, mail, receipt });
 		receipt('queued');
+
 		return true;
 	}
 
@@ -44,28 +45,35 @@ export class Requests {
 		while (this.waiting) {
 			const request = this.#pending.shift()!;
 			const input = this.#call(request.input);
+
 			if (
 				input &&
 				agent.deliver(input, undefined, undefined, request.display)
 			) {
 				this.#active = request;
 				this.#call(() => request.receipt('steer'));
+
 				return;
 			}
+
 			this.#call(() => request.receipt('failed'));
 		}
 	}
 
 	finish(agent: Agent) {
 		const request = this.#active;
+
 		if (!request) return false;
 		this.#active = undefined;
 		const { text, parts } = agent.child.report;
 		const answer = text.trim();
+
 		if (agent.accepts_messages && (answer || parts?.length))
 			this.#call(() => request.reply(answer, parts));
+
 		for (const { text, mail, receipt } of this.#private.splice(0))
 			if (!agent.deliver(text, mail, receipt)) receipt('failed');
+
 		return true;
 	}
 
@@ -81,6 +89,7 @@ export class Requests {
 	close() {
 		for (const request of this.#pending.splice(0))
 			this.#call(() => request.receipt('failed'));
+
 		for (const item of this.#private.splice(0))
 			item.receipt('failed');
 	}

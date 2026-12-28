@@ -53,7 +53,10 @@ export function checkout(
 		},
 		branches: {
 			publish(result, task) {
-				const heading = redact?.(task).split(/[\r\n]/, 1)[0].trim();
+				const heading = redact?.(task)
+					.split(/[\r\n]/, 1)[0]
+					.trim();
+
 				return publish_branch(cwd, result, helpers, heading);
 			},
 			merge: (result) => merge_branch(cwd, result, helpers),

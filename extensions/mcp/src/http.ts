@@ -24,7 +24,9 @@ export class McpHttpError extends Error {
 // name in HTTP headers. Non-ASCII or ambiguous values use MCP's base64 form.
 function mirror(headers: Headers, method: string, params: unknown) {
 	headers.set('Mcp-Method', method);
+
 	if (!params || typeof params !== 'object') return;
+
 	const name =
 		method === 'resources/read' && 'uri' in params
 			? params.uri
@@ -32,11 +34,14 @@ function mirror(headers: Headers, method: string, params: unknown) {
 				  'name' in params
 				? params.name
 				: undefined;
+
 	if (typeof name !== 'string') return;
+
 	const plain =
 		name.trim() === name &&
 		/^[ -~]*$/.test(name) &&
 		!/^=\?base64\?.*\?=$/.test(name);
+
 	headers.set(
 		'Mcp-Name',
 		plain
@@ -54,12 +59,15 @@ async function* events(
 	const lines = createInterface({ input, crlfDelay: Infinity });
 	let event = '';
 	let data: string[] = [];
+
 	const payload = () =>
 		!event || event === 'message' ? data.join('\n').trim() : '';
+
 	try {
 		for await (const line of lines) {
 			if (!line) {
 				const text = payload();
+
 				if (text) yield JSON.parse(text) as unknown;
 				data = [];
 				event = '';
@@ -68,7 +76,9 @@ async function* events(
 			else if (line.startsWith('event:'))
 				event = line.slice(6).trim();
 		}
+
 		const tail = payload();
+
 		if (tail) yield JSON.parse(tail) as unknown;
 	} finally {
 		input.destroy();
@@ -95,6 +105,7 @@ export class StreamableHttpTransport implements McpTransport {
 
 	set_protocol_version(version: string) {
 		this.#version = version;
+
 		if (version === STATELESS_PROTOCOL_VERSION)
 			this.#session = undefined;
 	}
@@ -106,13 +117,18 @@ export class StreamableHttpTransport implements McpTransport {
 	) {
 		const { url, fetch = globalThis.fetch } = this.#options;
 		const headers = new Headers(this.#options.headers);
+
 		if (this.#session) headers.set('Mcp-Session-Id', this.#session);
+
 		if (this.#version)
 			headers.set('MCP-Protocol-Version', this.#version);
+
 		if (method === 'GET') headers.set('Accept', 'text/event-stream');
+
 		if (message) {
 			headers.set('Content-Type', 'application/json');
 			headers.set('Accept', 'application/json, text/event-stream');
+
 			if (
 				this.#version === STATELESS_PROTOCOL_VERSION &&
 				message.id !== undefined &&
@@ -120,13 +136,16 @@ export class StreamableHttpTransport implements McpTransport {
 			)
 				mirror(headers, message.method, message.params);
 		}
+
 		signal.throwIfAborted();
+
 		const response = await fetch(url, {
 			method,
 			headers,
 			body: JSON.stringify(message),
 			signal,
 		});
+
 		if (!response.ok) {
 			const detail = (await response.text()).trim();
 			throw new McpHttpError(
@@ -134,34 +153,44 @@ export class StreamableHttpTransport implements McpTransport {
 				`MCP HTTP ${response.status}${detail ? `: ${detail}` : ''}`,
 			);
 		}
+
 		const session = response.headers.get('Mcp-Session-Id');
+
 		if (session && this.#version !== STATELESS_PROTOCOL_VERSION)
 			this.#session = session;
+
 		return response;
 	}
 
 	async send(message: Record<string, unknown>, signal?: AbortSignal) {
 		if (!this.#handlers || this.#closing)
 			throw new Error('MCP connection closed');
+
 		if (
 			this.#version === STATELESS_PROTOCOL_VERSION &&
 			message.method === 'notifications/cancelled'
 		)
 			return;
 		const lifetime = this.#controller.signal;
+
 		const active = signal
 			? AbortSignal.any([signal, lifetime])
 			: lifetime;
+
 		const response = await this.#request('POST', active, message);
+
 		if (message.id === undefined || !message.method) {
 			await response.body?.cancel();
+
 			if (message.method === 'notifications/initialized') {
 				// Servers may decline the optional notification stream (405).
 				// A failed GET does not invalidate a working POST connection.
 				void this.#listen(lifetime).catch(() => {});
 			}
+
 			return;
 		}
+
 		if (response.status === 202 || response.status === 204) {
 			await response.body?.cancel();
 			throw new McpHttpError(
@@ -169,6 +198,7 @@ export class StreamableHttpTransport implements McpTransport {
 				`MCP server accepted ${message.method} without a response`,
 			);
 		}
+
 		if (
 			response.headers
 				.get('content-type')
@@ -186,9 +216,11 @@ export class StreamableHttpTransport implements McpTransport {
 
 	#deliver(value: unknown, id?: unknown) {
 		let answered = false;
+
 		for (const item of Array.isArray(value) ? value : [value]) {
 			if (this.#closing) break;
 			this.#handlers?.message(item);
+
 			if (
 				id !== undefined &&
 				item &&
@@ -197,12 +229,15 @@ export class StreamableHttpTransport implements McpTransport {
 			)
 				answered = true;
 		}
+
 		return answered;
 	}
 
 	async #listen(signal: AbortSignal) {
 		const response = await this.#request('GET', signal);
+
 		if (!response.body) return;
+
 		if (
 			!response.headers
 				.get('content-type')
@@ -210,8 +245,10 @@ export class StreamableHttpTransport implements McpTransport {
 				.includes('text/event-stream')
 		) {
 			await response.body.cancel();
+
 			return;
 		}
+
 		for await (const value of events(response.body, signal))
 			this.#deliver(value);
 	}
@@ -222,12 +259,15 @@ export class StreamableHttpTransport implements McpTransport {
 
 	async #stop() {
 		this.#controller.abort();
+
 		if (!this.#session) return;
+
 		try {
 			const response = await this.#request(
 				'DELETE',
 				AbortSignal.timeout(1000),
 			);
+
 			await response.body?.cancel();
 		} catch {
 			// Session termination is best effort.

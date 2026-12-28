@@ -5,6 +5,7 @@ import * as v from 'valibot';
 import { oauth_state_schema } from './state.ts';
 
 export type McpOAuthState = v.InferOutput<typeof oauth_state_schema>;
+
 export type McpOAuthServerStore = ReturnType<typeof mcp_oauth_store>;
 
 export class McpRefreshLockBusyError extends Error {
@@ -45,6 +46,7 @@ function update_sign_in(
 		const data = stored_sign_ins(text);
 
 		if (!data) throw new Error('Invalid MCP sign-in file.');
+
 		if (state) data.servers[key] = state;
 		else {
 			if (!Object.hasOwn(data.servers, key)) return text;

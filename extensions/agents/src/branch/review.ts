@@ -20,8 +20,10 @@ export async function ask_merge(
 		.split('\n')
 		.map((line) => line.trim())
 		.filter(Boolean);
+
 	const summary = files.pop();
 	const more = files.length - files_shown;
+
 	const question = [
 		`${merge} ${branch_label(branch.agent, branch)} into the checkout's current branch?`,
 		`${keep} keeps the branch without merging.`,

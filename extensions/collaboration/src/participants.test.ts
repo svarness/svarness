@@ -15,12 +15,14 @@ test.each([false, true])(
 			current: active ? room : undefined,
 		});
 		host.peers = async () => [api, client];
+
 		const targets = await participant_targets(
 			host,
 			'/room',
 			false,
 			signal,
 		);
+
 		const direct = targets.filter((row) => 'send' in row);
 		expect(direct.map((row) => row.name)).toEqual(['Same', 'Same']);
 		expect(direct[0].detail).not.toBe(direct[1].detail);
@@ -43,8 +45,10 @@ test.each([false, true])(
 test('scoped mentions offer only saved room commands, including offline aliases', async () => {
 	const { room, store, host } = room_fixture();
 	host.peers = vi.fn(async () => []);
+
 	const scoped = () =>
 		participant_targets(host, '/room', true, signal);
+
 	store.selection = () => ({ rooms: [room] });
 	expect(await scoped()).toEqual([]);
 	store.selection = () => ({ rooms: [room], current: room });

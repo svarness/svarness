@@ -26,7 +26,9 @@ function call_facts(span: TraceSpan) {
 	]
 		.filter(Boolean)
 		.join('  ');
+
 	const call = [call_label(span), stats].filter(Boolean).join(' │ ');
+
 	return `${call} • span #${span.id}`;
 }
 
@@ -53,6 +55,7 @@ function follow_up(completed: TraceSpan[], failure: TraceSpan) {
 
 function trace_run_evidence(run: SessionTrace['turns'][number]) {
 	const { label, running } = run;
+
 	const completed = run.spans
 		.filter((span) => span.ended_at !== null)
 		.sort((a, b) => a.ended_at! - b.ended_at! || a.id - b.id);
@@ -66,6 +69,7 @@ function trace_run_evidence(run: SessionTrace['turns'][number]) {
 
 	const failures = completed.filter((span) => span.failed);
 	const omitted = failures.length - failures_per_run;
+
 	const lines = [
 		`Turn ${label}${states.length ? ': ' + states.join(' • ') : ''}`,
 	];

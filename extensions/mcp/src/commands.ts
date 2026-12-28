@@ -38,6 +38,7 @@ const server_line = (s: ServerStatus, label: string = s.source) =>
 function mcp_report(session: McpSession): CommandReport {
 	const servers = session.status();
 	const sections: ReportSection[] = [];
+
 	if (servers.length)
 		sections.push({
 			rows: servers.map((s) => ({
@@ -56,6 +57,7 @@ function mcp_report(session: McpSession): CommandReport {
 				detail: s.source + ' • ' + s.exposure,
 			})),
 		});
+
 	if (session.problems.length)
 		sections.push({
 			title: 'Skipped',
@@ -64,10 +66,12 @@ function mcp_report(session: McpSession): CommandReport {
 				tone: 'warning',
 			})),
 		});
+
 	if (!sections.length)
 		sections.push({
 			text: 'No MCP servers configured. See docs/mcp.md.',
 		});
+
 	return {
 		title: 'MCP servers',
 		summary:

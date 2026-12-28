@@ -27,8 +27,7 @@ export class SandboxKeyStore {
 
 		this.#keys = Object.fromEntries(
 			found.filter(
-				(entry): entry is [string, string] =>
-					entry[1] !== undefined,
+				(entry): entry is [string, string] => entry[1] !== undefined,
 			),
 		);
 	}

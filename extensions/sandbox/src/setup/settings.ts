@@ -27,6 +27,7 @@ export const sizes: readonly SandboxSize[] = [
 	'4',
 	'8',
 ];
+
 const hour_ms = 60 * 60 * 1000;
 
 const split_list = (text: string) =>

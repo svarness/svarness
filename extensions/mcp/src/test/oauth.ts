@@ -19,6 +19,7 @@ export function oauth_file(dir: string): ExtensionPrivateFile {
 export function test_file(path: string): ExtensionPrivateFile {
 	const read = () =>
 		existsSync(path) ? readFileSync(path, 'utf8') : '{}';
+
 	const write = (text: string) =>
 		writeFileSync(path, text, { mode: 0o600 });
 

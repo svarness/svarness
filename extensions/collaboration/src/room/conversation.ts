@@ -13,6 +13,7 @@ import {
 import { compact_id, preview } from './view.ts';
 
 type Entry = Channel['entries'][number];
+
 const author_tones: Tone[] = ['accent', 'success', 'warning'];
 
 function byline(
@@ -38,12 +39,16 @@ function message(body: string, target?: string): ViewNode {
 		(match, code, space, ref) =>
 			code || ref.includes('`') ? match : space + '`' + ref + '`',
 	);
+
 	if (!target) return { type: 'markdown', content };
+
 	const mention =
 		'`@' + target.replace(/^@/, '').replaceAll('`', '') + '`';
+
 	const gap = /^(?:```|~~~|#|>|[-*] |\d+\. )/.test(body)
 		? '\n\n'
 		: ' ';
+
 	return { type: 'markdown', content: mention + gap + content };
 }
 
@@ -54,9 +59,11 @@ function plan_label(
 	delivery?: string,
 ) {
 	const title = owner ? kind + ': ' + owner : kind;
+
 	const details = [status, delivery && 'notice ' + delivery]
 		.filter(Boolean)
 		.join(' • ');
+
 	return details ? title + ' │ ' + details : title;
 }
 
@@ -66,19 +73,26 @@ function plan_event(
 ): ViewNode | undefined {
 	const { post, activity } = entry;
 	const change = post.metadata;
+
 	if (!change) return;
+
 	const owner =
 		change.owner && (names.get(change.owner) ?? 'Former member');
+
 	const current =
 		activity?.task.latest.id === post.id ? activity : undefined;
+
 	const status = change.report ?? current?.status;
+
 	const tone =
 		status === 'verified'
 			? 'success'
 			: status === 'blocked' || status === 'review'
 				? 'warning'
 				: 'accent';
+
 	const kind = change.report ? 'Report' : display_name(change.kind);
+
 	return text(
 		plan_label(kind, owner, status, current?.delivery),
 		tone,
@@ -101,6 +115,7 @@ function same_group(previous: RoomPost | undefined, post: RoomPost) {
 function direct_messages(state: Workspace, peer: string): ViewNode[] {
 	const rows: ViewNode[] = [];
 	let last: string | undefined;
+
 	for (const item of state.messages) {
 		if (last !== item.sender) {
 			if (last) rows.push(text(''));
@@ -112,9 +127,11 @@ function direct_messages(state: Workspace, peer: string): ViewNode[] {
 				),
 			);
 		}
+
 		rows.push(message(item.text));
 		last = item.sender;
 	}
+
 	return rows.length
 		? rows
 		: [
@@ -127,10 +144,13 @@ function direct_messages(state: Workspace, peer: string): ViewNode[] {
 
 function shared_plan(state: Workspace, channel: Channel): ViewNode[] {
 	const rows: ViewNode[] = [];
+
 	for (const item of channel.plan.items.values()) {
 		const task = channel.tasks.get(item.id);
+
 		const owner =
 			item.owner && (state.names.get(item.owner) ?? 'Former member');
+
 		rows.push(
 			button(
 				'plan:' + item.id,
@@ -139,14 +159,17 @@ function shared_plan(state: Workspace, channel: Channel): ViewNode[] {
 			),
 			message(item.latest.text),
 		);
+
 		if (task?.review)
 			rows.push(text('Review: ' + preview(task.review), 'warning'));
+
 		if (item.last_report)
 			rows.push(
 				text('Last report: ' + preview(item.last_report), 'muted'),
 			);
 		rows.push(text(''));
 	}
+
 	return rows;
 }
 
@@ -157,16 +180,20 @@ function reply_label(
 ) {
 	if (selected) return 'Cancel reply';
 	const count = entry.thread.length - 1;
+
 	if (!entry.post.reply_to && count) {
 		if (entry.post.metadata)
 			return count + (count === 1 ? ' update' : ' updates');
+
 		return count + (count === 1 ? ' reply' : ' replies');
 	}
+
 	return grouped ? '↩' : '↩ Reply';
 }
 
 function thread_details(state: Workspace, entry: Entry): ViewNode {
 	const { post } = entry;
+
 	return {
 		type: 'section',
 		id: 'details:' + post.id,
@@ -185,11 +212,13 @@ export function conversation(
 	width: number,
 ): ViewNode[] {
 	const { channel, member, room, self, page, names } = state;
+
 	if (page.kind === 'direct')
 		return direct_messages(
 			state,
 			names.get(page.peer.id) ?? display_name(page.peer.name),
 		);
+
 	if (!room || !channel)
 		return [
 			text(
@@ -197,6 +226,7 @@ export function conversation(
 				'muted',
 			),
 		];
+
 	if (page.kind === 'overview')
 		return [
 			text(channel.overview({ self, live: () => state.live }).detail),
@@ -204,39 +234,52 @@ export function conversation(
 
 	if (page.kind === 'plan') return shared_plan(state, channel);
 	const rows: ViewNode[] = [];
+
 	const tones = new Map(
 		room.members.map((m, i) => [
 			m.id,
 			author_tones[i % author_tones.length],
 		]),
 	);
+
 	const human = human_member(room);
+
 	const mine = (post: RoomPost) =>
 		post.sender === human?.id ||
 		(post.sender === self && !assistant(post));
+
 	const author = (post: RoomPost) =>
 		mine(post)
 			? 'You'
 			: (names.get(post.sender) ?? display_name(post.author));
+
 	let previous: RoomPost | undefined;
+
 	for (const entry of channel.entries) {
 		const { post, results, thread, open } = entry;
 		const sender = mine(post) && human ? human.id : post.sender;
+
 		if (member && sender !== member.id) continue;
 		const selected = state.thread === post.id;
+
 		const parent =
 			post.reply_to && thread.find((p) => p.id === post.reply_to);
+
 		const grouped = same_group(previous, post);
 		const label = reply_label(entry, selected, grouped);
+
 		const reply = button(
 			'thread:' + post.id,
 			label,
 			() => state.go(state.page, selected ? undefined : post.id),
 			selected,
 		);
+
 		const body: ViewNode[] = [];
 		const event = plan_event(entry, names);
+
 		if (event) body.push(event);
+
 		if (parent && !event)
 			body.push(
 				text(
@@ -248,6 +291,7 @@ export function conversation(
 				),
 			);
 		let mention: string | undefined;
+
 		if (
 			!post.metadata &&
 			results.length &&
@@ -259,6 +303,7 @@ export function conversation(
 					? post.target
 					: (names.get(results[0].recipient) ?? post.target);
 		}
+
 		if (post.parts?.length) {
 			for (const part of post.parts) {
 				if (part.type === 'markdown')
@@ -266,6 +311,7 @@ export function conversation(
 				else body.push(part);
 				mention = undefined;
 			}
+
 			body.push(
 				button('expand:' + post.id, 'Full screen', () => {
 					state.preview = post.id;
@@ -273,20 +319,27 @@ export function conversation(
 				}),
 			);
 		} else body.push(message(post.text, mention));
+
 		if (open) body.push(text('Open question', 'warning'));
+
 		if (selected) body.push(thread_details(state, entry));
+
 		if (previous && !grouped)
 			rows.push({ ...text(''), id: 'gap:' + post.id });
+
 		const tone = mine(post)
 			? 'user'
 			: (tones.get(post.sender) ?? 'muted');
+
 		const name = fit(
 			author(post),
 			Math.max(1, width - label.length - 12),
 		);
+
 		const lead = grouped
 			? { type: 'column' as const, children: body }
 			: text(name, tone, true);
+
 		const line = byline(lead, post.time, reply);
 		rows.push({
 			type: 'column',
@@ -295,6 +348,7 @@ export function conversation(
 		});
 		previous = post;
 	}
+
 	return rows.length
 		? rows
 		: [

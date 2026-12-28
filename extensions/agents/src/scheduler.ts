@@ -41,8 +41,10 @@ export class Scheduler {
 			this.#slots.has(agent)
 		)
 			return;
+
 		const start = () => {
 			if (agent.status === 'idle') prepare?.();
+
 			if (agent.status !== 'queued') return;
 			this.#slots.set(agent, { name: 'running' });
 			const turn = agent.run();
@@ -54,11 +56,13 @@ export class Scheduler {
 						? status
 						: 'finished',
 				);
+
 				if (this.#running(agent)) this.#slots.delete(agent);
 				ended();
 				this.#start();
 			});
 		};
+
 		this.#slots.set(agent, { name: 'ready', start });
 		this.#start();
 	}
@@ -73,27 +77,39 @@ export class Scheduler {
 			this.#slots.delete(agent);
 			this.#start();
 		}
+
 		const result = await mail;
+
 		if (!agent.accepts_messages || signal.aborted) return result;
 		const slot = this.#slots.get(agent);
+
 		if (slot?.name === 'resuming') await slot.done;
 		else if (slot?.name !== 'running')
 			await this.#resume(agent, signal);
+
 		return result;
 	}
 
 	#resume(agent: Agent, signal: AbortSignal) {
 		const { resolve, promise } = Promise.withResolvers<void>();
+
 		const start = () => {
 			signal.removeEventListener('abort', start);
+
 			if (!signal.aborted && agent.accepts_messages)
 				this.#slots.set(agent, { name: 'running' });
 			else this.#slots.delete(agent);
 			resolve();
 		};
+
 		signal.addEventListener('abort', start, { once: true });
-		this.#slots.set(agent, { name: 'resuming', start, done: promise });
+		this.#slots.set(agent, {
+			name: 'resuming',
+			start,
+			done: promise,
+		});
 		this.#start();
+
 		return promise;
 	}
 
@@ -109,6 +125,7 @@ export class Scheduler {
 	#start() {
 		for (const [agent, slot] of this.#slots) {
 			if (this.#full()) break;
+
 			if (slot.name === 'running') continue;
 			this.#slots.delete(agent);
 			slot.start();

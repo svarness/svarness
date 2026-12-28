@@ -14,6 +14,7 @@ function team() {
 	first.invite(room.id, peer);
 	first.invite(room.id, agent);
 	const store = open();
+
 	const root: RoomHost = {
 		...host,
 		store,
@@ -22,18 +23,23 @@ function team() {
 		peers: async () => [peer],
 		request,
 	};
+
 	const remote: RoomHost = {
 		...host,
 		store: first,
 		self: () => peer,
 		peers: async () => [lead],
 	};
+
 	const read = () =>
 		first.list(lead.id).find((r) => r.id === room.id)!;
+
 	const send = (text: string, alias = lead.alias) =>
 		send_room(remote, read(), { alias }, text, life.signal);
+
 	const tools = (h: RoomHost, name: string) =>
 		plan_tools(h).find((t) => t.name === name)!;
+
 	return {
 		...db,
 		root,
@@ -60,6 +66,7 @@ test('read-along is per room; quiet posts, direct recipients and human notices n
 		request,
 		open,
 	} = team();
+
 	expect(room.listening).toBe(true);
 	first.listen(room.id, false);
 	await send('while listening is off');
@@ -101,17 +108,21 @@ test('an unaddressed agent sees a teammate’s ask and flags a cross-task impact
 		remote,
 		open,
 	} = team();
+
 	first.listen(room.id, false);
 	first.responsibility(room.id, agent.id, 'Maintain SDK');
+
 	const assigned = await tools(root, 'room_assign').run(
 		{ room: room.id, owner: agent.id, task: 'Generate client types' },
 		signal,
 	);
+
 	expect(assigned.is_error).toBeFalsy();
 	request.mockClear();
 	await send('Check the release');
 	const question = first.history(room.id).at(-1)!;
 	first.listen(room.id, true);
+
 	const ask = await tools(root, 'room_reply').run(
 		{
 			post: question.id,
@@ -120,6 +131,7 @@ test('an unaddressed agent sees a teammate’s ask and flags a cross-task impact
 		},
 		signal,
 	);
+
 	expect(ask.is_error).toBeFalsy();
 	const post = first.history(room.id).at(-1)!;
 	expect(first.waiting(lead.id)).toEqual([]);
@@ -133,6 +145,7 @@ test('an unaddressed agent sees a teammate’s ask and flags a cross-task impact
 	const [listener, turn] = request.mock.calls[0];
 	expect(listener).toBe(agent.id);
 	const input = turn.input();
+
 	for (const part of [
 		'Maintain SDK',
 		'Generate client types',
@@ -171,13 +184,17 @@ test('a session can listen without a ping, see shared decisions and reported fil
 		signal,
 		request,
 	} = team();
+
 	first.responsibility(room.id, peer.id, 'Check the schema');
 	first.save_direct(lead.id, peer.id, 'private draft');
+
 	const task = await tools(root, 'room_assign').run(
 		{ room: room.id, owner: agent.id, task: 'Update schema' },
 		signal,
 	);
+
 	const { task: id, version } = JSON.parse(task.text);
+
 	const report = await tools(
 		{ ...root, self: () => agent },
 		'room_report',
@@ -192,6 +209,7 @@ test('a session can listen without a ping, see shared decisions and reported fil
 		},
 		signal,
 	);
+
 	expect(report.is_error).toBeFalsy();
 	await tools(root, 'room_update').run(
 		{
@@ -203,17 +221,21 @@ test('a session can listen without a ping, see shared decisions and reported fil
 	);
 	vi.mocked(remote.deliver).mockClear();
 	await receive_pending(remote);
+
 	const prompts = vi
 		.mocked(remote.deliver)
 		.mock.calls.map(([, input]) => input);
+
 	expect(prompts).toHaveLength(3);
 	expect(prompts[0]).toContain('Update schema');
 	expect(prompts[1]).toContain('src/schema.ts');
 	expect(prompts[2]).toContain('Keep old clients compatible');
+
 	for (const input of prompts) {
 		expect(input).toContain('Check the schema');
 		expect(input).not.toContain('private draft');
 	}
+
 	expect(first.history(room.id)).toHaveLength(3);
 	expect(request.mock.calls.every(([id]) => id === agent.id)).toBe(
 		true,
@@ -223,7 +245,9 @@ test('a session can listen without a ping, see shared decisions and reported fil
 test('only a clear negative skips a listening turn; missing, uncertain and failed classification fall back to quiet-capable reads', async () => {
 	const { first, root, request, room, agent, send, peer, lead } =
 		team();
+
 	first.responsibility(room.id, agent.id, 'UI tests');
+
 	const classify = vi
 		.fn<ListenClassifier>()
 		.mockResolvedValueOnce({
@@ -234,7 +258,9 @@ test('only a clear negative skips a listening turn; missing, uncertain and faile
 		})
 		.mockRejectedValueOnce(new Error('unavailable'))
 		.mockResolvedValueOnce(undefined);
+
 	root.classify = classify;
+
 	for (const text of [
 		'unrelated',
 		'uncertain',
@@ -250,6 +276,7 @@ test('only a clear negative skips a listening turn; missing, uncertain and faile
 		message: { content: 'unrelated' },
 	});
 	expect(request).toHaveBeenCalledTimes(3);
+
 	for (const [, turn] of request.mock.calls)
 		turn.reply('Exactly (quiet)');
 	expect(first.history(room.id)).toHaveLength(4);
@@ -268,6 +295,7 @@ test('an untagged session contributes to a human post without notifying the room
 		send,
 		signal,
 	} = team();
+
 	await send('Does this affect the client?');
 	const [post] = first.history(room.id);
 	vi.mocked(remote.deliver).mockClear();
@@ -275,10 +303,12 @@ test('an untagged session contributes to a human post without notifying the room
 	const [[listener, prompt]] = vi.mocked(remote.deliver).mock.calls;
 	expect(listener.id).toBe(peer.id);
 	expect(prompt).toContain('room_reply with post ' + post.id);
+
 	const reply = await tools(remote, 'room_reply').run(
 		{ post: post.id, text: 'The client needs a new decoder.' },
 		signal,
 	);
+
 	expect(reply.is_error).toBeFalsy();
 	await receive_pending(root);
 	await receive_pending(remote);
@@ -315,11 +345,13 @@ test('a cancelled classifier leaves the read for the next connection and never c
 
 test('disabling a room or removing a listener while classification is pending cancels their read', async () => {
 	const { first, root, room, agent, send, request } = team();
+
 	for (const remove of [false, true]) {
 		const done = Promise.withResolvers<undefined>();
 		root.classify = () => done.promise;
 		await send('check this');
 		const pending = receive_pending(root);
+
 		if (remove) first.remove(room.id, agent.id);
 		else first.listen(room.id, false);
 		first.listen(room.id, true);

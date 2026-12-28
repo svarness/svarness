@@ -38,9 +38,11 @@ export const peer_letter = v.strictObject({
 		v.check((text) => {
 			for (const char of text) {
 				const code = char.charCodeAt(0);
+
 				if (code === 127 || (code < 32 && !'\t\n\f\r'.includes(char)))
 					return false;
 			}
+
 			return true;
 		}),
 	),

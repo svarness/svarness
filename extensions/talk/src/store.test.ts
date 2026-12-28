@@ -44,6 +44,7 @@ async function fixture(
 			secrets,
 			env: {},
 		});
+
 		await talk.load();
 
 		return talk;
@@ -63,6 +64,7 @@ test('startup loads keys from secrets without rewriting talk.json or reading key
 		}),
 		{ deepgram: 'test-token' },
 	);
+
 	const before = file.read();
 
 	for (let i = 0; i < 2; i++) {
@@ -81,10 +83,7 @@ test('startup loads keys from secrets without rewriting talk.json or reading key
 		).toBeUndefined();
 	}
 
-	expect(private_file.mock.calls).toEqual([
-		[file.path],
-		[file.path],
-	]);
+	expect(private_file.mock.calls).toEqual([[file.path], [file.path]]);
 	expect(file.read()).toBe(before);
 });
 
@@ -92,7 +91,9 @@ test('switching uses the latest keys, then forget removes only keys and disables
 	const { file, secrets, start } = await fixture();
 	const talk = await start();
 	talk.status();
-	await (await start()).setup({
+	await (
+		await start()
+	).setup({
 		provider: 'deepgram',
 		key: 'replacement',
 	});
@@ -124,6 +125,7 @@ test('a key is written to secrets and never to talk.json', async () => {
 		JSON.stringify(saved),
 		{},
 	);
+
 	const talk = await start();
 	await talk.setup({ provider: 'deepgram', key: 'brand-new-key' });
 	expect(secrets.values.get('deepgram')).toBe('brand-new-key');
@@ -137,7 +139,9 @@ test('a rejected key leaves the previous endpoint and settings intact', async ()
 	await talk.setup({ provider: 'openai-compatible' });
 	const before = talk.enable(false);
 	const text = file.read();
-	vi.spyOn(secrets, 'set').mockRejectedValueOnce(new Error('Rejected'));
+	vi.spyOn(secrets, 'set').mockRejectedValueOnce(
+		new Error('Rejected'),
+	);
 
 	await expect(
 		talk.setup({
@@ -160,8 +164,10 @@ test('interrupted replacement leaves the previous sign-in usable until retry', a
 		change(file.read());
 		throw new Error('Interrupted');
 	});
+
 	const replace = () =>
 		talk.setup({ provider: 'deepgram', key: 'retry' });
+
 	await expect(replace()).rejects.toThrow('Interrupted');
 	expect(file.read()).toBe(JSON.stringify(saved));
 	expect(secrets.values.get('deepgram')).toBe('test-token');
@@ -173,9 +179,11 @@ test('interrupted replacement leaves the previous sign-in usable until retry', a
 test('a malformed entry does not hide or erase a sibling sign-in', async () => {
 	const broken = { model: 42 };
 	const providers = { ...saved.providers, broken, unknown: null };
+
 	const { file, start } = await fixture(
 		JSON.stringify({ ...saved, providers }),
 	);
+
 	const talk = await start();
 	expect(talk.status().ready).toBe(true);
 	talk.enable(false);
@@ -189,6 +197,7 @@ test('setup cannot replace a malformed provider', async () => {
 		...saved.providers,
 		deepgram: { model: 42 },
 	};
+
 	const text = JSON.stringify({ ...saved, providers });
 	const { file, secrets, start } = await fixture(text);
 
@@ -204,15 +213,18 @@ test.each([
 	'[]',
 	'{"providers":null}',
 	'{"providers":[]}',
-])('mutations do not overwrite unreadable settings: %s', async (text) => {
-	const { file, secrets, start } = await fixture(text);
-	const talk = await start();
-	expect(talk.error).toBe('Invalid talk.json.');
-	expect(() => talk.enable(true)).toThrow();
-	await expect(talk.forget()).rejects.toThrow();
-	await expect(
-		talk.setup({ provider: 'deepgram', key: 'new-key-1' }),
-	).rejects.toThrow();
-	expect(file.read()).toBe(text);
-	expect(secrets.values.get('deepgram')).toBe('test-token');
-});
+])(
+	'mutations do not overwrite unreadable settings: %s',
+	async (text) => {
+		const { file, secrets, start } = await fixture(text);
+		const talk = await start();
+		expect(talk.error).toBe('Invalid talk.json.');
+		expect(() => talk.enable(true)).toThrow();
+		await expect(talk.forget()).rejects.toThrow();
+		await expect(
+			talk.setup({ provider: 'deepgram', key: 'new-key-1' }),
+		).rejects.toThrow();
+		expect(file.read()).toBe(text);
+		expect(secrets.values.get('deepgram')).toBe('test-token');
+	},
+);

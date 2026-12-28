@@ -14,10 +14,7 @@ import {
 	oauth_file,
 	oauth_session,
 } from '../test/oauth.ts';
-import {
-	forget_mcp_sign_in,
-	mcp_oauth_store,
-} from './store.ts';
+import { forget_mcp_sign_in, mcp_oauth_store } from './store.ts';
 
 const browser = {
 	open: (url: string) => void fetch(url),
@@ -172,7 +169,9 @@ test('a refresh lock left by a dead process is taken over', async () => {
 		'https://example.test',
 	);
 
-	expect(await store.with_refresh_lock(async () => 'ran')).toBe('ran');
+	expect(await store.with_refresh_lock(async () => 'ran')).toBe(
+		'ran',
+	);
 	expect(existsSync(`${path}.lock`)).toBe(false);
 });
 

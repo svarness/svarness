@@ -103,14 +103,17 @@ export class TalkInput {
 
 		const native = this.#talk.status().mode === 'native';
 		let elapsed = 0;
+
 		const show_time = () =>
 			ctx.set_status(
 				`${recording_time(elapsed)}  Enter send  Esc cancel`,
 			);
+
 		const turn: Turn = {
 			ctx,
 			live: native ? undefined : new LiveTranscript(draft),
 		};
+
 		this.#state = { name: 'starting', turn };
 		let recording: Recording;
 
@@ -122,10 +125,13 @@ export class TalkInput {
 					},
 					level: (level, seconds) => {
 						if (!this.#owns(turn)) return;
+
 						if (native && elapsed !== seconds) {
 							elapsed = seconds;
+
 							if (this.#state.name === 'recording') show_time();
 						}
+
 						if (this.#state.name === 'recording')
 							this.#state.meter?.update(level);
 					},
@@ -151,6 +157,7 @@ export class TalkInput {
 		}
 
 		ctx.signal.addEventListener('abort', this.#abort, { once: true });
+
 		if (native) show_time();
 		else ctx.set_status('Listening │ Esc cancels');
 		this.#state = {

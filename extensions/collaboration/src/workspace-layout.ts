@@ -15,6 +15,7 @@ import type { Workspace } from './workspace.ts';
 
 function peer_name(state: Workspace, peer: RoomParticipant) {
 	const member = state.room?.members.find((m) => m.id === peer.id);
+
 	return peer.name === 'Untitled' && member
 		? '@' + member.alias
 		: peer.name;
@@ -29,13 +30,16 @@ function navigation(
 	const items: ViewNode[] = [heading('  Collaboration')];
 	let room_unread = 0;
 	let direct_unread = 0;
+
 	for (const [id, badge] of state.unread) {
 		if (id.startsWith('room:')) room_unread += badge.count;
+
 		if (id.startsWith('direct:')) direct_unread += badge.count;
 	}
 
 	// Leave space for the scrollbar and the host's focus and disclosure markers.
 	const label_width = width - 5;
+
 	function section(
 		id: string,
 		title: string,
@@ -46,10 +50,12 @@ function navigation(
 		const children: ViewNode[] = [];
 		const hint = title + ': ' + summary;
 		let label = open || hint.length > label_width ? title : hint;
+
 		if (unread) {
 			const badge = ': ' + unread + ' new';
 			label = fit(title, label_width - badge.length) + badge;
 		}
+
 		items.push(text(''), {
 			type: 'section',
 			id: 'section:' + id,
@@ -61,6 +67,7 @@ function navigation(
 			},
 			children,
 		});
+
 		return children;
 	}
 
@@ -76,20 +83,26 @@ function navigation(
 		const indent = 4;
 		const space = width - indent - 3;
 		const available = space - badge.length;
+
 		const stacked =
 			name.length + suffix.length > available &&
 			suffix.startsWith(' • ');
+
 		const value = stacked
 			? name
 			: fit(name, available - suffix.length) + suffix;
+
 		const label = fit(value, available) + badge;
 		const lines = [button(id, label, press, !!detail)];
+
 		if (stacked)
 			lines.push(
 				text('    ' + fit(suffix.slice(3), space - 2), 'muted'),
 			);
+
 		if (detail)
 			lines.push(text('    ' + fit(detail, space - 2), 'muted'));
+
 		return {
 			type: 'row',
 			id: 'row:' + id,
@@ -112,11 +125,15 @@ function navigation(
 		'Shared posts',
 		room_unread,
 	);
+
 	const room_names = Map.groupBy(rooms, (r) => r.name);
+
 	for (const item of rooms) {
 		const duplicate = room_names.get(item.name)!.length > 1;
+
 		const selected =
 			item.id === room?.id && page.kind !== 'direct' && !state.member;
+
 		const count = item.members.length;
 		channels.push(
 			choice(
@@ -130,6 +147,7 @@ function navigation(
 			),
 		);
 	}
+
 	channels.push(
 		choice('new', '+ New room', () =>
 			state.dialog({ kind: 'create' }),
@@ -138,10 +156,12 @@ function navigation(
 
 	if (room) {
 		const roster = section('members', 'Members', 'Filter posts');
+
 		const ordered = members.toSorted(
 			(a, b) =>
 				Number(b.kind === 'human') - Number(a.kind === 'human'),
 		);
+
 		for (const {
 			id,
 			alias,
@@ -155,10 +175,13 @@ function navigation(
 					: presence === 'unknown'
 						? '·'
 						: '○';
+
 			const role =
 				id === room.coordinator ? 'coordinator' : agent_status;
+
 			const suffix =
 				kind === 'human' ? ' (you)' : role ? ' • ' + role : '';
+
 			roster.push(
 				choice(
 					'member:' + id,
@@ -171,6 +194,7 @@ function navigation(
 				),
 			);
 		}
+
 		roster.push(
 			choice('invite', '+ Invite', () =>
 				state.dialog({ kind: 'invite', room }),
@@ -181,15 +205,19 @@ function navigation(
 	const peers = [...(live?.values() ?? [])].filter(
 		(peer) => peer.id !== self,
 	);
+
 	const direct = section(
 		'direct',
 		'Direct messages',
 		live ? peers.length + ' live' : 'Finding…',
 		direct_unread,
 	);
+
 	const name_of = (peer: RoomParticipant) =>
 		state.names.get(peer.id) ?? display_name(peer_name(state, peer));
+
 	const names = Map.groupBy(peers, name_of);
+
 	for (const peer of peers) {
 		const name = name_of(peer);
 		const duplicate = names.get(name)!.length > 1;
@@ -205,6 +233,7 @@ function navigation(
 			),
 		);
 	}
+
 	if (!peers.length)
 		direct.push(
 			text(
@@ -212,6 +241,7 @@ function navigation(
 				'muted',
 			),
 		);
+
 	return {
 		type: 'scroll',
 		id: 'rooms',
@@ -225,7 +255,9 @@ function destination(state: Workspace) {
 	if (state.page.kind === 'direct')
 		return 'Private: ' + peer_name(state, state.page.peer);
 	const { alias, missing } = state.address(state.drafts.current);
+
 	if (missing) return 'Shared: choose a room member';
+
 	if (!alias)
 		return (
 			'Ask @' + state.coordinator_alias + ' • #' + state.room?.name
@@ -233,16 +265,19 @@ function destination(state: Workspace) {
 	const target = state.room?.members.find((m) => m.alias === alias);
 	const short = target && state.names.get(target.id);
 	const name = short && short.length < alias.length ? short : alias;
+
 	return `Shared: ${state.thread ? 'reply to' : 'notify'} @${name}`;
 }
 
 function composer(state: Workspace, width: number): ViewNode[] {
 	const { page, room, draft_id: id } = state;
+
 	if (page.kind !== 'direct' && !(page.kind === 'channel' && room))
 		return [];
 	const { drafts } = state;
 	const direct = page.kind === 'direct';
 	const tone: Tone = direct ? 'warning' : 'accent';
+
 	const field = {
 		id: state.input_id,
 		value: drafts.current.value,
@@ -261,8 +296,10 @@ function composer(state: Workspace, width: number): ViewNode[] {
 		},
 		on_submit: (next: string) => state.submit(id, next),
 	};
+
 	if (!('composer' in state.view))
 		return [{ type: 'input', multiline: true, ...field }];
+
 	return [
 		{
 			type: 'composer',
@@ -283,13 +320,16 @@ function header(
 	members: MemberActivity[],
 ): ViewNode {
 	const { room, page, member, narrow, channel } = state;
+
 	const title =
 		page.kind === 'direct'
 			? 'Private: ' + peer_name(state, page.peer)
 			: !room
 				? 'Choose a room'
 				: '#' + room.name + (room.listening ? ' • listening' : '');
+
 	const result: ViewNode[] = [];
+
 	if (page.kind !== 'channel' || member) {
 		const page_title = member
 			? '@' + member.alias
@@ -298,6 +338,7 @@ function header(
 				: page.kind === 'overview'
 					? 'Overview'
 					: title;
+
 		result.push(
 			button('back', fit('← Back │ ' + page_title, width - 3), () => {
 				state.back();
@@ -307,7 +348,9 @@ function header(
 		const online = members.filter(
 			(m) => m.presence === 'online',
 		).length;
+
 		const questions = channel?.questions ?? 0;
+
 		const summary =
 			'● ' +
 			online +
@@ -317,13 +360,17 @@ function header(
 					questions +
 					(questions === 1 ? ' question' : ' questions')
 				: '');
+
 		const room_width = Math.max(1, width - summary.length - 3);
+
 		const label = narrow
 			? button('browse', fit('☰ ' + title, room_width - 2), () =>
 					state.browse(),
 				)
 			: heading(fit(title, room_width));
+
 		const children: ViewNode[] = [{ ...label, grow: 1 }];
+
 		if (channel)
 			children.push(
 				button('overview', summary, () =>
@@ -332,7 +379,9 @@ function header(
 			);
 		result.push({ type: 'row', children });
 	}
+
 	const participant = page.kind === 'direct' ? page.peer : member;
+
 	if (participant) {
 		const details = [
 			member && '@' + member.alias,
@@ -344,6 +393,7 @@ function header(
 		]
 			.filter(Boolean)
 			.join(' • ');
+
 		result.push({
 			type: 'section',
 			id: 'identity',
@@ -359,9 +409,11 @@ function header(
 			channel.tasks.values(),
 			(task) => task.status,
 		);
+
 		const verified = tasks.get('verified')?.length ?? 0;
 		const blocked = tasks.get('blocked')?.length;
 		const review = tasks.get('review')?.length;
+
 		const stats = [
 			channel.tasks.size &&
 				verified + '/' + channel.tasks.size + ' verified',
@@ -370,6 +422,7 @@ function header(
 		]
 			.filter(Boolean)
 			.join('  ');
+
 		const summary = '› Shared plan' + (stats ? ' │ ' + stats : '');
 		result.push(
 			button('shared-plan', summary, () =>
@@ -377,7 +430,9 @@ function header(
 			),
 		);
 	}
+
 	result.push({ type: 'divider' });
+
 	return { type: 'column', width, children: result };
 }
 
@@ -402,8 +457,11 @@ function shortcuts(width: number, writing: boolean): ViewNode {
 					['^G', 'rooms'],
 					['Esc', 'back'],
 				];
+
 	const line = hints.map((pair) => pair.join(' ')).join('   ');
+
 	if (line.length > width) return text(line, 'muted');
+
 	return {
 		type: 'row',
 		gap: 3,
@@ -417,11 +475,13 @@ function shortcuts(width: number, writing: boolean): ViewNode {
 
 export function workspace_layout(state: Workspace): ViewNode {
 	const { room, page, view, narrow } = state;
+
 	const preview =
 		state.preview &&
 		state.channel?.entries.find(
 			(entry) => entry.post.id === state.preview,
 		)?.post.parts;
+
 	if (preview)
 		return {
 			type: 'column',
@@ -440,21 +500,28 @@ export function workspace_layout(state: Workspace): ViewNode {
 				},
 			],
 		};
+
 	const sidebar = narrow
 		? view.width
 		: Math.min(32, Math.floor(view.width / 3));
+
 	const members = room
 		? room_activity(room, state.self, state.live)
 		: [];
+
 	const home = !room && page.kind === 'channel';
+
 	if (narrow && (state.navigation || home))
 		return navigation(state, sidebar, members);
 	const width = narrow ? view.width : view.width - sidebar - 2;
+
 	const status = state.sending.has(state.draft_id)
 		? 'Sending…'
 		: state.notice;
+
 	const writing =
 		page.kind === 'direct' || (page.kind === 'channel' && !!room);
+
 	const children: ViewNode[] = [
 		header(state, width, members),
 		{
@@ -466,10 +533,12 @@ export function workspace_layout(state: Workspace): ViewNode {
 			children: conversation(state, width),
 		},
 	];
+
 	if (page.kind === 'channel') {
 		const working = members
 			.filter((m) => m.agent_status === 'running')
 			.map((m) => state.names.get(m.id) ?? m.alias);
+
 		if (working.length)
 			children.push(
 				text(
@@ -484,11 +553,13 @@ export function workspace_layout(state: Workspace): ViewNode {
 				),
 			);
 	}
+
 	if (status)
 		children.push(
 			text(fit(status.replaceAll('\n', ' • '), width), 'muted'),
 		);
 	children.push(...composer(state, width), shortcuts(width, writing));
+
 	const content: ViewNode = {
 		type: 'column',
 		id: 'conversation',
@@ -496,6 +567,7 @@ export function workspace_layout(state: Workspace): ViewNode {
 		height: '100%',
 		children,
 	};
+
 	return narrow
 		? content
 		: {

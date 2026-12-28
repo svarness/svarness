@@ -13,6 +13,7 @@ type WorkflowHost = {
 
 function current({ session }: WorkflowHost) {
 	const { provider, model } = session.model();
+
 	return provider && model ? provider + '/' + model : undefined;
 }
 
@@ -43,6 +44,7 @@ async function inventory(
 	kind: 'directory' | 'json',
 ) {
 	const case_name_pattern = new RegExp(pattern);
+
 	const entries = await readdir(dir, { withFileTypes: true }).catch(
 		(error) => {
 			if (error.code === 'ENOENT') return [];
@@ -197,6 +199,7 @@ export async function perform(
 			mode: 0o700,
 		});
 	signal.throwIfAborted();
+
 	return host.engine.run(
 		host.workspace,
 		input.action === 'verify' ? 'verify' : 'run',

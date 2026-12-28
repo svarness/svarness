@@ -37,17 +37,20 @@ export function database_candidates(
 	if (!explicit_path) return database_paths(cwd);
 
 	const path = resolve(cwd, explicit_path);
+
 	try {
 		if (statSync(path).isDirectory()) return database_paths(path);
 	} catch {
 		// Keep an explicit missing path visible so its open error is actionable.
 	}
+
 	return [path];
 }
 
 export function open_sqlite(path: string): SqliteDatabase {
 	if (!statSync(path).isFile())
 		throw new Error(`Not a database file: ${path}`);
+
 	return new DatabaseSync(path, { timeout: 5000 });
 }
 
@@ -57,6 +60,7 @@ export function table_names(db: SqliteDatabase): string[] {
 			"SELECT name FROM sqlite_schema WHERE type = 'table' AND name NOT GLOB 'sqlite_*' ORDER BY name",
 		)
 		.all() as { name?: unknown }[];
+
 	return rows
 		.map((row) => row.name)
 		.filter((name): name is string => typeof name === 'string');
@@ -99,15 +103,20 @@ export function query_database(
 	const columns = statement.columns().map((column) => column.name);
 	statement.setReturnArrays(true);
 	statement.setReadBigInts(true);
+
 	return { columns, rows: statement.all() as unknown as unknown[][] };
 }
 
 export function display_value(value: unknown): string {
 	if (value === null) return 'NULL';
+
 	if (value === undefined) return '';
+
 	if (typeof value === 'bigint') return value.toString();
+
 	if (value instanceof Uint8Array)
 		return `<${value.byteLength} bytes>`;
+
 	if (typeof value === 'object') {
 		try {
 			return JSON.stringify(value);
@@ -115,5 +124,6 @@ export function display_value(value: unknown): string {
 			return String(value);
 		}
 	}
+
 	return String(value);
 }

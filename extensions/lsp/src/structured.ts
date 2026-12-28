@@ -103,8 +103,7 @@ export const diagnostics_output_schema = {
 								},
 								code: {
 									type: ['string', 'number'],
-									description:
-										"The server's own code, when sent.",
+									description: "The server's own code, when sent.",
 								},
 							},
 							required: [
@@ -141,13 +140,7 @@ export const diagnostics_output_schema = {
 				failed: { type: 'number' },
 				incomplete: { type: 'number' },
 			},
-			required: [
-				'files',
-				'found',
-				'clean',
-				'failed',
-				'incomplete',
-			],
+			required: ['files', 'found', 'clean', 'failed', 'incomplete'],
 		},
 		complete: {
 			type: 'boolean',

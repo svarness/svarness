@@ -38,13 +38,16 @@ async function fetch_tip(
 	await using dir = await mkdtempDisposable(
 		join(tmpdir(), 'svarness-commits-'),
 	);
+
 	const file = join(dir.path, 'agent.bundle');
 	await writeFile(file, bundle, { signal });
+
 	const listing = await run_git(
 		top,
 		['bundle', 'list-heads', file, 'HEAD'],
 		{ signal },
 	);
+
 	if (!/^[a-f0-9]+$/.test(tip) || listing.trim() !== `${tip} HEAD`)
 		throw new Error('The sandbox HEAD changed during hand-back.');
 	await run_git(
@@ -90,8 +93,10 @@ async function rewrite(
 		],
 		{ signal },
 	);
+
 	const [author, email, date, committer, address, time, message] =
 		info.split('\0');
+
 	const env = {
 		GIT_AUTHOR_NAME: author,
 		GIT_AUTHOR_EMAIL: email,
@@ -100,6 +105,7 @@ async function rewrite(
 		GIT_COMMITTER_EMAIL: address,
 		GIT_COMMITTER_DATE: time,
 	};
+
 	return (
 		await run_git(
 			top,
@@ -130,6 +136,7 @@ export async function import_commits(
 		signal,
 	});
 	const range = `${baseline}..${tip}`;
+
 	// A force-added copy of the user's skills must not survive in an
 	// intermediate commit, even if deleted before the final hand-back.
 	const copied = await run_git(
@@ -137,6 +144,7 @@ export async function import_commits(
 		['rev-list', '--full-history', '-1', range, '--', user_folder],
 		{ signal },
 	);
+
 	if (baseline === head && !copied) return tip;
 
 	const history = await run_git(
@@ -151,12 +159,15 @@ export async function import_commits(
 		],
 		{ signal },
 	);
+
 	// Walk parents first. Each tree is compared with the same baseline so
 	// local edits cannot enter the branch through an intermediate commit.
 	const rewritten = new Map([[baseline, head]]);
+
 	for (const line of history.trim().split('\n')) {
 		const [id, ...parents] = line.split(' ');
 		let tree = id;
+
 		if (copied)
 			tree = await staged_tree(
 				top,
@@ -170,5 +181,6 @@ export async function import_commits(
 		const next = parents.map((p) => rewritten.get(p) ?? p);
 		rewritten.set(id, await rewrite(top, id, tree, next, signal));
 	}
+
 	return rewritten.get(tip)!;
 }

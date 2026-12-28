@@ -8,23 +8,28 @@ const signal = new AbortController().signal;
 
 async function fixture() {
 	const folder = test_config_dir();
+
 	const guest = await create_offline_test_provider({ folder }).open(
 		'guest',
 	);
+
 	const place = {
 		root: guest.root,
 		repo: folder,
 		user_folder: 'user',
 	};
+
 	return { guest, place };
 }
 
 test('a non-streaming command writes in the guest and reports its output once', async () => {
 	const { guest, place } = await fixture();
+
 	const adapter = sandbox_adapter(
 		{ ...guest, shell: (command) => guest.shell(command) },
 		place,
 	);
+
 	const on_output = vi.fn();
 	await adapter.run('echo hello > note; echo done', {
 		signal,

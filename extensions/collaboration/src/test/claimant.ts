@@ -1,6 +1,7 @@
 import { open_store } from '../store/index.ts';
 
 const [dir, room, session, post] = process.argv.slice(2);
+
 const store = open_store(
 	dir,
 	String,
@@ -16,10 +17,12 @@ const store = open_store(
 );
 
 if (!store.claim('agent', post)) throw new Error('Claim failed.');
+
 store.post(room, session, 'all', 'session note', [session], {
 	online: new Set([session]),
 });
 
 // Stay alive until the parent interrupts both deliveries without receipts.
 process.channel!.ref();
+
 process.send!('ready');

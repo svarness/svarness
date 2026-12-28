@@ -37,6 +37,7 @@ export function shared_report(
 	report: NonNullable<PlanChange['report']>,
 ) {
 	const lines = [args.summary.trim()];
+
 	if (report === 'verified' || args.evidence !== undefined)
 		lines.push(
 			'Evidence: ' + required_text(args.evidence, 'evidence'),
@@ -44,6 +45,7 @@ export function shared_report(
 
 	// The channel store masks post text, not metadata. Keep only availability flags there.
 	const shared: NonNullable<PlanChange['shared']> = [];
+
 	if (args.files?.length) {
 		shared.push('files');
 		lines.push(
@@ -51,6 +53,7 @@ export function shared_report(
 			...args.files.map((file) => '- ' + file.trim()),
 		);
 	}
+
 	if (args.checks?.length) {
 		shared.push('checks');
 		lines.push(
@@ -61,6 +64,7 @@ export function shared_report(
 			),
 		);
 	}
+
 	return {
 		text: lines.join('\n'),
 		shared: shared.length ? shared : undefined,
@@ -70,6 +74,7 @@ export function shared_report(
 export function shared_report_detail(post: RoomPost) {
 	if (!post.metadata?.report) return post.text;
 	const { shared } = post.metadata;
+
 	return [
 		post.text,
 		!shared?.includes('files') && 'File list unavailable',

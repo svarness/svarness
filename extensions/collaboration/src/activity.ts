@@ -66,9 +66,11 @@ export function task_activity(
 		const owner = task.owner ? members.get(task.owner) : undefined;
 		// A report's delivery is to its reader, not to the task owner.
 		const notice = reason ?? task.latest;
+
 		const delivery = outcomes
 			?.get(notice.id)
 			?.find((o) => o.recipient === owner?.id);
+
 		tasks.set(task.id, {
 			task,
 			owner,

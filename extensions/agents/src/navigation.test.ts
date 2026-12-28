@@ -12,6 +12,7 @@ const source = {
 
 test('the current tool takes precedence over a landing notice and recent status', () => {
 	const progress = { ...source, latest_status: 'half way' };
+
 	const landed = {
 		...progress,
 		hand_back: {
@@ -20,6 +21,7 @@ test('the current tool takes precedence over a landing notice and recent status'
 			result: { kept: true, branch: 'b', commits: 1, diffstat: '' },
 		},
 	} as const;
+
 	expect(agent_row(source).detail).toBe('');
 	expect(agent_row(progress).detail).toBe('half way');
 	expect(agent_row(landed).detail).toBe('merged');
@@ -37,12 +39,15 @@ function menu(
 		resume: vi.fn(),
 		hide: vi.fn(),
 	};
+
 	const spec = picker({
 		...handlers,
 		rows: () => rows,
 		mount: () => () => {},
 	});
+
 	let focused: string | undefined;
+
 	const ctx: ViewContext = {
 		width: 40,
 		height: 24,
@@ -56,17 +61,24 @@ function menu(
 		close: vi.fn(),
 		refresh() {},
 	};
+
 	function render() {
 		const nodes: ViewNode[] = [];
+
 		function visit(node: ViewNode) {
 			nodes.push(node);
+
 			if ('children' in node) node.children.forEach(visit);
 		}
+
 		visit(spec.render(ctx));
+
 		return nodes;
 	}
+
 	function key(name: string) {
 		const selected = render().find((node) => node.id === focused);
+
 		if (name === 'return' && selected?.type === 'button')
 			void selected.on_press();
 		else
@@ -80,8 +92,10 @@ function menu(
 				},
 				ctx,
 			);
+
 		return render();
 	}
+
 	return { ...handlers, key, render, ctx };
 }
 
@@ -139,6 +153,7 @@ test('saved conversations can be hidden or resumed by ID, not stopped; errors le
 test('the parent is reachable without any children and cannot be hidden or stopped', () => {
 	const parent = vi.fn();
 	const view = menu([], parent);
+
 	for (const key of ['up', 'down', 'x', 'h', 'return']) view.key(key);
 	expect(parent).toHaveBeenCalledOnce();
 	expect(view.hide).not.toHaveBeenCalled();

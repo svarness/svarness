@@ -28,6 +28,7 @@ export function worker_activity() {
 	function reference(host: RoomHost, task: PlanItem) {
 		const owner = host.self().id;
 		const signal = host.lifetime();
+
 		if (
 			signal.aborted ||
 			task.kind !== 'task' ||
@@ -37,6 +38,7 @@ export function worker_activity() {
 		const tasks = sessions.get(signal) ?? new Map<string, Binding>();
 		sessions.set(signal, tasks);
 		const current = tasks.get(task.id);
+
 		if (current?.version === task.version) return current.ref;
 		const ref = randomUUID();
 		tasks.set(task.id, {
@@ -46,12 +48,14 @@ export function worker_activity() {
 			version: task.version,
 			runs: new Map(),
 		});
+
 		return ref;
 	}
 
 	function receive(host: RoomHost, event: ExtensionJson) {
 		const signal = host.lifetime();
 		const tasks = sessions.get(signal);
+
 		if (
 			!tasks ||
 			signal.aborted ||
@@ -62,32 +66,42 @@ export function worker_activity() {
 			return;
 		const { ref, run, state } = event;
 		const text = typeof state === 'string' && notices.get(state);
+
 		if (!text || typeof run !== 'string' || !uuid.test(run)) return;
+
 		const match = tasks
 			.entries()
 			.find(([, task]) => task.ref === ref);
+
 		if (!match) return;
 		const [id, link] = match;
 		const { owner, room, runs } = link;
 		const prior = runs.get(run);
+
 		if (
 			state === 'started' ? prior !== undefined : prior !== 'started'
 		)
 			return;
 
 		const { store } = host;
+
 		if (
 			host.self().id !== owner ||
 			!store.list(owner).some((r) => r.id === room)
 		) {
 			tasks.delete(id);
+
 			return;
 		}
+
 		const task = room_plan(store.history(room)).items.get(id);
+
 		if (task?.owner !== owner || task.version !== link.version) {
 			tasks.delete(id);
+
 			return;
 		}
+
 		store.post(room, owner, host.everyone, text, [], {
 			role: 'assistant',
 			reply_to: task.latest.id,

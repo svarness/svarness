@@ -27,6 +27,7 @@ const preview = {
 	description:
 		'Preview offline solo and team checks without starting agents.',
 };
+
 const eval_guide: CommandReport = {
 	title: 'Project evals',
 	sections: [],
@@ -51,6 +52,7 @@ const eval_guide: CommandReport = {
 		},
 	],
 };
+
 const save_help: CommandReport = {
 	title: 'Save an eval case',
 	summary: '/eval save [name] [--turn N] [-- command args…]',
@@ -83,20 +85,25 @@ export async function eval_command(
 	const command = args.trim();
 
 	if (command === 'help') return save_help;
+
 	if (/^compare(?:\s|$)/.test(command)) {
 		const match = /^compare\s+preview(?:\s+(\d+))?$/.exec(command);
+
 		if (!match)
 			return {
 				title: 'Offline comparison',
 				sections: [],
 				actions: [preview],
 			};
+
 		return {
 			title: 'Comparison preview',
 			sections: [{ text: preview_comparison(Number(match[1] ?? 1)) }],
 		};
 	}
+
 	if (!host) return eval_guide;
+
 	if (command === 'turns')
 		return capture
 			? turn_list(eval_turns(capture.session.turns().turns))
@@ -129,15 +136,19 @@ export async function eval_command(
 	}
 
 	if (command.split(/\s/, 1)[0] !== save_action) return eval_guide;
+
 	const options = parse_save(
 		command.slice(save_action.length),
 		host.case_name_pattern,
 	);
+
 	if (!capture || !options) return eval_guide;
+
 	return save_result(await save_case(capture, options, signal));
 }
 
-type Api = WorkflowApi & Pick<HarnessApi, 'register_command' | 'register_tool'>;
+type Api = WorkflowApi &
+	Pick<HarnessApi, 'register_command' | 'register_tool'>;
 
 export function register_workflows(api: Api, engine: Evaluation) {
 	const sources = (session?: ExtensionSession): WorkflowSources => ({
@@ -146,15 +157,19 @@ export function register_workflows(api: Api, engine: Evaluation) {
 		model_history: () => session?.model_history(),
 		async eval_advice(name) {
 			if (!session) throw new Error('No active session.');
+
 			try {
 				return session.redact(
 					await engine.project_advice(api.cwd, name),
 				);
 			} catch (error) {
-				throw new Error(session.redact(api.helpers.error_text(error)));
+				throw new Error(
+					session.redact(api.helpers.error_text(error)),
+				);
 			}
 		},
 	});
+
 	api.register_command({
 		name: 'eval',
 		description:
@@ -183,12 +198,15 @@ export default async function workflows(
 	api: Api & Pick<HarnessApi, 'runtime_url'>,
 ) {
 	const url = new URL(api.runtime_url);
+
 	const module_url = new URL(
 		url.pathname.endsWith('.ts') ? './eval.ts' : './eval.js',
 		url,
 	);
+
 	const { evaluation }: { evaluation: Evaluation } = await import(
 		module_url.href
 	);
+
 	register_workflows(api, evaluation);
 }

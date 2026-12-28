@@ -19,6 +19,7 @@ function fixture() {
 	const send = vi.fn<Attachments['send']>(async () => {});
 	const notify = vi.fn();
 	const panel = vi.fn(async () => 'native-audio');
+
 	const file = {
 		path: '/config/talk.json',
 		read: () => saved,
@@ -29,8 +30,10 @@ function fixture() {
 			saved = change(saved);
 		},
 	};
+
 	let feed!: (pcm: Uint8Array<ArrayBuffer>) => void;
 	const secrets = memory_secrets();
+
 	const talk = new Talk({
 		file,
 		secrets,
@@ -39,9 +42,11 @@ function fixture() {
 			feed = on.data;
 			on.data(new Uint8Array([1, 2]));
 			on.data(new Uint8Array([3, 4]));
+
 			return { stop };
 		},
 	});
+
 	const ctx = {
 		attachments: {
 			provider: 'openai-codex',
@@ -63,10 +68,12 @@ function fixture() {
 		},
 		set_status: vi.fn<(text: string) => void>(),
 	} satisfies TalkContext;
+
 	const input = new TalkInput(
 		talk,
 		(error) => (error as Error).message,
 	);
+
 	const key = (
 		kind: 'press' | 'repeat' | 'release',
 		name = 'space',
@@ -182,6 +189,7 @@ test('only the transcript prefix is withheld, including split tags and whitespac
 	const transform = voice_transcript();
 	const message = await voice_message();
 	const stream = {};
+
 	const chunk = (assistant: string) =>
 		transform({ ...message, stream, assistant, final: false });
 
@@ -277,6 +285,7 @@ test('/talk counts down captured audio and keeps recording at the limit', async 
 	expect(ctx.set_status).toHaveBeenLastCalledWith(
 		expect.stringContaining('19:59 left'),
 	);
+
 	for (let n = 1; n < 1200; n++) feed(second);
 	expect(ctx.set_status).toHaveBeenLastCalledWith(
 		expect.stringContaining('At limit'),
@@ -379,6 +388,7 @@ test('a rejected voice note reports the host error and leaves the composer free'
 test('Escape while transcribing cancels the upload and leaves Talk ready to record', async () => {
 	const { talk, input, ctx, key, notify } = fixture();
 	await talk.setup({ provider: 'openai-compatible', key: 'k1' });
+
 	const upload = vi.spyOn(globalThis, 'fetch').mockImplementation(
 		(_url, init) =>
 			new Promise((_, reject) => {
@@ -387,6 +397,7 @@ test('Escape while transcribing cancels the upload and leaves Talk ready to reco
 				);
 			}),
 	);
+
 	onTestFinished(() => {
 		upload.mockRestore();
 	});

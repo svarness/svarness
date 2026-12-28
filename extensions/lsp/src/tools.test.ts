@@ -7,7 +7,10 @@ import {
 import { homedir, tmpdir } from 'node:os';
 import { dirname, join, relative } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
-import type { ExtensionJsonObject, ExtensionToolResult } from 'svarness';
+import type {
+	ExtensionJsonObject,
+	ExtensionToolResult,
+} from 'svarness';
 import { expect, test } from 'vite-plus/test';
 import {
 	LspClient,
@@ -19,12 +22,11 @@ import type { Diagnostic } from './protocol.ts';
 import { report_changes } from './report.ts';
 import { server_for } from './servers.ts';
 import { LspSession } from './session.ts';
-import {
-	diagnostics_output_schema,
-} from './structured.ts';
+import { diagnostics_output_schema } from './structured.ts';
 import { lsp_tools } from './tools.ts';
 
 const signal = new AbortController().signal;
+
 const helpers = {
 	error_text: (error: unknown) =>
 		error instanceof Error ? error.message : String(error),
@@ -212,6 +214,7 @@ test('incomplete and unavailable files say so in the data, with the wait and the
 	expect(silent.counts.incomplete).toBe(1);
 
 	const { s: missing } = missing_server();
+
 	const failed = data_of(
 		await run(missing, 'lsp_diagnostics', { files: ['a.ts'] }),
 	);
@@ -222,7 +225,9 @@ test('incomplete and unavailable files say so in the data, with the wait and the
 		server: 'typescript',
 		diagnostics: [],
 	});
-	expect(failed.files[0].unavailable).toContain('was not found on PATH');
+	expect(failed.files[0].unavailable).toContain(
+		'was not found on PATH',
+	);
 	expect(failed.complete).toBe(false);
 });
 
@@ -241,8 +246,14 @@ function problems(
 		: schema.type
 			? [schema.type]
 			: [];
+
 	const kind =
-		value === null ? 'null' : Array.isArray(value) ? 'array' : typeof value;
+		value === null
+			? 'null'
+			: Array.isArray(value)
+				? 'array'
+				: typeof value;
+
 	const found: string[] = [];
 
 	if (types.length && !types.includes(kind))
@@ -253,7 +264,9 @@ function problems(
 
 	if (kind === 'array')
 		for (const [i, item] of (value as unknown[]).entries())
-			found.push(...problems(item, schema.items ?? {}, `${at}[${i}]`));
+			found.push(
+				...problems(item, schema.items ?? {}, `${at}[${i}]`),
+			);
 
 	if (kind === 'object') {
 		const object = value as Record<string, unknown>;
@@ -289,16 +302,17 @@ test('the declared output schema describes everything the data holds', async () 
 		);
 
 		expect(
-			problems(data, diagnostics_output_schema as Record<string, any>),
+			problems(
+				data,
+				diagnostics_output_schema as Record<string, any>,
+			),
 		).toEqual([]);
 	}
 });
 
 test('diagnostics are available directly and as structured script results', () => {
 	const { s } = session({});
-	const tool = lsp_tools(s).find(
-		(t) => t.name === 'lsp_diagnostics',
-	);
+	const tool = lsp_tools(s).find((t) => t.name === 'lsp_diagnostics');
 
 	expect(tool?.codemode).toBe('also');
 	expect(tool?.outputSchema).toBe(diagnostics_output_schema);
@@ -389,6 +403,7 @@ test('a nested project uses hoisted TypeScript 7 for cold references and diagnos
 	await using folder = await mkdtempDisposable(
 		join(tmpdir(), 'svarness-lsp-'),
 	);
+
 	const cwd = folder.path;
 	const app = join(cwd, 'app');
 	await mkdir(app);
@@ -407,16 +422,20 @@ test('a nested project uses hoisted TypeScript 7 for cold references and diagnos
 		"import { value } from './a'; const x: string = value;",
 	);
 	const s = new LspSession({ cwd, helpers, trusted: () => true });
+
 	try {
 		const refs = await run(s, 'lsp_references', {
 			file: 'app/a.ts',
 			line: 1,
 			character: 14,
 		});
+
 		expect(refs.text).toContain('b.ts:1:');
+
 		const checks = await run(s, 'lsp_diagnostics', {
 			files: ['app/b.ts'],
 		});
+
 		expect(checks.text).toContain('2322');
 	} finally {
 		await s.stop();
@@ -427,8 +446,10 @@ test('a local TypeScript 6 project keeps the classic server even under TypeScrip
 	await using folder = await mkdtempDisposable(
 		join(tmpdir(), 'svarness-lsp-'),
 	);
+
 	const cwd = folder.path;
 	const app = join(cwd, 'app');
+
 	for (const [dir, version] of [
 		[cwd, '7.0.2'],
 		[app, '6.0.3'],
@@ -441,10 +462,12 @@ test('a local TypeScript 6 project keeps the classic server even under TypeScrip
 		);
 		await writeFile(join(pkg, 'bin', 'tsc'), '');
 	}
+
 	const classic = {
 		command: 'typescript-language-server',
 		args: ['--stdio'],
 	};
+
 	expect(server_for('typescript', app, cwd)).toMatchObject(classic);
 	expect(server_for('typescript', cwd)).toMatchObject(classic);
 });
@@ -472,12 +495,14 @@ test('one server per language starts once and stops with the session', async () 
 test('concurrent lookups share one replacement after the server exits', async () => {
 	let starts = 0;
 	let text = 'x';
+
 	const s = new LspSession({
 		helpers,
 		cwd: '/w',
 		read_file: async () => text,
 		create_client(options) {
 			starts++;
+
 			return new LspClient({
 				...options,
 				command: process.execPath,
@@ -485,8 +510,10 @@ test('concurrent lookups share one replacement after the server exits', async ()
 			});
 		},
 	});
+
 	const lookup = () =>
 		run(s, 'lsp_hover', { file: 'a.ts', line: 1, character: 1 });
+
 	try {
 		expect((await lookup()).text).toBe('a number');
 		text = 'EXIT';
@@ -546,10 +573,12 @@ test('the report names changed files that have a server and checks them', async 
 
 test('the report keeps nested fences in diagnostics literal', async () => {
 	const message = 'before\n````ts\n```\n````\nafter';
+
 	const { s } = session(
 		{ '/w/a.ts': 'x' },
 		fake_client(() => [{ range, message, severity: 1 }]),
 	);
+
 	const report = await report_changes(s, ['a.ts'], signal);
 
 	expect(report?.summary).toBe(

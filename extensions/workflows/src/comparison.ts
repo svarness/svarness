@@ -36,6 +36,7 @@ const setups = Object.keys(patterns) as Pattern[];
 function attempt_count(attempts: number) {
 	if (!Number.isSafeInteger(attempts) || attempts < 1)
 		throw new Error('Expected a positive integer attempt count.');
+
 	return attempts * workloads.length * setups.length;
 }
 
@@ -58,9 +59,11 @@ async function run_attempt(
 	let error: Run['error'];
 	let measured: Measurement = { passed: false };
 	let fixture: Fixture | undefined;
+
 	try {
 		signal.throwIfAborted();
 		fixture = await open({ ...input, signal });
+
 		try {
 			await dispatch(input, fixture.session, signal, () => {
 				signal.throwIfAborted();
@@ -69,6 +72,7 @@ async function run_attempt(
 		} catch {
 			error = 'dispatch';
 		}
+
 		// A failed dispatch can still incur cost. Check the fixture once,
 		// never summing a parent total with the same worker requests again.
 		signal.throwIfAborted();
@@ -86,7 +90,9 @@ async function run_attempt(
 			);
 		}
 	}
+
 	signal.throwIfAborted();
+
 	const {
 		work,
 		cost_usd,
@@ -94,8 +100,11 @@ async function run_attempt(
 		interventions,
 		worker_requests,
 	} = measured;
+
 	const route = work && routed(input, work);
+
 	if (route === false) error ??= 'routing';
+
 	return {
 		...input,
 		cost_usd,
@@ -116,6 +125,7 @@ export async function compare_offline(options: Comparison) {
 	const { attempts = 1 } = options;
 	attempt_count(attempts);
 	const runs: Run[] = [];
+
 	for (const case_name of workloads) {
 		for (let attempt = 1; attempt <= attempts; attempt++) {
 			for (const pattern of setups) {
@@ -125,17 +135,21 @@ export async function compare_offline(options: Comparison) {
 					attempt,
 					expected: cases[case_name],
 				};
+
 				runs.push(await run_attempt(input, options));
 			}
 		}
 	}
+
 	const summaries = summarize(runs);
+
 	const errors = runs
 		.filter((r) => r.error)
 		.map(
 			(r) =>
 				`${r.case_name}/${r.pattern} #${r.attempt}: ${r.error} failed`,
 		);
+
 	return {
 		runs,
 		summaries,

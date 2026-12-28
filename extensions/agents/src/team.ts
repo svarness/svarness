@@ -47,7 +47,9 @@ type TeamConfig = {
 		signal: AbortSignal,
 	): Promise<boolean>;
 };
+
 type Manager = { team: Team; name: string };
+
 type Delegation = { send?: ExtensionTool; activity?: TurnActivity };
 
 export class Team {
@@ -192,6 +194,7 @@ export class Team {
 			workspace = await opener(this.#prefix + name);
 			controller.signal.throwIfAborted();
 			signal?.throwIfAborted();
+
 			return this.#add(spec, workspace, delegation);
 		} catch (error) {
 			await workspace?.close().catch(() => {});
@@ -253,6 +256,7 @@ export class Team {
 		const name = spec.name.trim();
 
 		const tools = this.child_tools(name);
+
 		if (
 			!workspace &&
 			(!spec.tools || spec.tools.includes('extensions'))
@@ -263,6 +267,7 @@ export class Team {
 				this.agent(name)?.accepts_messages
 					? this.scope.session_of(name)
 					: undefined;
+
 			tools.push(...(this.#config.child_tools?.(identity) ?? []));
 		}
 
@@ -270,9 +275,11 @@ export class Team {
 
 		const { workspace: place, ...child } = spec;
 		const intro = workspace ? workspace.intro : this.#config.intro;
+
 		const task = [spec.task.trim(), intro]
 			.filter(Boolean)
 			.join('\n\n');
+
 		const conversation = this.scope.create(
 			{ ...child, task, name },
 			tools,
@@ -286,14 +293,17 @@ export class Team {
 							child_tools: undefined,
 						}
 					: this.#config;
+
 				const workers = new Team(scope, config, { team: this, name });
 				this.#children.set(name, workers);
+
 				return {
 					tools: workers.tools(),
 					dispose: () => workers.dispose(),
 				};
 			},
 		);
+
 		const agent = new Agent(conversation, place, workspace);
 		this.agents.push(agent);
 
@@ -319,9 +329,11 @@ export class Team {
 
 	request(name: string, request: AgentRequest) {
 		const agent = this.#named(name);
+
 		if (!agent.accepts_messages || this.#disposed)
 			throw new Error(finished_text(agent));
 		let requests = this.#requests.get(agent);
+
 		if (!requests) {
 			requests = new Requests();
 			this.#requests.set(agent, requests);
@@ -329,6 +341,7 @@ export class Team {
 				this.#requests.get(agent)?.close(),
 			);
 		}
+
 		requests.add(request);
 		this.#start();
 	}
@@ -437,6 +450,7 @@ export class Team {
 			this.#requests.get(agent)?.defer(text, mail, receipt)
 		)
 			return;
+
 		if (agent?.deliver(text, mail, receipt)) return;
 		receipt('failed');
 
@@ -458,6 +472,7 @@ export class Team {
 		return this.agents.some((agent) => {
 			if (from && !from.has(agent.name)) return false;
 			const workers = this.#children.get(agent.name);
+
 			return (
 				agent.active ||
 				(agent.accepts_messages &&
@@ -484,7 +499,9 @@ export class Team {
 			ms,
 			signal,
 		);
+
 		const parent = this.#manager?.team.agent(this.#manager.name);
+
 		return parent && mail instanceof Promise
 			? this.#scheduler.waiting(parent, mail, signal)
 			: Promise.resolve(mail);
@@ -494,8 +511,10 @@ export class Team {
 		for (const [controller, opening] of this.#opening) {
 			if (opening.name !== name) continue;
 			controller.abort();
+
 			if (!this.agent(name)) return;
 		}
+
 		this.#named(name).stop();
 		this.#start();
 	}
@@ -504,7 +523,9 @@ export class Team {
 		if (this.#closing) return this.#closing;
 		this.#lifetime.abort();
 		this.on_dispose?.();
+
 		for (const controller of this.#opening.keys()) controller.abort();
+
 		for (const agent of this.agents) agent.dispose();
 		this.detach();
 		this.#closing = Promise.all([
@@ -512,6 +533,7 @@ export class Team {
 			...this.agents.map((agent) => agent.closed),
 			...Array.from(this.#opening.values(), ({ done }) => done),
 		]).then(() => undefined);
+
 		return this.#closing;
 	}
 
@@ -525,13 +547,17 @@ export class Team {
 
 	#start(initial?: Agent, activity?: TurnActivity) {
 		if (this.#disposed) return;
+
 		for (const agent of this.agents)
 			this.#queue(agent, agent === initial ? activity : undefined);
 		const manager = this.#manager;
+
 		if (manager) {
 			const owner = manager.team.agent(manager.name);
+
 			if (owner) manager.team.#queue(owner);
 		}
+
 		this.#inbox.recheck();
 		this.#config.invalidate?.();
 	}
@@ -540,10 +566,12 @@ export class Team {
 		if (this.#disposed) return;
 		const requests = this.#requests.get(agent);
 		const workers = this.workers(agent.name);
+
 		const prepare =
 			requests?.waiting && !(workers && workers.#busy())
 				? () => requests.start(agent)
 				: undefined;
+
 		this.#scheduler.queue(
 			agent,
 			() => this.#ran(agent),
@@ -556,6 +584,7 @@ export class Team {
 		if (this.#disposed) return;
 
 		const routed = this.#requests.get(agent)?.finish(agent);
+
 		if (agent.status === 'failed') this.#failures.watch(agent);
 		else if (
 			!routed &&

@@ -18,6 +18,7 @@ export function discussion(
 	const index = post
 		? history.findIndex((entry) => entry.id === post.id)
 		: history.length;
+
 	const last = history.findLastIndex(
 		(entry, i) =>
 			i < index &&
@@ -31,12 +32,15 @@ export function discussion(
 							delivery.state === 'queued'),
 				),
 	);
+
 	// Keep the direct parent even if it was seen before. Queued workers also
 	// see updates that arrived while they were waiting for a turn.
 	return history.flatMap((entry, i) => {
 		if (entry.metadata || entry.id === post?.id) return [];
 		const parent = entry.id === post?.reply_to;
+
 		if (!parent && (i <= last || entry.sender === member)) return [];
+
 		return [
 			{
 				post: entry.id,
@@ -69,12 +73,14 @@ export function room_brief(
 		member,
 		post,
 	);
+
 	const instructions = [
 		`Room ${room.id} › post ${post.id}. Your member ID: ${member}. Listening: ${room.listening ? 'on' : 'off'}. Members: ${JSON.stringify(room_members(room))}`,
 		member === room.coordinator
 			? 'You coordinate this room. Answer in the shared thread with room_reply. Bring in relevant teammates yourself: use room_reply with notify and their member ID for input, or room_assign for work. Follow through on returned results and blockers. No acknowledgement is needed for chatter.'
 			: 'Contribute relevant findings in this room. Use room_reply with notify and a member ID when you need a teammate’s input.',
 	];
+
 	if (
 		post.role === 'assistant' &&
 		post.reply_to &&
@@ -83,11 +89,13 @@ export function room_brief(
 		instructions.push(
 			'This is a returned answer, not a new request. Use it to continue the work; no acknowledgement needed.',
 		);
+
 	if (context.length)
 		instructions.push(
 			'Shared context, not new requests. Use room_history for full text:\n' +
 				JSON.stringify(context),
 		);
+
 	return instructions.join('\n');
 }
 
@@ -101,6 +109,7 @@ export function share_answer(
 	parts?: ReplyParts,
 ) {
 	const { store, everyone } = host;
+
 	const requested =
 		parent.role === 'assistant' &&
 		!parent.metadata?.report &&
@@ -110,6 +119,7 @@ export function share_answer(
 			.outcomes(parent.id)
 			.some((result) => result.recipient === sender) &&
 		store.lookup(parent.sender, parent.id);
+
 	return store.post(
 		parent.room,
 		sender,

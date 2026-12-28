@@ -94,6 +94,7 @@ const object_value = v.custom<Record<string, unknown>>(
 		value !== null &&
 		!Array.isArray(value),
 );
+
 const string_map = v.pipe(
 	object_value,
 	v.record(v.string(), v.string()),
@@ -355,6 +356,7 @@ function server_of(
 		return invalid(
 			`invalid server name "${name}" (use letters, digits, "_" and "-")`,
 		);
+
 	if (!v.is(object_value, raw))
 		return invalid(`server "${name}" must be an object`);
 
@@ -362,6 +364,7 @@ function server_of(
 
 	if (!fields.success)
 		return invalid(`server "${name}": ${fields.issues[0].message}`);
+
 	const { type, url, command, enabled, timeout, description, lazy } =
 		fields.output;
 
@@ -375,6 +378,7 @@ function server_of(
 		(type === undefined ||
 			type === 'http' ||
 			type === 'streamable-http');
+
 	const stdio =
 		typeof command === 'string' &&
 		(type === undefined || type === 'stdio');

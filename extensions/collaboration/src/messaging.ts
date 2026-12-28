@@ -32,11 +32,13 @@ export function room_messaging(
 	const agents = api.provided('agents.messaging').find(is_agents);
 	const session = api.session(lifetime);
 	const owner = session?.id();
+
 	if (!agents || !session || !owner) return;
 
 	// Hosts predating classification still support full listening turns.
 	const classifier = session as typeof session &
 		Pick<RoomMessaging, 'classify'>;
+
 	return {
 		classify: classifier.classify?.bind(session),
 		handoff: (destination) =>
@@ -58,6 +60,7 @@ export function room_messaging(
 		parts(id) {
 			if (id !== owner) return agents.parts?.(id);
 			const reply = session.history({ structured: true }).at(-1);
+
 			return reply?.role === 'assistant' ? reply.parts : undefined;
 		},
 		request: agents.request,
@@ -66,9 +69,11 @@ export function room_messaging(
 		async deliver({ id }, text, signal, receipt, display) {
 			lifetime.throwIfAborted();
 			signal.throwIfAborted();
+
 			if (id !== owner || !receipt)
 				return agents.send(id, text, signal);
 			session.enqueue(text, receipt, display);
+
 			return 'Queued';
 		},
 		record(_local, post, recipient, outcome) {

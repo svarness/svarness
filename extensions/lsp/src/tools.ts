@@ -105,12 +105,7 @@ const diagnostics_tool = (
 	outputSchema: diagnostics_output_schema,
 	checked: true,
 	async run({ files, wait_ms }, signal) {
-		const checks = await check_files(
-			session,
-			files,
-			wait_ms,
-			signal,
-		);
+		const checks = await check_files(session, files, wait_ms, signal);
 
 		return {
 			text: summarize(checks),
@@ -143,9 +138,7 @@ const symbols_parameters = {
 	required: ['file'],
 } as const;
 
-const navigation_tools = (
-	session: LspSession,
-): ExtensionTool[] => [
+const navigation_tools = (session: LspSession): ExtensionTool[] => [
 	{
 		name: 'lsp_hover',
 		description:
@@ -154,7 +147,9 @@ const navigation_tools = (
 		checked: true,
 		run: ({ file, line, character }) =>
 			with_file(session, file, async (client, uri) =>
-				format_hover(await client.hover(uri, position({ line, character }))),
+				format_hover(
+					await client.hover(uri, position({ line, character })),
+				),
 			),
 	} satisfies ExtensionCheckedTool<typeof at_parameters>,
 	{

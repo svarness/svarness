@@ -25,6 +25,7 @@ test('forget removes one key and says whether it was stored', async () => {
 		daytona: 'dtn_one',
 		other: 'saved',
 	});
+
 	const store = new SandboxKeyStore(secrets);
 
 	await store.load(['daytona', 'other']);
@@ -41,6 +42,7 @@ test('a failed save leaves the loaded keys unchanged', async () => {
 			throw new Error('Interrupted');
 		},
 	};
+
 	const store = new SandboxKeyStore(secrets);
 
 	await store.load(['daytona']);

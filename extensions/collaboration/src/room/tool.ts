@@ -25,10 +25,13 @@ export const room_tool = <S extends ExtensionJsonObject>(
 
 export const field = (description: string) =>
 	({ type: 'string', description }) as const;
+
 /** A string with at least one character that is not whitespace. */
 export const text = { type: 'string', pattern: '\\S' } as const;
+
 export const text_field = (description: string) =>
 	({ ...text, description }) as const;
+
 export const room_parameter = field(
 	'Full room ID returned by room_plan.',
 );
@@ -39,8 +42,10 @@ export function member_room(
 	id: unknown,
 ) {
 	const room = host.store.list(session).find((r) => r.id === id);
+
 	if (!room)
 		throw new Error('Room unavailable. List your rooms again.');
+
 	return room;
 }
 
@@ -50,5 +55,6 @@ export function required_text(
 	field: string,
 ) {
 	if (!value?.trim()) throw new Error('Provide ' + field + '.');
+
 	return value.trim();
 }

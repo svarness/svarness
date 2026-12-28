@@ -43,16 +43,20 @@ export const recruitment_definitions: RoomToolDefinition[] = [
 		run(host, session, args) {
 			const name = args.name.trim();
 			const { store } = host;
+
 			const existing = store
 				.list(session)
 				.find(
 					(room) =>
 						room.name === name && room.coordinator === session,
 				);
+
 			const selected = store.active(session);
 			const room = existing ?? create_room(host, name);
+
 			// Store creation selects the new room for the slash command.
 			if (!existing) store.select(session, selected);
+
 			return {
 				room: room.id,
 				name,
@@ -72,16 +76,19 @@ export const recruitment_definitions: RoomToolDefinition[] = [
 			const alias = args.alias?.trim();
 			const live = await directory(host, signal);
 			signal.throwIfAborted();
+
 			if (host.self().id !== session)
 				throw new Error('Session changed.');
 			// Membership and aliases may have changed during discovery.
 			const room = member_room(host, session, args.room);
+
 			const choices = invitation_choices(
 				room,
 				live,
 				host.everyone,
 				alias,
 			);
+
 			if (args.member === undefined)
 				return {
 					room: room.id,
@@ -95,13 +102,16 @@ export const recruitment_definitions: RoomToolDefinition[] = [
 					),
 				};
 			const member = choices.find(({ id }) => id === args.member);
+
 			if (!member)
 				throw new Error(
 					'Use a live candidate ID. List room_invite again.',
 				);
+
 			if (args.responsibility)
 				member.responsibility = args.responsibility.trim();
 			host.store.invite(room.id, member);
+
 			return {
 				room: room.id,
 				member: member.id,

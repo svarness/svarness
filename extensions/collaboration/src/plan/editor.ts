@@ -241,6 +241,7 @@ export async function plan_command(
 	}
 
 	if (!text || signal.aborted) return;
+
 	const { delivery } = await publish_plan(
 		host,
 		room,

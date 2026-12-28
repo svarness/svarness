@@ -17,6 +17,7 @@ export function fake_server(
 	instructions?: string,
 ) {
 	let handlers: TransportHandlers;
+
 	const transport: McpTransport = {
 		async start(listener) {
 			handlers = listener;
@@ -40,6 +41,7 @@ export function fake_server(
 			});
 		},
 	};
+
 	return {
 		...transport,
 		changed() {

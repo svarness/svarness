@@ -159,6 +159,7 @@ async function pull_request_fields(
 	const { branch, diffstat } = reviewed;
 	const name = branch.slice('agents/'.length);
 	const base = await base_of(here, reviewed);
+
 	const log = await here(
 		'log',
 		'--reverse',
@@ -166,6 +167,7 @@ async function pull_request_fields(
 		`${base}..refs/heads/${branch}`,
 		'--',
 	);
+
 	const subject = log
 		.split('\n')
 		.find(
@@ -177,14 +179,17 @@ async function pull_request_fields(
 
 	// Keep gh's commit description, but not its multi-commit branch title.
 	if (subject) return ['--fill', '--title', subject];
+
 	if (!task) return ['--fill'];
 
 	// GitHub titles are limited to 256 characters. Keep Unicode characters intact.
 	const title = Array.from(task).slice(0, 256).join('');
+
 	const body = diffstat
 		?.split('\n')
 		.map((line) => '    ' + line)
 		.join('\n');
+
 	return ['--title', title, '--body', body || title];
 }
 

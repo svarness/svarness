@@ -10,13 +10,16 @@ import type {
 } from 'svarness';
 
 type GitRunner = (args: readonly string[]) => Promise<string>;
+
 type ChangedFile = {
 	path: string;
 	x: string;
 	y: string;
 	status: string;
 };
+
 type Pane = 'files' | 'diff' | 'message';
+
 type GitState = {
 	api: HarnessApi;
 	cwd: string;
@@ -60,6 +63,7 @@ function git_command(api: HarnessApi, cwd: string): GitRunner {
 					else resolve(String(stdout));
 				},
 			);
+
 			child.on('error', reject);
 		});
 }
@@ -79,6 +83,7 @@ function git_input(
 			}),
 			stdio: ['pipe', 'ignore', 'pipe'],
 		});
+
 		let stderr = '';
 		child.stderr.setEncoding('utf8');
 		child.stderr.on('data', (chunk: string) => {
@@ -103,21 +108,27 @@ function parse_status(output: string) {
 	const tokens = output.split('\0');
 	let branch = '';
 	const files: ChangedFile[] = [];
+
 	for (let index = 0; index < tokens.length; index++) {
 		const token = tokens[index];
+
 		if (!token) continue;
+
 		if (token.startsWith('## ')) {
 			branch = token.slice(3).split('...')[0] || '(detached)';
 			continue;
 		}
+
 		if (token.length < 4 || token[2] !== ' ') continue;
 		const x = token[0];
 		const y = token[1];
 		const path = token.slice(3);
+
 		// Porcelain -z puts the destination path first for renames and copies.
 		if (x === 'R' || x === 'C') index++;
 		files.push({ path, x, y, status: x + y });
 	}
+
 	return { branch: branch || '(no branch)', files };
 }
 
@@ -136,6 +147,7 @@ async function file_diff(
 	if (!file) return '';
 	const path_args = ['--', literal_path(file.path)];
 	const sections: string[] = [];
+
 	try {
 		const staged = await state.git([
 			'diff',
@@ -143,32 +155,41 @@ async function file_diff(
 			'--cached',
 			...path_args,
 		]);
+
 		if (staged) sections.push('STAGED\n' + staged);
 	} catch {
 		/* A missing index is normal in a new repository. */
 	}
+
 	try {
 		const unstaged = await state.git([
 			'diff',
 			'--no-ext-diff',
 			...path_args,
 		]);
+
 		if (unstaged) sections.push('UNSTAGED\n' + unstaged);
 	} catch {
 		/* Git diff has no output for an absent path. */
 	}
+
 	if (sections.length) return sections.join('\n');
+
 	if (file.x === '?' && file.y === '?') {
 		try {
 			const full_path = join(state.cwd, file.path);
 			const info = await lstat(full_path);
+
 			if (info.isSymbolicLink())
 				return `UNTRACKED SYMLINK\n${file.path}\n→ ${await readlink(full_path)}`;
+
 			if (!info.isFile())
 				return `UNTRACKED SPECIAL FILE\n${file.path}`;
 			const bytes = await readFile(full_path);
+
 			if (bytes.includes(0))
 				return `UNTRACKED BINARY\n${file.path}\nBinary file (${bytes.length} bytes)`;
+
 			return `UNTRACKED\n${file.path}\n${bytes
 				.toString('utf8')
 				.split('\n')
@@ -178,6 +199,7 @@ async function file_diff(
 			return `Unable to read ${file.path}: ${error_text(error)}`;
 		}
 	}
+
 	try {
 		const head = await state.git([
 			'diff',
@@ -185,6 +207,7 @@ async function file_diff(
 			'HEAD',
 			...path_args,
 		]);
+
 		return head || 'No diff available.';
 	} catch (error) {
 		return `Unable to load diff: ${error_text(error)}`;
@@ -210,18 +233,23 @@ function select_file(state: GitState, path: string) {
 
 function visible_files(state: GitState, context: ViewContext) {
 	const narrow = context.width < 90;
+
 	const height = narrow
 		? Math.floor(context.height * 0.42)
 		: context.height;
+
 	const branches = Math.min(
 		state.branches.length,
 		Math.floor(height / 4),
 	);
+
 	const count = Math.max(1, height - branches - 4);
+
 	const selected = Math.max(
 		0,
 		state.files.findIndex((file) => file.path === state.selected),
 	);
+
 	const start = Math.max(
 		0,
 		Math.min(
@@ -229,6 +257,7 @@ function visible_files(state: GitState, context: ViewContext) {
 			state.files.length - count,
 		),
 	);
+
 	return {
 		files: state.files.slice(start, start + count),
 		position: state.files.length
@@ -244,6 +273,7 @@ function render_view(
 	context: ViewContext,
 ): ViewNode {
 	const visible = visible_files(state, context);
+
 	const file_children: ViewNode[] = [
 		{
 			type: 'text',
@@ -260,6 +290,7 @@ function render_view(
 					},
 				]),
 	];
+
 	const left: ViewNode = {
 		type: 'column',
 		id: 'files-pane',
@@ -279,13 +310,11 @@ function render_view(
 							type: 'scroll' as const,
 							id: 'branches',
 							height: visible.branches,
-							children: [
-								...state.branches.map((branch) => ({
-									type: 'text' as const,
-									content: `${branch === state.branch ? '●' : ' '} ${branch}`,
-									bold: branch === state.branch,
-								})),
-							],
+							children: state.branches.map((branch) => ({
+								type: 'text' as const,
+								content: `${branch === state.branch ? '●' : ' '} ${branch}`,
+								bold: branch === state.branch,
+							})),
 						},
 					]
 				: []),
@@ -293,6 +322,7 @@ function render_view(
 			...file_children,
 		],
 	};
+
 	const right: ViewNode = {
 		type: 'column',
 		id: 'detail-pane',
@@ -350,12 +380,14 @@ function render_view(
 			},
 		],
 	};
+
 	if (context.width < 90)
 		return {
 			type: 'column',
 			height: '100%',
 			children: [left, right],
 		};
+
 	return {
 		type: 'row',
 		gap: 1,
@@ -366,20 +398,25 @@ function render_view(
 
 async function refresh_data(state: GitState) {
 	const context = state.view;
+
 	if (!context || context.signal.aborted) return;
 	const id = ++state.refresh_id;
 	state.loading = true;
 	state.error = undefined;
 	context.refresh();
+
 	try {
 		const root = (
 			await state.git(['rev-parse', '--show-toplevel'])
 		).trim();
+
 		if (id !== state.refresh_id || context.signal.aborted) return;
+
 		if (root && root !== state.cwd) {
 			state.cwd = root;
 			state.git = git_command(state.api, root);
 		}
+
 		const [status_output, branch_output] = await Promise.all([
 			state.git([
 				'status',
@@ -394,6 +431,7 @@ async function refresh_data(state: GitState) {
 				'refs/heads',
 			]),
 		]);
+
 		if (id !== state.refresh_id || context.signal.aborted) return;
 		const status = parse_status(status_output);
 		state.branch = status.branch;
@@ -402,12 +440,15 @@ async function refresh_data(state: GitState) {
 			.map((branch) => branch.trim())
 			.filter(Boolean);
 		state.files = status.files;
+
 		if (!state.files.some((file) => file.path === state.selected))
 			state.selected = state.files[0]?.path;
 		const diff = await file_diff(state, selected_file(state));
+
 		if (id !== state.refresh_id || context.signal.aborted) return;
 		state.diff = diff;
 		state.loading = false;
+
 		if (state.pane === 'files' && state.selected)
 			context.focus(`file:${state.selected}`);
 	} catch (error) {
@@ -416,15 +457,18 @@ async function refresh_data(state: GitState) {
 		state.error = error_text(error);
 		state.diff = '';
 	}
+
 	context.refresh();
 }
 
 async function stage(state: GitState) {
 	const file = selected_file(state);
+
 	if (!file || state.busy) return;
 	state.busy = true;
 	state.error = undefined;
 	state.view?.refresh();
+
 	try {
 		await state.git(['add', '--', literal_path(file.path)]);
 		await refresh_data(state);
@@ -441,11 +485,14 @@ async function commit(state: GitState) {
 	if (state.busy || !state.draft.trim()) {
 		if (!state.draft.trim()) state.error = 'Enter a commit message.';
 		state.view?.refresh();
+
 		return;
 	}
+
 	state.busy = true;
 	state.error = undefined;
 	state.view?.refresh();
+
 	try {
 		const message = state.draft;
 		await git_input(
@@ -454,6 +501,7 @@ async function commit(state: GitState) {
 			['commit', '--file=-'],
 			message,
 		);
+
 		if (state.draft === message) state.draft = '';
 		await refresh_data(state);
 	} catch (error) {
@@ -471,8 +519,10 @@ function key_handler(
 	view: ViewContext,
 ) {
 	if (key.kind !== 'press' && key.kind !== 'repeat') return false;
+
 	if (view.focused === 'message' || view.focused === 'diff')
 		state.pane = view.focused;
+
 	if (key.name === 'tab') {
 		const panes: readonly Pane[] = ['files', 'diff', 'message'];
 		const current = panes.indexOf(state.pane);
@@ -480,21 +530,27 @@ function key_handler(
 			panes[
 				(current + (key.shift ? -1 : 1) + panes.length) % panes.length
 			];
+
 		const target =
 			state.pane === 'files'
 				? state.selected
 					? `file:${state.selected}`
 					: 'files-pane'
 				: state.pane;
+
 		view.focus(target);
+
 		return true;
 	}
+
 	if (key.name === 'up' || key.name === 'down') {
 		if (state.pane !== 'files' || !state.files.length) return false;
+
 		const current = Math.max(
 			0,
 			state.files.findIndex((file) => file.path === state.selected),
 		);
+
 		const next = Math.max(
 			0,
 			Math.min(
@@ -502,13 +558,16 @@ function key_handler(
 				current + (key.name === 'down' ? 1 : -1),
 			),
 		);
+
 		const file = state.files[next];
 		state.selected = file.path;
 		state.diff = '';
 		view.focus(`file:${file.path}`);
 		void refresh_data(state);
+
 		return true;
 	}
+
 	if (
 		key.name === 'space' &&
 		state.pane === 'files' &&
@@ -516,12 +575,16 @@ function key_handler(
 			(state.selected ? `file:${state.selected}` : undefined)
 	) {
 		void stage(state);
+
 		return true;
 	}
+
 	if (key.ctrl && (key.name === 'enter' || key.name === 'return')) {
 		void commit(state);
+
 		return true;
 	}
+
 	return false;
 }
 
@@ -543,6 +606,7 @@ function git_view(api: HarnessApi): ExtensionView {
 		pane: 'files',
 		refresh_id: 0,
 	};
+
 	return {
 		title: 'Git',
 		frame: false,
@@ -552,6 +616,7 @@ function git_view(api: HarnessApi): ExtensionView {
 		mount(context) {
 			state.view = context;
 			void refresh_data(state);
+
 			return () => {
 				state.view = undefined;
 				state.refresh_id++;
@@ -575,6 +640,7 @@ export default function register(api: HarnessApi) {
 				? ctx.ui.view(git_view(api))
 				: 'Git needs an interactive terminal.',
 	});
+
 	if (!api.interactive) return;
 	api.register_tool({
 		name: 'open_git',
@@ -588,12 +654,14 @@ export default function register(api: HarnessApi) {
 		checked: true,
 		async run(_, signal) {
 			const { view } = api.ui(signal);
+
 			if (!view)
 				return {
 					is_error: true,
 					text: 'Git needs an interactive terminal.',
 				};
 			await view(git_view(api));
+
 			return { text: 'Git view closed.' };
 		},
 	});

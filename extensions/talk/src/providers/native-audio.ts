@@ -8,10 +8,12 @@ export const recording_limit = `${limit_minutes} min max`;
 
 export function recording_time(elapsed_seconds: number) {
 	const left = limit_minutes * 60 - elapsed_seconds;
+
 	if (left <= 0) return left === 0 ? 'At limit' : 'Over limit';
 
 	const minutes = String(Math.floor(left / 60)).padStart(2, '0');
 	const seconds = String(left % 60).padStart(2, '0');
+
 	return `${minutes}:${seconds} left`;
 }
 
@@ -56,6 +58,7 @@ export function voice_transcript(): MessageTransformHandler {
 		}
 
 		pending.set(stream, null);
+
 		if (prefix) return { assistant: raw };
 	};
 }

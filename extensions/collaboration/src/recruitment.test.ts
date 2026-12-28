@@ -26,8 +26,10 @@ function recruitment() {
 			coordinator: coordinator.id,
 			members: [coordinator],
 		};
+
 		rooms.push(created);
 		selected = created.id;
+
 		return created;
 	});
 	store.invite = vi.fn((id, member) => {
@@ -36,6 +38,7 @@ function recruitment() {
 	const tools = plan_tools(host);
 	const create = tools.find((tool) => tool.name === 'room_create')!;
 	const invite = tools.find((tool) => tool.name === 'room_invite')!;
+
 	return {
 		host,
 		store,
@@ -52,11 +55,14 @@ function recruitment() {
 test('one tool snapshot can create from zero rooms and recruit same-name sessions and agents by ID', async () => {
 	const { host, store, self, peer, agent, rooms, create, invite } =
 		recruitment();
+
 	expect(create.inherit).toBe(false);
 	expect(invite.inherit).toBe(false);
+
 	const { room } = JSON.parse(
 		(await create.run({ name: 'release' }, signal)).text,
 	);
+
 	expect(rooms[0].members).toEqual([
 		{ ...self, alias: host.coordinator },
 	]);
@@ -70,6 +76,7 @@ test('one tool snapshot can create from zero rooms and recruit same-name session
 		(await invite.run({ room, member: peer.name }, signal)).is_error,
 	).toBe(true);
 	expect(store.invite).not.toHaveBeenCalled();
+
 	for (const member of [agent.id, peer.id])
 		expect(
 			(await invite.run({ room, member }, signal)).is_error,
@@ -99,6 +106,7 @@ test('same-name rooms from another coordinator are not reused and retries preser
 		members: [peer, self],
 	});
 	store.select(self.id, 'other');
+
 	for (const created of [true, false]) {
 		const result = await create.run({ name }, signal);
 		expect(JSON.parse(result.text)).toMatchObject({
@@ -108,10 +116,12 @@ test('same-name rooms from another coordinator are not reused and retries preser
 		});
 		expect(store.active(self.id)).toBe('other');
 	}
+
 	const result = await invite.run(
 		{ room: 'created', member: peer.id, alias: '@all' },
 		signal,
 	);
+
 	expect(JSON.parse(result.text)).toMatchObject({
 		member: peer.id,
 		alias: 'all-2',
@@ -124,17 +134,25 @@ test.each(['disconnect', 'removed', 'switch', 'cancel'])(
 	async (change) => {
 		const { host, store, life, peer, rooms, create, invite } =
 			recruitment();
+
 		const { room } = JSON.parse(
 			(await create.run({ name: 'release' }, signal)).text,
 		);
+
 		host.peers = async () => {
 			if (change === 'disconnect') return [];
+
 			if (change === 'removed') rooms[0].members = [];
+
 			if (change === 'switch') host.self = () => peer;
+
 			if (change === 'cancel') life.abort();
+
 			return [peer];
 		};
+
 		const result = invite.run({ room, member: peer.id }, signal);
+
 		if (change === 'cancel') await expect(result).rejects.toThrow();
 		else expect((await result).is_error).toBe(true);
 		expect(store.invite).not.toHaveBeenCalled();

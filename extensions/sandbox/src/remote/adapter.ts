@@ -29,10 +29,13 @@ async function access<T>(run: () => Promise<T>, directory = false) {
 		return await run();
 	} catch (error) {
 		const exit = exit_code(error);
+
 		if (exit === 3)
 			throw Object.assign(new Error('ENOENT'), { code: 'ENOENT' });
+
 		if (exit === 7)
 			throw Object.assign(new Error('EISDIR'), { code: 'EISDIR' });
+
 		if (directory && exit === 5)
 			throw Object.assign(new Error('ENOTDIR'), { code: 'ENOTDIR' });
 		throw error;
@@ -50,6 +53,7 @@ export function sandbox_adapter(
 	) {
 		try {
 			await run_script(sandbox, script, args, signal);
+
 			return 'applied' as const;
 		} catch (error) {
 			if (exit_code(error) === 9) return 'stale' as const;
@@ -68,6 +72,7 @@ export function sandbox_adapter(
 					Number.MAX_SAFE_INTEGER,
 					signal,
 				);
+
 				return result.content;
 			}),
 		header: (file, bytes, signal) =>
@@ -78,6 +83,7 @@ export function sandbox_adapter(
 					[file, String(bytes)],
 					signal,
 				);
+
 				return Buffer.from(header, 'base64');
 			}),
 		list: (directory, signal) =>
@@ -88,6 +94,7 @@ export function sandbox_adapter(
 					[directory],
 					signal,
 				);
+
 				return output.split('\0').filter(Boolean);
 			}, true),
 		async resolve(file, signal) {
@@ -108,7 +115,9 @@ export function sandbox_adapter(
 				posix.dirname(file),
 				`.svarness-${randomUUID()}.tmp`,
 			);
+
 			await write_sandbox_file(sandbox, staged, bytes, signal);
+
 			return swap(
 				swap_script,
 				[file, staged, fingerprint(before)],
@@ -119,6 +128,7 @@ export function sandbox_adapter(
 			swap(remove_script, [file, fingerprint(expected)], signal),
 		async run(command, { timeout_ms, signal, on_output }) {
 			let streamed = false;
+
 			const result = await sandbox.shell(
 				script_command(shell_command, [command]),
 				{
@@ -130,8 +140,11 @@ export function sandbox_adapter(
 					},
 				},
 			);
+
 			const output = result.stdout + result.stderr;
+
 			if (!streamed && output) on_output(output);
+
 			return {
 				exit_code: result.exit_code,
 				timed_out: result.timed_out,

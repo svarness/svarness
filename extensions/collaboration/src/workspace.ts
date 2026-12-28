@@ -79,6 +79,7 @@ export class Workspace {
 
 	get coordinator_alias() {
 		const room = this.room;
+
 		return (
 			room?.members.find((m) => m.id === room.coordinator)?.alias ??
 			this.host.coordinator
@@ -124,6 +125,7 @@ export class Workspace {
 			return (
 				'channel:' + this.room?.id + ':' + (this.member?.id ?? '')
 			);
+
 		return 'timeline:' + this.page.kind + ':' + this.draft_id;
 	}
 
@@ -136,24 +138,30 @@ export class Workspace {
 		caret: number,
 	): ViewCompletions | undefined {
 		const { room, page, member, thread, host } = this;
+
 		if (!room || page.kind !== 'channel' || member || thread) return;
 		const mention = member_query(text, caret);
+
 		if (!mention) return;
 		const { start, prefix } = mention;
 		const drafts = this.drafts;
 		const { recipient } = drafts.current;
+
 		if (recipient && recipient.start !== start) return;
 		const head = text.slice(0, start);
+
 		if (this.address({ value: head }).alias) return;
 		// Step over an existing space so typing resumes before the suffix.
 		const space = text[mention.end] === ' ';
 		const end = mention.end + Number(space);
 		const suffix = space || mention.end === text.length ? ' ' : '';
+
 		const options: {
 			id: string;
 			label: string;
 			description: string;
 		}[] = [];
+
 		function add(alias: string, description: string, name?: string) {
 			options.push({
 				id: '@' + alias + suffix,
@@ -162,16 +170,20 @@ export class Workspace {
 				description,
 			});
 		}
+
 		for (const m of room.members) {
 			const name = this.names.get(m.id);
+
 			if (
 				m.alias.toLowerCase().startsWith(prefix) ||
 				name?.toLowerCase().startsWith(prefix)
 			)
 				add(m.alias, member_detail(m, m.alias), name);
 		}
+
 		if (host.everyone.startsWith(prefix))
 			add(host.everyone, 'Everyone in #' + room.name);
+
 		if (options.length)
 			return {
 				title: 'Room members',
@@ -189,14 +201,17 @@ export class Workspace {
 
 	mark_read() {
 		if (this.preview || (this.narrow && this.navigation)) return;
+
 		const key =
 			this.page.kind === 'direct'
 				? 'direct:' + this.page.peer.id
 				: this.page.kind === 'channel' && this.room && !this.member
 					? 'room:' + this.room.id
 					: undefined;
+
 		if (!key) return;
 		const pending = this.unread.get(key);
+
 		if (!pending) return;
 		this.host.store.mark_read(this.self, key, pending.total);
 		this.unread.delete(key);
@@ -229,14 +244,18 @@ export class Workspace {
 
 	refresh_names() {
 		const room = this.room;
+
 		if (!room) {
 			this.names.clear();
+
 			return;
 		}
+
 		const coordinator =
 			room.coordinator === this.self
 				? this.host.self()
 				: this.live?.get(room.coordinator);
+
 		this.names = room_names(room, coordinator?.name);
 	}
 
@@ -282,7 +301,9 @@ export class Workspace {
 
 		// A remounted editor starts history from the visible draft.
 		const drafts = this.composers.get(this.draft_id);
+
 		if (drafts) drafts.before_recall = undefined;
+
 		if (page.kind === 'direct')
 			this.messages = this.host.store.direct_history(
 				this.self,
@@ -321,6 +342,7 @@ export class Workspace {
 
 	dialog(action: Dialog) {
 		const { panel, signal } = this.view;
+
 		if (panel) return this.prompt(action, panel, signal);
 		// A top-level panel waits for the view to close on older hosts.
 		this.pending = action;
@@ -334,30 +356,39 @@ export class Workspace {
 	) {
 		const { host, self } = this;
 		const current = () => !signal.aborted && host.self().id === self;
+
 		try {
 			if (action.kind === 'create') {
 				const name = (
 					await panel(room_name_prompt(), signal)
 				)?.trim();
+
 				if (!name || !current()) return;
+
 				const existing = host.store
 					.list(self)
 					.find((r) => r.coordinator === self && r.name === name);
+
 				if (existing) host.store.select(self, existing.id);
 				else create_room(host, name);
 				this.go({ kind: 'channel' });
 				this.read();
+
 				return;
 			}
+
 			const { room } = action;
 			const live = this.live ?? (await directory(host, signal));
+
 			if (!current()) return;
 			this.check_room(room);
 			const choices = invitation_choices(room, live, host.everyone);
 			const id = await panel(invite_prompt(room, choices), signal);
+
 			if (!id || !current()) return;
 			this.check_room(room);
 			const member = choices.find((m) => m.id === id);
+
 			if (!member) return;
 			host.store.invite(room.id, member);
 			this.go({ kind: 'channel' });
@@ -394,19 +425,24 @@ export class Workspace {
 			this.member.id !== room_sender(this.room, this.self)
 		)
 			return { alias: this.member.alias, body: value.trim() };
+
 		const missing = (alias: string) =>
 			alias !== this.host.everyone &&
 			!this.room?.members.some((m) => m.alias === alias);
+
 		const match = leading_address.exec(value);
+
 		if (match) {
 			const alias = match[1];
 			const unknown = missing(alias);
+
 			// Leading files are message text. A typed address takes precedence.
 			const file =
 				unknown &&
 				alias &&
 				(alias.startsWith('"') ||
 					existsSync(resolve(this.host.self().workspace, alias)));
+
 			if (!file)
 				return {
 					alias,
@@ -414,7 +450,9 @@ export class Workspace {
 					missing: unknown,
 				};
 		}
+
 		if (!recipient) return { body: value.trim() };
+
 		return {
 			alias: recipient.alias,
 			body: post_body(value, recipient),
@@ -476,6 +514,7 @@ export class Workspace {
 			} else return;
 
 			drafts.history.push(draft);
+
 			if (drafts.current === draft) drafts.edit('');
 			this.read();
 
@@ -496,9 +535,11 @@ export async function open_workspace(
 	const state = new Workspace(host);
 	const signal = AbortSignal.any([ctx.signal, host.lifetime()]);
 	const spec = room_workspace(state, watch);
+
 	while (!signal.aborted && ctx.ui.view) {
 		await ctx.ui.view(spec, signal);
 		const action = state.pending;
+
 		if (!action || signal.aborted) return;
 		state.pending = undefined;
 		await state.prompt(action, ctx.ui.panel, signal);
@@ -516,6 +557,7 @@ export function room_workspace(
 		get tab_title() {
 			if (state.page.kind === 'direct')
 				return '@' + state.page.peer.name;
+
 			return state.room ? '#' + state.room.name : 'Collaboration';
 		},
 		frame: false,
@@ -538,6 +580,7 @@ export function room_workspace(
 		},
 		on_key(key) {
 			if (key.kind !== 'press') return;
+
 			if (key.name === 'escape') return state.back();
 
 			if (key.ctrl && key.name === 'g') {

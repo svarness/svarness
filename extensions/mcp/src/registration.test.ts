@@ -50,12 +50,15 @@ function load(cwd: string) {
 	let unsubscribe!: () => void;
 	const open_url = vi.fn(async (_url: string) => false);
 	const request_trust = vi.fn();
+
 	const private_file = vi.fn<HarnessApi['helpers']['private_file']>(
 		(path) => {
 			mkdirSync(dirname(path), { recursive: true });
+
 			return test_file(path);
 		},
 	);
+
 	register_mcp({
 		cwd,
 		config_dir: cwd,
@@ -91,6 +94,7 @@ function load(cwd: string) {
 		if (closed) return;
 		closed = true;
 		unsubscribe();
+
 		return handlers.dispose?.();
 	}
 
@@ -143,6 +147,7 @@ test('registration declares the OAuth secrets even without active servers', () =
 test('lazy servers reuse discovery, start on first use and refresh after a configuration change', async () => {
 	const cwd = oauth_dir();
 	const events = () => readFileSync(join(cwd, 'events'), 'utf8');
+
 	function configure(key: string) {
 		writeFileSync(
 			join(cwd, 'mcp.json'),
@@ -158,6 +163,7 @@ test('lazy servers reuse discovery, start on first use and refresh after a confi
 			}),
 		);
 	}
+
 	configure('first-secret');
 	const cold = load(cwd);
 	await expect.poll(() => cold.tools().length).toBe(2);
@@ -168,11 +174,13 @@ test('lazy servers reuse discovery, start on first use and refresh after a confi
 	expect(await warm.run('')).toMatchObject({
 		sections: [{ rows: [{ value: 'cached, 2 tools' }] }],
 	});
+
 	const results = await Promise.all(
 		warm
 			.tools()
 			.map((tool) => tool.run({}, new AbortController().signal)),
 	);
+
 	expect(results.map((r) => r.text)).toEqual(['hello', 'hello']);
 	expect(events()).toBe('+-+');
 	await warm.close();

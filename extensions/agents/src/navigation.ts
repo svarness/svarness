@@ -8,6 +8,7 @@ import type { Agent } from './agent.ts';
 import type { Team } from './team.ts';
 
 export type Roster = Pick<Team, 'listed' | 'agent' | 'send' | 'stop'>;
+
 type Saved = Pick<SavedConversation, 'id' | 'name'>;
 
 export function agent_row(
@@ -29,9 +30,7 @@ export function agent_row(
 		id: `live:${agent.name}`,
 		name: agent.name,
 		status:
-			hand_back.phase === 'asking'
-				? 'needs input'
-				: agent.status,
+			hand_back.phase === 'asking' ? 'needs input' : agent.status,
 		detail: agent.tool || landed || agent.latest_status || '',
 		branch: agent.branch,
 		finished: agent.finished,
@@ -49,6 +48,7 @@ export function agent_rows(
 				Number(b.status === 'needs input') -
 				Number(a.status === 'needs input'),
 		);
+
 	return [
 		...live,
 		...saved
@@ -68,19 +68,24 @@ type Row = ReturnType<typeof agent_rows>[number];
 
 export function agents_status_text(rows: readonly Row[]) {
 	const counts = new Map<string, number>();
+
 	for (const row of rows)
 		counts.set(row.status, (counts.get(row.status) ?? 0) + 1);
+
 	const totals = Array.from(
 		counts,
 		([status, count]) => count + ' ' + status,
 	);
+
 	return 'Agents: ' + totals.join('  ');
 }
 
 function hint(row?: Row) {
 	if (!row) return 'Enter return to parent   Esc cancel';
+
 	if ('saved_id' in row)
 		return '↑↓ choose   Enter resume   h hide   Esc cancel';
+
 	return `↑↓ choose   Enter open   ${row.finished ? '' : 'x stop   '}Esc cancel`;
 }
 
@@ -96,6 +101,7 @@ export function picker(options: {
 }): ExtensionView {
 	let index = 0;
 	let failure = '';
+
 	const items = () => {
 		const rows = options.rows().map((row) => ({
 			id: row.id,
@@ -112,6 +118,7 @@ export function picker(options: {
 					? options.resume(row.saved_id)
 					: options.open(row.name),
 		}));
+
 		return options.parent
 			? [
 					{
@@ -127,6 +134,7 @@ export function picker(options: {
 
 	function attempt(action: () => void) {
 		failure = '';
+
 		try {
 			action();
 		} catch (error) {
@@ -139,6 +147,7 @@ export function picker(options: {
 		title: 'Agents',
 		mount(ctx) {
 			if (options.retrace) ctx.focus(`live:${options.retrace}`);
+
 			return options.mount(ctx);
 		},
 		on_key(key, ctx) {
@@ -146,18 +155,22 @@ export function picker(options: {
 				return;
 			const list = items();
 			const row = list.find((item) => item.id === ctx.focused)?.row;
+
 			if (key.name === 'up' || key.name === 'down') {
 				const next = list[index + (key.name === 'up' ? -1 : 1)];
+
 				if (next) ctx.focus(next.id);
 			} else if (key.name === 'x' && row && !row.finished) {
 				attempt(() => options.stop(row.name));
 			} else if (key.name === 'h' && row && 'saved_id' in row) {
 				attempt(() => options.hide(row.saved_id));
 			} else return;
+
 			return true;
 		},
 		render(ctx) {
 			const list = items();
+
 			if (!list.length)
 				return {
 					type: 'text',
@@ -167,6 +180,7 @@ export function picker(options: {
 			const found = list.findIndex((item) => item.id === ctx.focused);
 			index = found < 0 ? Math.min(index, list.length - 1) : found;
 			ctx.focus(list[index].id);
+
 			const buttons: ViewNode[] = list.map(
 				({ id, label, choose }) => ({
 					type: 'button',
@@ -179,6 +193,7 @@ export function picker(options: {
 						}),
 				}),
 			);
+
 			const children: ViewNode[] = [
 				{ type: 'scroll', grow: 1, children: buttons },
 				{
@@ -187,12 +202,14 @@ export function picker(options: {
 					content: hint(list[index].row),
 				},
 			];
+
 			if (failure)
 				children.push({
 					type: 'text',
 					tone: 'danger',
 					content: failure,
 				});
+
 			return { type: 'column', height: '100%', children };
 		},
 	};

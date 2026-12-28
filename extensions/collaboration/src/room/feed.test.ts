@@ -12,6 +12,7 @@ import { room_fixture } from './fixture.ts';
 
 function channel() {
 	const { room, posts, store, host } = room_fixture();
+
 	function post(
 		id: string,
 		text: string,
@@ -36,19 +37,23 @@ function channel() {
 	let refresh!: Parameters<RoomWatch>[0];
 	let rows: readonly ExtensionFeedRow[] | undefined;
 	vi.mocked(store.room_outcomes).mockReturnValue(outcomes);
+
 	const feed = room_feed(
 		store,
 		room,
 		(listener) => {
 			refresh = listener;
 			listener(room);
+
 			return stop;
 		},
 		{ self: 'lead', live: () => live },
 	);
+
 	const close = feed.subscribe((next) => {
 		rows = next;
 	});
+
 	return {
 		room,
 		posts,
@@ -60,6 +65,7 @@ function channel() {
 		host,
 		read(current = room) {
 			refresh(current);
+
 			return rows;
 		},
 	};
@@ -88,6 +94,7 @@ test('two assignments show delivery and reports without extra posts or inbox rea
 	const [, assign] = plan_tools(host);
 	const signal = host.lifetime();
 	const [, api, client] = room.members;
+
 	for (const owner of [api, client]) {
 		const saved = await assign.run(
 			{
@@ -97,8 +104,10 @@ test('two assignments show delivery and reports without extra posts or inbox rea
 			},
 			signal,
 		);
+
 		expect(saved.is_error).toBeFalsy();
 	}
+
 	const [first, second] = posts;
 	outcomes.set(first.id, [
 		{ recipient: client.id, state: 'failed' },
@@ -118,6 +127,7 @@ test('two assignments show delivery and reports without extra posts or inbox rea
 		'@api │ assigned • notice delivered',
 	);
 	const [, , report] = plan_tools({ ...host, self: () => api });
+
 	const result = await report.run(
 		{
 			room: room.id,
@@ -128,6 +138,7 @@ test('two assignments show delivery and reports without extra posts or inbox rea
 		},
 		signal,
 	);
+
 	expect(result.is_error).toBeFalsy();
 	posts.push({
 		...first,
@@ -328,8 +339,10 @@ test('a changed decision marks the prior verification for review without losing 
 
 test('two sessions in one checkout see only the files and checks shared on each thread', () => {
 	const { post, posts, read, host } = channel();
+
 	for (const owner of ['api', 'client']) {
 		const task = owner + '-job';
+
 		const { text, shared } = shared_report(
 			{
 				summary: 'Testing',
@@ -341,6 +354,7 @@ test('two sessions in one checkout see only the files and checks shared on each 
 			},
 			'progress',
 		);
+
 		posts.push(
 			{
 				...post(task, 'Test ' + owner),
@@ -359,6 +373,7 @@ test('two sessions in one checkout see only the files and checks shared on each 
 			},
 		);
 	}
+
 	const [overview, client, , api] = read()!;
 	expect(overview.detail).toContain('Owner: @api │ Test api');
 	expect(overview.detail).toContain('Owner: @client │ Test client');

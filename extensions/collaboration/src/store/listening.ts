@@ -25,6 +25,7 @@ const listening_schema = `
 // Repeating the backfill on startup would undo /room listen off.
 export function init_listening(sql: SQLTagStore) {
 	sql.db.exec(listening_schema);
+
 	if (
 		sql.get`SELECT 1 FROM sqlite_schema WHERE type = 'trigger' AND name = 'listen_on_create'`
 	)
@@ -42,6 +43,7 @@ export function init_listening(sql: SQLTagStore) {
 // recipients: a quiet read must not produce a delivery receipt or a reply.
 export function queue_listeners(sql: SQLTagStore, post: RoomPost) {
 	const { room, id } = post;
+
 	if (!sql.get`SELECT 1 FROM room_listening WHERE room = ${room}`)
 		return;
 	// A requester's answer already travels back up the chain. The session
@@ -84,6 +86,7 @@ export function listening_store(
 		},
 		take_listener(member, post) {
 			const result = sql.run`DELETE FROM room_listeners WHERE member = ${member} AND post = ${post}`;
+
 			return result.changes === 1;
 		},
 	};

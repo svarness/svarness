@@ -1,6 +1,9 @@
 import type { ExtensionCheckedTool, HarnessApi } from 'svarness';
 
-export type WorkflowAdvice = Pick<HarnessApi['helpers'], 'error_text'> & {
+export type WorkflowAdvice = Pick<
+	HarnessApi['helpers'],
+	'error_text'
+> & {
 	eval_advice?(case_name?: string): Promise<string>;
 	model_history?(): string | undefined;
 };
@@ -24,7 +27,10 @@ async function advice_text(
 export const project_text = (
 	services: WorkflowAdvice,
 	name?: string,
-) => advice_text(services, 'Project evals', () => services.eval_advice?.(name));
+) =>
+	advice_text(services, 'Project evals', () =>
+		services.eval_advice?.(name),
+	);
 
 export async function recommendation(
 	services: WorkflowAdvice,
@@ -32,8 +38,10 @@ export async function recommendation(
 ) {
 	const project = await project_text(services, name);
 
-	const history = await advice_text(services, 'Workspace history', () =>
-		services.model_history?.(),
+	const history = await advice_text(
+		services,
+		'Workspace history',
+		() => services.model_history?.(),
 	);
 
 	return [project, history];
@@ -72,6 +80,7 @@ export function workflow_advice(
 					? args.case_name
 					: undefined,
 			);
+
 			signal.throwIfAborted();
 
 			return { text: text.join('\n\n') };

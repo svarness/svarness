@@ -37,6 +37,7 @@ export function register_preferences(
 		})),
 		default: String(default_agent_limit),
 	});
+
 	const branch = api.register_setting({
 		group,
 		key: 'branch_prompt',
@@ -52,6 +53,7 @@ export function register_preferences(
 	return {
 		limit: () => {
 			const slots = Math.floor(Number(limit()));
+
 			return slots >= 1 ? slots : default_agent_limit;
 		},
 		branch_prompt: () => branch() === 'on',

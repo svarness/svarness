@@ -38,13 +38,17 @@ export default function register(api: HarnessApi) {
 	function current() {
 		if (lifetime.signal.aborted) return;
 		const scope = api.conversations();
+
 		if (!scope) return;
 		active = roots.get(scope) ?? create(scope);
+
 		return active;
 	}
 
 	function create(scope: ConversationScope) {
-		const redact = api.session(lifetime.signal)?.redact ?? api.helpers.redact;
+		const redact =
+			api.session(lifetime.signal)?.redact ?? api.helpers.redact;
+
 		const team = new Team(scope, {
 			preferences,
 			child_tools: (identity) =>
@@ -65,17 +69,21 @@ export default function register(api: HarnessApi) {
 					lifetime.signal,
 					...(session ? [session] : []),
 				]);
+
 				if (signal.aborted || !scope.current()) return false;
 				const merge = await ask_merge(api.ui(signal), branch);
+
 				return merge && !signal.aborted;
 			},
 		});
+
 		roots.set(scope, team);
 		team.on_dispose = () => roots.delete(scope);
 		team.activity = (ref) => {
 			const owner = session;
 			const run = randomUUID();
 			let started = false;
+
 			return (state) => {
 				if (
 					!owner ||
@@ -84,17 +92,23 @@ export default function register(api: HarnessApi) {
 					!scope.current()
 				)
 					return;
+
 				if (state === 'started') started = true;
+
 				if (started)
 					api.events.emit('agents:activity', { ref, run, state });
 			};
 		};
+
 		team.delegate = (agent, to) => {
 			const inbox = peers();
+
 			if (!inbox || !scope.current())
 				throw new Error('No active session for peer messaging.');
+
 			return inbox.delegate(agent, to);
 		};
+
 		return team;
 	}
 
@@ -127,9 +141,13 @@ export default function register(api: HarnessApi) {
 		async run(_args, ctx) {
 			const signal = AbortSignal.any([ctx.signal, lifetime.signal]);
 			const redact = ctx.session?.redact ?? api.helpers.redact;
-			await ctx.ui.panel(delegation_feed(current, redact, signal), signal);
+			await ctx.ui.panel(
+				delegation_feed(current, redact, signal),
+				signal,
+			);
 		},
 	});
 	const refresh_picker = register_agent_ui(api, current);
+
 	return current;
 }

@@ -19,12 +19,15 @@ export function room_fixture() {
 			workspace: '/project',
 		})),
 	};
+
 	const other = { ...room, id: 'two' };
 	const posts: RoomPost[] = [];
+
 	const list = (session: string) =>
 		[room, other].filter((r) =>
 			r.members.some((m) => m.id === session),
 		);
+
 	const post: RoomStore['post'] = (
 		id,
 		sender,
@@ -35,8 +38,10 @@ export function room_fixture() {
 	) => {
 		const metadata = options?.update?.change;
 		const latest = posts.findLast((p) => p.room === id && p.metadata);
+
 		if (metadata && latest?.id !== options?.update?.base)
 			throw new Error('Stale edit');
+
 		const saved = {
 			id: String(posts.length + 1),
 			room: id,
@@ -48,9 +53,12 @@ export function room_fixture() {
 			reply_to: options?.reply_to,
 			time: posts.length,
 		};
+
 		posts.push(saved);
+
 		return saved;
 	};
+
 	const store: RoomStore = {
 		listen: vi.fn(),
 		responsibility: vi.fn(),
@@ -80,7 +88,9 @@ export function room_fixture() {
 		outcomes: vi.fn(),
 		room_outcomes: vi.fn(() => new Map()),
 	};
+
 	const life = new AbortController();
+
 	const host: RoomHost = {
 		store,
 		self: () => room.members[0],

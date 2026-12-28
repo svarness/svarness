@@ -100,6 +100,69 @@ test('direct tool rows keep their masked label through reload without renaming c
 	]);
 });
 
+test('transforms follow the user across tool rounds and switch pairs on steering', async () => {
+	const runtime = offline_extensions();
+	const streams = new Set<object>();
+	await runtime.user.found.register((api) => {
+		api.register_tool(echo('lookup'));
+		api.on('message_transform', ({ assistant }) => ({
+			assistant: assistant.toUpperCase(),
+		}));
+		api.on(
+			'message_transform',
+			({ user, assistant, final, stream }) => {
+				streams.add(stream);
+
+				if (final) return { user: user + '!' };
+
+				return { assistant: user + ': ' + assistant };
+			},
+		);
+	});
+	const steps = ['one', 'two', 'three'];
+
+	const chat = new Conversation({
+		...extension_ports(runtime),
+		model: bind_model(async (_, _signal, write) => {
+			const text = steps.shift()!;
+			write?.(text);
+
+			if (text === 'two') chat.enqueue('next', [], 'steer');
+
+			if (!steps.length) return scripted_assistant_message(text);
+
+			return scripted_assistant_message(
+				[{ type: 'text', text }, scripted_tool_call('lookup', {})],
+				{ stopReason: 'toolUse' },
+			);
+		}),
+	});
+
+	onTestFinished(() => {
+		chat.dispose();
+		runtime.user.found.dispose();
+	});
+	await chat.send('first');
+	expect(streams.size).toBe(3);
+	const { history } = test_stores();
+	history.save('w', 's', chat.messages);
+	chat.restore(history.load('w', 's')!);
+	const [first, reply, next, answer] = chat.messages;
+	expect([first.text, next.text, answer.text.trim()]).toEqual([
+		'first!!',
+		'next!',
+		'next: THREE',
+	]);
+	expect(reply.text).toContain('first: ONE');
+	expect(reply.text).toContain('first!: TWO');
+	expect(reply.tool_context?.messages).toMatchObject([
+		{ content: [{ text: 'first: ONE' }, { type: 'toolCall' }] },
+		{ role: 'toolResult' },
+		{ content: [{ text: 'first!: TWO' }, { type: 'toolCall' }] },
+		{ role: 'toolResult' },
+	]);
+});
+
 test.each(['tool_call', 'tool_result'] as const)(
 	'Stop ends the turn while a %s handler is still pending',
 	async (event) => {

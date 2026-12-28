@@ -11,6 +11,7 @@ import type {
 	WidgetSource,
 	WorkspaceWriter,
 } from '@svarness/domain';
+import type { MessageTransformHandler } from '@svarness/domain/harness-api';
 import type { ChangeReporter } from './turn/checks.ts';
 
 export type ConversationOptions = {
@@ -24,6 +25,7 @@ export type ConversationOptions = {
 	shell?: CommandRunner;
 	extra_tools?: () => readonly ExtraTool[];
 	hooks?: () => ToolHooks | undefined;
+	message_transform?: () => MessageTransformHandler | undefined;
 	report?: ChangeReporter;
 	queue_modes?: () => QueueModes;
 	compaction?: () => CompactionSettings;

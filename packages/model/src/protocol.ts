@@ -259,6 +259,49 @@ function image_checked(
 	};
 }
 
+function transformed_text(
+	transform: (delta: string, final: boolean) => string,
+	write: (delta: string) => void,
+) {
+	let output = '';
+	let changed = false;
+
+	function emit(delta: string, final: boolean) {
+		const next = transform(delta, final);
+		changed ||= next !== delta;
+		output += next;
+		write(next);
+	}
+
+	return {
+		write: (delta: string) => emit(delta, false),
+		finish(reply: ModelReply) {
+			emit('', true);
+
+			if (!changed || reply.stopReason !== 'toolUse') return;
+
+			// Tool rounds replay provider blocks rather than the visible text.
+			// Keep tool calls and reasoning, not signatures for replaced text.
+			const content: ModelReply['content'] = [];
+			let original = '';
+			let first: number | undefined;
+
+			for (const part of reply.content) {
+				if (part.type === 'text') {
+					first ??= content.length;
+					original += part.text;
+				} else content.push(part);
+			}
+
+			if (output === original) return;
+
+			if (output)
+				content.splice(first ?? 0, 0, { type: 'text', text: output });
+			reply.content = content;
+		},
+	};
+}
+
 function reply_streams(
 	on_event: Parameters<ChatModel['reply']>[0]['on_event'],
 ) {
@@ -364,6 +407,11 @@ export function bind_model(
 			for (;;) {
 				const started_at = Date.now();
 				const discard = input.checkpoint?.();
+				const transform = input.transform?.();
+
+				const stream =
+					transform && transformed_text(transform, text.write);
+
 				let reply: ModelReply;
 
 				try {
@@ -377,7 +425,7 @@ export function bind_model(
 							],
 						}),
 						signal,
-						text.write,
+						stream?.write ?? text.write,
 						thinking.write,
 						attachment,
 						() => on_event({ type: 'thinking_end' }),
@@ -404,6 +452,11 @@ export function bind_model(
 				const record = finished_request(reply, started_at);
 
 				if (overflow) record.error = overflow.message;
+				else if (
+					reply.stopReason === 'stop' ||
+					reply.stopReason === 'toolUse'
+				)
+					stream?.finish(reply);
 				on_event(record);
 
 				if (

@@ -40,6 +40,7 @@ export const extension_ports = (runtime: ExtensionRuntime) => ({
 	extra_tools: () => extension_tools(runtime),
 	report: extension_report(runtime),
 	hooks: () => runtime.user.hooks,
+	message_transform: () => runtime.user.found.message_transform,
 });
 
 export const session_commands = (runtime: ExtensionRuntime) => [

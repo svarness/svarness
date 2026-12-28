@@ -2,6 +2,7 @@ import { existsSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { ExtensionPrivateFile } from 'svarness';
 import * as v from 'valibot';
+import { object_value } from '../fields.ts';
 import { oauth_state_schema } from './state.ts';
 
 export type McpOAuthState = v.InferOutput<typeof oauth_state_schema>;
@@ -17,22 +18,14 @@ export class McpRefreshLockBusyError extends Error {
 
 const key_of = (server: string, url: string) => `${server} ${url}`;
 
-function is_object(value: unknown): value is Record<string, unknown> {
-	return (
-		value !== null &&
-		typeof value === 'object' &&
-		!Array.isArray(value)
-	);
-}
-
 // A broken sign-in must not hide or erase other entries.
 function stored_sign_ins(text: string) {
 	const parsed = v.safeParse(v.pipe(v.string(), v.parseJson()), text);
 
-	if (!parsed.success || !is_object(parsed.output)) return;
+	if (!parsed.success || !v.is(object_value, parsed.output)) return;
 	const { servers = {}, ...metadata } = parsed.output;
 
-	if (is_object(servers)) return { ...metadata, servers };
+	if (v.is(object_value, servers)) return { ...metadata, servers };
 }
 
 function update_sign_in(

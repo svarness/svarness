@@ -1,6 +1,9 @@
 import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
 import type { ReadableStream } from 'node:stream/web';
+import * as v from 'valibot';
+import { object_value, type Fields } from './fields.ts';
+import type { rpc_frame } from './rpc.ts';
 import type { McpTransport, TransportHandlers } from './transport.ts';
 import { STATELESS_PROTOCOL_VERSION } from './versions.ts';
 
@@ -22,20 +25,20 @@ export class McpHttpError extends Error {
 
 // Stateless requests mirror their method and tool, prompt or resource
 // name in HTTP headers. Non-ASCII or ambiguous values use MCP's base64 form.
-function mirror(headers: Headers, method: string, params: unknown) {
+function mirror(headers: Headers, { id, method, params }: Fields) {
+	if (id === undefined || !v.is(v.string(), method)) return;
 	headers.set('Mcp-Method', method);
 
-	if (!params || typeof params !== 'object') return;
+	if (!v.is(object_value, params)) return;
 
 	const name =
-		method === 'resources/read' && 'uri' in params
+		method === 'resources/read'
 			? params.uri
-			: (method === 'tools/call' || method === 'prompts/get') &&
-				  'name' in params
+			: method === 'tools/call' || method === 'prompts/get'
 				? params.name
 				: undefined;
 
-	if (typeof name !== 'string') return;
+	if (!v.is(v.string(), name)) return;
 
 	const plain =
 		name.trim() === name &&
@@ -53,8 +56,8 @@ function mirror(headers: Headers, method: string, params: unknown) {
 async function* events(
 	body: NonNullable<Response['body']>,
 	signal: AbortSignal,
-) {
-	// Node and lib.dom declare different BYOB overloads for the same web stream.
+): AsyncGenerator<unknown> {
+	// SAFETY: Node and lib.dom declare different BYOB overloads for the same web stream.
 	const input = Readable.fromWeb(body as ReadableStream, { signal });
 	const lines = createInterface({ input, crlfDelay: Infinity });
 	let event = '';
@@ -68,7 +71,7 @@ async function* events(
 			if (!line) {
 				const text = payload();
 
-				if (text) yield JSON.parse(text) as unknown;
+				if (text) yield JSON.parse(text);
 				data = [];
 				event = '';
 			} else if (line.startsWith('data:'))
@@ -79,7 +82,7 @@ async function* events(
 
 		const tail = payload();
 
-		if (tail) yield JSON.parse(tail) as unknown;
+		if (tail) yield JSON.parse(tail);
 	} finally {
 		input.destroy();
 	}
@@ -113,7 +116,7 @@ export class StreamableHttpTransport implements McpTransport {
 	async #request(
 		method: string,
 		signal: AbortSignal,
-		message?: Record<string, unknown>,
+		message?: Fields,
 	) {
 		const { url, fetch = globalThis.fetch } = this.#options;
 		const headers = new Headers(this.#options.headers);
@@ -129,12 +132,8 @@ export class StreamableHttpTransport implements McpTransport {
 			headers.set('Content-Type', 'application/json');
 			headers.set('Accept', 'application/json, text/event-stream');
 
-			if (
-				this.#version === STATELESS_PROTOCOL_VERSION &&
-				message.id !== undefined &&
-				typeof message.method === 'string'
-			)
-				mirror(headers, message.method, message.params);
+			if (this.#version === STATELESS_PROTOCOL_VERSION)
+				mirror(headers, message);
 		}
 
 		signal.throwIfAborted();
@@ -162,7 +161,7 @@ export class StreamableHttpTransport implements McpTransport {
 		return response;
 	}
 
-	async send(message: Record<string, unknown>, signal?: AbortSignal) {
+	async send(message: Fields, signal?: AbortSignal) {
 		if (!this.#handlers || this.#closing)
 			throw new Error('MCP connection closed');
 
@@ -191,11 +190,19 @@ export class StreamableHttpTransport implements McpTransport {
 			return;
 		}
 
+		return this.#reply(response, message, active);
+	}
+
+	async #reply(
+		response: Response,
+		message: Fields,
+		signal: AbortSignal,
+	) {
 		if (response.status === 202 || response.status === 204) {
 			await response.body?.cancel();
 			throw new McpHttpError(
 				response.status,
-				`MCP server accepted ${message.method} without a response`,
+				`MCP server accepted ${String(message.method)} without a response`,
 			);
 		}
 
@@ -206,15 +213,16 @@ export class StreamableHttpTransport implements McpTransport {
 				.includes('text/event-stream') &&
 			response.body
 		) {
-			for await (const value of events(response.body, active)) {
-				if (this.#deliver(value, message.id)) return;
+			for await (const value of events(response.body, signal)) {
+				if (this.#deliver(value, message)) return;
 			}
-		} else if (this.#deliver(await response.json(), message.id))
-			return;
-		throw new Error(`MCP ${message.method} ended without a response`);
+		} else if (this.#deliver(await response.json(), message)) return;
+		throw new Error(
+			`MCP ${String(message.method)} ended without a response`,
+		);
 	}
 
-	#deliver(value: unknown, id?: unknown) {
+	#deliver(value: v.InferInput<typeof rpc_frame>, request?: Fields) {
 		let answered = false;
 
 		for (const item of Array.isArray(value) ? value : [value]) {
@@ -222,9 +230,9 @@ export class StreamableHttpTransport implements McpTransport {
 			this.#handlers?.message(item);
 
 			if (
-				id !== undefined &&
+				request &&
 				item &&
-				String(item.id) === String(id) &&
+				String(item.id) === String(request.id) &&
 				!item.method
 			)
 				answered = true;

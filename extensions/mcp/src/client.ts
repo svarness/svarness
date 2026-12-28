@@ -1,10 +1,7 @@
 import * as v from 'valibot';
-import {
-	Rpc,
-	object,
-	type ClientOptions,
-	type Fields,
-} from './rpc.ts';
+import type { CacheEntry } from './catalog.ts';
+import { object_value, type Fields } from './fields.ts';
+import { Rpc, type ClientOptions } from './rpc.ts';
 import type { McpTransport } from './transport.ts';
 
 export {
@@ -15,14 +12,13 @@ export {
 } from './transport.ts';
 
 const text = v.optional(v.string());
-const schema = v.custom<Fields>(object);
 
 const tool = v.looseObject({
 	name: v.string(),
 	title: text,
 	description: text,
-	inputSchema: schema,
-	outputSchema: v.optional(schema),
+	inputSchema: object_value,
+	outputSchema: v.optional(object_value),
 });
 
 const resource_fields = {
@@ -92,7 +88,7 @@ export type Catalog = v.InferOutput<typeof catalog>;
 export type ConnectionOptions = ClientOptions & {
 	transport: () => McpTransport;
 	on_catalog?: (catalog: Catalog, cached: boolean) => void;
-	on_error?: (error: unknown) => void;
+	on_error?: (cause: unknown) => void;
 };
 
 async function pages<T>(
@@ -125,7 +121,7 @@ function cursor_of(page: Fields) {
 	if (cursor === undefined || cursor === null || cursor === '')
 		return;
 
-	if (typeof cursor !== 'string')
+	if (!v.is(v.string(), cursor))
 		throw new Error('Invalid MCP page cursor');
 
 	return cursor;
@@ -149,7 +145,7 @@ export class McpConnection {
 		return this.#catalog?.resources ? { resources: {} } : {};
 	}
 
-	async start(cached?: unknown): Promise<Catalog> {
+	async start(cached?: CacheEntry['catalog']): Promise<Catalog> {
 		if (!this.#ready && !this.#closed && v.is(catalog, cached)) {
 			this.#catalog = cached;
 			this.#options.on_catalog?.(cached, true);
@@ -193,11 +189,11 @@ export class McpConnection {
 			(error) => void this.#fail(error),
 		);
 
-		if (!object(hello.capabilities))
+		if (!v.is(object_value, hello.capabilities))
 			throw new Error('Invalid MCP capabilities');
 		live.resources = Boolean(hello.capabilities.resources);
 
-		if (typeof hello.instructions === 'string')
+		if (v.is(v.string(), hello.instructions))
 			live.instructions = hello.instructions;
 
 		if (hello.capabilities.tools) await this.#reload(rpc, live);
@@ -325,9 +321,9 @@ export class McpConnection {
 		return { contents: v.parse(v.array(contents), result.contents) };
 	}
 
-	async #fail(error: unknown) {
+	async #fail(cause: unknown) {
 		if (this.#closed) return;
-		this.#options.on_error?.(error);
+		this.#options.on_error?.(cause);
 		await this.close().catch(() => {});
 	}
 

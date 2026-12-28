@@ -5,6 +5,7 @@ import {
 } from 'node:child_process';
 import { once } from 'node:events';
 import { createInterface } from 'node:readline';
+import type { Fields } from './fields.ts';
 import type { McpTransport, TransportHandlers } from './transport.ts';
 
 type Options = {
@@ -124,7 +125,7 @@ export class StdioTransport implements McpTransport {
 		await once(child, 'spawn');
 	}
 
-	async send(message: Record<string, unknown>, signal?: AbortSignal) {
+	async send(message: Fields, signal?: AbortSignal) {
 		signal?.throwIfAborted();
 		const stdin = this.#child?.stdin;
 

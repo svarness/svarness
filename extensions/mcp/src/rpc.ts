@@ -1,15 +1,18 @@
+import * as v from 'valibot';
+import { object_value, type Fields } from './fields.ts';
 import { McpHttpError, type McpTransport } from './transport.ts';
 import {
 	LATEST_PROTOCOL_VERSION,
 	STATELESS_PROTOCOL_VERSION as stateless,
 } from './versions.ts';
 
-export type Fields = Record<string, unknown>;
+export const rpc_frame = v.pipe(
+	v.unknown(),
+	v.check((value) => !Array.isArray(value)),
+	v.looseObject({ jsonrpc: v.literal('2.0') }),
+);
 
-export const object = (value: unknown): value is Fields =>
-	value !== null &&
-	typeof value === 'object' &&
-	!Array.isArray(value);
+const request_id = v.union([v.number(), v.string()]);
 
 export type ClientOptions = {
 	name: string;
@@ -19,18 +22,18 @@ export type ClientOptions = {
 	protocol?: 'auto' | typeof stateless;
 };
 
-const versions = [
+const versions = v.picklist([
 	LATEST_PROTOCOL_VERSION,
 	'2025-06-18',
 	'2025-03-26',
 	'2024-11-05',
-];
+]);
 
 class RpcError extends Error {}
 
 type Pending = {
 	resolve: (value: Fields) => void;
-	reject: (error: unknown) => void;
+	reject: (error: Error) => void;
 };
 
 // One request table per connection. Transport writes can complete before or
@@ -88,7 +91,7 @@ export class Rpc {
 		if (hello.protocolVersion === stateless) return this.#discover();
 		const version = hello.protocolVersion;
 
-		if (typeof version !== 'string' || !versions.includes(version))
+		if (!v.is(versions, version))
 			throw new Error(`Unsupported MCP version: ${String(version)}`);
 		this.#transport.set_protocol_version?.(version);
 		await this.#transport.send(
@@ -123,12 +126,17 @@ export class Rpc {
 			return { roots: this.#options.roots };
 	}
 
-	#receive(message: unknown, changed: () => void) {
-		if (this.#closed || !object(message) || message.jsonrpc !== '2.0')
-			return;
-		const { id, method, result, error, params } = message;
+	#receive(
+		message: v.InferInput<typeof rpc_frame>,
+		changed: () => void,
+	) {
+		if (this.#closed) return;
+		const frame = v.safeParse(rpc_frame, message);
 
-		if (typeof method === 'string') {
+		if (!frame.success) return;
+		const { id, method, result, error, params } = frame.output;
+
+		if (v.is(v.string(), method)) {
 			if (id !== undefined) {
 				const answer = this.#answer(method);
 
@@ -146,7 +154,10 @@ export class Rpc {
 					.catch(() => {});
 			} else if (method === 'notifications/tools/list_changed')
 				changed();
-			else if (method === 'notifications/cancelled' && object(params))
+			else if (
+				method === 'notifications/cancelled' &&
+				v.is(object_value, params)
+			)
 				this.#pending
 					.get(Number(params.requestId))
 					?.reject(new Error('MCP request cancelled by server'));
@@ -154,14 +165,14 @@ export class Rpc {
 			return;
 		}
 
-		if (typeof id !== 'number' && typeof id !== 'string') return;
+		if (!v.is(request_id, id)) return;
 		const pending = this.#pending.get(Number(id));
 
-		if (object(error))
+		if (v.is(object_value, error))
 			pending?.reject(
 				new RpcError(String(error.message ?? error.code)),
 			);
-		else if (object(result)) pending?.resolve(result);
+		else if (v.is(object_value, result)) pending?.resolve(result);
 		else pending?.reject(new Error('Invalid MCP response'));
 	}
 
@@ -182,49 +193,51 @@ export class Rpc {
 			: timeout;
 
 		if (!this.#stateless) return this.#send(method, params, lifetime);
-		let input: Fields = {};
+		let next = { ...params };
 
 		for (;;) {
-			const result = await this.#send(
-				method,
-				{ ...params, ...input },
-				lifetime,
-			);
+			const result = await this.#send(method, next, lifetime);
 
 			if (!result.resultType || result.resultType === 'complete')
 				return result;
 
-			// A stateless server asks for roots in a continuation, rather
-			// than by issuing a separate JSON-RPC request to the client.
-			if (
-				result.resultType !== 'input_required' ||
-				!object(result.inputRequests)
-			)
-				throw new Error(
-					'Unsupported MCP response: ' + String(result.resultType),
-				);
+			const input = this.#continuation(result);
+			next = { ...params, ...input };
+		}
+	}
 
-			const answers = Object.entries(result.inputRequests).map(
-				([key, request]) => {
-					const answer =
-						object(request) && typeof request.method === 'string'
-							? this.#answer(request.method)
-							: undefined;
-
-					if (!answer)
-						throw new Error('Unsupported MCP input request');
-
-					return [key, answer];
-				},
+	// A stateless server asks for roots in a continuation, rather
+	// than by issuing a separate JSON-RPC request to the client.
+	#continuation(result: Fields) {
+		if (
+			result.resultType !== 'input_required' ||
+			!v.is(object_value, result.inputRequests)
+		)
+			throw new Error(
+				'Unsupported MCP response: ' + String(result.resultType),
 			);
 
-			if (!answers.length)
-				throw new Error('Missing MCP input requests');
-			input = {
-				inputResponses: Object.fromEntries(answers),
-				requestState: result.requestState,
-			};
-		}
+		const answers = Object.entries(result.inputRequests).map(
+			([key, request]) => {
+				const answer =
+					v.is(object_value, request) &&
+					v.is(v.string(), request.method)
+						? this.#answer(request.method)
+						: undefined;
+
+				if (!answer) throw new Error('Unsupported MCP input request');
+
+				return [key, answer];
+			},
+		);
+
+		if (!answers.length)
+			throw new Error('Missing MCP input requests');
+
+		return {
+			inputResponses: Object.fromEntries(answers),
+			requestState: result.requestState,
+		};
 	}
 
 	async #send(

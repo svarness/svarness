@@ -1,4 +1,6 @@
+import * as v from 'valibot';
 import { expect, test, vi } from 'vite-plus/test';
+import { object_value } from './fields.ts';
 import {
 	McpHttpError,
 	StdioTransport,
@@ -145,7 +147,7 @@ test('HTTP shares session and version with the notification stream, requests and
 
 	await transport.start({
 		message: (value) => {
-			if (value && typeof value === 'object' && 'method' in value)
+			if (v.is(object_value, value) && 'method' in value)
 				changed.resolve();
 		},
 		close: changed.reject,

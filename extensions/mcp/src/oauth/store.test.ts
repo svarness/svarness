@@ -99,7 +99,7 @@ test('logout waits for a late refresh and removes the rotated pair', async () =>
 	expect(JSON.parse(file.read()).servers).toEqual(siblings);
 });
 
-test('an interrupted update leaves the old pair intact and retry edits the latest document', async () => {
+test('an interrupted update leaves the old pair intact and retry edits the latest document', () => {
 	const { file, siblings } = refresh_fixture();
 	const store = mcp_oauth_store(file, 'remote', url);
 	const before = file.read();
@@ -117,7 +117,7 @@ test('an interrupted update leaves the old pair intact and retry edits the lates
 		file.write(change(JSON.stringify(latest)));
 	};
 
-	await save();
+	save();
 	expect(JSON.parse(file.read()).servers).toEqual({
 		...siblings,
 		extra: { saved: 'elsewhere' },
@@ -136,7 +136,7 @@ test('invalid documents are not treated as empty stores on save or logout', asyn
 		'{"servers":null}',
 	]) {
 		file.write(text);
-		expect(await store.load()).toBeUndefined();
+		expect(store.load()).toBeUndefined();
 		expect(() => store.save(expired)).toThrow(
 			'Invalid MCP sign-in file',
 		);

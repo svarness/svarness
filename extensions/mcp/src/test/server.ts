@@ -24,7 +24,7 @@ export function fake_server(
 		},
 		async close() {},
 		async send({ id, method, params }) {
-			if (id === undefined || typeof method !== 'string') return;
+			if (id === undefined || !v.is(v.string(), method)) return;
 			const input = v.parse(json_object, params ?? {});
 			handlers.message({
 				jsonrpc: '2.0',

@@ -116,7 +116,7 @@ test('restart keeps a sign-in and connects with it', async () => {
 	expect(remote_state(s)).toBe('connected');
 });
 
-test('invalid sign-ins are not used or rewritten', async () => {
+test('invalid sign-ins are not used or rewritten', () => {
 	const file = oauth_file(oauth_dir());
 	const { path } = file;
 	const url = 'https://example.test/mcp';
@@ -142,7 +142,7 @@ test('invalid sign-ins are not used or rewritten', async () => {
 			path,
 			JSON.stringify({ servers: { [`remote ${url}`]: state } }),
 		);
-		expect(await store.load()).toBeUndefined();
+		expect(store.load()).toBeUndefined();
 		expect(file.read()).toContain('secret');
 	}
 });

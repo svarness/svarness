@@ -1,6 +1,7 @@
 import type { ExtensionJsonObject } from 'svarness';
 import { expect, test, vi } from 'vite-plus/test';
 import { McpConnection, type McpTransport } from './client.ts';
+import type { Fields } from './fields.ts';
 import { fake_server } from './test/server.ts';
 import type { TransportHandlers } from './transport.ts';
 import { STATELESS_PROTOCOL_VERSION } from './versions.ts';
@@ -30,6 +31,31 @@ test('a resource-only server never receives tools/list', async () => {
 			{ uri: 'docs://intro', name: 'docs://intro' },
 		]);
 		expect(methods).toEqual(['resources/list']);
+	} finally {
+		await client.close();
+	}
+});
+
+test('an invalid cached schema falls back to discovery without losing vendor fields', async () => {
+	const tool = {
+		...echo,
+		inputSchema: { type: 'object', 'x-vendor': { mode: 'strict' } },
+		_meta: { source: 'server' },
+	};
+
+	const client = new McpConnection({
+		...info,
+		transport: () =>
+			fake_server({ tools: {} }, () => ({ tools: [tool] })),
+	});
+
+	try {
+		const catalog = await client.start({
+			tools: [{ ...echo, inputSchema: [] }],
+			resources: false,
+		});
+
+		expect(catalog.tools).toEqual([tool]);
 	} finally {
 		await client.close();
 	}
@@ -114,9 +140,9 @@ test('aborting one call cancels only its request and late replies cannot satisfy
 	let handlers: TransportHandlers;
 	const first = Promise.withResolvers<unknown>();
 	const cancelled: unknown[] = [];
-	let pending: unknown;
+	let pending: Fields | undefined;
 
-	const reply = (id: unknown, result: unknown) =>
+	const reply = ({ id }: Fields, result: ExtensionJsonObject) =>
 		handlers.message({ jsonrpc: '2.0', id, result });
 
 	const transport: McpTransport = {
@@ -124,14 +150,16 @@ test('aborting one call cancels only its request and late replies cannot satisfy
 			handlers = value;
 		},
 		async close() {},
-		async send({ method, id, params }) {
+		async send(request) {
+			const { method, id, params } = request;
+
 			if (method === 'initialize')
-				reply(id, {
+				reply(request, {
 					protocolVersion: '2025-06-18',
 					capabilities: { tools: {} },
 				});
 
-			if (method === 'tools/list') reply(id, { tools: [echo] });
+			if (method === 'tools/list') reply(request, { tools: [echo] });
 
 			if (method === 'notifications/cancelled')
 				cancelled.push(params);
@@ -139,14 +167,14 @@ test('aborting one call cancels only its request and late replies cannot satisfy
 			if (method !== 'tools/call') return;
 
 			if (!pending) {
-				pending = id;
+				pending = request;
 				first.resolve(id);
 
 				return;
 			}
 
 			reply(pending, { structuredContent: 'stale' });
-			reply(id, { structuredContent: 'fresh' });
+			reply(request, { structuredContent: 'fresh' });
 		},
 	};
 
@@ -189,7 +217,7 @@ test('stateless tool requests carry the requested roots into the continuation', 
 		},
 		async close() {},
 		async send({ method, id, params }) {
-			let result: unknown;
+			let result: ExtensionJsonObject;
 
 			if (method === 'server/discover')
 				result = {

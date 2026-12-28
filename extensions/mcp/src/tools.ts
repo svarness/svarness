@@ -119,7 +119,7 @@ export function mcp_tool(
 		name,
 		description: `${tool.description ?? tool.title ?? tool.name} (MCP server ${server}).`,
 		parameters: parameters_of(tool),
-		...(output_schema ? { outputSchema: output_schema } : {}),
+		...(output_schema && { outputSchema: output_schema }),
 		async run(args, signal): Promise<ExtensionToolResult> {
 			try {
 				const result = await client.call_tool(tool.name, args, {

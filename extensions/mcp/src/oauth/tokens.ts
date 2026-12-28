@@ -104,7 +104,7 @@ export async function exchange(
 
 	const value = await response.json();
 
-	if (typeof value?.error === 'string')
+	if (v.is(v.string(), value?.error))
 		throw new TokenError(value.error);
 
 	if (!response.ok)

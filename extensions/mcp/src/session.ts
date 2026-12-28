@@ -238,7 +238,7 @@ export class McpSession {
 		this.#changed();
 		// The connection reports failures individually through on_error.
 		await client
-			.start(use_cache ? cache?.read() : undefined)
+			.start(use_cache ? cache?.read()?.catalog : undefined)
 			.catch(() => {});
 	}
 

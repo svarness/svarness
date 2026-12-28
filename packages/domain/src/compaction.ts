@@ -34,6 +34,8 @@ export type CompactionPlanInput = {
 	settings: CompactionSettings;
 	used?: number;
 	window?: number;
+	/** First message that must remain after compaction. */
+	keep_from?: number;
 	force: boolean;
 };
 

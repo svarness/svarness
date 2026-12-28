@@ -31,6 +31,7 @@ export function compaction_plan({
 	settings,
 	used,
 	window,
+	keep_from = messages.length,
 	force,
 }: CompactionPlanInput): CompactionPlan | undefined {
 	const reserve = settings.reserve_tokens ?? 16_384;
@@ -66,6 +67,7 @@ export function compaction_plan({
 			// Replay can append plain text (including widget notes) after
 			// the results. Count it, but never split off the last round.
 			if (
+				turn.at > keep_from ||
 				part.role === 'toolResult' ||
 				(index &&
 					index === messages[at].tool_context?.messages.length)

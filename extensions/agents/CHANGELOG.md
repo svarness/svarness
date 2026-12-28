@@ -1,5 +1,12 @@
 # @svarness/agents
 
+## 0.3.6
+
+### Patch Changes
+
+- 5402eba: Tell agents to end their turn when all they have left to do is wait
+  for a reply. Replies start a new turn automatically.
+
 ## 0.3.5
 
 ### Patch Changes

@@ -1,5 +1,41 @@
 # svarness
 
+## 0.26.0
+
+### Minor Changes
+
+- 129927b: Replace `ctx.audio.send()` with
+  `ctx.attachments.send(text, part)` for one-turn Responses API
+  attachments. Extensions now supply the message text and provider
+  content part. Update Talk alongside the CLI to keep sending native
+  voice notes.
+
+### Patch Changes
+
+- 88a9759: Attach more than four images per message and files larger
+  than 5 MiB in the chat and extension composers.
+- edb0dfa: Count steering messages toward automatic compaction while
+  keeping the attachment on its original message.
+- e5e2f30: Estimate direct DeepSeek Flash and V4 Pro usage at peak or
+  off-peak rates based on when the request starts.
+- 569637c: Show the supported thinking level in settings and the
+  dashboard without changing the saved preference. Count manual Claude
+  thinking within the reply limit on Anthropic and Bedrock.
+- 33fba01: Add Gemini Helium and Claude Opus 5.6 to the Google and
+  Anthropic model pickers with their supported thinking levels.
+- afa8e4a: Stop applying the 5 MiB image size limit to native voice
+  notes.
+- 0a12250: When resuming a chat, name omitted images and renumber the
+  remaining images so the model sees the right references.
+- 1a4d313: Apply image settings to extension images, allow text-only
+  follow-ups after earlier images and keep attachments on their
+  original message through compaction.
+- cf46931: Keep image numbers distinct when joining queued messages.
+  Rewind now names omitted images instead of pointing to the wrong
+  attachment.
+- 32ff093: Let views and standalone Code Mode scripts follow file
+  paging instructions and request a directory listing limit.
+
 ## 0.25.0
 
 ### Minor Changes

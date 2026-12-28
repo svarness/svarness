@@ -10,24 +10,24 @@ export type Typed = Awaited<ReturnType<typeof attach_images>>;
 
 export class DraftImages {
 	list = $state.raw<Attachment[]>([]);
-	#next = 1;
 
 	chips(draft: string) {
 		return this.list.filter((a) => draft.includes(a.token));
 	}
 
-	restore(images: readonly ImageAttachment[]) {
-		this.list = restore_attachments(images);
-		this.#next = images.length + 1;
+	restore(images: readonly ImageAttachment[], text = '') {
+		const restored = restore_attachments(text, images);
+		this.list = restored.attachments;
+
+		return restored.text;
 	}
 
 	add(added: Attachment[]) {
 		this.list = [...this.list, ...added];
-		this.#next += added.length;
 	}
 
 	attach(text: string, cwd: string) {
-		return attach_images(text, cwd, this.#next);
+		return attach_images(text, cwd, this.list.length + 1);
 	}
 
 	plain(text: string): Typed {
@@ -37,14 +37,12 @@ export class DraftImages {
 	take(typed: Typed) {
 		const held = [...this.list, ...typed.attachments];
 		this.list = [];
-		this.#next = 1;
 
 		return { held, ...finalize(typed.text, held) };
 	}
 
 	put_back(held: Attachment[]) {
 		this.list = held;
-		this.#next = held.length + 1;
 	}
 }
 

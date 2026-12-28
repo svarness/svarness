@@ -2,6 +2,7 @@ import {
 	chip_at_end,
 	chip_token,
 	renumber_chips,
+	replace_chips,
 } from '@svarness/core';
 import type { ImageAttachment } from '@svarness/domain';
 import { size_text } from '@svarness/presentation';
@@ -126,13 +127,20 @@ export async function attach_images(
 }
 
 export function restore_attachments(
+	text: string,
 	images: readonly ImageAttachment[],
-): Attachment[] {
-	return images.flatMap((image, i) =>
-		image.omitted
-			? []
-			: [{ ...image, token: chip_token(i + 1), path: '' }],
-	);
+) {
+	const attachments: Attachment[] = [];
+
+	const labels = images.map((image) => {
+		if (image.omitted) return `[image omitted: ${image.name}]`;
+		const token = chip_token(attachments.length + 1);
+		attachments.push({ ...image, token, path: '' });
+
+		return token;
+	});
+
+	return { text: replace_chips(text, labels), attachments };
 }
 
 export function format_size(bytes: number) {

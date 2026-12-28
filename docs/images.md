@@ -34,8 +34,8 @@ spaces, `file://` URL.
   model gets a note instead. The result is reused on later requests
   ([images/index.ts](../packages/model/src/images/index.ts),
   [images/resize.ts](../packages/model/src/images/resize.ts)).
-- Rewinding to a message puts its images back as chips (images kept
-  without data are left out): `restore_attachments` in
+- Rewinding restores the message’s images in order. A missing image
+  becomes a named omission instead of a chip: `restore_attachments` in
   [packages/app/src/composer/attachments.ts](../packages/app/src/composer/attachments.ts).
 - Sessions keep images up to 1 MB. A larger one is saved as name, type
   and size, and replayed to the model as `[image omitted: name]`.

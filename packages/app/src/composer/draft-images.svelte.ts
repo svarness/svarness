@@ -26,12 +26,12 @@ export class DraftImages {
 		this.#next += added.length;
 	}
 
-	attach(text: string, cwd: string, draft: string) {
-		return attach_images(text, cwd, this.#next, this.chips(draft));
+	attach(text: string, cwd: string) {
+		return attach_images(text, cwd, this.#next);
 	}
 
 	plain(text: string): Typed {
-		return { text, attachments: [], notice: '' };
+		return { text, attachments: [] };
 	}
 
 	take(typed: Typed) {

@@ -1,4 +1,4 @@
-import { chip_label, max_attachment_label } from '@svarness/core';
+import { chip_label } from '@svarness/core';
 import type { ImageAttachment } from '@svarness/domain';
 import {
 	format_size,
@@ -43,7 +43,7 @@ export const images: Step = async ({ say, head, next }) => {
 			'Messages can carry images. Drag a file into the terminal, type its path or right-click to paste the path from the clipboard. I made one for you: `images/sample.png`, inside the workspace.',
 			'',
 			'- The path turns into a chip such as `[Image #1]`, listed above the composer with its name and size. Backspace right after a chip removes it.',
-			`- Files must be \`.png\`, \`.jpg\`, \`.jpeg\`, \`.gif\` or \`.webp\`, at most ${max_attachment_label}, and the file contents must match the type.`,
+			'- A file must be a `.png`, `.jpg`, `.jpeg`, `.gif` or `.webp` with a matching image header.',
 			'- Enter sends the chip with your message. A live model that takes images sees the picture; this scripted one cannot, so it only reads the header and answers with the type, size and dimensions.',
 			'',
 			'Try: type `what is in images/sample.png`, wait for the chip, then press Enter. Then `/rewind` to that message: the image comes back as a chip in the composer.',

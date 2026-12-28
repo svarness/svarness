@@ -56,7 +56,6 @@
 	let draft = $state('');
 	let caret = $state(0);
 	let dismissed = $state<string>();
-	let notice = $state('');
 	let preview = $state(false);
 	let expanded = $state(false);
 	const value = $derived(field.value ?? draft);
@@ -113,7 +112,6 @@
 		history.edited(text);
 		draft = text;
 		dismissed = undefined;
-		notice = '';
 
 		if (field.on_input && text !== field.value)
 			void interact(() => field.on_input?.(text));
@@ -219,7 +217,6 @@
 				const loaded = await attach_images(text, host.cwd, 1);
 
 				if (view.signal.aborted || input.isDestroyed) return;
-				notice = loaded.notice;
 				const result = finalize(loaded.text, loaded.attachments);
 
 				return on_submit(result.text, result.images);
@@ -267,7 +264,7 @@
 			{theme}
 			{value}
 			focused={active}
-			label={() => notice || field.title || ''}
+			label={() => field.title ?? ''}
 			tint={field.tone && theme[field.tone]}
 			placeholder={field.placeholder ?? ''}
 			onready={(node) => {

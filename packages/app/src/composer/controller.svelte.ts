@@ -402,7 +402,6 @@ export class Composer {
 			.replace(/\r\n?/g, '\n')
 			.replace(/[^\P{Cc}\t\n]/gu, '');
 
-		const { feedback } = this.#deps;
 		const cwd = this.#deps.cwd();
 
 		if (
@@ -434,14 +433,11 @@ export class Composer {
 		}
 
 		event.preventDefault();
-		void recipient.attached
-			.attach(text, cwd, this.draft)
-			.then((done) => {
-				if (this.#input.isDestroyed) return;
-				recipient.attached.add(done.attachments);
-				recipient.insert(done.text);
-				feedback.notice = done.notice || feedback.notice;
-			});
+		void recipient.attached.attach(text, cwd).then((done) => {
+			if (this.#input.isDestroyed) return;
+			recipient.attached.add(done.attachments);
+			recipient.insert(done.text);
+		});
 	}
 
 	remove_chip() {
@@ -553,10 +549,10 @@ export class Composer {
 		const recipient = this.#recipients.current;
 
 		const typed = find_image_paths(text, cwd).length
-			? await recipient.attached.attach(text, cwd, this.draft)
+			? await recipient.attached.attach(text, cwd)
 			: recipient.attached.plain(text);
 
-		feedback.error = feedback.notice = typed.notice;
+		feedback.clear();
 
 		if (input.isDestroyed) return;
 

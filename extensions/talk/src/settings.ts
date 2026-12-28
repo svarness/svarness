@@ -41,7 +41,7 @@ export function talk_report(
 	const native = s.mode === 'native';
 	let state = 'ready';
 	let next = native
-		? `Uses chat sign-in. Hold Space to record; release sends audio directly to chat. OpenAI: ${recording_limit}.`
+		? `Uses chat sign-in. Hold Space to record; release or press Enter to send to chat. OpenAI: ${recording_limit}.`
 		: 'Hold Space to dictate; release to stop.';
 
 	if (!native && s.needs_key) {

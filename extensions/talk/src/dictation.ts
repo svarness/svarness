@@ -1,7 +1,7 @@
 import type { ExtensionComposer, ExtensionKeyEvent } from 'svarness';
 import { HoldSpace } from './hold-space.ts';
 import { LiveTranscript } from './live-transcript.ts';
-import { recording_limit } from './providers/native-audio.ts';
+import { recording_time } from './providers/native-audio.ts';
 import type { Recording, Talk, TalkContext } from './talk.ts';
 
 type Turn = {
@@ -93,7 +93,7 @@ export class TalkInput {
 		return this.#state.name !== 'idle' && this.#state.turn === turn;
 	}
 
-	#start(ctx: TalkContext, typed: number): boolean {
+	#start(ctx: TalkContext, typed: number) {
 		const draft = ctx.composer;
 
 		if (!draft || ctx.signal.aborted || this.#state.name !== 'idle')
@@ -102,6 +102,11 @@ export class TalkInput {
 		if (typed) this.#untype(draft, typed);
 
 		const native = this.#talk.status().mode === 'native';
+		let elapsed = 0;
+		const show_time = () =>
+			ctx.set_status(
+				`${recording_time(elapsed)}  Enter send  Esc cancel`,
+			);
 		const turn: Turn = {
 			ctx,
 			live: native ? undefined : new LiveTranscript(draft),
@@ -115,11 +120,14 @@ export class TalkInput {
 					transcript: (t) => {
 						if (this.#owns(turn)) turn.live?.update(t.text, t.final);
 					},
-					level: (level) => {
-						const state = this.#state;
-
-						if (state.name === 'recording' && state.turn === turn)
-							state.meter?.update(level);
+					level: (level, seconds) => {
+						if (!this.#owns(turn)) return;
+						if (native && elapsed !== seconds) {
+							elapsed = seconds;
+							if (this.#state.name === 'recording') show_time();
+						}
+						if (this.#state.name === 'recording')
+							this.#state.meter?.update(level);
 					},
 					error: (message) => {
 						if (!this.#owns(turn)) return;
@@ -143,11 +151,8 @@ export class TalkInput {
 		}
 
 		ctx.signal.addEventListener('abort', this.#abort, { once: true });
-		ctx.set_status(
-			native
-				? `Rec │ ${recording_limit} │ Esc cancels │ Stop to send`
-				: 'Listening │ Esc cancels',
-		);
+		if (native) show_time();
+		else ctx.set_status('Listening │ Esc cancels');
 		this.#state = {
 			name: 'recording',
 			turn,
@@ -155,7 +160,8 @@ export class TalkInput {
 			meter: draft.meter(),
 		};
 
-		return true;
+		// A pause in key repeats must never send audio to the model.
+		return native ? 'explicit' : 'infer-release';
 	}
 
 	#untype(draft: ExtensionComposer, typed: number) {

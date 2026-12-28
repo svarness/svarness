@@ -205,7 +205,7 @@ export class Settings {
 		return this.session_model.value.model;
 	}
 	get thinking() {
-		return this.session_model.value.thinking;
+		return this.session_model.effective().thinking;
 	}
 	context_sidecar = $state('on');
 	project_context = $state('on');
@@ -249,7 +249,12 @@ export class Settings {
 
 	#store?: SettingsStore;
 	#workspace: string;
-	catalog?: ModelCatalog;
+	get catalog() {
+		return this.session_model.catalog;
+	}
+	set catalog(value: ModelCatalog | undefined) {
+		this.session_model.catalog = value;
+	}
 	palettes = $state.raw(themes);
 	add_themes(registered: typeof themes) {
 		this.palettes = [...this.palettes, ...registered];

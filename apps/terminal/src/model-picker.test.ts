@@ -10,6 +10,32 @@ import {
 	test_models,
 } from './test/settings.ts';
 
+test.each([48, 120])(
+	'F2 shows the effective thinking level without replacing the saved preference at %i columns',
+	async (width) => {
+		const access = await test_models();
+		const settings = new Settings(settings_store(), '/w', access);
+		settings.session_model.select({
+			provider: 'openai',
+			model: 'gpt-5-pro',
+			thinking: 'off',
+		});
+		const ui = await render_settings(settings, width, 30, access);
+		ui.mockInput.pressKey('F2');
+		await ui.waitForFrame((s) => s.includes('› › Model'));
+		await ui.mockInput.typeText('thinking');
+
+		const frame = await ui.waitForFrame((s) =>
+			s.includes('› Thinking'),
+		);
+
+		expect(frame).toMatch(/› Thinking +(?:‹ )?High/);
+		expect(settings.session_model.value.thinking).toBe('off');
+		settings.session_model.select({ model: 'gpt-4o' });
+		expect(settings.thinking).toBe('off');
+	},
+);
+
 test('model choices mark reasoning and distinguish duplicate names by id', async () => {
 	const access = await test_models();
 	vi.stubEnv('OPENAI_API_KEY', 'sk-test');

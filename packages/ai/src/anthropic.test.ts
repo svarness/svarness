@@ -583,10 +583,10 @@ void test('replays the transcript as Anthropic messages with cache breakpoints',
 	// A budget-based model shares `max_tokens` between thinking and the answer.
 	assert.deepEqual(body?.thinking, {
 		type: 'enabled',
-		budget_tokens: 16384,
+		budget_tokens: 4096 - 1024,
 		display: 'summarized',
 	});
-	assert.equal(body?.max_tokens, 4096 + 16384);
+	assert.equal(body?.max_tokens, 4096);
 });
 
 async function replay_messages(
@@ -711,19 +711,31 @@ void test('replaces images the model cannot read', async () => {
 	});
 });
 
-void test('sends a thinking budget under the response ceiling', async () => {
+void test('fits the minimum thinking budget alongside the answer', async () => {
 	const { captured } = await run([message_start(), ...end_turn()], {
-		model: claude({ maxTokens: 8192 }),
-		simple: { reasoning: 'high', maxTokens: 8192 },
+		model: claude({ maxTokens: 2048 }),
+		simple: { reasoning: 'high' },
 	});
 
 	const body = captured[0]?.body;
-	assert.equal(body?.max_tokens, 8192);
+	assert.equal(body?.max_tokens, 2048);
 	assert.deepEqual(body?.thinking, {
 		type: 'enabled',
-		budget_tokens: 8192 - 1024,
+		budget_tokens: 1024,
 		display: 'summarized',
 	});
+});
+
+void test('disables budgeted thinking when the minimum cannot fit', async () => {
+	const { captured } = await run([message_start(), ...end_turn()], {
+		simple: { reasoning: 'high', maxTokens: 2047, temperature: 0.2 },
+	});
+
+	const { body, headers } = captured[0];
+	assert.equal(body.max_tokens, 2047);
+	assert.deepEqual(body.thinking, { type: 'disabled' });
+	assert.equal(body.temperature, 0.2);
+	assert.equal(headers.get('anthropic-beta'), null);
 });
 
 void test('thinking cannot push the reply past the remaining context', async () => {
@@ -755,7 +767,7 @@ void test('sends adaptive thinking as an effort level for adaptive models', asyn
 					off: null,
 				},
 			}),
-			simple: { reasoning: 'xhigh' },
+			simple: { reasoning: 'xhigh', maxTokens: 1024 },
 		},
 	);
 
@@ -765,7 +777,7 @@ void test('sends adaptive thinking as an effort level for adaptive models', asyn
 		display: 'summarized',
 	});
 	assert.deepEqual(body?.output_config, { effort: 'xhigh' });
-	assert.equal(body?.max_tokens, 64000);
+	assert.equal(body?.max_tokens, 1024);
 	assert.equal(reply.providerThinkingLevel, 'xhigh');
 });
 

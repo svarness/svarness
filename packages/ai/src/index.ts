@@ -18,6 +18,7 @@ export {
 	clamp_thinking_level,
 	content_text,
 	get_supported_thinking_levels,
+	nearest_thinking_level,
 	is_context_overflow,
 	is_recoverable_length,
 	normalize_context,

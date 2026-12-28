@@ -70,6 +70,25 @@ export function thinking_budget(
 	return budgets?.[key] ?? default_thinking_budgets[key];
 }
 
+const minimum_answer_tokens = 1024;
+const minimum_anthropic_thinking_tokens = 1024;
+
+/** Claude's manual thinking budget shares the reply limit with the answer. */
+export function anthropic_thinking_budget(
+	level: ThinkingLevel,
+	budgets: ThinkingBudgets | undefined,
+	max_tokens: number,
+): number | undefined {
+	const budget = Math.min(
+		thinking_budget(level, budgets),
+		max_tokens - minimum_answer_tokens,
+	);
+
+	return budget >= minimum_anthropic_thinking_tokens
+		? budget
+		: undefined;
+}
+
 /** Per-request sampling parameters, merged into the body last so they win. */
 export function apply_sampling(
 	body: WireObject,

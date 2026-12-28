@@ -52,6 +52,6 @@ export function apply_launch_model(
 
 	settings.session_model.select({
 		...chosen,
-		thinking: thinking ?? settings.thinking,
+		thinking: thinking ?? settings.session_model.value.thinking,
 	});
 }

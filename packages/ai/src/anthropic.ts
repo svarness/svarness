@@ -8,9 +8,9 @@
  * updates and returns the final message.
  */
 import {
+	anthropic_thinking_budget,
 	apply_sampling,
 	cache_retention,
-	thinking_budget,
 } from './adapter-shared.ts';
 import { reply_room } from './estimate.ts';
 import {
@@ -65,9 +65,6 @@ const thinking_display = 'summarized';
 
 /** Text stored for a thinking block replaced by a safety filter. */
 const redacted_thinking_text = '[Reasoning redacted]';
-
-/** Tokens always left for the answer when a thinking budget shares the ceiling. */
-const minimum_answer_tokens = 1024;
 
 /** Text standing in for an unreadable image. */
 const user_image_placeholder =
@@ -344,12 +341,10 @@ function request_headers(
 }
 
 interface ThinkingPlan {
-	level: ModelThinkingLevel;
 	enabled: boolean;
-	max_tokens: number;
-	thinking: WireObject | undefined;
-	output_config: WireObject | undefined;
-	provider_thinking_level: string | undefined;
+	thinking?: WireObject;
+	output_config?: WireObject;
+	provider_thinking_level?: string;
 }
 
 /** The Anthropic effort value for a thinking level: the mapped one, else a link. */
@@ -378,64 +373,51 @@ function thinking_plan(
 	model: Model,
 	options: SimpleStreamOptions,
 	compat: AnthropicCompat,
-	room: number,
+	max_tokens: number,
 ): ThinkingPlan {
-	const requested = options.reasoning;
+	if (!model.reasoning) return { enabled: false };
 
 	const level =
-		model.reasoning && requested !== undefined
-			? clamp_thinking_level(model, requested)
-			: 'off';
+		options.reasoning === undefined
+			? 'off'
+			: clamp_thinking_level(model, options.reasoning);
 
-	const enabled = model.reasoning && level !== 'off';
-	const carry = Math.min(options.maxTokens ?? model.maxTokens, room);
-
-	const plan: ThinkingPlan = {
-		level,
-		enabled,
-		max_tokens: carry,
-		thinking: undefined,
-		output_config: undefined,
-		provider_thinking_level: undefined,
-	};
-
-	if (!model.reasoning) return plan;
-
-	if (!enabled) {
-		// `off: null` marks a model that always thinks; it rejects disabled.
-		if (model.thinkingLevelMap?.off !== null)
-			plan.thinking = { type: 'disabled' };
-
-		return plan;
-	}
-
-	if (compat.force_adaptive_thinking) {
+	if (level !== 'off' && compat.force_adaptive_thinking) {
 		const effort = effort_for(model, level);
 
-		plan.thinking = { type: 'adaptive', display: thinking_display };
-		plan.output_config = { effort };
-		plan.provider_thinking_level = effort;
-
-		return plan;
+		return {
+			enabled: true,
+			thinking: { type: 'adaptive', display: thinking_display },
+			output_config: { effort },
+			provider_thinking_level: effort,
+		};
 	}
 
-	const budget = thinking_budget(level, options.thinkingBudgets);
+	const budget =
+		level === 'off'
+			? undefined
+			: anthropic_thinking_budget(
+					level,
+					options.thinkingBudgets,
+					max_tokens,
+				);
 
-	const adjusted = Math.min(carry + budget, model.maxTokens, room);
+	if (budget === undefined) {
+		// `off: null` marks a model that always thinks; it rejects disabled.
+		if (model.thinkingLevelMap?.off === null)
+			return { enabled: false };
 
-	const capped = Math.min(
-		budget,
-		Math.max(0, adjusted - minimum_answer_tokens),
-	);
+		return { enabled: false, thinking: { type: 'disabled' } };
+	}
 
-	plan.max_tokens = adjusted;
-	plan.thinking = {
-		type: 'enabled',
-		budget_tokens: capped,
-		display: thinking_display,
+	return {
+		enabled: true,
+		thinking: {
+			type: 'enabled',
+			budget_tokens: budget,
+			display: thinking_display,
+		},
 	};
-
-	return plan;
 }
 
 function beta_features(
@@ -495,12 +477,12 @@ function build_body(
 
 	const tools = convert_tools(system.tools, compat, cache_control);
 
-	const plan = thinking_plan(
-		model,
-		options,
-		compat,
+	const max_tokens = Math.min(
+		options.maxTokens ?? model.maxTokens,
 		reply_room(model.contextWindow, normalized.messages),
 	);
+
+	const plan = thinking_plan(model, options, compat, max_tokens);
 
 	const betas = beta_features(
 		model,
@@ -513,7 +495,7 @@ function build_body(
 	const body: WireObject = {
 		model: model.id,
 		messages,
-		max_tokens: plan.max_tokens,
+		max_tokens,
 		stream: true,
 	};
 

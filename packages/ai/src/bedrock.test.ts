@@ -466,6 +466,38 @@ void test('bedrock sends Claude reasoning fields for the requested level', async
 	assert.deepEqual(budget_fields.anthropic_beta, [
 		'interleaved-thinking-2025-05-14',
 	]);
+
+	const capped = await run(
+		(_body) => text_frames('ok'),
+		{ reasoning: 'high', maxTokens: 4096 },
+		budget_model,
+	);
+
+	assert.deepEqual(capped.requests[0].body.inferenceConfig, {
+		maxTokens: 4096,
+	});
+	assert.deepEqual(
+		capped.requests[0].body.additionalModelRequestFields,
+		{
+			thinking: {
+				type: 'enabled',
+				budget_tokens: 4096 - 1024,
+				display: 'summarized',
+			},
+			anthropic_beta: ['interleaved-thinking-2025-05-14'],
+		},
+	);
+
+	const short = await run(
+		(_body) => text_frames('ok'),
+		{ reasoning: 'high', maxTokens: 1024 },
+		budget_model,
+	);
+
+	assert.equal(
+		short.requests[0].body.additionalModelRequestFields,
+		undefined,
+	);
 });
 
 void test('bedrock sends flat reasoning_effort for non-Claude, non-GPT models', async () => {

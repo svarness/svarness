@@ -38,8 +38,8 @@ import {
 } from '@aws-sdk/client-bedrock-runtime';
 import * as v from 'valibot';
 import {
+	anthropic_thinking_budget,
 	cache_retention,
-	thinking_budget,
 } from './adapter-shared.ts';
 import {
 	clamp_thinking_level,
@@ -793,10 +793,13 @@ function reasoning_fields(
 			};
 		}
 
-		const budget = thinking_budget(
+		const budget = anthropic_thinking_budget(
 			reasoning,
 			options.thinkingBudgets,
+			options.maxTokens ?? model.maxTokens,
 		);
+
+		if (budget === undefined) return undefined;
 
 		return {
 			thinking: {

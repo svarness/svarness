@@ -6,7 +6,10 @@ export type ModelCatalog = {
 		provider: string,
 		id: string,
 	):
-		| { thinking: readonly string[]; context_window?: number }
+		| {
+				thinking: readonly (typeof thinking_values)[number][];
+				context_window?: number;
+		  }
 		| undefined;
 };
 

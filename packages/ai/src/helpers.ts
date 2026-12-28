@@ -89,11 +89,19 @@ export function clamp_thinking_level(
 	model: Model,
 	level: ModelThinkingLevel,
 ): ModelThinkingLevel {
-	const supported = get_supported_thinking_levels(model);
+	return nearest_thinking_level(
+		get_supported_thinking_levels(model),
+		level,
+	);
+}
 
-	if (supported.includes(level)) return level;
-
-	const requested = thinking_levels.indexOf(level);
+export function nearest_thinking_level(
+	supported: readonly ModelThinkingLevel[],
+	level: string,
+): ModelThinkingLevel {
+	const requested = thinking_levels.findIndex(
+		(value) => value === level,
+	);
 
 	if (requested === -1) return supported[0] ?? 'off';
 

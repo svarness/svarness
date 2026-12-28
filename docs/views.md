@@ -51,7 +51,9 @@ Safety:
   template errors or the script's error) and shows nothing.
 - [View scripts](../packages/local/src/codemode.ts) are read-only (2
   s, 16 MiB, 16 file calls). The result is JSON up to 64 KiB. The
-  script is not kept.
+  script is not kept. Use `offset` and `limit` for
+  `tools.workspace.read` or `limit` for `tools.workspace.list`, as in
+  Code Mode.
 - The template is validated before the script runs; a rejected one
   runs nothing and the model gets the errors.
 - Views compile at run time and link to the modules the app already

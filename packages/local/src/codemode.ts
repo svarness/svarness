@@ -17,6 +17,7 @@ import {
 	type ScriptMetrics,
 	type WorkspaceTools,
 } from '@svarness/domain';
+import { workspace_page } from '@svarness/rules';
 
 type ScriptTrace = Parameters<WorkspaceTools['codemode']>[3];
 
@@ -106,28 +107,6 @@ export function bounded_output(value: string) {
 	return value.length <= max_output_chars
 		? value
 		: value.slice(0, max_output_chars - marker.length) + marker;
-}
-
-function tool_path(args: unknown, optional: boolean) {
-	if (args === undefined && optional) return '.';
-
-	if (
-		!args ||
-		typeof args !== 'object' ||
-		Array.isArray(args) ||
-		Object.keys(args).some((key) => key !== 'path')
-	) {
-		throw new ToolFailure(
-			"Pass one object with a path, as in tools.workspace.read({path:'README.md'}) or tools.workspace.list({path:'.'}).",
-		);
-	}
-
-	if (!('path' in args) && optional) return '.';
-
-	if (!('path' in args) || typeof args.path !== 'string')
-		throw new ToolFailure('Expected path to be a string.');
-
-	return args.path;
 }
 
 const is_object = (value: unknown): value is JsonObject =>
@@ -241,10 +220,16 @@ function read_tools(
 				quota.signal.throwIfAborted();
 			}
 
-			return files[name](
-				tool_path(args, name === 'list'),
-				context.signal,
-			);
+			const input = args === undefined && name === 'list' ? {} : args;
+			const page = is_object(input) && workspace_page(name, input);
+
+			if (!page)
+				throw new ToolFailure(
+					"Use tools.workspace.read({path:'README.md'}) or tools.workspace.list({path:'.'}) with positive integer paging fields.",
+				);
+			const { path, ...options } = page;
+
+			return files[name](path, context.signal, options);
 		},
 	}));
 }

@@ -29,6 +29,6 @@ description: Use when checking a svarness.com deployment or reconnecting Cloudfl
    [catalogue](https://svarness.com/api/extensions) separately from
    static assets. For
    [inventory downloads](https://svarness.com/security/inventory),
-   compare every affected response byte for byte with the deployed
-   revision’s `security/sbom/` files. Distinguish a connected account,
-   a queued build and a verified live deployment.
+   match the links to GitHub Release assets and compare downloads with
+   the verified reports byte for byte. Check `/api/inventories` after
+   the hourly refresh. A release upload does not deploy the site.

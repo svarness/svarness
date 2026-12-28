@@ -8,9 +8,24 @@
 	import { security_card } from '#lib/og/cards.ts';
 	import { site } from '#lib/site.ts';
 	import { resolve } from '$app/paths';
+	import { onMount } from 'svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
+	let reports = $derived(data.reports);
+
+	onMount(async () => {
+		try {
+			const response = await fetch(resolve('/api/inventories'));
+
+			if (!response.ok) return;
+			const latest: typeof reports = await response.json();
+
+			if (latest.length >= reports.length) reports = latest;
+		} catch {
+			// Keep the prerendered downloads if the Worker is unavailable.
+		}
+	});
 </script>
 
 <Seo
@@ -43,7 +58,7 @@
 	</p>
 
 	<Accordion.Root type="multiple" class="my-8 border-t">
-		{#each data.reports as report (report.file)}
+		{#each reports as report (report.file)}
 			{const spec = $derived(`${report.name}@${report.version}`)}
 			{const command = $derived(`npm view ${spec} dist.integrity`)}
 			<Accordion.Item value={report.file} class="pt-5">
@@ -72,9 +87,7 @@
 					<Button
 						variant="outline"
 						size="sm"
-						href={resolve('/security/sbom/[file]', {
-							file: report.file,
-						})}
+						href={report.url}
 						download={report.file}
 					>
 						<Icon name="arrow-down" size={16} /> Download CycloneDX
@@ -154,6 +167,13 @@
 					</div>
 				</Accordion.Content>
 			</Accordion.Item>
+		{:else}
+			<p class="py-5">
+				The inventory list is unavailable.
+				<a href={`${site.repository}/releases`}>
+					Download SBOMs from GitHub Releases
+				</a>.
+			</p>
 		{/each}
 	</Accordion.Root>
 

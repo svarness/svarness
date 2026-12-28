@@ -5,8 +5,12 @@
 	"assets": {
 		"directory": "apps/site/build",
 		"binding": "ASSETS",
-		"run_worker_first": ["/api/extensions"],
+		"run_worker_first": [
+			"/api/extensions",
+			"/api/inventories",
+			"/security/sbom/*",
+		],
 	},
 	"kv_namespaces": [{ "binding": "EXTENSIONS" }],
-	"triggers": { "crons": ["0 * * * *"] },
+	"triggers": { "crons": ["0 * * * *", "30 * * * *"] },
 }

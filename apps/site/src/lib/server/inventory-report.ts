@@ -1,4 +1,3 @@
-import { strict as assert } from 'node:assert';
 import * as v from 'valibot';
 
 const properties = v.array(
@@ -26,7 +25,7 @@ const report = v.object({
 	components: v.array(component),
 });
 
-// Both the recorder and the site read the same fields from the report.
+// Shared by release preparation, prerendering and the Cloudflare Worker.
 export function inventory_summary(text: string) {
 	const { metadata, components } = v.parse(report, JSON.parse(text));
 	const { name, version, hashes } = metadata.component;
@@ -48,18 +47,19 @@ export function inventory_summary(text: string) {
 
 	const digest = hashes[0].content;
 
-	assert(
-		archive && archive === `${name.replace('/', '-')}-${version}.tgz`,
-	);
-	assert(
-		!archive.includes('/') && platform && /^[\w-]+$/.test(platform),
-	);
-	assert(revision && /^[0-9a-f]{40}$/.test(revision));
-	assert.match(digest, /^[0-9a-f]{128}$/);
-	assert.equal(
-		integrity,
-		`sha512-${Buffer.from(digest, 'hex').toString('base64')}`,
-	);
+	if (
+		archive !== `${name.replace('/', '-')}-${version}.tgz` ||
+		archive.includes('/') ||
+		!platform ||
+		!/^[\w-]+$/.test(platform) ||
+		!revision ||
+		!/^[0-9a-f]{40}$/.test(revision) ||
+		!/^[0-9a-f]{128}$/.test(digest) ||
+		integrity !== `sha512-${Uint8Array.fromHex(digest).toBase64()}`
+	)
+		throw new Error(
+			`Invalid inventory metadata for ${name}@${version}`,
+		);
 
 	const review = [metadata.component, ...components].flatMap((c) =>
 		c.properties

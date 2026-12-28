@@ -7,6 +7,7 @@ import { mic_level } from './level.ts';
 import {
 	destination,
 	is_local,
+	sample_rate,
 	type Attachments,
 	type SpeechHandlers,
 	type SpeechSession,
@@ -213,14 +214,21 @@ export class Talk {
 	}
 
 	record(
-		on: SpeechHandlers & { level?(level: number): void },
+		on: SpeechHandlers & {
+			level?(level: number, seconds: number): void;
+		},
 		target?: Attachments,
 	): Recording {
 		const session = this.listen(on, target);
+		let bytes = 0;
 
 		const recording = this.#recorder({
 			data(pcm) {
-				on.level?.(mic_level(pcm));
+				bytes += pcm.byteLength;
+				on.level?.(
+					mic_level(pcm),
+					Math.floor(bytes / (2 * sample_rate)),
+				);
 				session.send(pcm);
 			},
 			error(message) {

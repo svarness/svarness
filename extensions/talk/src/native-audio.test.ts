@@ -27,12 +27,14 @@ function fixture() {
 			saved = change(saved);
 		},
 	};
+	let feed!: (pcm: Uint8Array<ArrayBuffer>) => void;
 	const secrets = memory_secrets();
 	const talk = new Talk({
 		file,
 		secrets,
 		env: {},
 		recorder(on) {
+			feed = on.data;
 			on.data(new Uint8Array([1, 2]));
 			on.data(new Uint8Array([3, 4]));
 			return { stop };
@@ -74,6 +76,7 @@ function fixture() {
 
 	return {
 		talk,
+		feed: (pcm: Uint8Array<ArrayBuffer>) => feed(pcm),
 		secrets,
 		input,
 		ctx,
@@ -156,7 +159,7 @@ test('holding Space sends one WAV on release without sending or replacing the dr
 });
 
 test('a gap in plain Space presses never sends a voice note before release', async () => {
-	const { talk, key, send, stop } = fixture();
+	const { talk, ctx, key, send, stop } = fixture();
 	await talk.setup({ provider: 'native-audio' });
 	vi.useFakeTimers();
 	onTestFinished(() => {
@@ -172,8 +175,36 @@ test('a gap in plain Space presses never sends a voice note before release', asy
 	vi.advanceTimersByTime(5000);
 	expect(stop).not.toHaveBeenCalled();
 	expect(send).not.toHaveBeenCalled();
+	expect(ctx.set_status).toHaveBeenLastCalledWith(
+		expect.stringContaining('Enter send'),
+	);
 	key('release');
 	expect(send).toHaveBeenCalledTimes(1);
+});
+
+test('/talk counts down captured audio and keeps recording at the limit', async () => {
+	const { talk, ctx, input, key, feed, send } = fixture();
+	await talk.setup({ provider: 'native-audio' });
+	input.toggle(ctx);
+	expect(ctx.set_status).toHaveBeenLastCalledWith(
+		expect.stringContaining('20:00 left'),
+	);
+	const second = new Uint8Array(32_000);
+	feed(second);
+	expect(ctx.set_status).toHaveBeenLastCalledWith(
+		expect.stringContaining('19:59 left'),
+	);
+	for (let n = 1; n < 1200; n++) feed(second);
+	expect(ctx.set_status).toHaveBeenLastCalledWith(
+		expect.stringContaining('At limit'),
+	);
+	feed(second);
+	expect(ctx.set_status).toHaveBeenLastCalledWith(
+		expect.stringContaining('Over limit'),
+	);
+	expect(send).not.toHaveBeenCalled();
+	key('press', 'escape');
+	expect(ctx.set_status).toHaveBeenLastCalledWith('');
 });
 
 test('a three-minute voice note reaches the host intact on OpenAI', async () => {
@@ -251,7 +282,7 @@ test('a rejected voice note reports the host error and leaves the composer free'
 	send.mockRejectedValueOnce(new Error('The conversation changed.'));
 	input.toggle(ctx);
 	expect(ctx.set_status).toHaveBeenLastCalledWith(
-		expect.stringContaining('20 min max'),
+		expect.stringContaining('Enter'),
 	);
 	key('press', 'return');
 	expect(ctx.set_status).toHaveBeenLastCalledWith('');

@@ -25,7 +25,7 @@ composer. Native audio sends the recording using the chat sign-in,
 currently GPT-6.3 Astra on OpenAI or Codex. Release Space or press
 Enter to send. If your terminal doesn't report releases, use Enter.
 Esc cancels. Native audio requires a host with `ctx.attachments`.
-Talk shows
+The composer counts down to
 [OpenAI’s recording limit](https://developers.openai.com/api/docs/guides/audio-understanding#formats-and-limits)
 without cutting the recording short.
 

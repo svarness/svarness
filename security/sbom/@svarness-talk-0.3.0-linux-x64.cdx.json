@@ -1,0 +1,141 @@
+{
+	"bomFormat": "CycloneDX",
+	"specVersion": "1.5",
+	"version": 1,
+	"metadata": {
+		"component": {
+			"type": "library",
+			"name": "@svarness/talk",
+			"version": "0.3.0",
+			"purl": "pkg:npm/%40svarness/talk@0.3.0",
+			"licenses": [
+				{
+					"license": {
+						"name": "MIT"
+					}
+				}
+			],
+			"properties": [
+				{
+					"name": "svarness:origin",
+					"value": "tarball"
+				},
+				{
+					"name": "svarness:notice",
+					"value": "LICENSE"
+				},
+				{
+					"name": "svarness:generated",
+					"value": "rolldown/runtime.js"
+				}
+			],
+			"hashes": [
+				{
+					"alg": "SHA-512",
+					"content": "bb63abb2acacf18d5cb60f0530dd65cba1c4c2ef87e707e52f43307f8f720e586e5b3e545ef641281e7aa21aee5d49f691513c84eb10d96a21fb54ef61a7f48a"
+				}
+			]
+		},
+		"properties": [
+			{
+				"name": "svarness:archive",
+				"value": "@svarness-talk-0.3.0.tgz"
+			},
+			{
+				"name": "svarness:integrity",
+				"value": "sha512-u2Orsqys8Y1ctg8FMN1ly6HEwu+H5wflL0Mwf49yDlhuWz5UXvZBKB56ohruXUn2kVE8hOsQ2Woh+1TvYaf0ig=="
+			},
+			{
+				"name": "svarness:revision",
+				"value": "8cf8a27294bf98ad6f1e1db8e86ad1d2c84b2af4"
+			},
+			{
+				"name": "svarness:modified",
+				"value": "false"
+			},
+			{
+				"name": "svarness:platform",
+				"value": "linux-x64"
+			},
+			{
+				"name": "svarness:node",
+				"value": "v26.15.1"
+			},
+			{
+				"name": "svarness:npm",
+				"value": "11.21.3"
+			}
+		]
+	},
+	"components": [
+		{
+			"type": "library",
+			"name": "isexe",
+			"version": "4.0.0",
+			"purl": "pkg:npm/isexe@4.0.0",
+			"licenses": [
+				{
+					"license": {
+						"name": "BlueOak-1.0.0"
+					}
+				}
+			],
+			"properties": [
+				{
+					"name": "svarness:origin",
+					"value": "bundled"
+				},
+				{
+					"name": "svarness:notice",
+					"value": "LICENSE.md"
+				}
+			]
+		},
+		{
+			"type": "library",
+			"name": "valibot",
+			"version": "1.6.0",
+			"purl": "pkg:npm/valibot@1.6.0",
+			"licenses": [
+				{
+					"license": {
+						"name": "MIT"
+					}
+				}
+			],
+			"properties": [
+				{
+					"name": "svarness:origin",
+					"value": "bundled"
+				},
+				{
+					"name": "svarness:notice",
+					"value": "LICENSE.md"
+				}
+			]
+		},
+		{
+			"type": "library",
+			"name": "which",
+			"version": "7.0.0",
+			"purl": "pkg:npm/which@7.0.0",
+			"licenses": [
+				{
+					"license": {
+						"name": "ISC"
+					}
+				}
+			],
+			"properties": [
+				{
+					"name": "svarness:origin",
+					"value": "bundled"
+				},
+				{
+					"name": "svarness:notice",
+					"value": "LICENSE"
+				}
+			]
+		}
+	]
+}

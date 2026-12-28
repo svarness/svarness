@@ -2,7 +2,7 @@
 title: Extension commands and terminal UI
 description:
   Add a slash command, F2 settings, questions, forms, interactive
-  views, keyboard shortcuts, native audio or a theme.
+  views, keyboard shortcuts, attachments or a theme.
 ---
 
 # Extension commands and terminal UI
@@ -16,7 +16,7 @@ renders it, so you don't need to import Svelte or OpenTUI. Start with
 - [Build an interactive view](#interactive-views) or
   [show a live feed](#live-feeds).
 - [Edit the composer and handle keys](#edit-the-composer-and-handle-keys),
-  [send native audio](#send-native-audio) or
+  [send an attachment](#send-an-attachment) or
   [register a theme](#register-a-theme).
 
 Follow the [UI style guide](style-guide.md) for layout, colour and
@@ -618,25 +618,31 @@ export default function (api: HarnessApi) {
 See [draft access](../apps/terminal/src/extensions/composer.ts) and
 [meter](../apps/terminal/src/extensions/meter.ts).
 
-## Send native audio
+## Send an attachment
 
-In a command or key handler, check `ctx.audio` before recording. It's
-available only in the focused, idle main chat with `gpt-6.3-astra` on
-`openai` or `openai-codex`. The extension supplies the recording.
-`await ctx.audio.send(wav, text)` starts a model turn, not dictation.
-The text is optional.
+In a command or key handler, `ctx.attachments` is available in the
+focused, idle main chat with a selected model. Check its `provider`
+and `model` before collecting input. The extension supplies one
+provider-native content part. The
+[request adapter](../packages/model/src/attachment.ts) currently
+supports the Responses API.
 
-Use a `Uint8Array` of mono 16 kHz 16-bit PCM WAV data with a 44-byte
-header. The host rechecks focus, conversation and destination before
-sending. Only this turn receives the audio. History keeps
-`[Voice note]` and the supplied text, not the bytes. See
-[audio checks](../packages/model/src/audio.ts) and
-[conversation](../packages/core/src/conversation.svelte.ts).
+```ts
+const target = ctx.attachments;
+if (target?.provider === 'openai') {
+	await target.send('Summarise this document.', {
+		type: 'input_file',
+		file_id: fileId,
+	});
+}
+```
 
-svarness does not log the WAV. On `openai` (not Codex), avoid
-`OPENAI_LOG=debug`: the
-[OpenAI SDK](https://github.com/openai/openai-node/blob/v7.59.0/src/client.ts#L1979-L1997)
-may log non-JSON error responses that echo request data.
+The first argument is the user message. The
+[host](../packages/app/src/extensions/session.ts) checks focus,
+conversation and destination again before sending. Only the original
+user message gets the attachment, including on tool rounds. History
+keeps the text, not the attachment. See [Talk](talk.md#native-audio)
+for an example that sends a recording.
 
 ## Register a theme
 

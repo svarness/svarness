@@ -4,7 +4,7 @@ import {
 	type ModelAccess,
 	type Selection,
 } from './access/index.ts';
-import { audio_options, prepare_audio } from './audio.ts';
+import { attachment_options } from './attachment.ts';
 import { compaction_plan } from './compaction.ts';
 import type { AgentContext } from './context/agent/context.ts';
 import {
@@ -89,10 +89,10 @@ function create_live_model(
 			read?.env_override === false ? undefined : env_selection(),
 		);
 
-	const resolve = async (audio = false) => {
+	const resolve = async (attachment = false) => {
 		const models = with_request_settings(
 			await models_now(),
-			audio ? { requests: read?.requests } : (read ?? {}),
+			attachment ? { requests: read?.requests } : (read ?? {}),
 		);
 
 		const { model, reasoning } = await models.resolve(active());
@@ -114,10 +114,11 @@ function create_live_model(
 			signal,
 			on_text,
 			on_thinking,
-			audio,
+			attachment,
 			on_thinking_end,
 		) => {
-			const { models, chosen, reasoning } = await resolve(!!audio);
+			const { models, chosen, reasoning } =
+				await resolve(!!attachment);
 
 			signal.throwIfAborted();
 
@@ -133,7 +134,8 @@ function create_live_model(
 					toolChoice: 'auto',
 					reasoning,
 					onPayload: (payload) => request_reasoning_summary(payload),
-					...(audio && audio_options(chosen, audio, active)),
+					...(attachment &&
+						attachment_options(chosen, attachment, active)),
 				},
 			);
 
@@ -161,8 +163,6 @@ function create_live_model(
 	);
 
 	return {
-		prepare_audio: (wav, target) =>
-			prepare_audio(wav, target, active()),
 		reply: (input) => model.reply(input),
 		breakdown: (messages) => model.breakdown?.(messages),
 		plan_compaction: compaction_plan,
@@ -171,8 +171,6 @@ function create_live_model(
 }
 
 export { create_live_model };
-
-export { supports_audio } from './audio.ts';
 
 export { fast_mode } from './request/speed.ts';
 

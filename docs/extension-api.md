@@ -15,7 +15,7 @@ types it references without downloading a package or checking out the
 source.
 
 - [Commands and terminal UI](extension-ui.md): add slash commands, F2
-  settings, forms, views, keyboard shortcuts, audio or themes.
+  settings, forms, views, keyboard shortcuts, attachments or themes.
 - [Sessions and agents](extension-sessions.md): read history, call
   tools,
   [run background tasks](extension-sessions.md#run-a-background-command),

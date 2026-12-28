@@ -3,7 +3,7 @@ import { ExtensionLoader } from '@svarness/app/extensions/load';
 import { command_output } from '@svarness/app/extensions/registered/command';
 import type { UserExtensions } from '@svarness/app/extensions/registry';
 import {
-	extension_audio,
+	extension_attachments,
 	extension_session,
 	type CommandSession,
 } from '@svarness/app/extensions/session';
@@ -113,9 +113,9 @@ export class UserSlot {
 			storage: this.#loader.settings.storage(id, signal),
 			secrets: this.#loader.secrets(source, signal),
 			composer: turn ? undefined : this.host?.draft?.(signal),
-			audio:
+			attachments:
 				!turn && this.command_host && this.host?.main?.()
-					? extension_audio(
+					? extension_attachments(
 							this.command_host,
 							signal,
 							() => !!this.host?.main?.(),

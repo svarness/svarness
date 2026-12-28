@@ -1,5 +1,4 @@
 import type {
-	AudioTarget,
 	ChatMessage,
 	ChatModel,
 	ConversationPhase,
@@ -9,7 +8,7 @@ import type {
 	QueueMail,
 	ReplyEnd,
 	ShellTaskRequest,
-	TurnAudio,
+	TurnAttachment,
 	UserInput,
 	WidgetRecord,
 	WidgetSource,
@@ -139,18 +138,10 @@ export class Conversation {
 		return this.send_batch([{ text, images, commands }]);
 	}
 
-	send_audio(wav: Uint8Array, target: AudioTarget, text = '') {
-		this.require_idle('sending audio');
-
-		if (this.#disposed || !this.#model.prepare_audio)
-			throw new Error('This conversation cannot send audio.');
-		const audio = this.#model.prepare_audio(wav, target);
-		const note = `[Voice note]\n${text.trim()}`;
-
-		return this.send_batch([{ text: note }], audio);
-	}
-
-	async send_batch(items: readonly UserInput[], audio?: TurnAudio) {
+	async send_batch(
+		items: readonly UserInput[],
+		attachment?: TurnAttachment,
+	) {
 		if (this.#disposed || this.phase !== 'idle') return;
 		const user = joined_message(items);
 
@@ -160,13 +151,13 @@ export class Conversation {
 		this.phase = 'replying';
 		this.run_started_at = Date.now();
 
-		return this.#respond(user, [], audio);
+		return this.#respond(user, [], attachment);
 	}
 
 	async #respond(
 		user: ChatMessage,
 		replies: ChatMessage[],
-		audio?: TurnAudio,
+		attachment?: TurnAttachment,
 	): Promise<boolean | undefined> {
 		const { report } = this.#options;
 		const history = sent_messages([...this.messages, user]);
@@ -181,7 +172,7 @@ export class Conversation {
 		try {
 			await this.#model.reply({
 				messages: $state.snapshot(history),
-				audio,
+				attachment,
 				signal,
 				steer: () => {
 					if (!live() || signal.aborted) return [];

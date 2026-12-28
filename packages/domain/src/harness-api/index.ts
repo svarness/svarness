@@ -69,6 +69,11 @@ export type ExtensionJsonObject = {
 	readonly [key: string]: ExtensionJson;
 };
 
+/** One provider-native content part, sent only with the current turn. */
+export type ExtensionAttachment = ExtensionJsonObject & {
+	readonly type: string;
+};
+
 export type ExtensionToolCall = {
 	name: string;
 	input: ExtensionJsonObject;
@@ -245,8 +250,10 @@ export type ExtensionContext = {
 	readonly secrets: ExtensionSecrets;
 	readonly session?: ExtensionSession;
 	readonly composer?: ExtensionComposer;
-	readonly audio?: {
-		send(wav: Uint8Array, text?: string): Promise<void>;
+	readonly attachments?: {
+		readonly provider: string;
+		readonly model: string;
+		send(text: string, part: ExtensionAttachment): Promise<void>;
 	};
 	set_status(text: string): void;
 	after_command(callback: () => void): void;

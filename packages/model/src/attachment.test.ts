@@ -4,22 +4,19 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { zstdDecompressSync } from 'node:zlib';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
-import { audio_options, prepare_audio } from './audio.ts';
-import {
-	create_live_model,
-	open_model_access,
-	supports_audio,
-} from './index.ts';
+import { attachment_options } from './attachment.ts';
+import { create_live_model, open_model_access } from './index.ts';
 
-const openai = { provider: 'openai', model: 'gpt-6.3-astra' };
+const openai = { provider: 'openai', model: 'gpt-6.2-sol' };
 const codex = { ...openai, provider: 'openai-codex' };
 
-const wav = Buffer.from(
-	'524946462800000057415645666d74201000000001000100803e0000007d0000020010006461746104000000aabbccdd',
-	'hex',
-);
+const data = 'data:application/pdf;base64,JVBERi0xLjQK';
 
-const data = wav.toString('base64');
+const part = {
+	type: 'input_file',
+	filename: 'notes.pdf',
+	file_data: data,
+};
 
 function response(tool: boolean) {
 	const item = tool
@@ -54,7 +51,7 @@ function response(tool: boolean) {
 
 async function offline(provider: string, fail = false) {
 	const dir = mkdtempDisposableSync(
-		join(tmpdir(), 'svarness-audio-'),
+		join(tmpdir(), 'svarness-attachment-'),
 	);
 
 	onTestFinished(() => dir.remove());
@@ -136,6 +133,11 @@ async function offline(provider: string, fail = false) {
 
 	return {
 		chat,
+		send: () =>
+			chat.send_batch([{ text: 'Read the file' }], {
+				...target,
+				part,
+			}),
 		target,
 		bodies,
 		contexts,
@@ -146,14 +148,13 @@ async function offline(provider: string, fail = false) {
 	};
 }
 
-test('a malformed user item cannot redirect audio to the next message', async () => {
+test('a malformed user item cannot redirect an attachment to the next message', async () => {
 	const { access } = await offline(openai.provider);
 	const { model } = await access.resolve(openai);
-	const base64 = vi.fn(() => data);
 
-	const { onPayload: on_payload } = audio_options(
+	const { onPayload: on_payload } = attachment_options(
 		model,
-		{ provider: openai.provider, user: 0, base64 },
+		{ ...openai, user: 0, part },
 		() => openai,
 	);
 
@@ -161,23 +162,20 @@ test('a malformed user item cannot redirect audio to the next message', async ()
 
 	expect(() =>
 		on_payload?.({ model: openai.model, input }, model),
-	).toThrow(/Cannot attach audio/);
-	expect(base64).not.toHaveBeenCalled();
+	).toThrow(/Cannot attach content/);
 });
 
 test.each([openai.provider, codex.provider])(
-	'%s gets one WAV per tool round, attached to the original message only',
+	'%s gets one attachment per tool round, attached to the original message only',
 	async (provider) => {
-		const { chat, target, bodies, contexts, model } =
+		const { chat, send, target, bodies, contexts, model } =
 			await offline(provider);
 
 		chat.restore([
 			{ role: 'user', text: 'Earlier' },
 			{ role: 'assistant', text: 'OK' },
 		]);
-		const bytes = Buffer.from(wav);
-		const sent = chat.send_audio(bytes, target, 'Listen');
-		bytes.fill(0);
+		const sent = send();
 		chat.enqueue('Also', [], 'steer');
 		await sent;
 		expect(chat.error).toBeUndefined();
@@ -185,15 +183,12 @@ test.each([openai.provider, codex.provider])(
 
 		for (const body of bodies) {
 			expect(body).not.toContain('prompt_cache_key');
-			expect(body.match(/input_audio/g)).toHaveLength(1);
+			expect(body.match(/input_file/g)).toHaveLength(1);
 			expect(JSON.parse(body).input).toContainEqual({
 				role: 'user',
 				content: [
-					{ type: 'input_text', text: '[Voice note]\nListen' },
-					{
-						type: 'input_audio',
-						audio_url: `data:audio/wav;base64,${data}`,
-					},
+					{ type: 'input_text', text: 'Read the file' },
+					part,
 				],
 			});
 		}
@@ -217,9 +212,9 @@ test.each([openai.provider, codex.provider])(
 );
 
 test.each([codex.provider, openai.provider])(
-	'Fast requests priority and preserves %s audio across speed changes',
+	'Fast requests priority and preserves %s attachments across speed changes',
 	async (provider) => {
-		const { chat, target, bodies, requests, list } =
+		const { chat, send, bodies, requests, list } =
 			await offline(provider);
 
 		requests.fast_for = () => true;
@@ -228,7 +223,7 @@ test.each([codex.provider, openai.provider])(
 
 			return 'files';
 		});
-		await chat.send_audio(wav, target);
+		await send();
 		expect(chat.error).toBeUndefined();
 		expect(bodies).toHaveLength(2);
 		expect(bodies[0]).toContain(data);
@@ -237,47 +232,12 @@ test.each([codex.provider, openai.provider])(
 	},
 );
 
-test('a three-minute voice note is not subject to the image size limit', () => {
-	const note = Buffer.alloc(44 + 3 * 60 * 32_000);
-	wav.copy(note);
-	note.writeUInt32LE(note.length - 8, 4);
-	note.writeUInt32LE(note.length - 44, 40);
-
-	const audio = prepare_audio(note, codex, codex);
-	expect(Buffer.byteLength(audio.base64(), 'base64')).toBe(
-		note.length,
+test('switching providers cannot redirect an attachment', async () => {
+	const { chat, send, target, bodies } = await offline(
+		openai.provider,
 	);
-});
 
-test('unsupported destinations and malformed WAVs fail before submission', async () => {
-	const { chat, bodies } = await offline(openai.provider);
-
-	for (const target of [
-		{ ...openai, model: 'other' },
-		{ ...openai, provider: 'other' },
-	]) {
-		expect(supports_audio(target)).toBe(false);
-		expect(() => chat.send_audio(wav, target)).toThrow(/Astra/);
-	}
-
-	expect(() => chat.send_audio(wav, codex)).toThrow(/Astra/);
-
-	for (const bytes of [wav.subarray(0, 44), Buffer.alloc(48)])
-		expect(() => chat.send_audio(bytes, openai)).toThrow(/WAV/);
-
-	for (const offset of [4, 20, 22, 24, 34, 40]) {
-		const bad = Buffer.from(wav);
-		bad[offset]++;
-		expect(() => chat.send_audio(bad, openai)).toThrow(/WAV/);
-	}
-
-	expect(chat.messages).toEqual([]);
-	expect(bodies).toEqual([]);
-});
-
-test('switching between supported providers cannot redirect a recording', async () => {
-	const { chat, target, bodies } = await offline(openai.provider);
-	const sent = chat.send_audio(wav, target);
+	const sent = send();
 	target.provider = codex.provider;
 	await sent;
 	expect(chat.error).toMatch(/destination changed/);
@@ -285,24 +245,24 @@ test('switching between supported providers cannot redirect a recording', async 
 	expect(bodies).toEqual([]);
 });
 
-test('a model change during a tool call blocks the next audio request', async () => {
-	const { chat, target, bodies, list } = await offline(
+test('a model change during a tool call blocks the next attachment request', async () => {
+	const { chat, send, target, bodies, list } = await offline(
 		codex.provider,
 	);
 
 	list.mockImplementation(async () => {
-		target.provider = openai.provider;
+		target.model = 'gpt-6.1-sol';
 
 		return 'files';
 	});
-	await chat.send_audio(wav, target);
+	await send();
 	expect(chat.error).toMatch(/destination changed/);
 	expect(bodies).toHaveLength(1);
 	expect(JSON.stringify(chat.messages)).not.toContain(data);
 });
 
 test('an echoed failed request stays out of diagnostics and history', async () => {
-	const { chat, bodies } = await offline(openai.provider, true);
+	const { chat, send, bodies } = await offline(openai.provider, true);
 	vi.stubEnv('SVARNESS_DEBUG_PAYLOAD', '1');
 
 	const debug = vi
@@ -313,7 +273,7 @@ test('an echoed failed request stays out of diagnostics and history', async () =
 		debug.mockRestore();
 		vi.unstubAllEnvs();
 	});
-	await chat.send_audio(wav, openai);
+	await send();
 	expect(bodies[0]).toContain(data);
 	expect(chat.messages).toEqual([]);
 	expect(chat.error).toMatch(/Model request failed/);

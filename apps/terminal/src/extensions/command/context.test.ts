@@ -1,6 +1,6 @@
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { open_test_session } from '@svarness/app/test/session';
-import type { ChatModel } from '@svarness/domain';
+import type { ChatModel, TurnAttachment } from '@svarness/domain';
 import type {
 	ExtensionContext,
 	ExtensionSessionEnd,
@@ -34,15 +34,11 @@ async function command_fixture() {
 		access,
 	);
 
-	const sent: string[] = [];
+	const sent: TurnAttachment[] = [];
 
 	const model: ChatModel = {
-		prepare_audio: (bytes, target) => ({
-			provider: target.provider!,
-			base64: () => Buffer.from(bytes).toString('base64'),
-		}),
-		async reply({ audio, on_event }) {
-			if (audio) sent.push(audio.base64());
+		async reply({ attachment, on_event }) {
+			if (attachment) sent.push(attachment);
 			on_event({ type: 'text', delta: 'Received' });
 		},
 	};
@@ -74,7 +70,7 @@ async function command_fixture() {
 		(api) => {
 			api.register_command({
 				name: 'listen',
-				description: 'Test recording',
+				description: 'Test attachment',
 				run(_, ctx) {
 					received = ctx;
 				},
@@ -107,32 +103,37 @@ async function command_fixture() {
 	};
 }
 
-const astra = { provider: 'openai-codex', model: 'gpt-6.3-astra' };
-const sample = Uint8Array.of(1, 2, 3);
+const destination = {
+	provider: 'openai-codex',
+	model: 'gpt-6.2-sol',
+};
 
-test('a live slash command gets the active session and audio, but model hooks get neither', async () => {
+const sample = { type: 'input_file', file_id: 'file-123' };
+
+test('a live slash command gets the active session and attachments, but model hooks get neither', async () => {
 	const { slot, settings, command, sent, latest } =
 		await command_fixture();
 
-	expect((await command()).audio).toBeUndefined();
-	settings.session_model.select(astra);
+	expect((await command()).attachments).toBeUndefined();
+	settings.session_model.select(destination);
 	const ctx = await command();
 
-	expect(ctx.session?.model()).toMatchObject(astra);
-	await ctx.audio!.send(sample, 'Listen');
-	expect(sent).toEqual(['AQID']);
+	expect(ctx.session?.model()).toMatchObject(destination);
+	expect(ctx.attachments).toMatchObject(destination);
+	await ctx.attachments!.send('Read this', sample);
+	expect(sent).toEqual([{ ...destination, part: sample }]);
 	expect(ctx.session?.history()).toMatchObject([
-		{ role: 'user', text: expect.stringContaining('Listen') },
+		{ role: 'user', text: 'Read this' },
 		{ role: 'assistant', text: 'Received' },
 	]);
-	await expect(ctx.audio!.send(sample)).rejects.toThrow(
-		/conversation changed/,
-	);
+	await expect(
+		ctx.attachments!.send('Read this', sample),
+	).rejects.toThrow(/conversation changed/);
 	await slot.hooks.before!(
 		{ name: 'read', input: {} },
 		new AbortController().signal,
 	);
-	expect(latest().audio).toBeUndefined();
+	expect(latest().attachments).toBeUndefined();
 	expect(latest().session).toBeUndefined();
 	expect(latest().composer).toBeUndefined();
 });
@@ -286,23 +287,39 @@ test('session events follow live identities without Agents and stop on unload', 
 	]);
 });
 
-test('changing chat or leaving the composer invalidates a pending recording', async () => {
+test('changing the selected model invalidates an attachment before submission', async () => {
+	const { settings, command, sent } = await command_fixture();
+	settings.session_model.select(destination);
+	const ctx = await command();
+	settings.session_model.select({
+		...destination,
+		model: 'gpt-6.1-sol',
+	});
+	await expect(
+		ctx.attachments!.send('Read this', sample),
+	).rejects.toThrow(/conversation changed/);
+	expect(sent).toEqual([]);
+});
+
+test('changing chat or leaving the composer invalidates a pending attachment', async () => {
 	const { settings, slot, services, command, blur, sent } =
 		await command_fixture();
 
-	settings.session_model.select(astra);
+	settings.session_model.select(destination);
 	const first = await command();
-	first.set_status('Recording');
+	first.set_status('Attaching');
 	services.new_session();
 	expect(first.signal.aborted).toBe(true);
 	expect(slot.status.size).toBe(0);
-	await expect(first.audio!.send(sample)).rejects.toThrow();
+	await expect(
+		first.attachments!.send('Read this', sample),
+	).rejects.toThrow();
 	expect(() => first.session!.history()).toThrow();
 	const next = await command();
 	blur();
-	await expect(next.audio!.send(sample)).rejects.toThrow(
-		/conversation changed/,
-	);
-	expect((await command()).audio).toBeUndefined();
+	await expect(
+		next.attachments!.send('Read this', sample),
+	).rejects.toThrow(/conversation changed/);
+	expect((await command()).attachments).toBeUndefined();
 	expect(sent).toEqual([]);
 });

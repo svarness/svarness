@@ -30,8 +30,9 @@ What happens:
   is left, nothing happens.
 - If what is kept still leaves too little room, or the summary fails,
   a turn goes on without another summary until a request does not fit.
-  A turn started by a [voice note](talk.md) compacts only after it
-  ends.
+  A turn with an
+  [extension attachment](extension-ui.md#send-an-attachment) compacts
+  only after it ends.
 - The current model gets a text transcript with tool calls and the
   first 2,000 characters of each result, without thinking blocks or
   image data. It writes a structured summary without a thinking

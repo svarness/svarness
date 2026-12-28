@@ -17,7 +17,6 @@ import type {
 } from '@svarness/domain/harness-api';
 import {
 	parse_model_id,
-	supports_audio,
 	task_tool_names,
 	type ModelAccess,
 	type run_call,
@@ -228,33 +227,47 @@ export async function configured_models(
 	}
 }
 
-export function extension_audio(
+export function extension_attachments(
 	host: Pick<CommandSession, 'settings' | 'chat' | 'session'>,
 	signal: AbortSignal,
 	focused: () => boolean,
-): ExtensionContext['audio'] {
-	const target = selected_model(host);
+): ExtensionContext['attachments'] {
+	const { provider, model } = selected_model(host);
 	const { chat } = host;
 
-	if (!supports_audio(target) || chat.phase !== 'idle') return;
+	if (!provider || !model || chat.phase !== 'idle') return;
 	const id = host.session();
 	const messages = chat.messages;
 	const last = messages.at(-1);
 
 	return {
-		async send(wav, text) {
+		provider,
+		model,
+		async send(text, part) {
 			signal.throwIfAborted();
+			const current = selected_model(host);
 
 			if (
 				!focused() ||
 				host.session() !== id ||
 				chat.messages !== messages ||
-				messages.at(-1) !== last
+				messages.at(-1) !== last ||
+				current.model !== model ||
+				current.provider !== provider
 			)
 				throw new Error(
-					'The conversation changed. Recording not sent.',
+					'The conversation changed. Attachment not sent.',
 				);
-			await chat.send_audio(wav, target, text);
+			chat.require_idle('sending an attachment');
+
+			const sent = await chat.send_batch([{ text }], {
+				provider,
+				model,
+				part: structuredClone(part),
+			});
+
+			if (!sent)
+				throw new Error(chat.error || 'Attachment not sent.');
 		},
 	};
 }

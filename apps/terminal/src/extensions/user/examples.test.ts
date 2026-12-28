@@ -1,5 +1,9 @@
+import { scripted_assistant_message } from '@svarness/ai/testing';
 import { Questions } from '@svarness/app/questions';
+import { test_stores } from '@svarness/app/test/stores';
+import { Conversation } from '@svarness/core';
 import type { HookedCall } from '@svarness/domain';
+import { bind_model } from '@svarness/model';
 import { symlinkSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
@@ -7,6 +11,7 @@ import {
 	documented_extension,
 	extension_workspace,
 } from '../../test/extensions.ts';
+import { extension_ports } from '../index.ts';
 import { load_user_extensions } from './index.ts';
 
 async function example(file: string) {
@@ -39,6 +44,7 @@ async function example(file: string) {
 
 	return {
 		cwd: workspace.cwd,
+		ports: extension_ports({ user: slot, questions }),
 		asked,
 		approve: () => (answer = 'Yes'),
 		before: (name: string, input: HookedCall['input']) =>
@@ -48,6 +54,42 @@ async function example(file: string) {
 			),
 	};
 }
+
+test('the trivia example splits streamed text before display and restore', async () => {
+	const { ports } = await example('trivia.ts');
+
+	const prompt =
+		'Give me a trivia pair as Q: question then A: answer on a new line.';
+
+	const during: string[] = [];
+	let chunks = ['Q: Capital of Peru?\nA', ': Lima'];
+
+	const chat = new Conversation({
+		...ports,
+		model: bind_model(async (_, _signal, write) => {
+			for (const chunk of chunks) {
+				write?.(chunk);
+				during.push(chat.messages.at(-1)!.text);
+			}
+
+			return scripted_assistant_message(chunks.join(''));
+		}),
+	});
+
+	onTestFinished(() => chat.dispose());
+	await chat.send(prompt);
+	expect(during).toEqual(['', '']);
+	const visible = () => chat.messages.map((message) => message.text);
+	expect(visible()).toEqual(['Capital of Peru?', 'Lima']);
+	const { history } = test_stores();
+	history.save('w', 's', chat.messages);
+	chat.restore(history.load('w', 's')!);
+	expect(visible()).toEqual(['Capital of Peru?', 'Lima']);
+
+	chunks = ['No pair.'];
+	await chat.send(prompt);
+	expect(visible().slice(-2)).toEqual([prompt, 'No pair.']);
+});
 
 test('file approval is per call, including one prompt for a batch', async () => {
 	const { before, approve, asked } = await example(

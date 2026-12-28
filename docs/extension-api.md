@@ -38,6 +38,28 @@ hooks during setup.
   after an edit check or if setup fails. Cleanup runs even when
   another cleanup throws. Unload does not wait for promises.
 
+## Transform messages
+
+`api.on('message_transform', handler)` runs synchronously on each
+assistant text chunk, before display and storage. Return
+`{ assistant: text }` to replace that chunk, `{ assistant: '' }` to
+suppress it, or nothing to pass it through. Handlers run in
+registration order. Each sees the previous handler's result. Tool
+calls, thinking and activity markers are not text chunks.
+
+`user` is the text of the user message for this reply. Return
+`{ user: text }` to replace it when the request completes. Later
+chunks see the proposed replacement. You can return both fields
+together. The hook cannot edit earlier messages.
+
+Use `stream` as a `WeakMap` key to
+[buffer split text](extension-examples.md#split-a-question-and-answer).
+Each model request gets a new key, including retries and requests
+after tools. A successful request ends with `final: true` and an empty
+`assistant` chunk. Return any remaining text then. Stopped or
+discarded requests don't flush. Steering starts a new user and
+assistant pair.
+
 ## Handle tools and results
 
 - `api.on('tool_call', handler)` runs before a tool, including a

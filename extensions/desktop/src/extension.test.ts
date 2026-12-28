@@ -16,7 +16,7 @@ import type {
 	ExtensionTool,
 } from 'svarness';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
-import desktop from '../src/extension.ts';
+import desktop from './extension.ts';
 
 const pixel =
 	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
@@ -30,7 +30,7 @@ function harness(consent: 'allow' | 'wait' | 'deny' = 'allow') {
 		dir.remove();
 	});
 	const helper = join(dir.path, 'helper.ts');
-	copyFileSync(new URL('./helper.ts', import.meta.url), helper);
+	copyFileSync(new URL('../test/helper.ts', import.meta.url), helper);
 	chmodSync(helper, 0o700);
 	// Even a fallback to `desktop` on PATH must never reach a real helper.
 	symlinkSync(process.execPath, join(dir.path, 'node'));

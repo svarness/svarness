@@ -27,9 +27,9 @@ turns the others off without clearing their settings. Use
 ## Shortcuts
 
 - Hold Space for 300 ms to record; release to stop. A quick tap is
-  still a space. Terminals with the kitty keyboard protocol report the
-  release; in others, recording stops 180 ms after the key stops
-  repeating.
+  still a space. If the terminal doesn't report key releases, press
+  Enter to send a voice note. Only dictation treats a 180 ms gap in
+  repeated plain spaces as a release.
 - `/talk` starts recording without holding; Space or Enter stops it.
   Esc or losing composer focus cancels either way, including while
   dictation is still transcribing.
@@ -57,10 +57,10 @@ select _Native audio_ in `/talk setup`. Talk uses the chat provider's
 sign-in. If the chat is busy or the model does not support audio, Talk
 does not record or fall back to dictation.
 
-Talk shows
-[OpenAI’s 20-minute limit per recording](https://developers.openai.com/api/docs/guides/audio-understanding#formats-and-limits)
-while recording and in `/talk status`. It does not stop the microphone
-or truncate the recording at that limit. Talk sends the WAV as an
+The composer counts down the audio captured against
+[OpenAI’s 20-minute limit per recording](https://developers.openai.com/api/docs/guides/audio-understanding#formats-and-limits).
+At the limit, Talk keeps recording without truncating or sending.
+`/talk status` also shows the limit. Talk sends the WAV as an
 [attachment](extension-ui.md#send-an-attachment) for the current turn
 only. History shows `[Voice note]`.
 

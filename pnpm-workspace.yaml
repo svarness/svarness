@@ -18,7 +18,7 @@ catalog:
   '@lucide/svelte': ^1.90.0
   '@mdsvex/parse': 1.2.0
   '@opentui/core': ^0.9.18
-  '@oxlint/plugins': 1.98.0
+  '@oxlint/plugins': 1.99.0
   '@resvg/resvg-js': ^2.6.2
   '@resvg/resvg-wasm': 2.6.2
   '@silvia-odwyer/photon-node': 0.3.4

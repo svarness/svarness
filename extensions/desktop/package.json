@@ -1,0 +1,51 @@
+{
+	"name": "@svarness/desktop",
+	"version": "0.0.0",
+	"description": "Share a Wayland desktop with Svarness agents for screenshots and input.",
+	"keywords": [
+		"svarness",
+		"svarness-extension",
+		"wayland"
+	],
+	"homepage": "https://github.com/svarness/svarness/tree/main/extensions/desktop#readme",
+	"bugs": {
+		"url": "https://github.com/svarness/svarness/issues"
+	},
+	"license": "MIT",
+	"author": "Scott Spence",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/svarness/svarness.git",
+		"directory": "extensions/desktop"
+	},
+	"files": [
+		"dist",
+		"README.md",
+		"CHANGELOG.md"
+	],
+	"type": "module",
+	"publishConfig": {
+		"access": "public"
+	},
+	"scripts": {
+		"build": "vp pack --no-config src/extension.ts",
+		"test": "vp test run",
+		"prepack": "npm run build",
+		"check:api": "tsc"
+	},
+	"devDependencies": {
+		"@types/node": "26.6.12",
+		"typescript": "7.1.2",
+		"vite-plus": "1.12.0"
+	},
+	"engines": {
+		"node": ">=26.4"
+	},
+	"svarness": {
+		"displayName": "Desktop",
+		"image": "https://svarness.com/og/extension-desktop.png",
+		"extensions": [
+			"./dist/extension.mjs"
+		]
+	}
+}

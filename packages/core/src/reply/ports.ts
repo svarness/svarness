@@ -40,6 +40,26 @@ export function reply_ports(
 
 	return {
 		checkpoint: () => checkpoint(at()),
+		transform() {
+			const transform = options.message_transform?.();
+
+			if (!transform) return;
+			// Steering appends a new pair. Bind this stream to its own user.
+			const owner = chat.messages.at(-2)!;
+			const stream = Object.freeze({});
+			let user = owner.text;
+
+			return (assistant, final) => {
+				if (!live() || turn_signal.aborted) return assistant;
+				const next = transform({ stream, user, assistant, final });
+				user = next?.user ?? user;
+
+				// Discarded requests must not change the prompt on retry.
+				if (final) owner.text = user;
+
+				return next?.assistant ?? assistant;
+			};
+		},
 		on_round: (round) => live() && record_round(at(), round),
 		on_event: (event) =>
 			live() && record_reply_event(chat, at(), event),

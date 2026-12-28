@@ -316,6 +316,16 @@ export type ToolResultHandler = (
 	ctx: ExtensionContext,
 ) => ExtensionAnswer<{ text: string }>;
 
+/** One provider request, before paragraph separators and tool activity. */
+export type MessageTransformHandler = (event: {
+	/** Opaque identity for buffering across chunks of this request. */
+	readonly stream: object;
+	readonly user: string;
+	/** The next text chunk, or an empty string on the final call. */
+	readonly assistant: string;
+	readonly final: boolean;
+}) => { user?: string; assistant?: string } | void;
+
 export type FilesChangedHandler = (
 	changes: { files: readonly string[] },
 	ctx: ExtensionContext,
@@ -352,6 +362,7 @@ export type ExtensionEvents = {
 	key: ExtensionKeyHandler;
 	tool_call: ToolCallHandler;
 	tool_result: ToolResultHandler;
+	message_transform: MessageTransformHandler;
 	files_changed: FilesChangedHandler;
 	dispose: () => void;
 };

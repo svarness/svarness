@@ -314,6 +314,45 @@ export default function (api: HarnessApi) {
 }
 ```
 
+## Split a question and answer
+
+Send
+`Give me a trivia pair as Q: question then A: answer on a new line.`
+The [message transform](extension-api.md#transform-messages) waits for
+the whole reply, then puts the question in place of that prompt and
+leaves just the answer below it. Other prompts stream normally.
+
+```ts
+// trivia.ts
+import type { HarnessApi } from 'svarness';
+
+export default function (api: HarnessApi) {
+	const pending = new WeakMap<object, string>();
+	const prompt =
+		'Give me a trivia pair as Q: question then A: answer on a new line.';
+
+	api.on(
+		'message_transform',
+		({ stream, user, assistant, final }) => {
+			if (user !== prompt) return;
+			const text = (pending.get(stream) ?? '') + assistant;
+
+			if (!final) {
+				pending.set(stream, text);
+
+				return { assistant: '' };
+			}
+
+			const pair = /^Q: (.+)\nA: (.+)$/s.exec(text);
+
+			return pair
+				? { user: pair[1], assistant: pair[2] }
+				: { assistant: text };
+		},
+	);
+}
+```
+
 ## Mask likely secrets in tool results
 
 Replace text before the model sees it. This does not change files,

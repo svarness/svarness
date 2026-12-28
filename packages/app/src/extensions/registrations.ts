@@ -63,6 +63,7 @@ export class FileRegistrations {
 	readonly trust: Handlers['project_trust'] = [];
 	readonly calls: Handlers['tool_call'] = [];
 	readonly results: Handlers['tool_result'] = [];
+	readonly transforms: Handlers['message_transform'] = [];
 	readonly reports: Handlers['files_changed'] = [];
 	readonly cleanup: Handlers['dispose'] = [];
 	readonly #offers = new Map<string, unknown[]>();
@@ -78,6 +79,7 @@ export class FileRegistrations {
 	readonly #handlers: Handlers = {
 		tool_call: this.calls,
 		tool_result: this.results,
+		message_transform: this.transforms,
 		files_changed: this.reports,
 		key: this.keys,
 		user_sent: this.user_sent,

@@ -269,6 +269,10 @@ export type ReplyInput = {
 	signal: AbortSignal;
 	on_event: (event: ReplyEvent) => void;
 	on_round?: (round: readonly unknown[]) => void;
+	/** Open a fresh text transform for each request, including retries. */
+	transform?: () =>
+		| ((delta: string, final: boolean) => string)
+		| undefined;
 	/** Save the start of a streamed request. Call the returned function to discard its output before retrying. */
 	checkpoint?: () => () => void;
 	on_change?: (

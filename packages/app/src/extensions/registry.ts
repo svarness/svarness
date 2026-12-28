@@ -7,6 +7,7 @@ import type {
 	ExtensionSession,
 	ExtensionSessionStart,
 	HarnessApi,
+	MessageTransformHandler,
 } from '@svarness/domain/harness-api';
 import type { Theme } from '@svarness/presentation';
 import { createSubscriber } from 'svelte/reactivity';
@@ -575,6 +576,30 @@ export class UserExtensions {
 			context,
 			this.notify,
 		);
+	}
+
+	get message_transform(): MessageTransformHandler | undefined {
+		if (!this.#files.some((file) => file.transforms.length)) return;
+
+		return ({ user, assistant, stream, final }) => {
+			for (const { file, transforms } of this.#files)
+				for (const handler of transforms) {
+					try {
+						const next = handler({ user, assistant, stream, final });
+
+						if (v.is(v.string(), next?.user)) user = next.user;
+
+						if (v.is(v.string(), next?.assistant))
+							assistant = next.assistant;
+					} catch (error) {
+						this.notify(
+							`Extension message transform failed: ${file}: ${String(error)}`,
+						);
+					}
+				}
+
+			return { user, assistant };
+		};
 	}
 
 	async report(

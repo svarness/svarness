@@ -57,7 +57,7 @@ catalog:
   opentype.js: ^2.0.0
   playwright: ^1.65.2
   proper-lockfile: 4.1.2
-  quickjs-wasi: 3.6.2
+  quickjs-wasi: 3.11.0
   schema-dts: 2.1.0
   string-width: 9.0.0
   svead: 0.2.0

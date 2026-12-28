@@ -322,8 +322,8 @@ catalogs:
       specifier: 4.1.2
       version: 4.1.2
     quickjs-wasi:
-      specifier: 3.6.2
-      version: 3.6.2
+      specifier: 3.11.0
+      version: 3.11.0
     schema-dts:
       specifier: 2.1.0
       version: 2.1.0
@@ -559,7 +559,7 @@ importers:
         version: 0.3.4
       quickjs-wasi:
         specifier: 'catalog:'
-        version: 3.6.2
+        version: 3.11.0
       string-width:
         specifier: 'catalog:'
         version: 9.0.0
@@ -935,7 +935,7 @@ importers:
     dependencies:
       quickjs-wasi:
         specifier: 'catalog:'
-        version: 3.6.2
+        version: 3.11.0
     devDependencies:
       '@types/node':
         specifier: 'catalog:'
@@ -3347,8 +3347,9 @@ packages:
   proper-lockfile@4.1.2:
     resolution: {integrity: sha512-TjNPblN4BwAWMXU8s9AEz4JmQxnD1NNL7bNOY/AKUzyamc379FWASUhc/K1pL2noVb+XmZKLL68cjzLsiOAMaA==}
 
-  quickjs-wasi@3.6.2:
-    resolution: {integrity: sha512-FCqGtGOrMgzUiIrMNMA2YnsOxCNwo31dzqXvclXUC6xeT35NJLKXQJsvbeCTjvoFAwZgEAPg8U6+KAPDGXn8Mg==}
+  quickjs-wasi@3.11.0:
+    resolution: {integrity: sha512-LGEyQtRQvE9d0gJAoQaHnuh3jIPjbosgkexFuJVqN4Yj5yNtRyIHGnTiifnXL0IIGMu9Ejf3dcO9CNPFIs1YlQ==}
+    engines: {node: '>=20'}
 
   react-is@17.0.2:
     resolution: {integrity: sha512-w2GsyukL62IJnlaff/nRegPQR94C/XXamvMWmSHRJ4y7Ts/4ocGRmTHvOs8PSE6pB3dWOrD/nueuU5sduBsQ4w==}
@@ -5415,7 +5416,7 @@ snapshots:
       retry: 0.12.0
       signal-exit: 3.0.7
 
-  quickjs-wasi@3.6.2: {}
+  quickjs-wasi@3.11.0: {}
 
   react-is@17.0.2: {}
 

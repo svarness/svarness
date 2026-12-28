@@ -1,5 +1,13 @@
 # @svarness/talk
 
+## 0.3.0
+
+### Minor Changes
+
+- 928858f: Show OpenAI’s 20-minute limit while recording and in `/talk status`.
+  Native voice notes now require a CLI with `ctx.attachments`. Dictation
+  is unchanged.
+
 ## 0.2.4
 
 ### Patch Changes

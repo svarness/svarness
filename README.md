@@ -150,7 +150,7 @@ default. Ask for “this project only” to limit the installation.
   one project or every project.
 - [Write your first extension](docs/custom-extensions.md). Use the
   [extension API](docs/extension-api.md) for commands, tools, prompts,
-  composer keys, audio, settings, themes or sandbox providers.
+  composer keys, attachments, settings, themes or sandbox providers.
 - Connect [MCP servers](docs/mcp.md) and give the model access to
   [language-server diagnostics, definitions and references](docs/lsp.md).
 - [Project trust](docs/trust.md) controls whether a project can add

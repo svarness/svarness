@@ -19,6 +19,7 @@ import type {
 	JsonObject,
 	ToolOutcome,
 } from './extra-tools.ts';
+import type { ExtensionAttachment } from './harness-api/index.ts';
 import type { MessageDisplay } from './harness-api/session.ts';
 import type { ViewRecord } from './harness-api/view.ts';
 import type { ImageAttachment } from './image.ts';
@@ -251,12 +252,14 @@ export type ReplyEvent =
 	| ({ type: 'tool_end' } & ToolRecord & { detail?: ToolDetail })
 	| ({ type: 'request' } & RequestRecord);
 
-export type AudioTarget = { provider?: string; model?: string };
-
-export type TurnAudio = { provider: string; base64(): string };
+export type TurnAttachment = {
+	provider: string;
+	model: string;
+	part: ExtensionAttachment;
+};
 
 export type ReplyInput = {
-	audio?: TurnAudio;
+	attachment?: TurnAttachment;
 	on_prompt?: (prompt: string) => void;
 	messages: readonly ChatMessage[];
 	signal: AbortSignal;
@@ -395,7 +398,6 @@ export type TurnOutcome =
 	  };
 
 export type ChatModel = {
-	prepare_audio?(wav: Uint8Array, target: AudioTarget): TurnAudio;
 	reply(input: ReplyInput): Promise<void>;
 	outcome?(turn_ordinal: number, outcome: TurnOutcome): void;
 	suggest?(input: SuggestInput): Promise<string | undefined>;

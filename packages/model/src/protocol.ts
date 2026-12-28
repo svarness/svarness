@@ -18,7 +18,7 @@ import type {
 	ChatModel,
 	ImageAttachment,
 	SteerMessage,
-	TurnAudio,
+	TurnAttachment,
 	WorkspaceTools,
 } from '@svarness/domain';
 import type { AgentContext } from './context/agent/context.ts';
@@ -127,21 +127,14 @@ export type ModelReply = AssistantMessage & {
 	max_output?: number;
 };
 
-export type RequestAudio = TurnAudio & { user: number };
-
-function request_audio(
-	messages: readonly ChatMessage[],
-	note: TurnAudio,
-) {
-	return { ...note, user: user_turn_index(messages) };
-}
+export type RequestAttachment = TurnAttachment & { user: number };
 
 export type Request = (
 	context: ContextFor,
 	signal: AbortSignal,
 	on_text?: (delta: string) => void,
 	on_thinking?: (delta: string) => void,
-	audio?: RequestAudio,
+	attachment?: RequestAttachment,
 	on_thinking_end?: () => void,
 ) => Promise<ModelReply>;
 
@@ -340,16 +333,17 @@ export function bind_model(
 			const ids = new Set<string>();
 			let base: Message[] | undefined;
 
-			const audio =
-				input.audio && request_audio(messages, input.audio);
+			const attachment = input.attachment && {
+				...input.attachment,
+				user: user_turn_index(messages),
+			};
 
 			const { text, thinking } = reply_streams(on_event);
 			let recovering = false;
 
 			async function compact(added?: number) {
-				// The audio belongs to one user message, which a summary could
-				// replace.
-				const shorter = audio
+				// A summary could replace the message that owns the attachment.
+				const shorter = attachment
 					? undefined
 					: await input.compact?.(added);
 
@@ -392,7 +386,7 @@ export function bind_model(
 						signal,
 						text.write,
 						thinking.write,
-						audio,
+						attachment,
 						() => on_event({ type: 'thinking_end' }),
 					);
 				} catch (error) {

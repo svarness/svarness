@@ -57,8 +57,12 @@ select _Native audio_ in `/talk setup`. Talk uses the chat provider's
 sign-in. If the chat is busy or the model does not support audio, Talk
 does not record or fall back to dictation.
 
-The [native audio API](extension-ui.md#send-native-audio) sends the
-WAV only for the current turn. History shows `[Voice note]`.
+Talk shows
+[OpenAI’s 20-minute limit per recording](https://developers.openai.com/api/docs/guides/audio-understanding#formats-and-limits)
+while recording and in `/talk status`. It does not stop the microphone
+or truncate the recording at that limit. Talk sends the WAV as an
+[attachment](extension-ui.md#send-an-attachment) for the current turn
+only. History shows `[Voice note]`.
 
 ## Dictation providers
 

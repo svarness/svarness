@@ -627,10 +627,10 @@ available only in the focused, idle main chat with `gpt-6.3-astra` on
 The text is optional.
 
 Use a `Uint8Array` of mono 16 kHz 16-bit PCM WAV data with a 44-byte
-header, at most 5 MiB including the header. The host rechecks focus,
-conversation and destination before sending. Only this turn receives
-the audio. History keeps `[Voice note]` and the supplied text, not the
-bytes. See [audio checks](../packages/model/src/audio.ts) and
+header. The host rechecks focus, conversation and destination before
+sending. Only this turn receives the audio. History keeps
+`[Voice note]` and the supplied text, not the bytes. See
+[audio checks](../packages/model/src/audio.ts) and
 [conversation](../packages/core/src/conversation.svelte.ts).
 
 svarness does not log the WAV. On `openai` (not Codex), avoid

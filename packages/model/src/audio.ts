@@ -1,9 +1,5 @@
 import type { Api, Model, SimpleStreamOptions } from '@svarness/ai';
-import {
-	max_attachment_bytes,
-	type AudioTarget,
-	type TurnAudio,
-} from '@svarness/domain';
+import type { AudioTarget, TurnAudio } from '@svarness/domain';
 import * as v from 'valibot';
 import { ConfigurationError, type RequestAudio } from './protocol.ts';
 import { request_reasoning_summary } from './reasoning-summary.ts';
@@ -18,13 +14,9 @@ export function supports_audio({ provider, model }: AudioTarget) {
 }
 
 function checked_wav(wav: Uint8Array) {
-	if (
-		!(wav instanceof Uint8Array) ||
-		wav.byteLength > max_attachment_bytes
-	)
-		throw new ConfigurationError(
-			`Expected WAV bytes up to ${max_attachment_bytes} bytes.`,
-		);
+	if (!(wav instanceof Uint8Array))
+		throw new ConfigurationError('Expected WAV bytes.');
+
 	const bytes = Buffer.from(wav);
 	const length = bytes.length;
 

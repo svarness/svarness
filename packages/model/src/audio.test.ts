@@ -1,11 +1,10 @@
 import { Conversation } from '@svarness/core';
-import { max_attachment_bytes } from '@svarness/domain';
 import { mkdtempDisposableSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { zstdDecompressSync } from 'node:zlib';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
-import { audio_options } from './audio.ts';
+import { audio_options, prepare_audio } from './audio.ts';
 import {
 	create_live_model,
 	open_model_access,
@@ -238,6 +237,18 @@ test.each([codex.provider, openai.provider])(
 	},
 );
 
+test('a three-minute voice note is not subject to the image size limit', () => {
+	const note = Buffer.alloc(44 + 3 * 60 * 32_000);
+	wav.copy(note);
+	note.writeUInt32LE(note.length - 8, 4);
+	note.writeUInt32LE(note.length - 44, 40);
+
+	const audio = prepare_audio(note, codex, codex);
+	expect(Buffer.byteLength(audio.base64(), 'base64')).toBe(
+		note.length,
+	);
+});
+
 test('unsupported destinations and malformed WAVs fail before submission', async () => {
 	const { chat, bodies } = await offline(openai.provider);
 
@@ -251,11 +262,7 @@ test('unsupported destinations and malformed WAVs fail before submission', async
 
 	expect(() => chat.send_audio(wav, codex)).toThrow(/Astra/);
 
-	for (const bytes of [
-		wav.subarray(0, 44),
-		Buffer.alloc(48),
-		Buffer.alloc(max_attachment_bytes + 1),
-	])
+	for (const bytes of [wav.subarray(0, 44), Buffer.alloc(48)])
 		expect(() => chat.send_audio(bytes, openai)).toThrow(/WAV/);
 
 	for (const offset of [4, 20, 22, 24, 34, 40]) {

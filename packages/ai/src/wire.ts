@@ -1,4 +1,5 @@
 import { setTimeout as delay } from 'node:timers/promises';
+import { usage_rates } from './pricing.ts';
 import { ProviderResponseError } from './provider-error.ts';
 import type {
 	AssistantMessage,
@@ -303,7 +304,7 @@ export function reply_for(model: Model): AssistantMessage {
 }
 
 export function set_usage(
-	reply: { usage: Usage },
+	reply: { usage: Usage; timestamp?: number },
 	model: Model | ClassifierModel,
 	tokens: Pick<Usage, 'input' | 'output'> & Partial<Usage>,
 ) {
@@ -314,11 +315,11 @@ export function set_usage(
 		cacheWrite: write = 0,
 	} = tokens;
 
-	const rates =
-		model.cost.tiers
-			?.filter((t) => input + read + write > t.inputTokensAbove)
-			.sort((a, b) => b.inputTokensAbove - a.inputTokensAbove)[0] ??
-		model.cost;
+	const rates = usage_rates(
+		model.cost,
+		input + read + write,
+		reply.timestamp ?? Date.now(),
+	);
 
 	const long_write = tokens.cacheWrite1h ?? 0;
 

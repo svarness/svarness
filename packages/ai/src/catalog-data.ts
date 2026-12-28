@@ -17420,10 +17420,11 @@ const catalog_spec: readonly CatalogSpecEntry[] = [
 		models: [
 			{
 				cost: {
-					cacheRead: 0.006,
+					cacheRead: 0.003,
 					cacheWrite: 0,
-					input: 0.3,
-					output: 1.2,
+					input: 0.15,
+					output: 0.6,
+					schedule: 'deepseek',
 				},
 				contextWindow: 1000000,
 				id: 'deepseek-flash',
@@ -17433,10 +17434,11 @@ const catalog_spec: readonly CatalogSpecEntry[] = [
 			},
 			{
 				cost: {
-					cacheRead: 0.044,
+					cacheRead: 0.022,
 					cacheWrite: 0,
-					input: 1.32,
-					output: 3.96,
+					input: 0.66,
+					output: 1.98,
+					schedule: 'deepseek',
 				},
 				contextWindow: 1000000,
 				id: 'deepseek-v4-pro',

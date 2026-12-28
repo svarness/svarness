@@ -55,6 +55,8 @@ export interface ModelCost extends ModelCostRates {
 	/** Image output price, when a model prices it separately. */
 	imageOutput?: number;
 	tiers?: ModelCostTier[];
+	/** Base rates are off-peak when a pricing schedule applies. */
+	schedule?: 'deepseek';
 }
 
 export interface ModelImageResizeOptions {

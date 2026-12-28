@@ -244,7 +244,9 @@ for (const [api, models] of Map.groupBy(
 )) {
 	void test(
 		api + ': verify every catalog entry against its wire protocol',
-		async () => {
+		async (t) => {
+			// Exercise base prices outside the scheduled peak windows.
+			t.mock.method(Date, 'now', () => Date.UTC(2026, 11, 28, 12));
 			const protocol = protocols.get(api);
 			assert.ok(protocol, 'Missing protocol fixture: ' + api);
 

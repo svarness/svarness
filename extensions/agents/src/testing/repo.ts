@@ -7,6 +7,7 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { onTestFinished, vi } from 'vite-plus/test';
+import { error_text } from '../checked-tool.ts';
 import type { GitHelpers } from '../git.ts';
 
 export function temp_folder() {
@@ -17,6 +18,7 @@ export function temp_folder() {
 }
 
 export const helpers: GitHelpers = {
+	error_text,
 	process_env({ base, set }) {
 		if (base !== 'workspace')
 			throw new Error('Expected workspace env');

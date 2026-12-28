@@ -19,8 +19,8 @@ import type {
 	RoomRecord,
 } from './types.ts';
 
-export const error_text = (error: unknown) =>
-	error instanceof Error ? error.message : String(error);
+export const error_text = (cause: unknown) =>
+	cause instanceof Error ? cause.message : String(cause);
 
 function room_notice(
 	host: RoomHost,
@@ -130,9 +130,15 @@ function request_reply(
 	request: NonNullable<RoomHost['request']>,
 	room: RoomRecord,
 	post: RoomPost,
-	id: string,
-	text: string,
-	receipt: (outcome: MailOutcome) => void,
+	{
+		id,
+		text,
+		receipt,
+	}: {
+		id: string;
+		text: string;
+		receipt: (outcome: MailOutcome) => void;
+	},
 ) {
 	const { store } = host;
 	const lifetime = host.lifetime();
@@ -236,15 +242,11 @@ async function deliver_post(
 		}
 
 		if (recipient.kind === 'agent' && host.request) {
-			request_reply(
-				host,
-				host.request,
-				room,
-				post,
+			request_reply(host, host.request, room, post, {
 				id,
 				text,
 				receipt,
-			);
+			});
 
 			return `@${alias}: sent`;
 		}

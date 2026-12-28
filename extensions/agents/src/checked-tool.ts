@@ -5,8 +5,8 @@ import type {
 } from 'svarness';
 import * as v from 'valibot';
 
-export const error_text = (error: unknown) =>
-	error instanceof Error ? error.message : String(error);
+export const error_text = (cause: unknown) =>
+	cause instanceof Error ? cause.message : String(cause);
 
 const tool_error = (text: string): ExtraToolResult => ({
 	text,

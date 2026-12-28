@@ -8,7 +8,7 @@ const signal = new AbortController().signal;
 test('report files and check names pass through the store’s text redaction, never metadata', async () => {
 	const { host, room, store, posts } = room_fixture();
 	const save = store.post;
-	store.post = (id, sender, target, text, recipients, options) =>
+	host.store.post = (id, sender, target, text, recipients, options) =>
 		save(
 			id,
 			sender,

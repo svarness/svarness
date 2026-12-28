@@ -36,7 +36,7 @@ function channel() {
 	const stop = vi.fn();
 	let refresh!: Parameters<RoomWatch>[0];
 	let rows: readonly ExtensionFeedRow[] | undefined;
-	vi.mocked(store.room_outcomes).mockReturnValue(outcomes);
+	store.room_outcomes.mockReturnValue(outcomes);
 
 	const feed = room_feed(
 		store,
@@ -63,7 +63,8 @@ function channel() {
 		close,
 		stop,
 		host,
-		read(current = room) {
+		store,
+		read: (current = room) => {
 			refresh(current);
 
 			return rows;
@@ -80,7 +81,7 @@ test('presence refreshes without posts and closes on a room switch', () => {
 	const [online] = view.read()!;
 	expect(online.id).toBe(members.id);
 	expect(online.label).toContain('2/3 online');
-	expect(view.host.store.pending).not.toHaveBeenCalled();
+	expect(view.store.pending).not.toHaveBeenCalled();
 	expect(view.host.deliver).not.toHaveBeenCalled();
 	expect(online.detail).not.toContain('Private title');
 	expect(view.read({ ...room, id: 'another' })).toBeUndefined();
@@ -89,8 +90,9 @@ test('presence refreshes without posts and closes on a room switch', () => {
 });
 
 test('two assignments show delivery and reports without extra posts or inbox reads', async () => {
-	const { host, room, live, outcomes, posts, read } = channel();
-	const { store } = host;
+	const { host, store, room, live, outcomes, posts, read } =
+		channel();
+
 	const [, assign] = plan_tools(host);
 	const signal = host.lifetime();
 	const [, api, client] = room.members;
@@ -338,7 +340,7 @@ test('a changed decision marks the prior verification for review without losing 
 });
 
 test('two sessions in one checkout see only the files and checks shared on each thread', () => {
-	const { post, posts, read, host } = channel();
+	const { post, posts, read, host, store } = channel();
 
 	for (const owner of ['api', 'client']) {
 		const task = owner + '-job';
@@ -386,6 +388,6 @@ test('two sessions in one checkout see only the files and checks shared on each 
 	expect(api.detail).not.toMatch(/client|unavailable/);
 	expect(client.detail).toContain('client.ts');
 	expect(client.detail).not.toContain('api');
-	expect(host.store.pending).not.toHaveBeenCalled();
+	expect(store.pending).not.toHaveBeenCalled();
 	expect(host.deliver).not.toHaveBeenCalled();
 });

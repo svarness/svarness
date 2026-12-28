@@ -5,6 +5,7 @@ import type {
 	ViewNode,
 } from 'svarness';
 import type { Agent } from './agent.ts';
+import { error_text } from './checked-tool.ts';
 import type { Team } from './team.ts';
 
 export type Roster = Pick<Team, 'listed' | 'agent' | 'send' | 'stop'>;
@@ -52,6 +53,7 @@ export function agent_rows(
 	return [
 		...live,
 		...saved
+			.values()
 			.filter(({ name }) => !team?.agent(name))
 			.map(({ id, name }) => ({
 				id: `saved:${id}`,
@@ -138,8 +140,7 @@ export function picker(options: {
 		try {
 			action();
 		} catch (error) {
-			failure =
-				error instanceof Error ? error.message : String(error);
+			failure = error_text(error);
 		}
 	}
 

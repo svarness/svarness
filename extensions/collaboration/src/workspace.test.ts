@@ -398,14 +398,18 @@ test('a plain post from a guest session waits for the room creator, not the loca
 test('leading members take precedence and file references stay in the message', async () => {
 	const { field, first, room, host, send, lead } = await workspace();
 	lead.workspace = import.meta.dirname;
-	const complete = field().get_completions!;
-	expect(complete('  @pe check this', 5)).toMatchObject({
-		start: 2,
-		end: 6,
-		options: [{ id: '@peer ' }],
-	});
-	expect(complete('@peer see @src', 14)).toBeUndefined();
-	expect(complete('@src/', 5)).toBeUndefined();
+	const input = field();
+	expect(input.get_completions!('  @pe check this', 5)).toMatchObject(
+		{
+			start: 2,
+			end: 6,
+			options: [{ id: '@peer ' }],
+		},
+	);
+	expect(
+		input.get_completions!('@peer see @src', 14),
+	).toBeUndefined();
+	expect(input.get_completions!('@src/', 5)).toBeUndefined();
 	await send('@workspace.ts changed');
 	expect(first.history(room.id).at(-1)?.text).toBe(
 		'@workspace.ts changed',
@@ -431,9 +435,9 @@ test('picking a short name after prose addresses the message without losing the 
 	first.invite(room.id, writer);
 	host.peers = async () => [peer, writer];
 	update();
-	const complete = field().get_completions!;
+	const input = field();
 	const draft = 'sweet! @transc';
-	const choice = complete(draft, draft.length)!;
+	const choice = input.get_completions!(draft, draft.length)!;
 	expect(choice).toMatchObject({
 		start: 'sweet! '.length,
 		end: draft.length,
@@ -468,7 +472,7 @@ test('picking a short name after prose addresses the message without losing the 
 		'@peer see @transc',
 		'see @"docs @pe',
 	])
-		expect(complete(text, text.length)).toBeUndefined();
+		expect(input.get_completions!(text, text.length)).toBeUndefined();
 });
 
 test('editing the selected occurrence clears it without routing to incidental names or code', async () => {

@@ -1,5 +1,4 @@
 import type { WorkspaceResult } from 'svarness';
-import { error_text } from './checked-tool.ts';
 import type { BranchOutcome } from './checkout.ts';
 import {
 	git_in,
@@ -124,7 +123,7 @@ export async function merge_branch(
 				ok: false,
 				reason: conflicts.length
 					? `The merge conflicts in ${some_paths(conflicts)}. The checkout is as it was, and ${branch} is unchanged.`
-					: `git could not merge ${branch}: ${error_text(error)}`,
+					: `git could not merge ${branch}: ${helpers.error_text(error)}`,
 			};
 		}
 
@@ -146,7 +145,7 @@ export async function merge_branch(
 	} catch (error) {
 		return {
 			ok: false,
-			reason: error_text(error),
+			reason: helpers.error_text(error),
 		};
 	}
 }
@@ -236,7 +235,7 @@ export async function publish_branch(
 	} catch (error) {
 		return {
 			ok: false,
-			reason: error_text(error),
+			reason: helpers.error_text(error),
 		};
 	}
 }

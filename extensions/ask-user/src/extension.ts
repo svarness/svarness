@@ -108,11 +108,18 @@ const question_fields = (max_options: number) => ({
 	},
 });
 
-export default function register_questions(api: HarnessApi) {
+type QuestionApi = Pick<
+	HarnessApi,
+	'interactive' | 'register_tool' | 'ui'
+> & {
+	helpers: Pick<HarnessApi['helpers'], 'form'>;
+};
+
+export default function register_questions(api: QuestionApi) {
 	if (api.interactive) api.register_tool(ask_user_tool(api));
 }
 
-function ask_user_tool(api: HarnessApi): ExtensionTool {
+function ask_user_tool(api: QuestionApi): ExtensionTool {
 	const { form } = api.helpers;
 	const { max_options, max_questions } = form;
 	const fields = question_fields(max_options);

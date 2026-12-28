@@ -1,15 +1,11 @@
 import type {
-	ChildConversation,
 	ConversationView,
-	ExtensionContext,
+	ExtensionEvents,
 	ExtensionFooter,
-	ExtensionSlashCommand,
 	ExtensionView,
-	HarnessApi,
-	ViewContext,
 } from 'svarness';
 import { expect, test, vi } from 'vite-plus/test';
-import { register_agent_ui } from './agent-ui.ts';
+import { register_agent_ui, type PickerCommand } from './agent-ui.ts';
 import { Agent } from './agent.ts';
 import type { Roster } from './navigation.ts';
 
@@ -19,7 +15,18 @@ function setup() {
 		status: 'running',
 		tool: 'read',
 		finished: false,
-	} as ChildConversation);
+		task: 'fix',
+		active: true,
+		accepts_messages: true,
+		transcript: [],
+		report: { text: '' },
+		closed: Promise.resolve(),
+		deliver: vi.fn(),
+		run: vi.fn(),
+		stop: vi.fn(),
+		finish: vi.fn(),
+		dispose: vi.fn(),
+	});
 
 	const listed = [agent];
 
@@ -42,9 +49,9 @@ function setup() {
 		},
 	];
 
-	let command!: ExtensionSlashCommand;
+	let command!: PickerCommand;
 	let footer!: () => ExtensionFooter | undefined;
-	let start!: (event: { signal: AbortSignal }) => void;
+	const events: Partial<ExtensionEvents> = {};
 	let spec!: ExtensionView;
 	let view: ConversationView | undefined;
 	let after!: () => void;
@@ -62,33 +69,36 @@ function setup() {
 	};
 
 	const signal = new AbortController().signal;
-	const context_ui = ui as unknown as ExtensionContext['ui'];
 	register_agent_ui(
 		{
 			invalidate() {},
-			on: ((_event: string, fn: typeof start) => {
-				start = fn;
-			}) as HarnessApi['on'],
+			on(event, handler) {
+				events[event] = handler;
+			},
 			register_command: (entry) => {
 				command = entry;
 			},
 			register_footer: (read) => {
 				footer = read;
 			},
-			ui: () => context_ui,
+			ui: () => ui,
 		},
 		() => team,
 	);
-	start({ signal });
+	void events.session_start!({
+		id: 'owner',
+		workspace: '/project',
+		reason: 'new',
+		signal,
+	});
 
 	function run(args: string) {
-		void command.run(args, {
-			ui: context_ui,
-			signal,
+		command.run(args, {
+			ui,
 			after_command(callback) {
 				after = callback;
 			},
-		} as ExtensionContext);
+		});
 
 		return after;
 	}
@@ -146,6 +156,14 @@ test('the footer opens the picker, and Escape from a live view retraces to the a
 	expect(team.send).toHaveBeenCalledWith('fixer', 'again');
 	view()?.back();
 	const focus = vi.fn();
-	picker().mount?.({ focus } as unknown as ViewContext);
+	picker().mount?.({
+		focus,
+		focused: undefined,
+		width: 80,
+		height: 24,
+		signal: new AbortController().signal,
+		refresh: vi.fn(),
+		close: vi.fn(),
+	});
 	expect(focus).toHaveBeenCalledWith('live:fixer');
 });

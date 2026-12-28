@@ -6,6 +6,7 @@ import {
 } from 'node:http';
 import type {
 	ExtensionJson,
+	ExtensionJsonObject,
 	MailOutcome,
 	PeerLetter,
 	SessionPeer,
@@ -104,11 +105,17 @@ export type AgentLetter = PeerLetter & { agent?: string };
 
 type Receive = (mail: AgentLetter, id: string) => void;
 
+function addressed_letter(
+	value: ExtensionJson,
+): value is ExtensionJsonObject & { agent: ExtensionJson } {
+	return v.is(v.object({ agent: v.unknown() }), value);
+}
+
 function parse_mail(
 	host: PeerHost,
 	value: ExtensionJson,
 ): AgentLetter {
-	if (value && typeof value === 'object' && 'agent' in value) {
+	if (addressed_letter(value)) {
 		const { agent, ...letter } = value;
 
 		return {

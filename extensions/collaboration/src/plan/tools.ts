@@ -537,7 +537,7 @@ function bind_tools(
 	reference?: ActivityReference,
 	lifetime?: AbortSignal,
 ): ExtensionTool[] {
-	return definitions.map(({ run, ...tool }) => ({
+	return definitions.map((tool) => ({
 		...tool,
 		inherit: false,
 		codemode: 'only',
@@ -551,7 +551,7 @@ function bind_tools(
 				active = AbortSignal.any([signal, host.lifetime()]);
 				active.throwIfAborted();
 
-				const result = await run(
+				const result = await tool.run(
 					host,
 					host.self().id,
 					args,

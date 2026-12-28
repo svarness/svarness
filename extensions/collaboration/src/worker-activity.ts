@@ -1,5 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import type { ExtensionJson } from 'svarness';
+import * as v from 'valibot';
 import { room_plan, type PlanItem } from './plan/index.ts';
 import type { RoomHost } from './types.ts';
 
@@ -11,6 +12,12 @@ const notices = new Map([
 ]);
 
 const uuid = /^[\da-f]{8}-(?:[\da-f]{4}-){3}[\da-f]{12}$/i;
+
+const worker_event = v.object({
+	ref: v.string(),
+	run: v.pipe(v.string(), v.regex(uuid)),
+	state: v.string(),
+});
 
 type Binding = {
 	ref: string;
@@ -56,18 +63,12 @@ export function worker_activity() {
 		const signal = host.lifetime();
 		const tasks = sessions.get(signal);
 
-		if (
-			!tasks ||
-			signal.aborted ||
-			!event ||
-			typeof event !== 'object' ||
-			!('ref' in event)
-		)
+		if (!tasks || signal.aborted || !v.is(worker_event, event))
 			return;
 		const { ref, run, state } = event;
-		const text = typeof state === 'string' && notices.get(state);
+		const text = notices.get(state);
 
-		if (!text || typeof run !== 'string' || !uuid.test(run)) return;
+		if (!text) return;
 
 		const match = tasks
 			.entries()

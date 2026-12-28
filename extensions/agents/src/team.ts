@@ -39,13 +39,13 @@ type TeamConfig = {
 	preferences: AgentPreferences;
 	checkout?(scope: ConversationScope): Checkout;
 	workspace?(): WorkspaceManager | undefined;
-	invalidate?(): void;
+	invalidate?: () => void;
 	intro?: string;
 	child_tools?(identity: () => string | undefined): ExtensionTool[];
-	prompt?(
+	prompt?: (
 		branch: MergeQuestion,
 		signal: AbortSignal,
-	): Promise<boolean>;
+	) => Promise<boolean>;
 };
 
 type Manager = { team: Team; name: string };

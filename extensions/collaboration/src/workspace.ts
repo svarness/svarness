@@ -542,7 +542,7 @@ export async function open_workspace(
 
 		if (!action || signal.aborted) return;
 		state.pending = undefined;
-		await state.prompt(action, ctx.ui.panel, signal);
+		await state.prompt(action, ctx.ui.panel.bind(ctx.ui), signal);
 	}
 }
 

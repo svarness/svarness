@@ -1,4 +1,9 @@
-import type { HarnessApi, SessionPeer } from 'svarness';
+import type {
+	ExtensionSession,
+	HarnessApi,
+	SessionPeer,
+} from 'svarness';
+import * as v from 'valibot';
 import type { RoomMessaging, RoomSnapshot } from './types.ts';
 
 type Agents = {
@@ -15,18 +20,39 @@ type Agents = {
 	): Promise<string>;
 };
 
+const agent_methods = v.object({
+	self: v.function(),
+	agents: v.function(),
+	peers: v.function(),
+	send: v.function(),
+	request: v.optional(v.function()),
+	parts: v.optional(v.function()),
+	local_ids: v.optional(v.function()),
+});
+
 function is_agents(value: unknown): value is Agents {
-	return (
-		typeof value === 'object' &&
-		value !== null &&
-		['self', 'agents', 'peers', 'send'].every(
-			(key) => typeof Reflect.get(value, key) === 'function',
-		)
-	);
+	return v.is(agent_methods, value);
 }
 
+export type RoomSession = Pick<
+	ExtensionSession,
+	| 'id'
+	| 'title'
+	| 'rename'
+	| 'enqueue'
+	| 'record_delivery'
+	| 'legacy'
+	| 'redact'
+	| 'history'
+> &
+	Partial<Pick<ExtensionSession, 'classify'>>;
+
+export type MessagingApi = Pick<HarnessApi, 'provided' | 'notify'> & {
+	session(signal: AbortSignal): RoomSession | undefined;
+};
+
 export function room_messaging(
-	api: HarnessApi,
+	api: MessagingApi,
 	lifetime: AbortSignal,
 ): RoomMessaging | undefined {
 	const agents = api.provided('agents.messaging').find(is_agents);
@@ -35,16 +61,15 @@ export function room_messaging(
 
 	if (!agents || !session || !owner) return;
 
-	// Hosts predating classification still support full listening turns.
-	const classifier = session as typeof session &
-		Pick<RoomMessaging, 'classify'>;
-
 	return {
-		classify: classifier.classify?.bind(session),
+		// Hosts predating classification still support full listening turns.
+		classify: session.classify?.bind(session),
+		// SAFETY: the collaboration key selects the host's channel snapshot.
+		// open_store checks its format before importing it.
 		handoff: (destination) =>
 			session.legacy('collaboration', destination) as RoomSnapshot,
 		redact: (text) => session.redact(text),
-		notify: api.notify,
+		notify: (message) => api.notify(message),
 		lifetime: () => lifetime,
 		self: () => agents.self(),
 		retain(peer) {

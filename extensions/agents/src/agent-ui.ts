@@ -1,5 +1,6 @@
 import type {
 	ExtensionContext,
+	ExtensionSlashCommand,
 	HarnessApi,
 	ViewContext,
 } from 'svarness';
@@ -10,7 +11,25 @@ import {
 	type Roster,
 } from './navigation.ts';
 
-type UI = ExtensionContext['ui'];
+export type AgentUi = Pick<
+	ExtensionContext['ui'],
+	| 'view'
+	| 'saved_conversations'
+	| 'resume_conversation'
+	| 'view_conversation'
+	| 'parent_conversation'
+>;
+
+export type PickerCommand = Pick<
+	ExtensionSlashCommand,
+	'description' | 'get_argument_completions'
+> & {
+	name: 'agents';
+	run(
+		args: string,
+		ctx: Pick<ExtensionContext, 'after_command'> & { ui: AgentUi },
+	): void;
+};
 
 export function agent_argument(args: string) {
 	const name = args.trim();
@@ -20,15 +39,16 @@ export function agent_argument(args: string) {
 	return name || undefined;
 }
 
+export type AgentUiApi = Pick<
+	HarnessApi,
+	'on' | 'invalidate' | 'register_footer'
+> & {
+	ui(signal: AbortSignal): AgentUi;
+	register_command(command: PickerCommand): void;
+};
+
 export function register_agent_ui(
-	api: Pick<
-		HarnessApi,
-		| 'on'
-		| 'invalidate'
-		| 'register_footer'
-		| 'register_command'
-		| 'ui'
-	>,
+	api: AgentUiApi,
 	current: () => Roster | undefined,
 ) {
 	let session: AbortSignal | undefined;
@@ -41,7 +61,7 @@ export function register_agent_ui(
 		api.invalidate();
 	});
 
-	function open(ui: UI, name: string) {
+	function open(ui: AgentUi, name: string) {
 		const team = current();
 		const agent = team?.agent(name);
 
@@ -75,7 +95,7 @@ export function register_agent_ui(
 		viewing = name;
 	}
 
-	function browse(ui: UI, retrace?: string) {
+	function browse(ui: AgentUi, retrace?: string) {
 		const live = viewing || retrace;
 		const parent = live ? undefined : ui.parent_conversation();
 		void ui.view?.(

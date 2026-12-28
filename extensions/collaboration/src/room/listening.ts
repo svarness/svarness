@@ -56,7 +56,7 @@ async function unrelated(host: RoomHost, state: ExtensionJsonObject) {
 
 		return (
 			answer?.type === 'bool' &&
-			typeof answer.probability === 'number' &&
+			Number.isFinite(answer.probability) &&
 			answer.probability >= 0 &&
 			answer.probability < 0.3
 		);

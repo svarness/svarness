@@ -32,7 +32,7 @@ export function store_fixture(mask = (text: string) => text) {
 			human,
 		);
 
-		onTestFinished(store.close);
+		onTestFinished(() => store.close());
 
 		return store;
 	}

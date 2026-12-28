@@ -5,7 +5,11 @@ import type {
 	PeerLetter,
 } from 'svarness';
 import * as v from 'valibot';
-import { peer_identity, peer_letter } from './peer/host.ts';
+import {
+	peer_identity,
+	peer_letter,
+	type ExtensionPeerHost,
+} from './peer/host.ts';
 import { PeerInbox } from './peer/inbox.ts';
 import type { AgentRequest } from './requests.ts';
 import type { Team } from './team.ts';
@@ -20,25 +24,33 @@ export function child_tools(
 	identity: () => string | undefined,
 ) {
 	return api.provided('agents.child-tools').flatMap((factory) => {
-		if (typeof factory !== 'function') return [];
+		if (!v.is(v.function(), factory)) return [];
+		// SAFETY: agents.child-tools providers accept an identity callback;
+		// the result must be an array before we include it.
 		const tools = (factory as ToolFactory)(identity);
 
 		return Array.isArray(tools) ? tools : [];
 	});
 }
 
+type MessagingSession = Pick<
+	ExtensionSession,
+	'identity' | 'call_tool' | 'record_delivery' | 'redact'
+>;
+
 export type MessagingApi = Pick<
 	HarnessApi,
-	| 'helpers'
 	| 'interactive'
-	| 'session'
 	| 'conversations'
 	| 'on'
 	| 'provide'
 	| 'provided'
 	| 'inbox'
 	| 'register_notice'
->;
+> &
+	Pick<ExtensionPeerHost, 'helpers'> & {
+		session(signal: AbortSignal): MessagingSession | undefined;
+	};
 
 export function register_messaging(
 	api: MessagingApi,
@@ -47,7 +59,7 @@ export function register_messaging(
 	let inbox: PeerInbox | undefined;
 
 	if (!api.interactive) return () => undefined;
-	const sessions = new Map<string, ExtensionSession>();
+	const sessions = new Map<string, MessagingSession>();
 	const lifetime = new AbortController();
 
 	function session(signal = lifetime.signal) {

@@ -4,11 +4,10 @@ import type {
 	ExtensionContext,
 	ExtensionEvents,
 	ExtensionFeedRow,
+	ExtensionInbox,
 	ExtensionSetting,
 	ExtensionSettingsGroup,
-	ExtensionSlashCommand,
 	ExtensionTool,
-	HarnessApi,
 	ConversationScope as Host,
 	LocalWorkspace,
 	Mail,
@@ -19,10 +18,12 @@ import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { Agent } from './agent.ts';
 import { BranchDesk } from './branch/desk.ts';
 import * as git from './checkout.ts';
-import register from './extension.ts';
+import register, { type TreeCommand } from './extension.ts';
 import * as channel from './peer/channel.ts';
 import { support } from './support.ts';
 import { Team } from './team.ts';
+import { local_ports } from './testing/host.ts';
+import { helpers } from './testing/repo.ts';
 import { bindings } from './tools.ts';
 
 function config(slots: number) {
@@ -31,8 +32,8 @@ function config(slots: number) {
 	};
 }
 
-function coordinator_queue(): Host['queue'] {
-	const queued = new Set<Mail>();
+function coordinator_queue<T = Mail>(): ExtensionInbox<T> {
+	const queued = new Set<T>();
 
 	return {
 		get pending() {
@@ -178,7 +179,7 @@ function registered_provider(
 	saved?: Record<string, string>,
 	interactive = false,
 ) {
-	let command!: ExtensionSlashCommand;
+	let command!: TreeCommand;
 	let tools!: () => readonly ExtensionTool[];
 	let tool_names!: readonly string[];
 	let scope: Host | undefined;
@@ -192,7 +193,15 @@ function registered_provider(
 	};
 
 	const select = vi.fn<ExtensionContext['ui']['select']>();
-	const ui = vi.fn((_signal: AbortSignal) => ({ select }));
+
+	const ui = vi.fn((_signal: AbortSignal) => ({
+		saved_conversations: () => [],
+		parent_conversation: () => undefined,
+		resume_conversation: vi.fn(),
+		view_conversation: vi.fn(),
+		select,
+	}));
+
 	const group = vi.fn<(group: ExtensionSettingsGroup) => void>();
 
 	const setting = vi.fn(
@@ -216,6 +225,9 @@ function registered_provider(
 	const invalidate = vi.fn();
 	const provided = vi.fn((_key: string): readonly unknown[] => []);
 
+	const redact = (text: string) =>
+		text.replaceAll('synthetic-secret', '***');
+
 	const current = register({
 		interactive,
 		register_settings_group: group,
@@ -224,10 +236,9 @@ function registered_provider(
 		events: { emit, on: vi.fn() },
 		on,
 		helpers: {
-			error_text: String,
+			...helpers,
 			has_code: () => false,
-			redact: (text: string) =>
-				text.replaceAll('synthetic-secret', '***'),
+			redact,
 		},
 		provided,
 		provide: vi.fn(),
@@ -244,16 +255,15 @@ function registered_provider(
 		conversations: () => scope,
 		session: () => ({
 			identity: () => owner,
-			id: () => owner.id,
-			title: () => owner.name,
 			record_delivery: vi.fn(),
 			call_tool: vi.fn(),
+			redact,
 		}),
 		inbox: coordinator_queue,
-		register_command(item: ExtensionSlashCommand) {
+		register_command(item) {
 			if (item.name === 'agent-tree') command = item;
 		},
-	} as unknown as HarnessApi);
+	});
 
 	const begin = () =>
 		events.session_start?.forEach(
@@ -275,7 +285,9 @@ function registered_provider(
 
 	const unload = async () => {
 		await Promise.all(
-			events.dispose?.splice(0).map((run) => run()) ?? [],
+			events.dispose
+				?.splice(0)
+				.map((run) => Promise.resolve(run())) ?? [],
 		);
 	};
 
@@ -350,9 +362,12 @@ test('a workspace belongs to its agent until workers drain and the extension has
 	const closing = Promise.withResolvers<void>();
 	const branch = 'agents/docs';
 
-	const ports = {
-		place: { root: '/remote' },
-	} as ProvidedWorkspace['ports'];
+	const { root, ...operations } = local_ports('/remote');
+
+	const ports: ProvidedWorkspace['ports'] = {
+		...operations,
+		place: { root, repo: root, user_folder: root },
+	};
 
 	const close = vi.fn(async () => {
 		closing.resolve();
@@ -850,7 +865,7 @@ function tree_command() {
 			signal: controller.signal,
 			session: redact && { redact },
 			ui: { panel },
-		} as ExtensionContext);
+		});
 
 		return {
 			close,
@@ -1074,9 +1089,10 @@ test('/agent-tree never follows a different session and cleans up on cancellatio
 	active = 'next';
 	provider.create(next.scope);
 	const last = open();
-	unload();
+	const unloading = unload();
 	expect(last.rows()).toBeUndefined();
 	expect(vi.getTimerCount()).toBe(0);
+	await unloading;
 });
 
 test.each([1, 2])(
@@ -1267,9 +1283,7 @@ test('nested worktree tools open and publish only in their parent checkout', asy
 						const branch = 'agents/' + name;
 
 						return {
-							ports: {
-								root: cwd + '/' + name,
-							} as LocalWorkspace['ports'],
+							ports: local_ports(cwd + '/' + name),
 							branch,
 							close: async () => ({
 								branch,
@@ -1351,7 +1365,7 @@ test('shutdown drains late workspace opens and returns them once without startin
 	opening.resolve({
 		branch: 'topic',
 		close,
-		ports: {} as LocalWorkspace['ports'],
+		ports: local_ports('/topic'),
 	});
 	await expect(start).rejects.toThrow();
 	await lead.closed;
@@ -1364,7 +1378,7 @@ test('an older host can ignore the binding and keep flat agent tools', async () 
 		tools.map((t) => t.name).join(','),
 	);
 
-	const create = host.create;
+	const create = host.create.bind(host);
 	host.create = (spec, tools, place) => create(spec, tools, place);
 	const team = new Team(host, config(1));
 	onTestFinished(() => team.dispose());
@@ -1384,7 +1398,7 @@ async function branch_team(
 	const host = scripted_host(async () => 'ready');
 
 	const worktree = async () => ({
-		ports: { root: '/docs' } as LocalWorkspace['ports'],
+		ports: local_ports('/docs'),
 		branch,
 		close: async () => ({
 			branch,
@@ -1434,7 +1448,7 @@ async function branch_team(
 		select,
 		session,
 		ui,
-		finish() {
+		finish: () => {
 			team.stop(agent.name);
 
 			return notice.promise;

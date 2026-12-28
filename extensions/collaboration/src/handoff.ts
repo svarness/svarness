@@ -14,7 +14,11 @@ function destination(config_dir: string) {
 		const sql = db.createTagStore();
 		const saved = sql.get`SELECT id FROM destination`;
 
-		if (saved) return saved.id as string;
+		if (saved) {
+			// SAFETY: this table stores only the UUID string inserted below.
+			return saved.id as string;
+		}
+
 		const id = crypto.randomUUID();
 		sql.run`INSERT INTO destination VALUES (${id})`;
 
@@ -25,7 +29,7 @@ function destination(config_dir: string) {
 export function connect_rooms(
 	config_dir: string,
 	messaging: RoomMessaging,
-): { host: RoomHost; close?: () => void } {
+) {
 	const { handoff, redact } = messaging;
 	const id = destination(config_dir);
 

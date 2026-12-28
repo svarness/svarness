@@ -9,7 +9,7 @@ import type { Agent } from './agent.ts';
 /** A request owns one whole turn. Its route never comes from message text. */
 export type AgentRequest = {
 	display?: MessageDisplay;
-	input(): string | undefined;
+	input: () => string | undefined;
 	reply(text: string, parts?: readonly ExtensionReplyPart[]): void;
 	receipt: ExtensionDelivery;
 };

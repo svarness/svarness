@@ -3,8 +3,17 @@ import type {
 	ExtensionJsonObject,
 	ExtensionToolArguments,
 } from 'svarness';
-import type { RoomHost } from '../types.ts';
+import type { RoomHost, RoomRecord } from '../types.ts';
 import type { ActivityReference } from '../worker-activity.ts';
+
+type RoomToolResult =
+	| string
+	| { room: string }
+	| {
+			caller: string;
+			rooms: Pick<RoomRecord, 'id' | 'name' | 'coordinator'>[];
+	  }
+	| { version: string; delivery: string };
 
 export type RoomToolDefinition<
 	S extends ExtensionJsonObject = ExtensionJsonObject,
@@ -15,7 +24,7 @@ export type RoomToolDefinition<
 		args: ExtensionToolArguments<S>,
 		signal: AbortSignal,
 		reference?: ActivityReference,
-	): unknown;
+	): RoomToolResult | Promise<RoomToolResult>;
 };
 
 /** Types `run`'s arguments from the tool's own `parameters`. */
@@ -39,7 +48,7 @@ export const room_parameter = field(
 export function member_room(
 	host: RoomHost,
 	session: string,
-	id: unknown,
+	id: string | undefined,
 ) {
 	const room = host.store.list(session).find((r) => r.id === id);
 

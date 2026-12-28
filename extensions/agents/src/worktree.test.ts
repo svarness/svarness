@@ -6,9 +6,9 @@ import {
 	writeFileSync,
 } from 'node:fs';
 import { join } from 'node:path';
-import type { LocalWorkspace } from 'svarness';
 import { beforeEach, expect, test } from 'vite-plus/test';
 import { checkout } from './checkout.ts';
+import { local_ports } from './testing/host.ts';
 import {
 	author,
 	git,
@@ -180,7 +180,7 @@ test('the agent is told which checkout its local operations target', async () =>
 	const local = checkout(
 		{
 			cwd: repo,
-			checkout: async (root) => ({ root }) as LocalWorkspace['ports'],
+			checkout: async (root) => local_ports(root),
 		},
 		helpers,
 	);

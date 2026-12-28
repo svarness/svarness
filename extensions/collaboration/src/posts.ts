@@ -3,6 +3,8 @@ import type {
 	SQLOutputValue,
 	SQLTagStore,
 } from 'node:sqlite';
+import type { ExtensionJson } from 'svarness';
+import * as v from 'valibot';
 import { everyone, write } from './store/db.ts';
 import { queue_listeners } from './store/listening.ts';
 import type {
@@ -94,22 +96,29 @@ function encode_parts(
 	return mask(JSON.stringify(saved));
 }
 
+const reply_parts = v.array(
+	v.variant('type', [
+		v.object({ type: v.literal('markdown'), content: v.string() }),
+		v.object({
+			type: v.literal('view'),
+			name: v.string(),
+			template: v.string(),
+			data: v.unknown(),
+			error: v.optional(v.string()),
+		}),
+	]),
+);
+
+// JSON.parse already guarantees that a view's data is JSON.
+function is_reply_parts(value: ExtensionJson): value is ReplyParts {
+	return v.is(reply_parts, value);
+}
+
 function decode_parts(json: string): ReplyParts | undefined {
 	try {
-		const parts: ReplyParts = JSON.parse(json);
+		const parts: ExtensionJson = JSON.parse(json);
 
-		if (
-			Array.isArray(parts) &&
-			parts.every((part) =>
-				part.type === 'markdown'
-					? typeof part.content === 'string'
-					: part.type === 'view' &&
-						typeof part.name === 'string' &&
-						typeof part.template === 'string' &&
-						'data' in part,
-			)
-		)
-			return parts;
+		if (is_reply_parts(parts)) return parts;
 	} catch {
 		// Fall back to the saved text if the snapshot cannot be read.
 	}
@@ -126,6 +135,7 @@ type PostRow = Omit<
 };
 
 function read_post(row: Record<string, SQLOutputValue>): RoomPost {
+	// SAFETY: every caller selects all room_posts columns, optionally joining parts_json.
 	const { reply_to, plan_json, parts_json, role, ...post } =
 		row as PostRow;
 
@@ -226,6 +236,7 @@ function post_writer(
 					id: crypto.randomUUID(),
 					room,
 					sender,
+					// SAFETY: member selects the non-null TEXT alias of the sender.
 					author: author as string,
 					role: options.role,
 					target,
@@ -339,10 +350,12 @@ export function open_posts(
 			return row && read(row);
 		},
 		outcomes(post) {
+			// SAFETY: room_deliveries stores a recipient ID and a ChannelOutcome state.
 			return sql.all`SELECT recipient, state FROM room_deliveries
 				WHERE post = ${post} ORDER BY rowid` as ChannelOutcome[];
 		},
 		room_outcomes(room) {
+			// SAFETY: the join adds the non-null post ID to each delivery outcome.
 			const rows =
 				sql.all`SELECT d.post, d.recipient, d.state FROM room_deliveries d
 				JOIN room_posts p ON p.id = d.post
@@ -358,6 +371,7 @@ export function open_posts(
 				AND legacy_claim = 0 AND claim_pid IS NOT ${process.pid}`;
 
 			for (const { claim_pid } of owners) {
+				// SAFETY: claim_pid is a nullable INTEGER read in SQLite default number mode.
 				if (!abandoned(claim_pid as number | null)) continue;
 				// Another connection may already have reclaimed or settled these rows.
 				sql.run`UPDATE room_deliveries SET state = 'pending', claim_pid = NULL

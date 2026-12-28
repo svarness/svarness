@@ -15,12 +15,25 @@ import {
 	type Feed,
 } from './models-dev.ts';
 import { render_catalog_data_file } from './profiles.ts';
-import { provider_ids } from './review.ts';
+import {
+	limit_fields,
+	price_fields,
+	provider_ids,
+	update_problem,
+} from './review.ts';
 
 const selection = v.strictObject({
 	provider: v.string(),
 	id: v.string(),
 	template: v.optional(v.string()),
+	fields: v.optional(
+		v.array(
+			v.picklist([
+				...limit_fields,
+				...price_fields.map((key) => `cost.${key}`),
+			]),
+		),
+	),
 });
 
 const routes = new Map([
@@ -65,33 +78,25 @@ function verify_cache_rates(model: Model, next: Facts) {
 
 // Import only factual fields. Transport, credentials, thinking maps and
 // provider-specific behavior always come from the local catalog.
-function updated(model: Model, next: Facts): Model {
-	const { input, output, cacheRead, cacheWrite } = next.cost;
+function updated(
+	model: Model,
+	next: Facts,
+	fields?: string[],
+): Model {
+	const problem = update_problem(model, next);
 
-	if (
-		input === undefined ||
-		output === undefined ||
-		next.complexPricing ||
-		model.cost.tiers ||
-		model.cost.imageOutput !== undefined
-	)
-		throw new Error(`Review pricing for ${next.id}`);
+	if (problem) throw new Error(problem);
 
-	if (!next.contextWindow || !next.maxTokens)
-		throw new Error(`Missing limits for ${next.id}`);
+	const result = { ...model, cost: { ...model.cost } };
 
-	return {
-		...model,
-		contextWindow: next.contextWindow,
-		maxTokens: next.maxTokens,
-		cost: {
-			...model.cost,
-			input,
-			output,
-			cacheRead: cacheRead ?? model.cost.cacheRead,
-			cacheWrite: cacheWrite ?? model.cost.cacheWrite,
-		},
-	};
+	for (const key of limit_fields)
+		if (!fields || fields.includes(key)) result[key] = next[key];
+
+	for (const key of price_fields)
+		if (!fields || fields.includes(`cost.${key}`))
+			result.cost[key] = next.cost[key] ?? model.cost[key];
+
+	return result;
 }
 
 export function apply_selection(
@@ -101,7 +106,7 @@ export function apply_selection(
 ) {
 	const result = structuredClone(catalog);
 
-	for (const { provider, id, template } of selected) {
+	for (const { provider, id, template, fields } of selected) {
 		const models = result.find(
 			(entry) => entry.provider.id === provider,
 		)?.provider.models;
@@ -113,7 +118,7 @@ export function apply_selection(
 		const index = models.findIndex((model) => model.id === id);
 
 		if (index !== -1) {
-			models[index] = updated(models[index], next);
+			models[index] = updated(models[index], next, fields);
 			continue;
 		}
 

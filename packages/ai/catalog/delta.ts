@@ -26,8 +26,25 @@ function topic(field: string): Topic {
 
 // Key by identity, not position. Fingerprint both sides of a difference so
 // a change to the bundled value also invalidates a previous decision.
-function findings(rows: ReviewRow[]) {
-	const result: (Finding & { topic: Topic })[] = [];
+function findings(
+	rows: ReviewRow[],
+	before: Map<string, string>,
+	known: Map<string, string>,
+) {
+	function status(key: string, fingerprint: string) {
+		if (known.get(key) === fingerprint) return 'accepted';
+
+		if (!before.has(key)) return 'new';
+
+		return before.get(key) === fingerprint ? 'recurring' : 'changed';
+	}
+
+	const items: (Finding & {
+		topic: Topic;
+		status: ReturnType<typeof status>;
+	})[] = [];
+
+	const selection = [];
 
 	for (const row of rows) {
 		function add<T>(
@@ -42,7 +59,16 @@ function findings(rows: ReviewRow[]) {
 				.update(JSON.stringify(value))
 				.digest('hex');
 
-			result.push({ key, fingerprint, topic: topic(field) });
+			const item = {
+				key,
+				fingerprint,
+				topic: topic(field),
+				status: status(key, fingerprint),
+			} as const;
+
+			items.push(item);
+
+			return item;
 		}
 
 		for (const model of row.added)
@@ -53,12 +79,27 @@ function findings(rows: ReviewRow[]) {
 
 		for (const id of row.missing) add('missing', id, 'missing', id);
 
-		for (const model of row.changed)
-			for (const field of model.fields)
-				add('changed', model.id, field.field, field);
+		for (const model of row.changed) {
+			const fields = [];
+
+			for (const change of model.fields) {
+				const item = add('changed', model.id, change.field, change);
+
+				// Recurring differences stay in the PR until merged or acknowledged.
+				if (
+					model.applicable &&
+					item.topic !== 'review' &&
+					item.status !== 'accepted'
+				)
+					fields.push(change.field);
+			}
+
+			if (fields.length)
+				selection.push({ provider: row.id, id: model.id, fields });
+		}
 	}
 
-	return result;
+	return { items, selection };
 }
 
 function by_key(items: Finding[]) {
@@ -80,10 +121,13 @@ export function compare(
 			? []
 			: v.parse(decisions, JSON.parse(accepted_json)).accepted;
 
-	const before = by_key(previous);
-	const known = by_key(accepted);
-	const today = findings(rows);
-	const current = by_key(today);
+	const { items, selection } = findings(
+		rows,
+		by_key(previous),
+		by_key(accepted),
+	);
+
+	const current = by_key(items);
 
 	const stale = accepted.filter(
 		(item) => current.get(item.key) !== item.fingerprint,
@@ -100,23 +144,11 @@ export function compare(
 		resolved: resolved.length,
 	};
 
-	function status({ key, fingerprint }: Finding) {
-		if (known.get(key) === fingerprint) return 'accepted';
-
-		if (!before.has(key)) return 'new';
-
-		return before.get(key) === fingerprint ? 'recurring' : 'changed';
-	}
-
-	const items = today.map((item) => {
-		const state = status(item);
-		counts[state]++;
-
-		return { ...item, status: state };
-	});
+	for (const item of items) counts[item.status]++;
 
 	return {
 		previous: previous_json !== undefined,
+		selection,
 		counts,
 		items,
 		resolved,
@@ -196,7 +228,7 @@ export function render_summary(
 
 	lines.push(
 		'',
-		'No catalog writes. Missing IDs are not removals. See report.json for exact keys and values.',
+		'Missing IDs are not removals. See report.json for exact keys and values.',
 		'',
 	);
 

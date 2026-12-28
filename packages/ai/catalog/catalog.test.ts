@@ -3,6 +3,7 @@ import { test } from 'node:test';
 import { catalog_data } from '../src/catalog-data.ts';
 import type { JsonObject } from '../src/types.ts';
 import { apply_selection } from './apply.ts';
+import { compare } from './delta.ts';
 import { parse_feed } from './models-dev.ts';
 import { review } from './review.ts';
 
@@ -124,6 +125,60 @@ void test('refreshing a selected ID preserves the local name and capabilities an
 	assert.deepEqual(model.thinkingLevelMap, sibling.thinkingLevelMap);
 	assert.equal(model.cost.input, 1);
 	assert.equal(model.maxTokens, 32000);
+});
+
+void test('automatic proposals keep accepted fields and skip additions and unsupported pricing', () => {
+	const complex = chat('complex');
+
+	const feed = parse({
+		[template]: chat(template),
+		[id]: chat(id),
+		complex: {
+			...complex,
+			cost: {
+				text: {
+					...complex.cost.text,
+					input: { price: 1, unit: 'request' },
+				},
+			},
+		},
+	});
+
+	const local = structuredClone(entry);
+	local.provider.models = [sibling, { ...sibling, id: 'complex' }];
+	const rows = review(feed, [local.provider]);
+	const { items } = compare(rows);
+
+	const rate = items.find((item) =>
+		item.key.endsWith('|cost.cacheRead'),
+	);
+
+	assert.ok(rate);
+
+	const accepted = JSON.stringify({
+		accepted: [{ ...rate, reason: 'contract rate' }],
+	});
+
+	const { selection } = compare(
+		rows,
+		JSON.stringify({ findings: items }),
+		accepted,
+	);
+
+	const result = apply_selection([local], feed, selection);
+
+	const expected = apply_selection([local], feed, [
+		{ provider, id: template },
+	]);
+
+	expected[0].provider.models[0].cost.cacheRead =
+		sibling.cost.cacheRead;
+	assert.deepEqual(result, expected);
+	const updated = review(feed, [result[0].provider]);
+	assert.deepEqual(
+		compare(updated, undefined, accepted).selection,
+		[],
+	);
 });
 
 void test('new models cannot inherit incompatible effort levels or unstated nonzero cache prices', () => {

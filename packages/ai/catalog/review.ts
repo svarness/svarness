@@ -25,6 +25,29 @@ type Value = string | number | boolean | string[];
 
 export type ReviewRow = ReturnType<typeof review>[number];
 
+export const limit_fields = ['contextWindow', 'maxTokens'] as const;
+
+export const price_fields = [
+	'input',
+	'output',
+	'cacheRead',
+	'cacheWrite',
+] as const;
+
+export function update_problem(model: Model, next: Facts) {
+	if (
+		next.cost.input === undefined ||
+		next.cost.output === undefined ||
+		next.complexPricing ||
+		model.cost.tiers ||
+		model.cost.imageOutput !== undefined
+	)
+		return `Review pricing for ${next.id}`;
+
+	if (!next.contextWindow || !next.maxTokens)
+		return `Missing limits for ${next.id}`;
+}
+
 function differences(model: Model, next: Facts) {
 	const changed: { field: string; before: Value; after: Value }[] =
 		[];
@@ -39,19 +62,13 @@ function differences(model: Model, next: Facts) {
 	};
 
 	for (const field of [
-		'contextWindow',
-		'maxTokens',
+		...limit_fields,
 		'input',
 		'reasoning',
 	] as const)
 		compare_field(field, model[field], next[field]);
 
-	for (const key of [
-		'input',
-		'output',
-		'cacheRead',
-		'cacheWrite',
-	] as const)
+	for (const key of price_fields)
 		compare_field(`cost.${key}`, model.cost[key], next.cost[key]);
 
 	const effort = effort_difference(model, next);
@@ -92,7 +109,12 @@ export function review(
 				matched++;
 				const fields = differences(model, next);
 
-				if (fields.length) changed.push({ id: model.id, fields });
+				if (fields.length)
+					changed.push({
+						id: model.id,
+						fields,
+						applicable: !update_problem(model, next),
+					});
 
 				if (
 					!next.tools ||
@@ -207,6 +229,10 @@ if (import.meta.main) {
 	await writeFile(
 		join(directory, 'report.json'),
 		JSON.stringify(report, null, 2) + '\n',
+	);
+	await writeFile(
+		join(directory, 'selection.json'),
+		JSON.stringify(delta.selection, null, 2) + '\n',
 	);
 	await writeFile(join(directory, 'summary.md'), markdown);
 	console.log(markdown);

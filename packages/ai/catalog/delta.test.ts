@@ -16,6 +16,7 @@ function row(before = 1, after = 2): ReviewRow {
 		changed: [
 			{
 				id: 'known',
+				applicable: true,
 				fields: [{ field: 'cost.input', before, after }],
 			},
 		],

@@ -10,9 +10,11 @@ function posts_fixture() {
 	const fixture = store_fixture((text) =>
 		text.replaceAll('sample', '***'),
 	);
+
 	const { first, room, peer, agent } = fixture;
 	first.invite(room.id, peer);
 	first.invite(room.id, agent);
+
 	return fixture;
 }
 
@@ -49,11 +51,13 @@ test('posting checks current members, direct aliases and the reply room before q
 
 test('offline recipients claim independently and only an unconfirmed delivery can be retried', () => {
 	const { first, open, room, lead, peer, agent } = posts_fixture();
+
 	const post = first.post(room.id, lead.id, '@all', 'sample', [
 		peer.id,
 		agent.id,
 		peer.id,
 	]);
+
 	first.close();
 	const second = open();
 	const third = open();
@@ -93,8 +97,10 @@ test('removal cancels only the member’s room inbox and preserves authored repl
 	const other = first.create('private', lead);
 	first.invite(other.id, agent);
 	first.select(agent.id, room.id);
+
 	const direct = (id: string) =>
 		first.post(id, lead.id, '@' + agent.alias, 'ready?', [agent.id]);
+
 	const post = direct(room.id);
 	const independent = direct(other.id);
 	const second = open();
@@ -105,6 +111,7 @@ test('removal cancels only the member’s room inbox and preserves authored repl
 		second.lookup(agent.id, post.id.slice(0, 8)),
 	).toBeUndefined();
 	expect(second.lookup(agent.id, post.id)).toEqual(post);
+
 	const reply = second.post(
 		room.id,
 		agent.id,
@@ -141,6 +148,7 @@ test('plan edits compare the latest room version, ignoring ordinary posts and re
 	const other = second.create('private', lead);
 	const goal: PlanChange = { kind: 'goal', depends: [] };
 	const initial = { update: { change: goal } };
+
 	const original = first.post(
 		room.id,
 		lead.id,
@@ -149,6 +157,7 @@ test('plan edits compare the latest room version, ignoring ordinary posts and re
 		[],
 		initial,
 	);
+
 	expect(original.text).toBe('***');
 	expect(() =>
 		second.post(
@@ -162,11 +171,14 @@ test('plan edits compare the latest room version, ignoring ordinary posts and re
 	).toThrow('shared data changed');
 	const plan = room_plan(second.history(room.id));
 	expect(plan.base).toBe(original.id);
+
 	const update = {
 		base: plan.base,
 		change: { ...goal, item: original.id },
 	};
+
 	const note = first.post(room.id, lead.id, everyone, 'note', []);
+
 	const edit = first.post(
 		room.id,
 		lead.id,
@@ -175,6 +187,7 @@ test('plan edits compare the latest room version, ignoring ordinary posts and re
 		[peer.id],
 		{ update },
 	);
+
 	expect(() =>
 		second.post(room.id, peer.id, 'goal', 'conflict', [lead.id], {
 			update,
@@ -192,6 +205,7 @@ test('online dispatch reserves claims before polling and removal defeats late re
 	const { first, open, room, lead, peer, agent } = posts_fixture();
 	const second = open();
 	const recipients = [peer.id, agent.id];
+
 	const post = first.post(
 		room.id,
 		lead.id,
@@ -200,6 +214,7 @@ test('online dispatch reserves claims before polling and removal defeats late re
 		recipients,
 		{ online: new Set(recipients) },
 	);
+
 	expect(second.pending(peer.id)).toEqual([]);
 	expect(second.claim(peer.id, post.id)).toBe(false);
 	first.settle(peer.id, post.id, 'pending');
@@ -213,9 +228,11 @@ test('online dispatch reserves claims before polling and removal defeats late re
 
 test('local transport keeps the claim until its consumption receipt', async () => {
 	const { first, open, room, lead, peer } = posts_fixture();
+
 	const post = first.post(room.id, lead.id, peer.alias, 'sample', [
 		peer.id,
 	]);
+
 	const { host } = room_fixture();
 	const recipient = { ...host, self: () => peer, store: open() };
 	await receive_pending(recipient);

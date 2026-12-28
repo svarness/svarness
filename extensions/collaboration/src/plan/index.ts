@@ -63,6 +63,7 @@ export function room_plan(posts: RoomPost[]) {
 		if (previous && change.report) {
 			previous.last_report = post;
 			previous.version = post.id;
+
 			if (change.report === 'verified') review.delete(id);
 			continue;
 		}
@@ -91,18 +92,24 @@ export function room_plan(posts: RoomPost[]) {
 export function append_base(posts: RoomPost[], edit: PlanEdit) {
 	const { base, change } = edit;
 	let latest: string | undefined;
+
 	for (let i = posts.length - 1; i >= 0; i--) {
 		const { id, metadata } = posts[i];
+
 		if (!metadata) continue;
 		latest ??= id;
+
 		if (id === base) return latest;
+
 		if (metadata.kind !== 'task') return base;
+
 		if (
 			metadata.item &&
 			(!metadata.report || metadata.item === change.item)
 		)
 			return base;
 	}
+
 	return base ?? latest;
 }
 
@@ -113,6 +120,7 @@ export function plan_recipients(
 ) {
 	const previous = change.item ? items.get(change.item) : undefined;
 	const recipients = new Set<string>();
+
 	if (change.report) {
 		if (change.notify) recipients.add(change.notify);
 		else if (
@@ -121,6 +129,7 @@ export function plan_recipients(
 			previous.latest.sender !== sender
 		)
 			recipients.add(previous.latest.sender);
+
 		return recipients;
 	}
 
@@ -156,16 +165,19 @@ export function plan_rows(room: RoomRecord, posts: RoomPost[]) {
 
 	return [...items.values()].map((item) => {
 		const { id, latest, versions, kind } = item;
+
 		const state =
 			kind === 'question'
 				? 'Open'
 				: (item.last_report?.metadata?.report ?? kind);
+
 		const reason = review.get(id);
 		const status = reason ? 'Review' : state;
 
 		const title = item.owner
 			? status + ' │ ' + owner(item.owner)
 			: status;
+
 		const label = title + ': ' + latest.text.split('\n')[0];
 
 		const history = versions.map((post) => {

@@ -16,7 +16,8 @@ to the active chat model.
 svarness install npm:@svarness/talk
 ```
 
-In an open session, run `/reload`, then `/extensions` to check the installation.
+In an open session, run `/reload`, then `/extensions` to check the
+installation.
 
 ## Choose a provider
 
@@ -27,27 +28,28 @@ Enter to send. If your terminal doesn't report releases, use Enter.
 Esc cancels. Native transcription needs a CLI with `message_transform`
 and the `model_text` option for attachments.
 
-While Astra responds, chat shows `[Voice note]`. Talk asks Astra for
-a transcript in the same request. It shows the
-transcript as your message and the answer separately. If Astra omits
-the transcript, the chat keeps `[Voice note]` and the original reply.
+While Astra responds, chat shows `[Voice note]`. Talk asks Astra for a
+transcript in the same request. It shows the transcript as your
+message and the answer separately. If Astra omits the transcript, the
+chat keeps `[Voice note]` and the original reply.
 
 The composer counts down to
 [OpenAI’s recording limit](https://developers.openai.com/api/docs/guides/audio-understanding#formats-and-limits)
 without cutting the recording short.
 
-Switch providers in F2 → Sandboxes and servers → Talk providers.
-Use `/talk status` to check
-your settings without recording. See [Talk](https://github.com/svarness/svarness/blob/main/docs/talk.md) for setup and shortcuts.
+Switch providers in F2 → Sandboxes and servers → Talk providers. Use
+`/talk status` to check your settings without recording. See
+[Talk](https://github.com/svarness/svarness/blob/main/docs/talk.md)
+for setup and shortcuts.
 
-The package builds [commands.ts](https://github.com/svarness/svarness/blob/main/extensions/talk/src/commands.ts) into the
-JavaScript entry in `svarness.extensions`.
+The package builds
+[commands.ts](https://github.com/svarness/svarness/blob/main/extensions/talk/src/commands.ts)
+into the JavaScript entry in `svarness.extensions`.
 
 [Talk](https://github.com/svarness/svarness/blob/main/extensions/talk/src/store.ts)
-keeps endpoints, models and the selected provider in `talk.json`
-under `api.config_dir`. Keys are not in that file: Talk stores each
-one with `api.secrets` under its provider id and loads them at
-startup. The
+keeps endpoints, models and the selected provider in `talk.json` under
+`api.config_dir`. Keys are not in that file: Talk stores each one with
+`api.secrets` under its provider id and loads them at startup. The
 [host](https://github.com/svarness/svarness/blob/main/packages/app/src/extensions/credentials.ts)
 keeps them in its owner-only extension secrets file and masks them in
 logs. Keys from an older `talk.json` are not read; enter them again
@@ -55,11 +57,12 @@ with `/talk setup`.
 
 [Switching providers](https://github.com/svarness/svarness/blob/main/extensions/talk/src/talk.ts)
 keeps other providers’ settings and keys. `/talk forget` turns Talk
-off and removes all stored keys, keeping endpoints and models.
-Repair invalid JSON in `talk.json` before saving changes.
+off and removes all stored keys, keeping endpoints and models. Repair
+invalid JSON in `talk.json` before saving changes.
 
-[Recording](https://github.com/svarness/svarness/blob/main/extensions/talk/src/dictation.ts) uses the composer, meter, key, blur and
-status APIs. Disposal cancels the recording.
+[Recording](https://github.com/svarness/svarness/blob/main/extensions/talk/src/dictation.ts)
+uses the composer, meter, key, blur and status APIs. Disposal cancels
+the recording.
 
 The provider tests use local servers.
 

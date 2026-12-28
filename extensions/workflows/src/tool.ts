@@ -5,7 +5,7 @@ import type {
 	HarnessApi,
 } from 'svarness';
 import * as v from 'valibot';
-import { perform } from './replay.ts';
+import { perform, type WorkflowSession } from './replay.ts';
 import { replay_actions, type ReplayRequest } from './request.ts';
 
 const positive = v.pipe(v.number(), v.safeInteger(), v.minValue(1));
@@ -78,7 +78,8 @@ function properties(pattern: string) {
 	} satisfies Record<keyof ReplayRequest, ExtensionJsonObject>;
 }
 
-export type WorkflowApi = Pick<HarnessApi, 'cwd' | 'session'> & {
+export type WorkflowApi = Pick<HarnessApi, 'cwd'> & {
+	session(signal: AbortSignal): WorkflowSession | undefined;
 	helpers: Pick<HarnessApi['helpers'], 'error_text'>;
 };
 
@@ -90,10 +91,12 @@ export function workflow_tool(
 		v.string(),
 		v.check((id) => id === 'current' || engine.valid_model(id)),
 	);
+
 	const identifier = v.pipe(
 		v.string(),
 		v.regex(new RegExp(engine.case_name_pattern)),
 	);
+
 	const input = v.strictObject({
 		action: v.picklist(replay_actions),
 		case_name: v.nullish(identifier),
@@ -135,10 +138,13 @@ export function workflow_tool(
 		async run(args, signal) {
 			signal.throwIfAborted();
 			const session = api.session(signal);
+
 			if (!session)
 				return { is_error: true, text: 'No active session.' };
+
 			try {
 				const parsed = v.safeParse(input, structuredClone(args));
+
 				if (!parsed.success)
 					throw new Error(
 						'Invalid workflow arguments: ' +
@@ -147,16 +153,20 @@ export function workflow_tool(
 								.join(', '),
 					);
 				const request = parsed.output;
+
 				if (request.action !== 'inspect' && !request.case_name)
 					throw new Error(
 						'Choose one case_name. Use inspect to find saved cases.',
 					);
+
 				const text = await perform(
 					{ session, workspace: api.cwd, engine },
 					request,
 					signal,
 				);
+
 				signal.throwIfAborted();
+
 				return {
 					text: session.redact(text),
 					...(request.action === 'run' && {
@@ -167,6 +177,7 @@ export function workflow_tool(
 				};
 			} catch (error) {
 				signal.throwIfAborted();
+
 				return {
 					is_error: true,
 					text: session.redact(api.helpers.error_text(error)),

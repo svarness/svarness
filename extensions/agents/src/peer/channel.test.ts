@@ -19,6 +19,7 @@ function peer_host(
 ) {
 	const self = { id: randomUUID(), name, workspace };
 	const receipts: Parameters<ExtensionPeerHost['record']>[] = [];
+
 	const host: Omit<ExtensionPeerHost, 'queue'> = {
 		helpers: { error_text: String, has_code: () => false },
 		self: () => self,
@@ -26,16 +27,20 @@ function peer_host(
 		parse_letter: (value) => v.parse(peer_letter, value),
 		record: (...receipt) => receipts.push(receipt),
 	};
+
 	return { self, host, receipts };
 }
 
 function participant(name: string, workspace?: string) {
 	const { self, host, receipts } = peer_host(name, workspace);
 	const received: { mail: PeerLetter; id: string }[] = [];
+
 	const channel = open_peer_channel(host, (mail, id) =>
 		received.push({ mail, id }),
 	);
+
 	onTestFinished(() => channel.close());
+
 	return { self, host, channel, received, receipts };
 }
 
@@ -67,11 +72,13 @@ test('Unix peers discover one another and correlate the accepted letter with its
 
 function queued_peer(formats?: () => readonly unknown[]) {
 	const { host, self } = peer_host('review');
+
 	const pending: {
 		mail: PeerLetter;
 		prompt: string;
 		display?: MessageDisplay;
 	}[] = [];
+
 	const inbox = new PeerInbox(
 		{
 			...host,
@@ -86,12 +93,15 @@ function queued_peer(formats?: () => readonly unknown[]) {
 		},
 		formats,
 	);
+
 	onTestFinished(() => inbox.close());
+
 	return { self, pending, inbox };
 }
 
 test('a local peer formatter supplies the displayed name and reply destination without rerouting direct messages', async () => {
 	const sender = participant('Untitled');
+
 	const { self, pending, inbox } = queued_peer(() => [
 		() => {
 			throw new Error('broken');
@@ -105,6 +115,7 @@ test('a local peer formatter supplies the displayed name and reply destination w
 					}
 				: undefined,
 	]);
+
 	const signal = new AbortController().signal;
 	await sender.channel.send(self.id, 'shared', signal);
 	await sender.channel.send(self.id, 'private', signal);
@@ -122,9 +133,11 @@ test('a local peer formatter supplies the displayed name and reply destination w
 		text: 'Ready?',
 	});
 	expect(pending[1].prompt).toContain('use session_send to from.id');
+
 	const read = inbox
 		.tools()
 		.find((tool) => tool.name === 'session_inbox')!;
+
 	const result = await read.run({}, signal);
 	const [shared, direct] = JSON.parse(result.text.split('\n')[1]);
 	expect(shared.reply).toBe(header);
@@ -144,31 +157,39 @@ test.each([undefined, 'greeter'])(
 		const text = 'Review the change.\n'.repeat(200) + 'Last line.';
 		const { self, pending, inbox } = queued_peer();
 		const signal = new AbortController().signal;
+
 		const send = agent
 			? sender.inbox.delegate(agent, self.id)
 			: sender.inbox.tools().find((t) => t.name === 'session_send')!;
+
 		const result = await send.run(
 			agent ? { text } : { to: self.id, text },
 			signal,
 		);
+
 		expect(result.is_error, result.text).toBeFalsy();
 		expect(pending[0].display?.body).toBe(text);
 		const [header, body] = pending[0].prompt.split('\n');
 		expect(header).toBe(
 			'Peer message. To reply, use session_send to from.id.',
 		);
+
 		const letter = {
 			from: sender.self,
 			to: self.id,
 			text,
 			...(agent && { agent }),
 		};
+
 		expect(inbox.notice.split('\n')[0]).toBe('1 unread peer message');
+
 		if (agent) expect(inbox.notice).toContain('agent "greeter"');
 		expect(JSON.parse(body)).toEqual(letter);
+
 		const read = inbox
 			.tools()
 			.find((tool) => tool.name === 'session_inbox')!;
+
 		expect(read.description).toContain(header);
 		const received = await read.run({}, signal);
 		expect(received.text).toBe(
@@ -180,22 +201,29 @@ test.each([undefined, 'greeter'])(
 
 test('a successful lookup and even writing a request are not receipts', async () => {
 	const sender = participant('sender');
+
 	const target = {
 		id: randomUUID(),
 		name: 'target',
 		workspace: sender.self.workspace,
 	};
+
 	const attempts: string[] = [];
+
 	const server = createServer((req, res) => {
 		attempts.push(req.method ?? '');
+
 		if (req.method === 'GET') {
 			res.writeHead(200).end(JSON.stringify(target));
+
 			return;
 		}
+
 		res.writeHead(503).end();
 		server.close();
 		server.closeAllConnections();
 	});
+
 	server.listen(peer_sockets(sender.host).path);
 	onTestFinished(() => {
 		server.close();
@@ -224,6 +252,7 @@ test('cancelling an offered message revokes the token without claiming delivery'
 	const sockets = peer_sockets(sender.host);
 	const controller = new AbortController();
 	let offer: { sender: string; token: string } | undefined;
+
 	const server = createServer((req, res) => {
 		if (req.method === 'GET') return res.end(JSON.stringify(target));
 		let body = '';
@@ -236,6 +265,7 @@ test('cancelling an offered message revokes the token without claiming delivery'
 			controller.abort(new Error('Stopped'));
 		});
 	});
+
 	server.listen(sockets.path);
 	onTestFinished(() => {
 		server.close();
@@ -257,11 +287,14 @@ test('a session change while fetching a token rejects the letter', async () => {
 	const sockets = peer_sockets(receiver.host);
 	const signal = sockets.lifetime.signal;
 	const to = receiver.self.id;
+
 	const target = (await sockets.online(signal)).find(
 		({ peer }) => peer.id === to,
 	)!;
+
 	const token = randomUUID();
 	const from = { ...receiver.self, id: randomUUID() };
+
 	const server = createServer((req, res) => {
 		if (req.url !== '/' + token) return res.writeHead(404).end();
 		receiver.self.id = randomUUID();
@@ -269,6 +302,7 @@ test('a session change while fetching a token rejects the letter', async () => {
 			.writeHead(200)
 			.end(JSON.stringify({ from, to, text: 'hello' }));
 	});
+
 	server.listen(sockets.path);
 	onTestFinished(() => {
 		server.close();

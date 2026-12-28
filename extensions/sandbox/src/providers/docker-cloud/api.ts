@@ -12,8 +12,7 @@ import {
 	type Remote,
 } from './wire.ts';
 
-const docker_cloud_url =
-	'https://connect.docker.com/sandboxes';
+const docker_cloud_url = 'https://connect.docker.com/sandboxes';
 
 const token_url = 'https://hub.docker.com/v2/auth/token';
 

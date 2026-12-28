@@ -22,6 +22,7 @@ export type PreferenceApi = Pick<
 
 const group = 'sandbox';
 const provider_default = 'Provider default';
+
 const probe_labels: Record<ProbeSchedule, string> = {
 	off: 'Off',
 	change: 'On change',
@@ -47,6 +48,7 @@ function register_fields(api: PreferenceApi) {
 		placeholder: 'all with a key',
 		default: '',
 	});
+
 	const images = api.register_setting({
 		group,
 		key: 'sandbox_images',
@@ -57,6 +59,7 @@ function register_fields(api: PreferenceApi) {
 		default: '',
 		validate: validate_images,
 	});
+
 	const size = api.register_setting({
 		group,
 		key: 'sandbox_size',
@@ -71,6 +74,7 @@ function register_fields(api: PreferenceApi) {
 					: `${value} CPU${value === '1' ? '' : 's'}, ${Number(value) * 2} GiB`,
 		})),
 	});
+
 	const network = api.register_setting({
 		group,
 		key: 'sandbox_network',
@@ -83,6 +87,7 @@ function register_fields(api: PreferenceApi) {
 			{ value: 'allow', label: 'Allowed sites' },
 		],
 	});
+
 	const sites = api.register_setting({
 		group,
 		key: 'sandbox_sites',
@@ -92,6 +97,7 @@ function register_fields(api: PreferenceApi) {
 		placeholder: 'none',
 		default: '',
 	});
+
 	const { limit, life, probe } = register_limits(api);
 
 	return (): SandboxSettingsText => ({
@@ -121,6 +127,7 @@ function register_limits(api: PreferenceApi) {
 			})),
 		],
 	});
+
 	const life = api.register_setting({
 		group,
 		key: 'sandbox_life',
@@ -134,6 +141,7 @@ function register_limits(api: PreferenceApi) {
 			{ value: '24', label: '24 hours' },
 		],
 	});
+
 	const probe = api.register_setting({
 		group,
 		key: 'sandbox_probe',
@@ -155,6 +163,7 @@ export function register_preferences(
 	probe: () => void,
 ) {
 	const settings = register_fields(api);
+
 	const files = api.register_setting({
 		group,
 		key: 'sandbox_user_files',
@@ -166,6 +175,7 @@ export function register_preferences(
 			{ value: 'off', label: 'Off' },
 		],
 	});
+
 	const prompt = api.register_setting({
 		group,
 		key: 'sandbox_prompt',
@@ -177,6 +187,7 @@ export function register_preferences(
 			{ value: 'off', label: 'Do not prompt' },
 		],
 	});
+
 	let refresh: (() => void) | undefined;
 
 	api.register_settings_group({
@@ -194,6 +205,7 @@ export function register_preferences(
 		},
 		on_change(key) {
 			api.invalidate();
+
 			if (
 				key === 'sandbox_providers' ||
 				key === 'sandbox_images' ||

@@ -131,10 +131,12 @@ test('resources: tools are offered only when a server has resources', async () =
 		'list_mcp_resource_templates',
 		'read_mcp_resource',
 	]);
+
 	for (const tool of t.tools()) {
 		expect(tool.expandable).toBeUndefined();
 		expect(tool.label).toBeUndefined();
 	}
+
 	await t.stop();
 });
 

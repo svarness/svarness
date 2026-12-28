@@ -22,6 +22,7 @@ export async function report_changes(
 
 	const counts = diagnostic_counts(checks);
 	const { files: total, found, clean, failed, incomplete } = counts;
+
 	const summary = [
 		`Diagnostics: ${total} ${total === 1 ? 'file' : 'files'}`,
 		found && `${found} with diagnostics`,

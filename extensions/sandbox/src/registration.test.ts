@@ -30,6 +30,7 @@ function fields(saved: Record<string, string> = {}) {
 		string,
 		ExtensionSetting | ExtensionInput<string>
 	>();
+
 	let group: ExtensionSettingsGroup | undefined;
 
 	return {
@@ -40,6 +41,7 @@ function fields(saved: Record<string, string> = {}) {
 			) {
 				expect(registered.has(field.key)).toBe(false);
 				registered.set(field.key, field);
+
 				return () => saved[field.key] ?? field.default;
 			},
 			register_settings_group(panel: ExtensionSettingsGroup) {
@@ -49,51 +51,55 @@ function fields(saved: Record<string, string> = {}) {
 		},
 		group: () => group,
 		registered,
-		change(key: string, value: string) {
+		change: async (key: string, value: string) => {
 			const field = registered.get(key)!;
+
 			if ('options' in field)
 				expect(field.options.map((option) => option.value)).toContain(
 					value,
 				);
 			else {
 				const error = field.validate?.(value);
+
 				if (error) return error;
 			}
+
 			saved[key] = value;
-			group?.on_change?.(key);
+			await group?.on_change?.(key);
 		},
 	};
 }
 
-test('one group reads all ten preferences and requests probes only for relevant changes', () => {
+test('one group reads all ten preferences and requests probes only for relevant changes', async () => {
 	const { api, change, registered, group } = fields();
 	const probe = vi.fn();
 	const preferences = register_preferences(api, () => [], probe);
 	expect(registered.size).toBe(10);
+
 	for (const field of registered.values())
 		expect(field.group).toBe(group()!.key);
 	expect(preferences.settings()).toEqual(stored_settings);
 	expect(preferences.user_files()).toBe(false);
 	expect(preferences.prompt()).toBe(true);
-	expect(change('sandbox_images', 'broken')).toContain(
+	expect(await change('sandbox_images', 'broken')).toContain(
 		'provider=image',
 	);
 	expect(preferences.settings().images).toBe('');
-	change('sandbox_size', '2');
-	change('sandbox_network', 'allow');
-	change('sandbox_sites', 'example.com');
-	change('sandbox_limit', '4');
-	change('sandbox_life', '24');
-	change('sandbox_user_files', 'on');
-	change('sandbox_prompt', 'off');
+	await change('sandbox_size', '2');
+	await change('sandbox_network', 'allow');
+	await change('sandbox_sites', 'example.com');
+	await change('sandbox_limit', '4');
+	await change('sandbox_life', '24');
+	await change('sandbox_user_files', 'on');
+	await change('sandbox_prompt', 'off');
 	expect(preferences.user_files()).toBe(true);
 	expect(preferences.prompt()).toBe(false);
 	expect(probe).not.toHaveBeenCalled();
-	change('sandbox_providers', 'offline-test');
+	await change('sandbox_providers', 'offline-test');
 	expect(probe).toHaveBeenCalledTimes(1);
-	change('sandbox_images', 'offline-test=dev');
+	await change('sandbox_images', 'offline-test=dev');
 	expect(probe).toHaveBeenCalledTimes(2);
-	change('sandbox_probe', 'weekly');
+	await change('sandbox_probe', 'weekly');
 	expect(probe).toHaveBeenCalledTimes(3);
 	expect(preferences.settings()).toEqual({
 		providers: 'offline-test',
@@ -128,9 +134,11 @@ async function install({
 	let started!: (event: { id: string }) => void;
 	let ended!: () => void;
 	let usage!: (name: string) => string | undefined;
+
 	const list = vi.fn(async () => [
 		{ name: sandbox_name(cwd, 'worker'), session: 'session' },
 	]);
+
 	const open = vi.fn(async () => {
 		throw new Error('Offline image');
 	});
@@ -169,7 +177,9 @@ async function install({
 				| ['session_end', typeof ended]
 		) {
 			if (args[0] === 'ready') start = args[1];
+
 			if (args[0] === 'session_start') started = args[1];
+
 			if (args[0] === 'session_end') ended = args[1];
 		},
 		notify: vi.fn(),
@@ -186,10 +196,13 @@ async function install({
 
 	let report: readonly string[] = [];
 	const finished = Promise.withResolvers<void>();
+
 	const stop = controls.group()?.subscribe((_, lines = []) => {
 		report = lines;
+
 		if (lines[0]?.includes('Offline image')) finished.resolve();
 	});
+
 	if (stop) onTestFinished(stop);
 
 	return {
@@ -209,7 +222,9 @@ async function install({
 				ui: { panel, notify() {} },
 				signal: new AbortController().signal,
 			});
+
 			started({ id: 'session' });
+
 			return result;
 		},
 	};
@@ -220,6 +235,7 @@ test('registration reads saved provider keys from the secrets store', async () =
 		daytona: 'saved_key',
 		former: 'old',
 	});
+
 	const { manager } = await install({ secrets });
 	expect(manager.providers()).toEqual(['daytona']);
 	expect(secrets.values.size).toBe(2);
@@ -227,6 +243,7 @@ test('registration reads saved provider keys from the secrets store', async () =
 
 test('saved Off is respected before ready; one due probe publishes progress and persists across reload', async () => {
 	const config_dir = test_config_dir();
+
 	const saved = {
 		sandbox_providers: 'offline-test',
 		sandbox_images: 'offline-test=dev',
@@ -234,15 +251,16 @@ test('saved Off is respected before ready; one due probe publishes progress and 
 		sandbox_prompt: 'off',
 		sandbox_user_files: 'on',
 	};
+
 	const first = await install({ config_dir, saved });
 	expect(first.manager.providers()).toEqual(['offline-test']);
 	await first.ready();
 	expect(first.list).not.toHaveBeenCalled();
-	first.controls.change('sandbox_user_files', 'off');
-	first.controls.change('sandbox_images', 'offline-test=next');
+	await first.controls.change('sandbox_user_files', 'off');
+	await first.controls.change('sandbox_images', 'offline-test=next');
 	expect(first.report()[0]).toContain('next │ not probed');
 	expect(first.open).not.toHaveBeenCalled();
-	first.controls.change('sandbox_probe', 'change');
+	await first.controls.change('sandbox_probe', 'change');
 	expect(first.report()[0]).toBe('Probing now…');
 	await first.finished;
 	expect(first.controls.api.invalidate).toHaveBeenCalled();
@@ -263,6 +281,7 @@ test.each([true, false])(
 			interactive,
 			saved: { sandbox_providers: 'offline-test' },
 		});
+
 		await instance.ready();
 		expect(instance.panel).toHaveBeenCalledTimes(interactive ? 1 : 0);
 		expect(instance.list).toHaveBeenCalledTimes(interactive ? 1 : 0);
@@ -284,6 +303,7 @@ test('opening consults the live user-files choice and returns the workspace if t
 	await put(dir, 'readme', 'hello');
 	await run_git(dir, ['add', 'readme']);
 	await run_git(dir, ['commit', '-qm', 'first']);
+
 	const { manager, controls, usage } = await install({
 		local: true,
 		config_dir: dir,
@@ -292,12 +312,13 @@ test('opening consults the live user-files choice and returns the workspace if t
 			sandbox_probe: 'off',
 		},
 	});
+
 	const files = vi.fn(() => []);
 	const open = () => manager.open('offline-test', 'worker', files);
 	await expect(open()).rejects.toThrow('Unexpected workspace');
 	expect(files).not.toHaveBeenCalled();
 	expect(usage('worker')).toMatch(/^sandbox /);
-	controls.change('sandbox_user_files', 'on');
+	await controls.change('sandbox_user_files', 'on');
 	await expect(open()).rejects.toThrow('Unexpected workspace');
 	expect(files).toHaveBeenCalledOnce();
 });

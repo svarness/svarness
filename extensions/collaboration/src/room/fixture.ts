@@ -19,12 +19,15 @@ export function room_fixture() {
 			workspace: '/project',
 		})),
 	};
+
 	const other = { ...room, id: 'two' };
 	const posts: RoomPost[] = [];
+
 	const list = (session: string) =>
 		[room, other].filter((r) =>
 			r.members.some((m) => m.id === session),
 		);
+
 	const post: RoomStore['post'] = (
 		id,
 		sender,
@@ -35,8 +38,10 @@ export function room_fixture() {
 	) => {
 		const metadata = options?.update?.change;
 		const latest = posts.findLast((p) => p.room === id && p.metadata);
+
 		if (metadata && latest?.id !== options?.update?.base)
 			throw new Error('Stale edit');
+
 		const saved = {
 			id: String(posts.length + 1),
 			room: id,
@@ -48,10 +53,20 @@ export function room_fixture() {
 			reply_to: options?.reply_to,
 			time: posts.length,
 		};
+
 		posts.push(saved);
+
 		return saved;
 	};
-	const store: RoomStore = {
+
+	const active: RoomStore['active'] = vi.fn();
+
+	const selection: RoomStore['selection'] = (id) => ({
+		rooms: list(id),
+		current: other,
+	});
+
+	const store = {
 		listen: vi.fn(),
 		responsibility: vi.fn(),
 		waiting: () => [],
@@ -61,11 +76,11 @@ export function room_fixture() {
 		mark_read: vi.fn(),
 		direct_history: () => [],
 		save_direct: vi.fn(),
-		selection: (id) => ({ rooms: list(id), current: other }),
+		selection,
 		history: (id) => posts.filter((p) => p.room === id),
 		lookup: (_, id) => posts.find((p) => p.id === id),
 		post: vi.fn(post),
-		active: vi.fn(),
+		active,
 		select: vi.fn(),
 		create: vi.fn(),
 		rename: vi.fn(),
@@ -79,8 +94,10 @@ export function room_fixture() {
 		settle: vi.fn(),
 		outcomes: vi.fn(),
 		room_outcomes: vi.fn(() => new Map()),
-	};
+	} satisfies RoomStore;
+
 	const life = new AbortController();
+
 	const host: RoomHost = {
 		store,
 		self: () => room.members[0],

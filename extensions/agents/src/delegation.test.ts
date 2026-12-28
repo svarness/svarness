@@ -4,11 +4,10 @@ import type {
 	ExtensionContext,
 	ExtensionEvents,
 	ExtensionFeedRow,
+	ExtensionInbox,
 	ExtensionSetting,
 	ExtensionSettingsGroup,
-	ExtensionSlashCommand,
 	ExtensionTool,
-	HarnessApi,
 	ConversationScope as Host,
 	LocalWorkspace,
 	Mail,
@@ -19,10 +18,12 @@ import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { Agent } from './agent.ts';
 import { BranchDesk } from './branch/desk.ts';
 import * as git from './checkout.ts';
-import register from './extension.ts';
+import register, { type TreeCommand } from './extension.ts';
 import * as channel from './peer/channel.ts';
 import { support } from './support.ts';
 import { Team } from './team.ts';
+import { local_ports } from './testing/host.ts';
+import { helpers } from './testing/repo.ts';
 import { bindings } from './tools.ts';
 
 function config(slots: number) {
@@ -31,8 +32,9 @@ function config(slots: number) {
 	};
 }
 
-function coordinator_queue(): Host['queue'] {
-	const queued = new Set<Mail>();
+function coordinator_queue<T = Mail>(): ExtensionInbox<T> {
+	const queued = new Set<T>();
+
 	return {
 		get pending() {
 			return Array.from(queued, (mail) => ({ mail }));
@@ -42,7 +44,9 @@ function coordinator_queue(): Host['queue'] {
 		detach: () => [],
 		take(matches) {
 			const ready = [...queued].filter((m) => !matches || matches(m));
+
 			for (const mail of ready) queued.delete(mail);
+
 			return ready;
 		},
 	};
@@ -58,6 +62,7 @@ type Script = (
 // The provider owns scheduling and routing. This host only executes the scripted turns.
 function scripted_host(script: Script, cwd?: string): Host {
 	const children: ChildConversation[] = [];
+
 	return {
 		children,
 		current: () => true,
@@ -70,20 +75,26 @@ function scripted_host(script: Script, cwd?: string): Host {
 					? ports.root
 					: ports.place.root
 				: cwd;
+
 			const workers = scripted_host(script, root);
 			const child = bind?.(workers);
 			const controller = new AbortController();
+
 			const { promise: closed, resolve } =
 				Promise.withResolvers<void>();
+
 			let status: ChildConversation['status'] = 'queued';
 			let input = spec.task;
 			let text = '';
+
 			const dispose = () => {
 				if (controller.signal.aborted) return;
 				controller.abort();
+
 				if (status !== 'failed') status = 'stopped';
 				void Promise.resolve(child?.dispose()).then(resolve);
 			};
+
 			const agent: ChildConversation = {
 				...spec,
 				transcript: [],
@@ -91,6 +102,7 @@ function scripted_host(script: Script, cwd?: string): Host {
 				get status() {
 					if (status === 'idle' && workers.queue.pending.length)
 						return 'queued';
+
 					return status;
 				},
 				get active() {
@@ -113,10 +125,12 @@ function scripted_host(script: Script, cwd?: string): Host {
 					input = message;
 					status = 'queued';
 					receipt?.('steer');
+
 					return true;
 				},
 				async run() {
 					status = 'running';
+
 					try {
 						text = await script(
 							agent,
@@ -124,6 +138,7 @@ function scripted_host(script: Script, cwd?: string): Host {
 							controller.signal,
 							workers.queue.take()[0]?.text ?? input,
 						);
+
 						if (status === 'running') status = 'idle';
 					} catch (error) {
 						text = String(error);
@@ -135,7 +150,9 @@ function scripted_host(script: Script, cwd?: string): Host {
 				finish: dispose,
 				dispose,
 			};
+
 			children.push(agent);
+
 			return agent;
 		},
 	};
@@ -150,7 +167,9 @@ function setup_team(
 		...config(slots),
 		checkout: () => ({ worktree }),
 	});
+
 	onTestFinished(() => team.dispose());
+
 	return team;
 }
 
@@ -160,27 +179,40 @@ function registered_provider(
 	saved?: Record<string, string>,
 	interactive = false,
 ) {
-	let command!: ExtensionSlashCommand;
+	let command!: TreeCommand;
 	let tools!: () => readonly ExtensionTool[];
 	let tool_names!: readonly string[];
 	let scope: Host | undefined;
 	const emit = vi.fn();
 	const session = new AbortController();
+
 	const owner = {
 		id: randomUUID(),
 		name: 'owner',
 		workspace: '/project',
 	};
+
 	const select = vi.fn<ExtensionContext['ui']['select']>();
-	const ui = vi.fn((_signal: AbortSignal) => ({ select }));
+
+	const ui = vi.fn((_signal: AbortSignal) => ({
+		saved_conversations: () => [],
+		parent_conversation: () => undefined,
+		resume_conversation: vi.fn(),
+		view_conversation: vi.fn(),
+		select,
+	}));
+
 	const group = vi.fn<(group: ExtensionSettingsGroup) => void>();
+
 	const setting = vi.fn(
 		(field: ExtensionSetting) => () =>
 			saved?.[field.key] ?? field.default,
 	);
+
 	const events: {
 		[E in keyof ExtensionEvents]?: ExtensionEvents[E][];
 	} = {};
+
 	function on<E extends keyof ExtensionEvents>(
 		event: E,
 		listener: ExtensionEvents[E],
@@ -189,8 +221,13 @@ function registered_provider(
 			[event]: [...(events[event] ?? []), listener],
 		});
 	}
+
 	const invalidate = vi.fn();
 	const provided = vi.fn((_key: string): readonly unknown[] => []);
+
+	const redact = (text: string) =>
+		text.replaceAll('synthetic-secret', '***');
+
 	const current = register({
 		interactive,
 		register_settings_group: group,
@@ -199,10 +236,9 @@ function registered_provider(
 		events: { emit, on: vi.fn() },
 		on,
 		helpers: {
-			error_text: String,
+			...helpers,
 			has_code: () => false,
-			redact: (text: string) =>
-				text.replaceAll('synthetic-secret', '***'),
+			redact,
 		},
 		provided,
 		provide: vi.fn(),
@@ -219,21 +255,22 @@ function registered_provider(
 		conversations: () => scope,
 		session: () => ({
 			identity: () => owner,
-			id: () => owner.id,
-			title: () => owner.name,
 			record_delivery: vi.fn(),
 			call_tool: vi.fn(),
+			redact,
 		}),
 		inbox: coordinator_queue,
-		register_command(item: ExtensionSlashCommand) {
+		register_command(item) {
 			if (item.name === 'agent-tree') command = item;
 		},
-	} as unknown as HarnessApi);
+	});
+
 	const begin = () =>
 		events.session_start?.forEach(
 			(run) =>
 				void run({ ...owner, signal: session.signal, reason: 'new' }),
 		);
+
 	const leave = () =>
 		events.session_end?.forEach(
 			(run) =>
@@ -243,17 +280,24 @@ function registered_provider(
 					reason: 'switch',
 				}),
 		);
+
 	begin();
+
 	const unload = async () => {
 		await Promise.all(
-			events.dispose?.splice(0).map((run) => run()) ?? [],
+			events.dispose
+				?.splice(0)
+				.map((run) => Promise.resolve(run())) ?? [],
 		);
 	};
+
 	onTestFinished(unload);
+
 	return {
 		provider: {
 			create(host: Host) {
 				scope = host;
+
 				return current()!;
 			},
 			tool_names,
@@ -307,22 +351,31 @@ test('the tool source follows the active scope and restores its team on resume',
 test('a workspace belongs to its agent until workers drain and the extension has returned it', async () => {
 	const { provider, unload } = registered_provider();
 	const files = vi.fn(() => []);
+
 	const scope = {
 		...scripted_host(async () => 'ok'),
 		workspace_files: files,
 	};
+
 	const create = vi.spyOn(scope, 'create');
 	const returned = Promise.withResolvers<void>();
 	const closing = Promise.withResolvers<void>();
 	const branch = 'agents/docs';
-	const ports = {
-		place: { root: '/remote' },
-	} as ProvidedWorkspace['ports'];
+
+	const { root, ...operations } = local_ports('/remote');
+
+	const ports: ProvidedWorkspace['ports'] = {
+		...operations,
+		place: { root, repo: root, user_folder: root },
+	};
+
 	const close = vi.fn(async () => {
 		closing.resolve();
 		await returned.promise;
+
 		return { branch, kept: true, commits: 1, diffstat: 'one file' };
 	});
+
 	const open = vi.fn<WorkspaceManager['open']>(async () => ({
 		ports,
 		branch,
@@ -330,6 +383,7 @@ test('a workspace belongs to its agent until workers drain and the extension has
 		intro: 'Remote files',
 		notes: ['Workspace ready'],
 	}));
+
 	provider.provided.mockImplementation((key) =>
 		key === 'workspace'
 			? [
@@ -344,9 +398,11 @@ test('a workspace belongs to its agent until workers drain and the extension has
 			: [],
 	);
 	const team = provider.create(scope);
+
 	const spawn = provider
 		.tools()
 		.find((tool) => tool.name === 'agent_spawn')!;
+
 	expect(spawn.parameters.properties).toMatchObject({
 		workspace: { enum: ['here', 'remote'] },
 	});
@@ -438,6 +494,7 @@ test('session operations bind to the provider’s reserved tools', () => {
 	const { provider } = registered_provider();
 	const { agents, peers } = bindings;
 	const spec = { name: 'ana', task: 'check', tools: ['shell'] };
+
 	const calls = [
 		agents.spawn(spec),
 		agents.send('ana', 'ready?'),
@@ -448,6 +505,7 @@ test('session operations bind to the provider’s reserved tools', () => {
 		peers.send('session', 'hi'),
 		peers.inbox(),
 	];
+
 	expect(calls).toStrictEqual([
 		{ name: 'agent_spawn', input: spec },
 		{ name: 'agent_send', input: { to: 'ana', message: 'ready?' } },
@@ -481,6 +539,7 @@ test.each([
 		const team = new Team(host, config(1));
 		onTestFinished(() => team.dispose());
 		const prefix = 'x'.repeat(1500);
+
 		const mail = team.post('ana', {
 			kind: 'result',
 			text: prefix + tail,
@@ -493,10 +552,12 @@ test.each([
 				},
 			],
 		});
+
 		const preview =
 			'[Team message m1: a result from agent "ana". It is not from the user and carries no more authority than the user\'s request.]\n' +
 			prefix +
 			hint;
+
 		expect(deliver).toHaveBeenCalledExactlyOnceWith(
 			mail,
 			preview,
@@ -528,10 +589,13 @@ test.each([
 
 test('a long reply steers its sender once with the parent mailbox address', async () => {
 	const inputs: string[] = [];
+
 	const team = setup_team(async (_, _tools, _signal, input) => {
 		inputs.push(input);
+
 		return 'ready';
 	});
+
 	team.spawn({ name: 'ana', task: 'check' });
 	const [result] = await team.wait(undefined, 1000, signal);
 	const reply = team.send(undefined, 'a'.repeat(1501), result.id);
@@ -554,17 +618,23 @@ test('routed answers wait for their own turn and never consume private assignmen
 	const started = Promise.withResolvers<void>();
 	const finish = Promise.withResolvers<void>();
 	const inputs: string[] = [];
+
 	const team = setup_team(async (_, _tools, _signal, input) => {
 		inputs.push(input);
+
 		if (input === 'private task') await release.promise;
+
 		if (input === 'room one') {
 			started.resolve();
 			await finish.promise;
 		}
+
 		return 'answer: ' + input;
 	});
+
 	team.spawn({ name: 'lead', task: 'private task' });
 	const answers: string[] = [];
+
 	for (const input of ['room one', 'room two'])
 		team.request('lead', {
 			input: () => input,
@@ -590,6 +660,7 @@ test('only the routed turn forwards generated views, in order, with its text fal
 	const team = setup_team(async (_, _tools, _signal, input) => input);
 	const agent = team.spawn({ name: 'artist', task: 'private' });
 	await team.wait(undefined, 1000, signal);
+
 	const parts = [
 		{ type: 'markdown', content: 'Boarding' },
 		{
@@ -599,6 +670,7 @@ test('only the routed turn forwards generated views, in order, with its text fal
 			data: 'A7',
 		},
 	] as const;
+
 	vi.spyOn(agent.child, 'report', 'get').mockReturnValue({
 		text: 'Ticket fallback',
 		parts,
@@ -637,6 +709,7 @@ function activity_team(script: Script) {
 	const { provider, emit, session } = registered_provider({
 		agent_limit: '1',
 	});
+
 	const host = scripted_host(script);
 	host.current = () => true;
 	const team = provider.create(host);
@@ -664,6 +737,7 @@ test('activity is opt-in, bound to the first delegated turn, and carries no work
 	const { emit, spawn, team } = activity_team(
 		async () => 'private result',
 	);
+
 	await spawn('personal');
 	await team.wait(['personal'], 1000, signal);
 	expect(emit).not.toHaveBeenCalled();
@@ -695,9 +769,11 @@ test('stopped queued work stays silent and started turns distinguish stop from f
 					once: true,
 				}),
 			);
+
 			return 'stopped';
 		},
 	);
+
 	await spawn('busy', 'active');
 	await spawn('waiting', 'cancelled');
 	team.stop('waiting');
@@ -717,9 +793,11 @@ test('stopped queued work stays silent and started turns distinguish stop from f
 
 test('an inactive team cannot emit a start or an orphaned finish after resume', async () => {
 	const pending = Promise.withResolvers<string>();
+
 	const { host, spawn, team, emit } = activity_team(
 		async () => pending.promise,
 	);
+
 	host.current = () => false;
 	await spawn('lead', 'opaque');
 	host.current = () => true;
@@ -730,14 +808,18 @@ test('an inactive team cannot emit a start or an orphaned finish after resume', 
 
 test('a nested spawn cannot opt in and a switched session receives no late outcome', async () => {
 	const pending = Promise.withResolvers<string>();
+
 	const { emit, spawn, team, session } = activity_team(
 		async () => pending.promise,
 	);
+
 	await spawn('lead', 'opaque');
 	const workers = team.workers('lead')!;
+
 	const nested = workers
 		.tools()
 		.find((t) => t.name === 'agent_spawn')!;
+
 	expect(nested.parameters.properties).not.toHaveProperty(
 		'activity_ref',
 	);
@@ -765,14 +847,17 @@ function tree_command() {
 
 	function open(redact?: (text: string) => string) {
 		const controller = new AbortController();
+
 		const publish =
 			vi.fn<(rows?: readonly ExtensionFeedRow[]) => void>();
+
 		let close!: () => void;
 
 		const panel: ExtensionContext['ui']['panel'] = async (prompt) => {
 			if (prompt.kind !== 'feed')
 				throw new Error('Expected a live feed');
 			close = prompt.subscribe(publish);
+
 			return undefined;
 		};
 
@@ -780,7 +865,7 @@ function tree_command() {
 			signal: controller.signal,
 			session: redact && { redact },
 			ui: { panel },
-		} as ExtensionContext);
+		});
 
 		return {
 			close,
@@ -795,6 +880,7 @@ function tree_command() {
 
 test('only the named child can send to its delegated peer and still report to its parent', async () => {
 	const send = vi.fn(async () => {});
+
 	const connection = vi
 		.spyOn(channel, 'open_peer_channel')
 		.mockReturnValue({
@@ -802,27 +888,36 @@ test('only the named child can send to its delegated peer and still report to it
 			send,
 			close: vi.fn(),
 		});
+
 	onTestFinished(() => connection.mockRestore());
 	const { provider } = registered_provider(undefined, true);
 	const to = randomUUID();
 	const grants = new Map<string, ExtensionTool[]>();
+
 	const host = scripted_host(
 		async ({ name, task }, tools, signal, input) => {
 			grants.set(name, tools);
+
 			if (name !== 'greeter' || input !== task) return 'No relay';
+
 			const direct = tools.find(
 				(tool) => tool.name === 'session_send',
 			)!;
+
 			const receipt = await direct.run({ text: 'hi' }, signal);
+
 			return 'Parent result: ' + receipt.text;
 		},
 	);
+
 	host.current = () => true;
 	const team = provider.create(host);
 	onTestFinished(() => team.dispose());
+
 	const spawn = team
 		.tools()
 		.find((tool) => tool.name === 'agent_spawn')!;
+
 	const input = { name: 'greeter', task: 'say hello' };
 	expect(
 		(
@@ -846,8 +941,10 @@ test('only the named child can send to its delegated peer and still report to it
 		'greeter',
 	);
 	const child = grants.get('greeter')!;
+
 	const peer_tools = (tools: ExtensionTool[]) =>
 		tools.filter((t) => t.name.startsWith('session_'));
+
 	const [direct] = peer_tools(child);
 	expect(peer_tools(child)).toHaveLength(1);
 	expect(
@@ -893,9 +990,11 @@ test('/agent-tree masks session secrets in both the spawn call and the task', ()
 		call: 'call private-value',
 		task: 'use private-value',
 	});
+
 	const feed = open((text) =>
 		text.replaceAll('private-value', '[masked]'),
 	);
+
 	expect(feed.rows()?.[0].detail).toContain(
 		'Spawn call: call [masked]\nTask: use [masked]',
 	);
@@ -905,9 +1004,11 @@ test('/agent-tree masks session secrets in both the spawn call and the task', ()
 test('/agent-tree distinguishes same-named workers and follows state without reading mail', async () => {
 	const { provider, open } = tree_command();
 	const work = Promise.withResolvers<string>();
+
 	const host = scripted_host(async ({ name }) =>
 		name === 'reviewer' ? work.promise : 'private answer',
 	);
+
 	host.current = () => true;
 	const team = provider.create(host);
 	onTestFinished(() => team.dispose());
@@ -961,6 +1062,7 @@ test('/agent-tree never follows a different session and cleans up on cancellatio
 		const team = provider.create(host);
 		team.spawn({ name: 'lead', task: name });
 		onTestFinished(() => team.dispose());
+
 		return team;
 	}
 
@@ -987,9 +1089,10 @@ test('/agent-tree never follows a different session and cleans up on cancellatio
 	active = 'next';
 	provider.create(next.scope);
 	const last = open();
-	unload();
+	const unloading = unload();
 	expect(last.rows()).toBeUndefined();
 	expect(vi.getTimerCount()).toBe(0);
+	await unloading;
 });
 
 test.each([1, 2])(
@@ -1005,26 +1108,32 @@ test.each([1, 2])(
 					expect(matches).toHaveLength(1);
 					const result = await matches[0].run(args, active);
 					expect(result.is_error, result.text).toBeFalsy();
+
 					return result.text;
 				};
+
 				if (name === 'reviewer') {
 					if (input !== task) return `checked ${input}`;
 					await invoke('post', {
 						kind: 'question',
 						text: `question ${task}`.padEnd(1501, '?'),
 					});
+
 					return 'waiting';
 				}
+
 				await invoke('post', {
 					kind: 'status',
 					text: 'Reviewing ' + name,
 				});
 				await invoke('agent_spawn', { name: 'reviewer', task: name });
+
 				const wait = () =>
 					invoke('agent_wait', {
 						names: ['reviewer'],
 						timeout_seconds: 1,
 					});
+
 				const question = await wait();
 				expect(question).toContain(`question ${name}`);
 				expect(question).toContain(
@@ -1035,28 +1144,35 @@ test.each([1, 2])(
 					message: `answer ${name}`,
 				});
 				let result = await wait();
+
 				if (!result.includes('checked')) result = await wait();
 				expect(result).toContain(`answer ${name}`);
 				expect(
 					await invoke('agent_read', { id: 'm1', scope: 'workers' }),
 				).toContain(`question ${name}`);
+
 				const initial = await invoke('agent_read', {
 					id: 'm1',
 					scope: 'parent',
 				});
+
 				expect(initial).toContain('Reviewing api');
+
 				return `summary ${name}`;
 			},
 			slots,
 		);
+
 		for (const name of ['api', 'ui'])
 			team.spawn({ name, task: name });
 		const reports: Mail[] = [];
+
 		while (reports.length < 2) {
 			const next = await team.wait(undefined, 1000, signal);
 			expect(next.length).toBeGreaterThan(0);
 			reports.push(...next);
 		}
+
 		expect(reports.map((m) => m.text).sort()).toEqual([
 			'summary api',
 			'summary ui',
@@ -1070,14 +1186,18 @@ test.each([1, 2])(
 
 test('waiting on an idle lead waits for its worker and returns only the summary', async () => {
 	const work = Promise.withResolvers<string>();
+
 	const team = setup_team(async ({ name }, tools, active, input) => {
 		if (name === 'worker') return work.promise;
+
 		if (input === 'checked') return 'summary';
 		await tools
 			.find((t) => t.name === 'agent_spawn')!
 			.run({ name: 'worker', task: 'check' }, active);
+
 		return 'delegated';
 	});
+
 	team.spawn({ name: 'lead', task: 'delegate' });
 	const wait = () => team.wait(['lead'], 1000, signal);
 	expect(await wait()).toMatchObject([{ text: 'delegated' }]);
@@ -1093,16 +1213,20 @@ test('waiting on an idle lead waits for its worker and returns only the summary'
 test('only the immediate lead receives a failed worker result', async () => {
 	const team = setup_team(async ({ name }, tools, active) => {
 		if (name === 'worker') throw new Error('worker failure');
+
 		const find = (name: string) =>
 			tools.find((t) => t.name === name)!;
+
 		await find('agent_spawn').run(
 			{ name: 'worker', task: 'fail' },
 			active,
 		);
 		const result = await find('agent_wait').run({}, active);
 		expect(result.text).toContain('worker failure');
+
 		return 'lead handled failure';
 	});
+
 	team.spawn({ name: 'lead', task: 'handle' });
 	const result = await team.wait(undefined, 1000, signal);
 	expect(result.map((m) => m.text)).toEqual(['lead handled failure']);
@@ -1111,8 +1235,10 @@ test('only the immediate lead receives a failed worker result', async () => {
 
 test('stopping a waiting parent cancels a worker and lets the queued sibling run', async () => {
 	const started = Promise.withResolvers<void>();
+
 	const team = setup_team(async ({ name }, tools, active) => {
 		if (name === 'sibling') return 'sibling ready';
+
 		if (name === 'slow') {
 			started.resolve();
 			await new Promise<void>((resolve) =>
@@ -1120,14 +1246,18 @@ test('stopping a waiting parent cancels a worker and lets the queued sibling run
 					once: true,
 				}),
 			);
+
 			return 'cancelled';
 		}
+
 		await tools
 			.find((t) => t.name === 'agent_spawn')!
 			.run({ name: 'slow', task: 'hold' }, active);
 		await tools.find((t) => t.name === 'agent_wait')!.run({}, active);
+
 		return 'should not be posted';
 	});
+
 	team.spawn({ name: 'lead', task: 'delegate' });
 	await started.promise;
 	team.spawn({ name: 'sibling', task: 'go' });
@@ -1141,6 +1271,7 @@ test('stopping a waiting parent cancels a worker and lets the queued sibling run
 test('nested worktree tools open and publish only in their parent checkout', async () => {
 	const opened: string[] = [];
 	const published: string[] = [];
+
 	const team = new Team(
 		scripted_host(async () => 'ok', '/project'),
 		{
@@ -1150,10 +1281,9 @@ test('nested worktree tools open and publish only in their parent checkout', asy
 					async worktree(name) {
 						opened.push(cwd!);
 						const branch = 'agents/' + name;
+
 						return {
-							ports: {
-								root: cwd + '/' + name,
-							} as LocalWorkspace['ports'],
+							ports: local_ports(cwd + '/' + name),
 							branch,
 							close: async () => ({
 								branch,
@@ -1166,6 +1296,7 @@ test('nested worktree tools open and publish only in their parent checkout', asy
 					branches: {
 						async publish() {
 							published.push(cwd!);
+
 							return { ok: true, text: 'published' };
 						},
 						merge: vi.fn(),
@@ -1174,16 +1305,21 @@ test('nested worktree tools open and publish only in their parent checkout', asy
 			},
 		},
 	);
+
 	onTestFinished(() => team.dispose());
+
 	const lead = await team.open({
 		name: 'lead',
 		task: 'lead',
 		workspace: 'worktree',
 	});
+
 	const workers = team.workers('lead')!;
+
 	const spawn = workers
 		.tools()
 		.find((tool) => tool.name === 'agent_spawn')!;
+
 	expect(spawn.parameters.properties).toMatchObject({
 		workspace: { enum: ['here', 'worktree'] },
 	});
@@ -1201,30 +1337,35 @@ test('nested worktree tools open and publish only in their parent checkout', asy
 
 test('shutdown drains late workspace opens and returns them once without starting a turn', async () => {
 	const opening = Promise.withResolvers<LocalWorkspace>();
+
 	const close = vi.fn(async () => ({
 		branch: 'topic',
 		commits: 0,
 		kept: false,
 		diffstat: '',
 	}));
+
 	const team = setup_team(
 		async () => 'ready',
 		1,
 		() => opening.promise,
 	);
+
 	const lead = team.spawn({ name: 'lead', task: 'lead' });
 	await team.wait(undefined, 1000, signal);
 	const child = team.workers('lead')!;
+
 	const start = child.open({
 		name: 'worker',
 		workspace: 'worktree',
 		task: 'work',
 	});
+
 	team.stop('lead');
 	opening.resolve({
 		branch: 'topic',
 		close,
-		ports: {} as LocalWorkspace['ports'],
+		ports: local_ports('/topic'),
 	});
 	await expect(start).rejects.toThrow();
 	await lead.closed;
@@ -1236,7 +1377,8 @@ test('an older host can ignore the binding and keep flat agent tools', async () 
 	const host = scripted_host(async (_agent, tools) =>
 		tools.map((t) => t.name).join(','),
 	);
-	const create = host.create;
+
+	const create = host.create.bind(host);
 	host.create = (spec, tools, place) => create(spec, tools, place);
 	const team = new Team(host, config(1));
 	onTestFinished(() => team.dispose());
@@ -1251,10 +1393,12 @@ async function branch_team(
 ) {
 	const { provider, select, session, ui } =
 		registered_provider(saved);
+
 	const branch = 'agents/docs';
 	const host = scripted_host(async () => 'ready');
+
 	const worktree = async () => ({
-		ports: { root: '/docs' } as LocalWorkspace['ports'],
+		ports: local_ports('/docs'),
 		branch,
 		close: async () => ({
 			branch,
@@ -1263,30 +1407,39 @@ async function branch_team(
 			diffstat,
 		}),
 	});
+
 	const publish = vi.fn<git.BranchPort['publish']>();
 	const merge = vi.fn<git.BranchPort['merge']>();
 	publish.mockResolvedValue({ ok: false, reason: 'No remote' });
 	merge.mockResolvedValue({ ok: true, text: 'Merged' });
 	const notice = Promise.withResolvers<string>();
+
 	function record(mail: Mail) {
 		if (mail.from === support.system) notice.resolve(mail.text);
 	}
+
 	host.queue.deliver = record;
+
 	const checkout = vi
 		.spyOn(git, 'checkout')
 		.mockReturnValue({ worktree, branches: { publish, merge } });
+
 	onTestFinished(() => checkout.mockRestore());
+
 	const team = provider.create(
 		Object.assign(host, {
 			mail_history: { load: () => [], save: record },
 		}),
 	);
+
 	onTestFinished(() => team.dispose());
+
 	const agent = await team.open({
 		name: 'docs',
 		task: 'write',
 		workspace: 'worktree',
 	});
+
 	return {
 		agent,
 		host,
@@ -1295,8 +1448,9 @@ async function branch_team(
 		select,
 		session,
 		ui,
-		finish() {
+		finish: () => {
 			team.stop(agent.name);
+
 			return notice.promise;
 		},
 	};
@@ -1306,6 +1460,7 @@ test('a saved Keep the branch skips publishing at hand-back', async () => {
 	const { publish, select, finish } = await branch_team('', {
 		branch_prompt: 'off',
 	});
+
 	expect(await finish()).toContain('agents/docs');
 	expect(publish).not.toHaveBeenCalled();
 	expect(select).not.toHaveBeenCalled();
@@ -1324,9 +1479,11 @@ test('Merge after a failed PR includes a multiline diff and keeps the totals', a
 		{ length: 15 },
 		(_, i) => ` src/long/path/to/edited/file-number-${i}.ts | 3 ++-`,
 	);
+
 	const { agent, select, merge, finish } = await branch_team(
 		[...files, ' 15 files changed'].join('\n'),
 	);
+
 	select.mockResolvedValue('Merge');
 	expect(await finish()).toContain('Merged');
 	expect(select).toHaveBeenCalledExactlyOnceWith(
@@ -1365,6 +1522,7 @@ test('switching sessions cancels the prompt and ignores a late Merge', async () 
 	const { ui, session, select, merge, finish } = await branch_team();
 	select.mockImplementation(async () => {
 		session.abort();
+
 		return 'Merge';
 	});
 	expect(await finish()).toContain('kept without merging');
@@ -1376,11 +1534,13 @@ test('branch operations drain before the parent workspace closes', async () => {
 	const publish = Promise.withResolvers<{ ok: true; text: string }>();
 	const host = scripted_host(async () => '');
 	const worker = host.create({ name: 'check', task: 'task' }, []);
+
 	const desk = new BranchDesk(
 		{ publish: () => publish.promise, merge: vi.fn() },
 		vi.fn(),
 		() => true,
 	);
+
 	const agent = new Agent(worker);
 	agent.hand_back = {
 		phase: 'returned',

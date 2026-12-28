@@ -12,15 +12,18 @@ test('a long post reaches an online session with its sender and reply route even
 	first.invite(room.id, peer);
 	const receiver = { ...host, self: () => peer, store: open() };
 	const other = receiver.store.create('another', peer);
+
 	const reply = plan_tools(receiver).find(
 		(tool) => tool.name === 'room_reply',
 	)!;
+
 	const sender = {
 		...host,
 		self: () => lead,
 		store: first,
 		peers: async () => [peer],
 	};
+
 	let notice: ReturnType<typeof room_presentation>;
 	let text = '';
 	vi.mocked(sender.deliver).mockImplementation(async (_, body) => {
@@ -30,6 +33,7 @@ test('a long post reaches an online session with its sender and reply route even
 			to: peer.id,
 			text,
 		});
+
 		return 'Queued';
 	});
 	const message = 'x'.repeat(2_000);
@@ -54,10 +58,12 @@ test('a long post reaches an online session with its sender and reply route even
 	expect(
 		room_presentation(receiver, { from: lead, to: peer.id, text }),
 	).toBeUndefined();
+
 	const result = await reply.run(
 		{ post: post.id, text: 'Acknowledged' },
 		signal,
 	);
+
 	expect(result.is_error).toBeFalsy();
 	expect(first.history(room.id)[1]).toMatchObject({
 		sender: peer.id,
@@ -84,6 +90,7 @@ test('a human writes through either session and addressed replies notify the ter
 	const request = vi.fn();
 	const current = first.selection(lead.id).current!;
 	const second = open();
+
 	for (const session of [lead, peer]) {
 		await send_room(
 			{
@@ -98,27 +105,33 @@ test('a human writes through either session and addressed replies notify the ter
 			signal,
 		);
 	}
+
 	const posts = first.history(room.id);
 	expect(posts.map((p) => p.sender)).toEqual([human.id, human.id]);
 	expect(posts.map((p) => p.via)).toEqual([lead.id, peer.id]);
 	expect(first.unread(peer.id).size).toBe(0);
+
 	for (const post of posts)
 		expect(first.outcomes(post.id).map((r) => r.recipient)).toEqual([
 			lead.id,
 			peer.id,
 		]);
 	vi.mocked(host.deliver).mockClear();
+
 	const tools = plan_tools({
 		...host,
 		request,
 		self: () => peer,
 		store: second,
 	});
+
 	const reply = tools.find((tool) => tool.name === 'room_reply')!;
+
 	const result = await reply.run(
 		{ post: posts[0].id, text: 'Your decision?', notify: human.id },
 		signal,
 	);
+
 	expect(result.is_error).toBeFalsy();
 	expect(host.notify).toHaveBeenCalledWith(
 		'#release › @peer: Your decision?',
@@ -137,6 +150,7 @@ test('only the invited respondent returns an answer, and shared context stays in
 	const { host } = room_fixture();
 	first.invite(room.id, peer);
 	first.invite(room.id, agent);
+
 	const before = first.post(
 		room.id,
 		lead.id,
@@ -144,6 +158,7 @@ test('only the invited respondent returns an answer, and shared context stays in
 		'Earlier update',
 		[],
 	);
+
 	const request = first.post(
 		room.id,
 		lead.id,
@@ -152,15 +167,19 @@ test('only the invited respondent returns an answer, and shared context stays in
 		[peer.id],
 		{ role: 'assistant', reply_to: before.id },
 	);
+
 	const other = first.create('other', lead);
 	first.post(other.id, lead.id, 'all', 'Other room text', []);
 	const responder = open();
+
 	const tools = (self: typeof peer) =>
 		plan_tools({ ...host, self: () => self, store: responder });
+
 	const respond = (self: typeof peer) =>
 		tools(self)
 			.find((t) => t.name === 'room_reply')!
 			.run({ post: request.id, text: 'Checked' }, signal);
+
 	await respond(agent);
 	expect(first.pending(lead.id)).toEqual([]);
 	const result = await respond(peer);
@@ -170,9 +189,11 @@ test('only the invited respondent returns an answer, and shared context stays in
 		reply_to: request.id,
 		sender: peer.id,
 	});
+
 	const plan = await tools(lead)
 		.find((t) => t.name === 'room_plan')!
 		.run({ room: room.id }, signal);
+
 	expect(plan.text).toContain('Checked');
 	expect(plan.text).not.toContain('Other room text');
 	expect(first.pending(lead.id)).toEqual([answer]);
@@ -184,11 +205,13 @@ test('teammates can read shared context and a nested thread without switching ro
 	first.invite(room.id, peer);
 	const store = open();
 	const other = store.create('another', peer);
+
 	const reader = plan_tools({
 		...host,
 		self: () => peer,
 		store,
 	}).find((t) => t.name === 'room_history')!;
+
 	const start = first.post(
 		room.id,
 		lead.id,
@@ -196,6 +219,7 @@ test('teammates can read shared context and a nested thread without switching ro
 		'Review @api.ts?',
 		[peer.id],
 	);
+
 	const note = first.post(
 		room.id,
 		lead.id,
@@ -203,6 +227,7 @@ test('teammates can read shared context and a nested thread without switching ro
 		'Build passed',
 		[],
 	);
+
 	const answer = store.post(
 		room.id,
 		peer.id,
@@ -211,9 +236,11 @@ test('teammates can read shared context and a nested thread without switching ro
 		[],
 		{ reply_to: start.id },
 	);
+
 	const follow = first.post(room.id, lead.id, 'all', 'Fixed', [], {
 		reply_to: answer.id,
 	});
+
 	first.save_direct(lead.id, peer.id, 'Private');
 	const before = store.unread(peer.id);
 	const all = await reader.run({ room: room.id }, signal);
@@ -248,6 +275,7 @@ test('ordinary private text and unverified references do not acquire room reply 
 	const { host } = room_fixture();
 	first.invite(room.id, peer);
 	const receiver = { ...host, self: () => peer, store: first };
+
 	const post = first.post(
 		room.id,
 		lead.id,
@@ -256,11 +284,13 @@ test('ordinary private text and unverified references do not acquire room reply 
 		[peer.id],
 		{ online: new Set([peer.id]) },
 	);
+
 	const letter = {
 		from: lead,
 		to: peer.id,
 		text: `Room post ${post.id}\nRead the message with room_history using this post ID.`,
 	};
+
 	expect(room_presentation(receiver, letter)?.text).toBe('hello');
 	expect(
 		room_presentation(receiver, {

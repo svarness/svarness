@@ -46,6 +46,7 @@ export function parse_save(
 	const split = tokens.findIndex(({ raw }) => raw === '--');
 	const end = split < 0 ? tokens.length : split;
 	const named = end > 0 && !tokens[0].raw.startsWith('-');
+
 	if (named) {
 		if (!name.test(tokens[0].raw))
 			throw new Error('Supply a valid case name.');
@@ -53,9 +54,11 @@ export function parse_save(
 	}
 
 	const flag = named ? 1 : 0;
+
 	if (flag < end) {
 		if (tokens[flag].raw !== '--turn') return;
 		const turn = tokens[flag + 1]?.raw;
+
 		if (
 			end !== flag + 2 ||
 			!/^[1-9]\d*$/.test(turn) ||
@@ -67,12 +70,15 @@ export function parse_save(
 
 	if (split >= 0) {
 		const argv = tokens.slice(split + 1);
+
 		if (!argv[0]?.value.trim())
 			throw new Error('Supply a check command after --.');
+
 		if (argv.some(({ value }) => value.includes('\0')))
 			throw new Error('Check arguments cannot contain NUL.');
 		options.argv = argv.map(({ value }) => value);
 	}
+
 	return options;
 }
 
@@ -115,6 +121,7 @@ export function save_result(saved: SavedCase): CommandReport {
 		untracked,
 		outside,
 	} = saved;
+
 	return {
 		title: `Saved eval case ${name}`,
 		summary:
@@ -143,9 +150,7 @@ export function save_result(saved: SavedCase): CommandReport {
 					saved.check
 						? `Check saved, not run. Verify it: svarness eval verify --case ${name}`
 						: 'Add a check to "checks": [] in case.json before running the case, e.g. { "name": "test", "argv": ["pnpm", "test"] }.',
-				]
-					.filter((line): line is string => typeof line === 'string')
-					.map((label) => ({ label })),
+				].flatMap((label) => (label ? [{ label }] : [])),
 			},
 		],
 		actions: [

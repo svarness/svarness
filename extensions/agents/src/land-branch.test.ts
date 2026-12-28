@@ -174,21 +174,25 @@ function capture_request() {
 	with_remote(
 		'if [ "$1" = pr ]; then printf "%s\\0" "$@" > request; fi',
 	);
+
 	return () => read('request').split('\0');
 }
 
 test('a worktree hand-back uses the masked task heading and changed files, not the full prompt', async () => {
 	const reviewed = await agent_branch();
 	const request = capture_request();
+
 	const { branches } = checkout(
 		{ cwd: repo, checkout: vi.fn() },
 		helpers,
 		(text) => text.replace('synthetic-secret', '***'),
 	);
+
 	const result = await branches!.publish(
 		reviewed,
 		'Fix synthetic-secret export\r\nPrivate task details',
 	);
+
 	expect(result.ok).toBe(true);
 	const args = request();
 	expect(args[args.indexOf('--title') + 1]).toBe('Fix *** export');
@@ -204,12 +208,14 @@ test('a sandbox hand-back uses the task instead of the generated commit', async 
 	git(repo, 'commit', '--amend', '-qm', 'Changes from agent x');
 	git(repo, 'switch', '-q', 'main');
 	const request = capture_request();
+
 	const result = await publish_branch(
 		repo,
 		{ ...reviewed, base: undefined },
 		helpers,
 		'Refresh fixtures',
 	);
+
 	expect(result.ok).toBe(true);
 	expect(request()).toContain('Refresh fixtures');
 });
@@ -221,12 +227,14 @@ test('an authored subject wins even when the worktree has leftover edits', async
 	writeFileSync(join(tree.root, 'b.txt'), 'left over');
 	const reviewed = await tree.close();
 	const request = capture_request();
+
 	const result = await publish_branch(
 		repo,
 		reviewed,
 		helpers,
 		'Private task',
 	);
+
 	expect(result.ok).toBe(true);
 	const args = request();
 	expect(args[args.indexOf('--title') + 1]).toBe(

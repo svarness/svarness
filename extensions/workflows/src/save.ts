@@ -1,7 +1,12 @@
-import type { Evaluation, ExtensionSession, SavedCase } from 'svarness';
+import type {
+	Evaluation,
+	ExtensionSession,
+	SavedCase,
+} from 'svarness';
 import type { SaveOptions } from './capture.ts';
 
 type History = ReturnType<ExtensionSession['turns']>;
+
 export type SaveHost = {
 	session: Pick<
 		ExtensionSession,
@@ -32,6 +37,7 @@ export function eval_turns(turns: History['turns']) {
 		.map(({ turn, prompt }) => {
 			const line = prompt.replace(/\s+/g, ' ').trim();
 			const chars = Array.from(line);
+
 			return {
 				turn,
 				preview:
@@ -46,6 +52,7 @@ export function replay_turns(
 	session: Pick<ExtensionSession, 'turns'>,
 ) {
 	const turns = eval_turns(completed(session.turns()));
+
 	return turns.length
 		? [
 				'File changes by user turn',
@@ -61,11 +68,14 @@ export async function save_case(
 	from_tool = false,
 ): Promise<SavedCase> {
 	signal.throwIfAborted();
+
 	if (from_tool && !session.can_write())
 		throw new Error('Cannot capture changes in this session.');
 	const history = session.turns();
+
 	if (!from_tool && history.phase !== 'idle')
 		throw new Error('Finish the current turn before saving a case.');
+
 	if (
 		history.phase === 'replying' &&
 		history.turns.at(-1)?.changes_applied
@@ -74,19 +84,24 @@ export async function save_case(
 			'This turn already changed files. Save the case in a new turn.',
 		);
 	const turns = completed(history);
+
 	const selected =
 		options.turn === undefined
 			? turns.findLast((turn) => turn.changes_applied)
 			: turns.find((turn) => turn.turn === options.turn);
+
 	if (!selected?.changes_applied)
 		throw new Error(
 			options.turn === undefined
 				? no_changes
 				: `Turn ${options.turn} has no recorded edits still applied.`,
 		);
+
 	const name =
 		options.name ?? case_name_of(history.title ?? selected.prompt);
+
 	const handle = session.export_turn(selected.turn);
+
 	try {
 		const saved = await engine.save(
 			workspace,
@@ -95,7 +110,9 @@ export async function save_case(
 			options.argv,
 			signal,
 		);
+
 		signal.throwIfAborted();
+
 		return {
 			...saved,
 			name: session.redact(saved.name),
@@ -122,6 +139,7 @@ export async function capture_turn(
 	signal: AbortSignal,
 ) {
 	const saved = await save_case(host, options, signal, true);
+
 	return JSON.stringify({
 		...saved,
 		untracked: saved.untracked.slice(0, 8),

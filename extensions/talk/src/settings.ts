@@ -8,6 +8,7 @@ import type { Talk, TalkContext, TalkStatus } from './talk.ts';
 
 function chat_target(ctx: TalkContext) {
 	const model = ctx.attachments ?? ctx.session?.model();
+
 	return (
 		[model?.provider, model?.model].filter(Boolean).join('/') ||
 		'active chat'
@@ -18,6 +19,7 @@ export function provider_note(s: TalkStatus, ctx?: TalkContext) {
 	if (s.mode === 'native') {
 		if (!ctx)
 			return `Send on stop: active chat, e.g. ${s.provider.example}`;
+
 		return s.provider.supports(ctx.attachments)
 			? `Send on stop: ${chat_target(ctx)}`
 			: `Unavailable: needs ${s.provider.example}`;
@@ -28,8 +30,10 @@ export function provider_note(s: TalkStatus, ctx?: TalkContext) {
 		: s.needs_key
 			? 'needs a key'
 			: 'key optional';
+
 	const mode = s.provider.streams ? 'Live draft' : 'Draft on stop';
 	const target = s.destination + (s.local ? ' (local)' : '');
+
 	return `${mode}: ${target} › ${s.model} │ ${key}`;
 }
 
@@ -40,6 +44,7 @@ export function talk_report(
 ): CommandReport {
 	const native = s.mode === 'native';
 	let state = 'ready';
+
 	let next = native
 		? `Uses chat sign-in. Hold Space to record; release or press Enter to send to chat. OpenAI: ${recording_limit}.`
 		: 'Hold Space to dictate; release to stop.';
@@ -56,6 +61,7 @@ export function talk_report(
 	}
 
 	const target = native ? chat_target(ctx) : provider_note(s);
+
 	return {
 		title: 'Talk',
 		summary: s.provider.name,
@@ -88,6 +94,7 @@ function provider_toggle(talk: Talk, s: TalkStatus): ExtensionToggle {
 		s.mode === 'native'
 			? 'Uses chat sign-in. Check /talk status for availability.'
 			: 'Configure with /talk setup.';
+
 	return {
 		key: s.provider.id,
 		label: s.provider.name,
@@ -95,6 +102,7 @@ function provider_toggle(talk: Talk, s: TalkStatus): ExtensionToggle {
 		value: !s.enabled ? 'Off' : s.ready ? 'On' : 'Needs setup',
 		async toggle() {
 			if (talk.error) throw new Error(talk.error);
+
 			if (s.enabled) talk.enable(false);
 			else await talk.setup({ provider: s.provider.id });
 		},
@@ -112,7 +120,9 @@ export function talk_settings(talk: Talk): ExtensionSettingsGroup {
 				publish(
 					talk.providers().map((s) => provider_toggle(talk, s)),
 				);
+
 			update();
+
 			return talk.subscribe(update);
 		},
 	};

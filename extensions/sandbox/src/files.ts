@@ -75,5 +75,5 @@ export async function run_script(
 	return result.stdout;
 }
 
-export const error_text = (error: unknown) =>
-	error instanceof Error ? error.message : String(error);
+export const error_text = (cause: unknown) =>
+	cause instanceof Error ? cause.message : String(cause);

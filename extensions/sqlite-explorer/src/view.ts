@@ -24,9 +24,12 @@ function shortcuts(width: number): ViewNode {
 		['Ctrl+Enter', 'run'],
 		['^C', 'copy row'],
 	];
+
 	const line = pairs.map((pair) => pair.join(' ')).join('   ');
+
 	if (line.length > width)
 		return { type: 'text', tone: 'muted', content: line };
+
 	return {
 		type: 'row',
 		gap: 3,
@@ -85,11 +88,13 @@ export function create_sqlite_view(
 	function select_database(path: string, view: ViewContext) {
 		db?.close();
 		db = undefined;
+
 		if (table && draft === table_query(table)) draft = '';
 		current = path;
 		table = undefined;
 		tables = [];
 		clear_results();
+
 		try {
 			db = open_sqlite(path);
 			tables = table_names(db);
@@ -103,8 +108,10 @@ export function create_sqlite_view(
 
 	function inspect(name: string, view: ViewContext) {
 		if (!db) return;
+
 		try {
 			fields = table_fields(db, name);
+
 			if (!draft.trim() || (table && draft === table_query(table)))
 				draft = table_query(name);
 			table = name;
@@ -119,12 +126,14 @@ export function create_sqlite_view(
 	function submit(sql: string) {
 		draft = sql;
 		clear_results();
+
 		if (!db) error = 'Select a database first.';
 		else if (!sql.trim()) error = 'Enter SQL before running it.';
 		else {
 			try {
 				result = query_database(db, sql);
 				tables = table_names(db);
+
 				if (table && tables.includes(table))
 					fields = table_fields(db, table);
 				else table = undefined;
@@ -136,12 +145,14 @@ export function create_sqlite_view(
 
 	function browser(view: ViewContext): ViewNode {
 		const children = [heading('Databases')];
+
 		if (!paths.length)
 			children.push({
 				type: 'text',
 				content:
 					'No databases found. Use /sqlite with a file or directory.',
 			});
+
 		for (const path of paths) {
 			children.push(
 				button(
@@ -151,8 +162,10 @@ export function create_sqlite_view(
 					path === current,
 				),
 			);
+
 			if (path !== current || !db) continue;
 			children.push(heading(`Tables • ${tables.length}`));
+
 			for (const name of tables)
 				children.push(
 					button(
@@ -163,6 +176,7 @@ export function create_sqlite_view(
 					),
 				);
 		}
+
 		return { type: 'scroll', id: 'databases', children };
 	}
 
@@ -181,6 +195,7 @@ export function create_sqlite_view(
 	function results(): ViewNode[] {
 		if (error)
 			return [{ type: 'text', tone: 'danger', content: error }];
+
 		if (!result)
 			return [
 				{
@@ -192,17 +207,20 @@ export function create_sqlite_view(
 				},
 			];
 		const { columns, rows } = result;
+
 		const children = [
 			heading(
 				`${rows.length} row${rows.length === 1 ? '' : 's'} • ${columns.length} column${columns.length === 1 ? '' : 's'}`,
 			),
 		];
+
 		if (columns.length)
 			children.push({
 				type: 'text',
 				content: '  ' + columns.join(' | '),
 				bold: true,
 			});
+
 		if (!rows.length)
 			children.push({ type: 'text', content: 'No rows.' });
 		rows.forEach((row, i) =>
@@ -217,6 +235,7 @@ export function create_sqlite_view(
 				),
 			),
 		);
+
 		return children;
 	}
 
@@ -229,20 +248,26 @@ export function create_sqlite_view(
 		},
 		mount(view) {
 			if (paths.length) view.focus('db:' + paths[0]);
+
 			return () => db?.close();
 		},
 		on_key(key) {
 			if (key.kind !== 'press' || !key.ctrl || key.name !== 'c')
 				return;
+
 			if (show_fields || !result || selected === undefined) return;
+
 			const tsv = [result.columns, result.rows[selected]]
 				.map((row) => row.map(display_value).join('\t'))
 				.join('\n');
+
 			void ctx.ui.copy_text?.(tsv);
+
 			return true;
 		},
 		render(view) {
 			const narrow = view.width < 90;
+
 			const editor: ViewNode = {
 				type: 'composer',
 				id: 'sql-editor',
@@ -256,7 +281,9 @@ export function create_sqlite_view(
 				},
 				on_submit: submit,
 			};
+
 			const children: ViewNode[] = [editor];
+
 			if (table && (result || error))
 				children.push({
 					type: 'row',
@@ -289,6 +316,7 @@ export function create_sqlite_view(
 				},
 				shortcuts(view.width),
 			);
+
 			return {
 				type: narrow ? 'column' : 'row',
 				height: '100%',

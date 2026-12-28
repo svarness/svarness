@@ -4,6 +4,7 @@ import { expect, test, vi } from 'vite-plus/test';
 import { pw_command, pw_record } from './recorder.ts';
 
 vi.mock('node:child_process', { spy: true });
+
 vi.mock('which', () => ({ default: { sync: () => 'pw-record' } }));
 
 function record() {
@@ -12,9 +13,11 @@ function record() {
 		stderr: new PassThrough(),
 		kill: vi.fn(() => true),
 	});
+
 	vi.mocked(spawn).mockReturnValueOnce(child);
 	const error = vi.fn();
 	const recording = pw_record({ data() {}, error });
+
 	return { child, recording, error };
 }
 

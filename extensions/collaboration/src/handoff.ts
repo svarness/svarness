@@ -6,15 +6,22 @@ import type { RoomHost, RoomMessaging } from './types.ts';
 // The host binds to this ID even if the process exits before import.
 function destination(config_dir: string) {
 	using db = open_db(config_dir, 'destination.db');
+
 	return write(db, () => {
 		db.exec(
 			'CREATE TABLE IF NOT EXISTS destination (id TEXT PRIMARY KEY)',
 		);
 		const sql = db.createTagStore();
 		const saved = sql.get`SELECT id FROM destination`;
-		if (saved) return saved.id as string;
+
+		if (saved) {
+			// SAFETY: this table stores only the UUID string inserted below.
+			return saved.id as string;
+		}
+
 		const id = crypto.randomUUID();
 		sql.run`INSERT INTO destination VALUES (${id})`;
+
 		return id;
 	});
 }
@@ -22,9 +29,10 @@ function destination(config_dir: string) {
 export function connect_rooms(
 	config_dir: string,
 	messaging: RoomMessaging,
-): { host: RoomHost; close?: () => void } {
+) {
 	const { handoff, redact } = messaging;
 	const id = destination(config_dir);
+
 	const local = open_store(config_dir, redact, () => handoff(id), {
 		id: 'human:' + id,
 		name: userInfo().username,
@@ -50,5 +58,6 @@ export function connect_rooms(
 		record: messaging.record,
 		notify: messaging.notify,
 	};
+
 	return { host, close: local.close };
 }

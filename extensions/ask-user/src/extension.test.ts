@@ -1,5 +1,5 @@
-import type { ExtensionTool, HarnessApi } from 'svarness';
-import { expect, test } from 'vite-plus/test';
+import type { ExtensionTool } from 'svarness';
+import { expect, test, vi } from 'vite-plus/test';
 import register_questions from './extension.ts';
 
 const form = { max_options: 5, max_questions: 3 };
@@ -7,14 +7,16 @@ const form = { max_options: 5, max_questions: 3 };
 function registered(interactive: boolean) {
 	const tools: ExtensionTool[] = [];
 
-	// Only registration runs here; the form isn't opened.
 	register_questions({
 		interactive,
-		helpers: { form },
+		helpers: {
+			form: { ...form, parse: vi.fn(), selection: vi.fn() },
+		},
+		ui: vi.fn(),
 		register_tool(tool) {
 			tools.push(tool);
 		},
-	} as HarnessApi);
+	});
 
 	return tools;
 }

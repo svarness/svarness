@@ -1,6 +1,13 @@
 import type { ExtensionToggle } from 'svarness';
+import * as v from 'valibot';
 import type { Attachments } from './provider.ts';
-import { expect, onTestFinished, test, vi } from 'vite-plus/test';
+import {
+	assert,
+	expect,
+	onTestFinished,
+	test,
+	vi,
+} from 'vite-plus/test';
 import { TalkInput } from './dictation.ts';
 import {
 	native_audio,
@@ -19,6 +26,7 @@ function fixture() {
 	const send = vi.fn<Attachments['send']>(async () => {});
 	const notify = vi.fn();
 	const panel = vi.fn(async () => 'native-audio');
+
 	const file = {
 		path: '/config/talk.json',
 		read: () => saved,
@@ -29,19 +37,23 @@ function fixture() {
 			saved = change(saved);
 		},
 	};
+
 	let feed!: (pcm: Uint8Array<ArrayBuffer>) => void;
 	const secrets = memory_secrets();
+
 	const talk = new Talk({
 		file,
 		secrets,
 		env: {},
 		recorder(on) {
-			feed = on.data;
+			feed = (pcm) => on.data(pcm);
 			on.data(new Uint8Array([1, 2]));
 			on.data(new Uint8Array([3, 4]));
+
 			return { stop };
 		},
 	});
+
 	const ctx = {
 		attachments: {
 			provider: 'openai-codex',
@@ -63,10 +75,13 @@ function fixture() {
 		},
 		set_status: vi.fn<(text: string) => void>(),
 	} satisfies TalkContext;
-	const input = new TalkInput(
-		talk,
-		(error) => (error as Error).message,
-	);
+
+	const input = new TalkInput(talk, (error) => {
+		assert.instanceOf(error, Error);
+
+		return error.message;
+	});
+
 	const key = (
 		kind: 'press' | 'repeat' | 'release',
 		name = 'space',
@@ -161,7 +176,7 @@ test('holding Space sends one WAV on release without sending or replacing the dr
 			),
 		},
 	);
-	const url = String(send.mock.calls[0][1].audio_url);
+	const url = v.parse(v.string(), send.mock.calls[0][1].audio_url);
 	const wav = Buffer.from(url.split(',')[1], 'base64');
 	expect(wav.toString('ascii', 0, 4)).toBe('RIFF');
 	expect(wav.readUInt32LE(24)).toBe(16_000);
@@ -182,6 +197,7 @@ test('only the transcript prefix is withheld, including split tags and whitespac
 	const transform = voice_transcript();
 	const message = await voice_message();
 	const stream = {};
+
 	const chunk = (assistant: string) =>
 		transform({ ...message, stream, assistant, final: false });
 
@@ -277,6 +293,7 @@ test('/talk counts down captured audio and keeps recording at the limit', async 
 	expect(ctx.set_status).toHaveBeenLastCalledWith(
 		expect.stringContaining('19:59 left'),
 	);
+
 	for (let n = 1; n < 1200; n++) feed(second);
 	expect(ctx.set_status).toHaveBeenLastCalledWith(
 		expect.stringContaining('At limit'),
@@ -298,7 +315,7 @@ test('a three-minute voice note reaches the host intact on OpenAI', async () => 
 	const pcm = new Uint8Array(3 * 60 * 32_000);
 	recording.send(pcm);
 	await recording.finish();
-	const url = String(send.mock.calls[0][1].audio_url);
+	const url = v.parse(v.string(), send.mock.calls[0][1].audio_url);
 	expect(Buffer.byteLength(url.split(',')[1], 'base64')).toBe(
 		44 + pcm.length,
 	);
@@ -379,6 +396,7 @@ test('a rejected voice note reports the host error and leaves the composer free'
 test('Escape while transcribing cancels the upload and leaves Talk ready to record', async () => {
 	const { talk, input, ctx, key, notify } = fixture();
 	await talk.setup({ provider: 'openai-compatible', key: 'k1' });
+
 	const upload = vi.spyOn(globalThis, 'fetch').mockImplementation(
 		(_url, init) =>
 			new Promise((_, reject) => {
@@ -387,6 +405,7 @@ test('Escape while transcribing cancels the upload and leaves Talk ready to reco
 				);
 			}),
 	);
+
 	onTestFinished(() => {
 		upload.mockRestore();
 	});

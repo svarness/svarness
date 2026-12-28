@@ -8,22 +8,47 @@ import {
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
-import type { HarnessApi } from 'svarness';
+import type { ExtensionEvents } from 'svarness';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { receive_pending, send_room } from './delivery.ts';
 import { connect_rooms } from './handoff.ts';
 import register_collaboration from './index.ts';
-import { room_messaging } from './messaging.ts';
+import {
+	room_messaging,
+	type MessagingApi,
+	type RoomSession,
+} from './messaging.ts';
 import { room_fixture } from './room/fixture.ts';
 import type { RoomMessaging, RoomSnapshot } from './types.ts';
+
+function messaging_api(
+	provided: MessagingApi['provided'],
+	session: Pick<RoomSession, 'id' | 'enqueue'> & Partial<RoomSession>,
+): MessagingApi {
+	return {
+		provided,
+		notify: vi.fn(),
+		session: () => ({
+			title: vi.fn(),
+			rename: vi.fn(),
+			redact: String,
+			legacy: vi.fn(),
+			record_delivery: vi.fn(),
+			history: () => [],
+			...session,
+		}),
+	};
+}
 
 function migration() {
 	const dir = mkdtempDisposableSync(
 		join(tmpdir(), 'collaboration-import-'),
 	);
+
 	onTestFinished(() => dir.remove());
 	const { host, room } = room_fixture();
 	const [lead, peer] = room.members;
+
 	const post = {
 		id: 'old',
 		room: room.id,
@@ -33,6 +58,7 @@ function migration() {
 		text: 'test-secret',
 		time: 2,
 	};
+
 	const snapshot: RoomSnapshot = {
 		format: 1,
 		source: 'first',
@@ -57,22 +83,28 @@ function migration() {
 			{ post: 'goal', recipient: lead.id, state: 'delivered' },
 		],
 	};
+
 	const handoff = vi.fn((_destination: string) =>
 		structuredClone(snapshot),
 	);
+
 	const redact = vi.fn((text: string) =>
 		text.replaceAll('test-secret', '***'),
 	);
+
 	const messaging: RoomMessaging = {
 		...host,
 		handoff,
 		redact,
 	};
+
 	function connect() {
 		const rooms = connect_rooms(dir.path, messaging);
-		onTestFinished(rooms.close!);
+		onTestFinished(rooms.close);
+
 		return rooms;
 	}
+
 	return {
 		connect,
 		handoff,
@@ -94,7 +126,7 @@ test('the same profile joins existing and new rooms once across restarts', () =>
 	const created = initial.host.store.create('new room', lead);
 	const person = created.members.find((m) => m.kind === 'human')!;
 	expect(person.id).not.toBe(lead.id);
-	initial.close!();
+	initial.close();
 	const next = connect().host.store;
 	const existing = next.list(peer.id).find((r) => r.id === room.id)!;
 	expect(
@@ -109,17 +141,51 @@ test('the same profile joins existing and new rooms once across restarts', () =>
 
 function room_database(path: string) {
 	const folder = join(path, 'collaboration');
+
 	const file = readdirSync(folder).find(
 		(name) => name.startsWith('rooms-') && name.endsWith('.db'),
 	)!;
+
 	return new DatabaseSync(join(folder, file));
 }
+
+test.each([
+	{ problem: 'missing data', fields: {} },
+	{
+		problem: 'invalid error metadata',
+		fields: { data: {}, error: 42 },
+	},
+])(
+	'a saved view with $problem falls back to the post text',
+	({ fields }) => {
+		const { connect, dir, room, post } = migration();
+		const { store } = connect().host;
+		using db = room_database(dir.path);
+		db.prepare(
+			'INSERT INTO room_post_parts (post, parts_json) VALUES (?, ?)',
+		).run(
+			post.id,
+			JSON.stringify([
+				{
+					type: 'view',
+					name: 'Status',
+					template: '<Text />',
+					...fields,
+				},
+			]),
+		);
+		expect(store.history(room.id, { structured: true })).toEqual(
+			store.history(room.id),
+		);
+	},
+);
 
 test('upgrade recovers only local package claims and leaves host claims for reconciliation', () => {
 	const { connect, dir, room, lead, peer, post } = migration();
 	const first = connect();
 	const recipients = [lead.id, peer.id];
 	const original = first.host.store.outcomes(post.id);
+
 	const draft = first.host.store.post(
 		room.id,
 		lead.id,
@@ -130,7 +196,8 @@ test('upgrade recovers only local package claims and leaves host claims for reco
 			online: new Set(recipients),
 		},
 	);
-	first.close!();
+
+	first.close();
 	using db = room_database(dir.path);
 	db.exec('ALTER TABLE room_deliveries DROP COLUMN claim_pid');
 	const { store } = connect().host;
@@ -146,7 +213,7 @@ test('upgrade recovers only local package claims and leaves host claims for reco
 test('the upgrade enables existing rooms once and never replays old messages', () => {
 	const { connect, dir, lead, room } = migration();
 	const first = connect();
-	first.close!();
+	first.close();
 	using db = room_database(dir.path);
 	db.exec(
 		'DROP TRIGGER listen_on_create; DELETE FROM room_listening',
@@ -164,9 +231,11 @@ test('upgrading a room recognizes old passive replies without relabelling typed 
 	const { connect, dir, lead, peer, room } = migration();
 	const first = connect();
 	const { store } = first.host;
+
 	const question = store.post(room.id, lead.id, 'all', 'Hi', [
 		lead.id,
 	]);
+
 	const options = { reply_to: question.id };
 	store.post(room.id, lead.id, 'all', 'Hello!', [], options);
 	store.post(
@@ -177,7 +246,7 @@ test('upgrading a room recognizes old passive replies without relabelling typed 
 		[peer.id],
 		options,
 	);
-	first.close!();
+	first.close();
 
 	using db = room_database(dir.path);
 	db.exec('ALTER TABLE room_posts DROP COLUMN role');
@@ -189,6 +258,7 @@ test('upgrading a room recognizes old passive replies without relabelling typed 
 		'assistant',
 		undefined,
 	]);
+
 	const next = reopened.post(
 		room.id,
 		lead.id,
@@ -197,6 +267,7 @@ test('upgrading a room recognizes old passive replies without relabelling typed 
 		[peer.id],
 		{ ...options, role: 'assistant' },
 	);
+
 	expect(reopened.lookup(lead.id, next.id)?.role).toBe('assistant');
 });
 
@@ -211,6 +282,7 @@ test('a failed import rolls back and retry keeps the destination, order, masks a
 		room,
 		post,
 	} = migration();
+
 	redact
 		.mockImplementationOnce(() => '***')
 		.mockImplementationOnce(() => {
@@ -245,6 +317,7 @@ test('a failed import rolls back and retry keeps the destination, order, masks a
 			update: { change },
 		}),
 	).toThrow('shared data changed');
+
 	const update = store.post(
 		room.id,
 		lead.id,
@@ -255,14 +328,16 @@ test('a failed import rolls back and retry keeps the destination, order, masks a
 			update: { base: 'goal', change },
 		},
 	);
+
 	expect(update.text).toBe('***');
 	store.select(lead.id, undefined);
-	first.close!();
+	first.close();
 	const resumed = connect().host.store;
 	expect(resumed.active(lead.id)).toBeUndefined();
 	expect(resumed.history(room.id).at(-1)).toEqual(update);
 	expect(new Set(handoff.mock.calls.map(([id]) => id)).size).toBe(1);
 	const folder = join(dir.path, 'collaboration');
+
 	for (const file of readdirSync(folder))
 		expect(
 			readFileSync(join(folder, file)).includes('test-secret'),
@@ -272,6 +347,7 @@ test('a failed import rolls back and retry keeps the destination, order, masks a
 test('independent connections consume once and only reconcile outstanding legacy claims', async () => {
 	const { connect, handoff, snapshot, lead, peer, host, post } =
 		migration();
+
 	const session = connect();
 	const first = session.host;
 	const second = connect().host;
@@ -281,7 +357,7 @@ test('independent connections consume once and only reconcile outstanding legacy
 	]);
 	expect(host.deliver).toHaveBeenCalledTimes(1);
 	const receipt = vi.mocked(host.deliver).mock.calls[0][3]!;
-	session.close!();
+	session.close();
 	receipt('inbox');
 	expect(second.store.outcomes(post.id)[0].state).toBe('delivered');
 	expect(second.store.claim(peer.id, post.id)).toBe(false);
@@ -301,7 +377,7 @@ test('sources with identical keys stay isolated and deleted history is never imp
 	const { connect, snapshot, room, lead } = migration();
 	const first = connect();
 	first.host.store.delete(room.id);
-	first.close!();
+	first.close();
 	snapshot.source = 'second';
 	expect(connect().host.store.list(lead.id)).toMatchObject([
 		{ id: room.id, name: room.name },
@@ -323,6 +399,7 @@ test('an interrupted handoff fails the connection', () => {
 test('the listener uses its own session classifier and only queues a turn for relevant shared work', async () => {
 	const { dir, connect, room, lead, peer, messaging, snapshot } =
 		migration();
+
 	snapshot.deliveries = [];
 	const sender = connect().host;
 	expect(sender.store.selection(lead.id).current?.listening).toBe(
@@ -330,6 +407,7 @@ test('the listener uses its own session classifier and only queues a turn for re
 	);
 	sender.store.responsibility(room.id, peer.id, 'API owner');
 	const enqueue = vi.fn();
+
 	const classify = vi
 		.fn()
 		.mockResolvedValueOnce({
@@ -338,24 +416,24 @@ test('the listener uses its own session classifier and only queues a turn for re
 		.mockResolvedValueOnce({
 			about_member: { type: 'bool', probability: 0.95 },
 		});
+
 	const transport = room_messaging(
-		{
-			provided: () => [
-				{ ...messaging, self: () => peer, send: vi.fn() },
-			],
-			session: () => ({
+		messaging_api(
+			() => [{ ...messaging, self: () => peer, send: vi.fn() }],
+			{
 				id: () => peer.id,
 				enqueue,
 				classify,
 				redact: messaging.redact,
-				legacy: (_key: string, dest: string) =>
-					messaging.handoff(dest),
-			}),
-		} as unknown as HarnessApi,
+				legacy: (_key, dest) => messaging.handoff(dest),
+			},
+		),
 		messaging.lifetime(),
 	)!;
+
 	const listener = connect_rooms(dir.path, transport);
-	onTestFinished(listener.close!);
+	onTestFinished(listener.close);
+
 	for (const message of ['Update CSS', 'Change API response']) {
 		await send_room(
 			sender,
@@ -366,6 +444,7 @@ test('the listener uses its own session classifier and only queues a turn for re
 		);
 		await receive_pending(listener.host);
 	}
+
 	expect(classify).toHaveBeenCalledTimes(2);
 	expect(classify.mock.calls[1][0].state.member.responsibility).toBe(
 		'API owner',
@@ -379,16 +458,18 @@ test('the listener uses its own session classifier and only queues a turn for re
 });
 
 test('a local room post delivers the author and body separately from model instructions', async () => {
-	const { host, room, life } = room_fixture();
+	const { host, room, life, store } = room_fixture();
 	const [lead] = room.members;
 	const enqueue = vi.fn();
+
 	const transport = room_messaging(
-		{
-			provided: () => [{ ...host, send: vi.fn() }],
-			session: () => ({ id: () => lead.id, enqueue }),
-		} as unknown as HarnessApi,
+		messaging_api(() => [{ ...host, send: vi.fn() }], {
+			id: () => lead.id,
+			enqueue,
+		}),
 		life.signal,
 	)!;
+
 	await send_room(
 		{ ...host, deliver: transport.deliver },
 		room,
@@ -406,7 +487,7 @@ test('a local room post delivers the author and body separately from model instr
 		'[Room release › @lead] @lead: Testing again',
 	);
 	receipt('steer');
-	expect(host.store.settle).toHaveBeenCalledWith(
+	expect(store.settle).toHaveBeenCalledWith(
 		lead.id,
 		'1',
 		'delivered',
@@ -418,20 +499,25 @@ test('local deliveries use the session queue; peers and workers use Agents', asy
 	const [lead, peer] = room.members;
 	const send = vi.fn(async () => 'Sent');
 	const enqueue = vi.fn();
+
 	const session = {
 		id: () => lead.id,
 		enqueue,
 		redact: (text: string) =>
 			text.replace('private-value', '[masked]'),
 	};
-	const transport = room_messaging(
-		{
-			provided: () => [null, { ...host, send, agents: () => [peer] }],
-			session: () => session,
-			helpers: { redact: String },
-		} as unknown as HarnessApi,
-		life.signal,
-	)!;
+
+	const api = messaging_api(
+		() => [
+			null,
+			{ ...host, send: 'not a function' },
+			{ ...host, send, agents: () => [peer] },
+		],
+		session,
+	);
+
+	const transport = room_messaging(api, life.signal)!;
+
 	expect(transport.redact('key: private-value')).toBe(
 		'key: [masked]',
 	);
@@ -462,40 +548,49 @@ function room_session() {
 		deliveries: [],
 	});
 	const enqueue = vi.fn();
+
 	function load() {
-		let dispose!: () => void;
-		let start!: (event: { signal: AbortSignal }) => void;
+		const handlers: Partial<ExtensionEvents> = {};
 		const title = vi.fn();
+
 		register_collaboration({
+			...messaging_api(
+				(key) =>
+					key === 'agents.messaging'
+						? [{ ...messaging, send: vi.fn() }]
+						: [],
+				{
+					redact: messaging.redact,
+					id: () => lead.id,
+					enqueue,
+					title: () => lead.name,
+					legacy: (key, destination) => {
+						expect(key).toBe('collaboration');
+
+						return messaging.handoff(destination);
+					},
+				},
+			),
 			config_dir: dir.path,
 			events: { on: vi.fn() },
 			provide: vi.fn(),
-			provided: (key: string) =>
-				key === 'agents.messaging'
-					? [{ ...messaging, send: vi.fn() }]
-					: [],
 			register_mentions: () => title,
-			session: () => ({
-				redact: messaging.redact,
-				id: () => lead.id,
-				enqueue,
-				record_delivery: vi.fn(),
-				title: () => lead.name,
-				legacy: (key: string, destination: string) => {
-					expect(key).toBe('collaboration');
-					return messaging.handoff(destination);
-				},
-			}),
 			register_tool_source: vi.fn(),
 			register_command: vi.fn(),
-			on: (event: string, handler: () => void) => {
-				if (event === 'dispose') dispose = handler;
-				if (event === 'session_start') start = handler;
+			on(event, handler) {
+				handlers[event] = handler;
 			},
-		} as unknown as HarnessApi);
-		start({ signal: messaging.lifetime() });
-		return { dispose, title };
+		});
+		void handlers.session_start!({
+			id: lead.id,
+			workspace: lead.workspace,
+			signal: messaging.lifetime(),
+			reason: 'resume',
+		});
+
+		return { dispose: handlers.dispose!, title };
 	}
+
 	return { dir, messaging, lead, load, enqueue };
 }
 
@@ -505,7 +600,7 @@ test('a reconnect recovers interrupted session and agent claims without stealing
 	messaging.request = request;
 	messaging.local_ids = () => ['agent'];
 	const writer = connect_rooms(dir.path, messaging);
-	onTestFinished(writer.close!);
+	onTestFinished(writer.close);
 	const { store } = writer.host;
 	const room = store.create('work', lead);
 	store.invite(room.id, {
@@ -515,19 +610,24 @@ test('a reconnect recovers interrupted session and agent claims without stealing
 		alias: 'api',
 		owner: lead.id,
 	});
+
 	const pending = store.post(room.id, lead.id, 'api', 'agent task', [
 		'agent',
 	]);
+
 	using child = fork(
 		new URL('./test/claimant.ts', import.meta.url),
 		[dir.path, room.id, lead.id, pending.id],
 		{ execArgv: [] },
 	);
+
 	const exited = once(child, 'exit');
+
 	const [ready] = await Promise.race([
 		once(child, 'message'),
 		exited,
 	]);
+
 	expect(ready).toBe('ready');
 	const live = load();
 	await new Promise((done) => setImmediate(done));
@@ -549,6 +649,7 @@ test('a reconnect recovers interrupted session and agent claims without stealing
 	expect(enqueue.mock.calls[0][0]).toContain('session note');
 	request.mock.calls[0][1].receipt('steer');
 	enqueue.mock.calls[0][1]('inbox');
+
 	for (const post of store.history(room.id))
 		expect(store.outcomes(post.id)[0].state).toBe('delivered');
 });
@@ -559,7 +660,7 @@ test('provider reload closes the store and resumes fresh rooms without opening l
 	initial.dispose();
 	const writer = connect_rooms(dir.path, messaging);
 	writer.host.store.create('fresh', lead);
-	writer.close!();
+	writer.close();
 	const resumed = load();
 	expect(resumed.title).toHaveBeenCalledWith('Room: fresh');
 	resumed.dispose();

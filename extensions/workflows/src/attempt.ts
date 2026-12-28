@@ -9,8 +9,11 @@ export const patterns = {
 } as const;
 
 export const cases = { split: 'v1', revision: 'v2' } as const;
+
 export type Pattern = keyof typeof patterns;
+
 export type CaseName = keyof typeof cases;
+
 export type Attempt = {
 	pattern: Pattern;
 	case_name: CaseName;
@@ -29,9 +32,12 @@ export type ScriptedSession = {
 };
 
 export const roles = ['api', 'docs'];
+
 const task = (role: string) =>
 	`write ${role === 'solo' ? 'both' : role + '.txt'} v1`;
+
 const item = v.object({ item: v.string(), version: v.string() });
+
 const invited = v.object({
 	id: v.string(),
 	name: v.string(),
@@ -46,15 +52,19 @@ async function assign_room(
 		v.object({ room: v.string(), coordinator: v.string() }),
 		JSON.parse(await call('room_create', { name: 'comparison' })),
 	);
+
 	const { candidates } = v.parse(
 		v.object({ candidates: v.array(invited) }),
 		JSON.parse(await call('room_invite', { room })),
 	);
+
 	const owners = new Map<string, string>();
+
 	for (const role of roles) {
 		const member = candidates.find(
 			(c) => c.kind === 'agent' && c.name === role,
 		);
+
 		if (!member) throw new Error('Scripted agent unavailable.');
 		await call('room_invite', { room, member: member.id });
 		owners.set(role, member.id);
@@ -65,13 +75,16 @@ async function assign_room(
 			item,
 			JSON.parse(await call('room_update', { room, ...change })),
 		);
+
 	let decision: v.InferOutput<typeof item> | undefined;
+
 	if (revise) {
 		const question = await update({
 			kind: 'question',
 			owner: coordinator,
 			text: 'Which revision?',
 		});
+
 		decision = await update({
 			kind: 'decision',
 			...question,
@@ -81,6 +94,7 @@ async function assign_room(
 
 	const tasks: string[] = [];
 	let dependency = decision?.item;
+
 	for (const [role, owner] of owners) {
 		const result = await call('room_assign', {
 			room,
@@ -88,21 +102,27 @@ async function assign_room(
 			task: task(role),
 			depends: dependency ? [dependency] : [],
 		});
+
 		const { task: id } = v.parse(
 			v.object({ task: v.string() }),
 			JSON.parse(result),
 		);
+
 		tasks.push(id);
+
 		if (revise) dependency = id;
 	}
+
 	if (!decision) return;
 	const previous = decision;
+
 	return async () => {
 		const change = await update({
 			kind: 'decision',
 			...previous,
 			text: 'revision v2',
 		});
+
 		const plan = v.parse(
 			v.object({
 				items: v.array(
@@ -111,6 +131,7 @@ async function assign_room(
 			}),
 			JSON.parse(await call('room_plan', { room })),
 		);
+
 		for (const id of tasks)
 			if (
 				!plan.items.some(
@@ -139,11 +160,14 @@ export async function dispatch(
 			await agents.wait([...names]);
 			signal.throwIfAborted();
 			const roster = agents.list();
+
 			const states = names.map(
 				(name) => roster.find((a) => a.name === name)?.status,
 			);
+
 			if (states.some((s) => !s || s === 'failed' || s === 'stopped'))
 				throw new Error('Agent did not finish.');
+
 			if (states.every((s) => s === 'idle' || s === 'done')) return;
 		}
 	}
@@ -152,10 +176,12 @@ export async function dispatch(
 		pattern === 'hierarchy'
 			? 'ready: delegate writes to a private worker named worker'
 			: 'ready';
+
 	for (const name of names) {
 		request();
 		await agents.spawn({ name, task: ready });
 	}
+
 	await settle();
 
 	async function send(revision: boolean) {
@@ -166,16 +192,21 @@ export async function dispatch(
 	}
 
 	let change: (() => Promise<void>) | undefined;
+
 	if (pattern === 'shared') {
 		change = await assign_room((name, input) => {
 			request();
+
 			return session.call_tool(name, input);
 		}, revise);
 	} else {
 		await send(false);
+
 		if (revise) change = () => send(true);
 	}
+
 	await settle();
+
 	if (change) {
 		await change();
 		await settle();

@@ -9,13 +9,16 @@ function participants() {
 	const db = store_fixture();
 	const { first, room, lead, agent } = db;
 	const { host, life } = room_fixture();
+
 	const worker = {
 		...agent,
 		owner: agent.id,
 		id: 'worker-id',
 		alias: 'worker',
 	};
+
 	const request = vi.fn<NonNullable<RoomHost['request']>>();
+
 	const root: RoomHost = {
 		...host,
 		store: first,
@@ -26,12 +29,15 @@ function participants() {
 		local_ids: () => [agent.id, worker.id],
 		peers: async () => [],
 	};
+
 	const tools = (id: string) =>
 		participant_tools(
 			() => root,
 			() => id,
 		);
+
 	const signal = life.signal;
+
 	const run = (
 		id: string,
 		name: string,
@@ -40,18 +46,22 @@ function participants() {
 		tools(id)
 			.find((tool) => tool.name === name)!
 			.run(args, signal);
+
 	return { ...db, worker, root, request, run, signal, life, room };
 }
 
 test('a delegated answer reaches the coordinator once, without another user turn or a reply loop', async () => {
 	const { first, room, lead, agent, root, request, signal, open } =
 		participants();
+
 	first.invite(room.id, agent);
 	first.save_direct(lead.id, agent.id, 'private note');
 	const current = first.selection(lead.id).current!;
+
 	const reply = plan_tools(root).find(
 		(tool) => tool.name === 'room_reply',
 	)!;
+
 	await send_room(
 		root,
 		current,
@@ -67,6 +77,7 @@ test('a delegated answer reaches the coordinator once, without another user turn
 	expect(listening.display?.body).toBe('Review the release');
 	listening.reply('(quiet)');
 	request.mockClear();
+
 	const ask = await reply.run(
 		{
 			post: question.id,
@@ -75,6 +86,7 @@ test('a delegated answer reaches the coordinator once, without another user turn
 		},
 		signal,
 	);
+
 	expect(ask.is_error).toBeFalsy();
 	const [, turn] = request.mock.calls[0];
 	first.post(
@@ -120,9 +132,12 @@ test('a delegated answer reaches the coordinator once, without another user turn
 test('only an invited child can read or reply; its research worker needs its own invitation', async () => {
 	const { first, room, lead, agent, worker, root, run, request } =
 		participants();
+
 	const post = first.post(room.id, lead.id, 'all', 'Context', []);
+
 	const history = (id: string) =>
 		run(id, 'room_history', { room: room.id });
+
 	expect((await history(agent.id)).is_error).toBe(true);
 	first.invite(room.id, agent);
 	expect(JSON.parse((await history(agent.id)).text).posts).toEqual([
@@ -135,12 +150,14 @@ test('only an invited child can read or reply; its research worker needs its own
 	).toBe(true);
 	const plan = await run(agent.id, 'room_plan', { room: room.id });
 	expect(JSON.parse(plan.text).caller).toBe(agent.id);
+
 	const invite = await run(agent.id, 'room_invite', {
 		room: room.id,
 		member: worker.id,
 		alias: 'research',
 		responsibility: 'Check API compatibility',
 	});
+
 	expect(JSON.parse(invite.text).member).toBe(worker.id);
 	const roster = await run(worker.id, 'room_plan', { room: room.id });
 	expect(JSON.parse(roster.text).members).toContainEqual(
@@ -149,11 +166,13 @@ test('only an invited child can read or reply; its research worker needs its own
 			responsibility: 'Check API compatibility',
 		}),
 	);
+
 	const question = await run(agent.id, 'room_reply', {
 		post: post.id,
 		text: 'Check this',
 		notify: worker.id,
 	});
+
 	expect(question.is_error).toBeFalsy();
 	expect(request.mock.calls[0][0]).toBe(worker.id);
 	const turn = request.mock.calls[0][1];
@@ -187,8 +206,10 @@ test('cross-session mentions and broadcasts return once to the originating threa
 		signal,
 		open,
 	} = participants();
+
 	first.invite(room.id, agent);
 	first.invite(room.id, peer);
+
 	const remote = {
 		...root,
 		store: open(),
@@ -196,6 +217,7 @@ test('cross-session mentions and broadcasts return once to the originating threa
 		agents: () => [],
 		local_ids: () => [],
 	};
+
 	for (const alias of [agent.alias, 'all']) {
 		await send_room(
 			remote,
@@ -205,6 +227,7 @@ test('cross-session mentions and broadcasts return once to the originating threa
 			signal,
 		);
 	}
+
 	const [mention, broadcast] = first.history(room.id);
 	const other = first.create('other', lead);
 	await receive_pending(root);
@@ -212,6 +235,7 @@ test('cross-session mentions and broadcasts return once to the originating threa
 	const [, one] = request.mock.calls[0];
 	expect(one.input()).toContain(mention.id);
 	one.receipt('steer');
+
 	const parts = [
 		{ type: 'markdown', content: 'Hello' },
 		{
@@ -222,6 +246,7 @@ test('cross-session mentions and broadcasts return once to the originating threa
 		},
 		{ type: 'markdown', content: 'Goodnight' },
 	] as const;
+
 	one.reply('Hi', parts);
 	const [, two] = request.mock.calls[1];
 	expect(two.input()).toContain(broadcast.id);
@@ -247,6 +272,7 @@ test('cross-session mentions and broadcasts return once to the originating threa
 test('removal cancels queued requests and prevents late public replies', async () => {
 	const { first, room, agent, root, request, signal } =
 		participants();
+
 	first.invite(room.id, agent);
 	await send_room(
 		root,

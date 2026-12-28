@@ -4,18 +4,19 @@ import { join } from 'node:path';
 import type {
 	Evaluation,
 	ExtensionJsonObject,
-	ExtensionSession,
 	HarnessApi,
 } from 'svarness';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { register_workflows } from './extension.ts';
 
 const signal = new AbortController().signal;
+
 function setup(trusted = false) {
 	const cwd = mkdtempSync(join(tmpdir(), 'workflow-'));
 	onTestFinished(() => rmSync(cwd, { recursive: true, force: true }));
 	const run = vi.fn<Evaluation['run']>(async () => 'private result');
 	const allow_run = vi.fn(async () => trusted);
+
 	const engine: Evaluation = {
 		case_name_pattern: '^[a-z][a-z-]+$',
 		valid_model: (id) => id.includes('/'),
@@ -24,8 +25,11 @@ function setup(trusted = false) {
 		run,
 		save: vi.fn(),
 	};
+
 	const session = {
 		allow_run,
+		can_write: vi.fn(),
+		export_turn: vi.fn(),
 		turns: () => ({ phase: 'idle', turns: [] }),
 		trace: () => undefined,
 		model: () => ({ provider: 'local', model: 'first' }),
@@ -38,7 +42,8 @@ function setup(trusted = false) {
 			})),
 		redact: (text: string) => text.replace('private', 'masked'),
 		model_history: () => 'history',
-	} as unknown as ExtensionSession;
+	};
+
 	const register_tool = vi.fn<HarnessApi['register_tool']>();
 	const register_command = vi.fn<HarnessApi['register_command']>();
 	register_workflows(
@@ -52,6 +57,7 @@ function setup(trusted = false) {
 		engine,
 	);
 	const tools = register_tool.mock.calls.map(([tool]) => tool);
+
 	return {
 		cwd,
 		run,
@@ -96,16 +102,19 @@ test('registers ordinary tools and a command; advice never invokes the runner', 
 
 test('command policy permits only read-only actions and verification', () => {
 	const { tool } = setup();
+
 	for (const action of ['run', 'capture', 'other'])
 		expect(() => tool.check_command!({ action })).toThrow(
 			'Only inspect, preview and verify',
 		);
+
 	for (const action of ['inspect', 'preview', 'verify'])
 		expect(() => tool.check_command!({ action })).not.toThrow();
 });
 
 test('invalid or incomplete requests do not start checks, seek approval or choose another action', async () => {
 	const { tool, run, allow_run } = setup();
+
 	const invalid: ExtensionJsonObject[] = [
 		{ workspace: '/other' },
 		{ approve: true },
@@ -122,16 +131,19 @@ test('invalid or incomplete requests do not start checks, seek approval or choos
 		{ check: 'node --test' },
 		{ check: [] },
 	];
+
 	for (const args of invalid) {
 		const result = await tool.run(
 			{ action: 'run', case_name: 'fix', ...args },
 			signal,
 		);
+
 		expect(result.is_error).toBe(true);
 		expect(result.text).toContain(
 			`Invalid workflow arguments: ${Object.keys(args)[0]}`,
 		);
 	}
+
 	for (const action of ['capture', 'preview', 'verify', 'run'])
 		expect((await tool.run({ action }, signal)).text).toContain(
 			'Choose one case_name',
@@ -142,20 +154,24 @@ test('invalid or incomplete requests do not start checks, seek approval or choos
 
 test('inspect keeps catalogue order, and preview resolves current without trust or a paid trial', async () => {
 	const { cwd, tool, run, allow_run } = setup();
+
 	const info = await tool.run(
 		{ action: 'inspect', model_query: 'MY local' },
 		signal,
 	);
+
 	expect(info.text).toContain(
 		'My first: local/first\nMy second: local/second\nMy third: local/third',
 	);
 	expect(run).not.toHaveBeenCalled();
+
 	const input = {
 		action: 'preview',
 		case_name: 'fix',
 		attempts: 2,
 		models: ['current', 'script/fast'],
 	};
+
 	const result = tool.run(input, signal);
 	input.action = 'run';
 	input.models[0] = 'malicious/model';
@@ -177,6 +193,7 @@ test('inspect keeps catalogue order, and preview resolves current without trust 
 
 test('denied or cancelled requests never run checks or trials', async () => {
 	const { tool, run, allow_run } = setup();
+
 	for (const action of ['verify', 'run']) {
 		const args = { action, case_name: 'fix' };
 		expect((await tool.run(args, signal)).text).toContain('/trust');
@@ -184,16 +201,19 @@ test('denied or cancelled requests never run checks or trials', async () => {
 			tool.run(args, AbortSignal.abort()),
 		).rejects.toThrow();
 	}
+
 	expect(allow_run).toHaveBeenCalledTimes(2);
 	expect(run).not.toHaveBeenCalled();
 });
 
 test('verification and explicit trials use the selected project paths; only trials get a receipt', async () => {
 	const { cwd, tool, run } = setup(true);
+
 	const result = await tool.run(
 		{ action: 'verify', case_name: 'fix', checkpoint: 'failed' },
 		signal,
 	);
+
 	expect(result.shown).toBeUndefined();
 	expect(run).toHaveBeenCalledWith(
 		cwd,
@@ -204,6 +224,7 @@ test('verification and explicit trials use the selected project paths; only tria
 		],
 		signal,
 	);
+
 	const trial = await tool.run(
 		{
 			action: 'run',
@@ -216,6 +237,7 @@ test('verification and explicit trials use the selected project paths; only tria
 		},
 		signal,
 	);
+
 	expect(trial.shown).toContain('Workflow trial: fix');
 	expect(run).toHaveBeenLastCalledWith(
 		cwd,

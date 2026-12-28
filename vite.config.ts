@@ -1,10 +1,7 @@
 import { defineConfig } from 'vite-plus';
 import { projects } from './tools/vitest/projects.ts';
 
-const standalone_extensions = 'extensions/**';
-
 const not_owned = [
-	standalone_extensions,
 	'.claude/**',
 	'**/.svelte-kit/**',
 	'tools/oxlint/anti-slop/**',
@@ -43,7 +40,6 @@ export default defineConfig({
 		proseWrap: 'always',
 		svelte: true,
 		ignorePatterns: [
-			standalone_extensions,
 			'pnpm-lock.yaml',
 			'**/.svelte-kit/**',
 			'apps/reels/recordings/*.json',
@@ -68,6 +64,21 @@ export default defineConfig({
 			'max-params': ['error', { max: 6 }],
 		},
 		overrides: [
+			{
+				// SQLTagStore.run executes a write when used as a template tag.
+				files: [
+					'extensions/collaboration/src/handoff.ts',
+					'extensions/collaboration/src/posts.ts',
+					'extensions/collaboration/src/store/index.ts',
+					'extensions/collaboration/src/store/listening.ts',
+				],
+				rules: {
+					'no-unused-expressions': [
+						'error',
+						{ allowTaggedTemplates: true },
+					],
+				},
+			},
 			{
 				files: ['packages/history/src/store.test.ts'],
 				rules: { 'anti-slop/no-chained-type-assertions': 'off' },

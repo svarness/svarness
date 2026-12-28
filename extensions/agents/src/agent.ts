@@ -9,8 +9,11 @@ import { error_text } from './checked-tool.ts';
 import { team_display } from './support.ts';
 
 export type AgentSpec = ChildSpec & { workspace?: string };
+
 export type AgentWorkspace = LocalWorkspace | ProvidedWorkspace;
+
 export type BranchLanding = 'published' | 'merged' | 'kept';
+
 export type HandBack =
 	| { phase: 'working' }
 	| { phase: 'lost'; error: string }
@@ -19,6 +22,7 @@ export type HandBack =
 			result: WorkspaceResult;
 	  }
 	| { phase: BranchLanding; result: WorkspaceResult; detail: string };
+
 export type MergeQuestion = Pick<
 	WorkspaceResult,
 	'branch' | 'commits' | 'diffstat'
@@ -105,6 +109,7 @@ export class Agent implements ChildConversation {
 	}
 	get report() {
 		const { text, commands, changes } = this.child.report;
+
 		return {
 			text: text || '(The reply has no text.)',
 			changes,
@@ -114,6 +119,7 @@ export class Agent implements ChildConversation {
 
 	deliver(...args: Parameters<ChildConversation['deliver']>) {
 		const [text, mail, receipt, display] = args;
+
 		return this.child.deliver(
 			text,
 			mail,

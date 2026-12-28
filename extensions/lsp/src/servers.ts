@@ -98,6 +98,7 @@ export const language_id_of = (file: string) =>
 function* project_directories(start: string, cwd: string) {
 	for (let dir = start; ; dir = dirname(dir)) {
 		yield dir;
+
 		if (dir === cwd || dirname(dir) === dir) return;
 	}
 }
@@ -107,12 +108,14 @@ function native_typescript(root: string, cwd: string) {
 	const pkg = project_directories(root, cwd)
 		.map((dir) => join(dir, 'node_modules', 'typescript'))
 		.find((dir) => existsSync(join(dir, 'package.json')));
+
 	if (!pkg) return;
 
 	try {
 		const manifest = readFileSync(join(pkg, 'package.json'), 'utf8');
 		const { version } = JSON.parse(manifest);
 		const tsc = join(pkg, 'bin', 'tsc');
+
 		if (Number.parseInt(version, 10) >= 7 && existsSync(tsc))
 			return tsc;
 	} catch {
@@ -127,6 +130,7 @@ export function server_for(
 ): ServerConfig | undefined {
 	if (language === 'typescript' && trusted_cwd) {
 		const tsc = native_typescript(root, trusted_cwd);
+
 		if (tsc)
 			return {
 				language,
@@ -135,6 +139,7 @@ export function server_for(
 				install_hint: 'Check the project’s TypeScript installation.',
 			};
 	}
+
 	return servers.find((server) => server.language === language);
 }
 

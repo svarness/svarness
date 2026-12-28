@@ -16,6 +16,7 @@ import type {
 export function create_room(host: RoomHost, name: string) {
 	const self = host.self();
 	host.retain(self);
+
 	return host.store.create(name, {
 		...self,
 		kind: 'session',
@@ -43,6 +44,7 @@ export function invitation_choices(
 	alias?: string,
 ) {
 	const choices: RoomMember[] = [];
+
 	for (const { id, kind, name, workspace, owner } of live.values()) {
 		if (room.members.some((member) => member.id === id)) continue;
 		choices.push({
@@ -54,6 +56,7 @@ export function invitation_choices(
 			alias: member_alias(room.members, alias || name, everyone),
 		});
 	}
+
 	return choices;
 }
 
@@ -66,6 +69,7 @@ export async function edit_members(
 ) {
 	const adding = action === 'invite';
 	const live = adding ? await directory(host, ctx.signal) : undefined;
+
 	const choices = live
 		? invitation_choices(room, live, host.everyone, alias)
 		: room.members.filter(

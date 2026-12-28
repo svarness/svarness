@@ -49,6 +49,7 @@ async function launch_head(
 	snapshot: string,
 ) {
 	const head = await ref_commit(top, head_ref(name));
+
 	if (head) return head;
 
 	// Older sessions kept only the snapshot. A dirty one has our own
@@ -59,7 +60,9 @@ async function launch_head(
 		'--format=%s',
 		snapshot,
 	]);
+
 	if (subject.trim() !== snapshot_subject(agent)) return snapshot;
+
 	return (
 		await run_git(top, ['rev-parse', '--verify', `${snapshot}^`])
 	).trim();
@@ -73,6 +76,7 @@ async function settle(
 	where: string,
 ): Promise<SandboxResult> {
 	const { branch, commit, changed } = returned;
+
 	const commits = changed
 		? Number(
 				await run_git(top, [
@@ -253,6 +257,7 @@ export async function recover_sandbox(
 			};
 
 		const head = await launch_head(top, name, agent, snapshot);
+
 		const returned = await return_changes({
 			helpers,
 			repo: top.cwd,

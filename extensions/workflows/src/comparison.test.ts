@@ -1,3 +1,4 @@
+import * as v from 'valibot';
 import { expect, test, vi } from 'vite-plus/test';
 import type { Attempt, ScriptedSession } from './attempt.ts';
 import {
@@ -12,6 +13,7 @@ const signal = new AbortController().signal;
 test('preview matches the offline matrix without consulting a session or replay', async () => {
 	const text = (await eval_command('compare preview 3', { signal }))
 		.sections[0].text;
+
 	expect(text).toBe(preview_comparison(3));
 	expect(text).toContain('24 attempts');
 	expect(text).toContain('2 leads with 1 private worker each');
@@ -34,9 +36,11 @@ function fixture({ pattern, expected }: Attempt) {
 	const invited = new Set<string>();
 	let clock = 0;
 	let decision = '';
+
 	const agents: ScriptedSession['agents'] = {
 		async spawn({ name, task }) {
 			if (names.has(name)) throw new Error('Unexpected spawn');
+
 			if (
 				task ===
 				'ready: delegate writes to a private worker named worker'
@@ -45,19 +49,24 @@ function fixture({ pattern, expected }: Attempt) {
 			else if (task !== 'ready')
 				throw new Error('Unexpected initial task');
 			names.add(name);
+
 			return 'started';
 		},
 		async send(name, message) {
 			if (!names.has(name)) throw new Error('Wrong recipient');
+
 			const units =
 				name === 'solo' ? ['api.txt', 'docs.txt'] : [name + '.txt'];
+
 			const revision = message === 'revision v2' ? 'v2' : 'v1';
+
 			if (
 				revision === 'v1' &&
 				message !== `write ${name === 'solo' ? 'both' : units[0]} v1`
 			)
 				throw new Error('Wrong assignment');
 			active.add(name);
+
 			for (const unit of units) {
 				const actor = leads.has(name) ? name + '/worker' : name;
 				work.push({
@@ -68,6 +77,7 @@ function fixture({ pattern, expected }: Attempt) {
 					end_ms: 0,
 				});
 			}
+
 			return 'queued';
 		},
 		list: () =>
@@ -77,29 +87,36 @@ function fixture({ pattern, expected }: Attempt) {
 			})),
 		async wait() {
 			const name = active.values().next().value;
+
 			if (!name) return 'idle';
 			active.delete(name);
+
 			for (const row of work) {
 				if (row.end_ms || row.actor.split('/')[0] !== name) continue;
 				row.end_ms = clock++;
 				files.set(row.unit, row.revision);
 			}
+
 			return 'one result';
 		},
 	};
+
 	const call_tool: ScriptedSession['call_tool'] = async (
 		name,
 		input = {},
 	) => {
 		if (pattern !== 'shared') throw new Error('Unexpected room call');
+
 		switch (name) {
 			case 'room_create':
 				return JSON.stringify({ room: 'r', coordinator: 'root' });
 			case 'room_invite':
-				if (typeof input.member === 'string') {
+				if (v.is(v.string(), input.member)) {
 					invited.add(input.member);
+
 					return '{}';
 				}
+
 				return JSON.stringify({
 					candidates: Array.from(names, (name) => ({
 						name,
@@ -108,30 +125,38 @@ function fixture({ pattern, expected }: Attempt) {
 					})),
 				});
 			case 'room_assign': {
-				if (!invited.has(String(input.owner)))
-					throw new Error('Not invited');
-				const owner = String(input.owner).slice(3);
+				const member = v.parse(v.string(), input.owner);
+
+				if (!invited.has(member)) throw new Error('Not invited');
+				const owner = member.slice(3);
 				const task = 'task-' + owner;
 				const depends = decision ? [assigned[0] ?? 'decision'] : [];
+
 				if (JSON.stringify(input.depends) !== JSON.stringify(depends))
 					throw new Error('Wrong dependency');
 				assigned.push(task);
-				await agents.send(owner, String(input.task));
+				await agents.send(owner, v.parse(v.string(), input.task));
+
 				return JSON.stringify({ task });
 			}
+
 			case 'room_update': {
 				if (input.text === 'revision v2') {
 					if (input.version !== decision || files.size !== 2)
 						throw new Error('Stale revision');
+
 					for (const id of assigned)
 						await agents.send(id.slice(5), input.text);
 				}
-				decision = String(input.text);
+
+				decision = v.parse(v.string(), input.text);
+
 				return JSON.stringify({
 					item: 'decision',
 					version: decision,
 				});
 			}
+
 			case 'room_plan':
 				return JSON.stringify({
 					items: assigned.map((id) => ({ id, version: decision })),
@@ -140,6 +165,7 @@ function fixture({ pattern, expected }: Attempt) {
 				throw new Error('Unknown call');
 		}
 	};
+
 	return {
 		session: { agents, call_tool },
 		check: () => ({
@@ -156,15 +182,19 @@ function fixture({ pattern, expected }: Attempt) {
 
 test('every attempt opens and closes an isolated fixture; revisions and overlap are observed, not assumed', async () => {
 	const open = vi.fn(fixture);
+
 	const { runs, summaries, text } = await compare_offline({
 		signal,
 		attempts: 2,
 		open,
 	});
+
 	expect(open).toHaveBeenCalledTimes(16);
+
 	for (const result of open.mock.results)
 		expect(result.value.close).toHaveBeenCalledOnce();
 	expect(summaries).toHaveLength(8);
+
 	for (const run of runs) {
 		expect(
 			run.passed,
@@ -173,6 +203,7 @@ test('every attempt opens and closes an isolated fixture; revisions and overlap 
 		expect(run.overlap).toBe(run.pattern !== 'solo');
 		expect(run.duplicates).toBe(0);
 	}
+
 	expect(text).toContain('not model evidence');
 	expect(text).toContain('split/solo: 2/2 passed (100.0%)  0 errors');
 	expect(text).toContain('cost unknown');
@@ -187,6 +218,7 @@ test('a repeated implementation counts, but a review and a revised requirement d
 		start_ms: 0,
 		end_ms: 4,
 	};
+
 	expect(
 		work_metrics([
 			write,
@@ -209,10 +241,12 @@ test('cost includes failed work; unknown prices, missing routes and wrong delive
 		attempts: 2,
 		open(input) {
 			const host = fixture(input);
+
 			return {
 				...host,
 				check() {
 					const { work } = host.check();
+
 					return {
 						passed: input.attempt === 1,
 						cost_usd:
@@ -232,6 +266,7 @@ test('cost includes failed work; unknown prices, missing routes and wrong delive
 			};
 		},
 	});
+
 	expect(
 		summaries.find((s) => s.setup === 'split/solo'),
 	).toMatchObject({
@@ -261,12 +296,14 @@ test('a missing room service cannot pass as direct delegation or lose its cost',
 			host.session.call_tool = async () => {
 				throw new Error('Unavailable');
 			};
+
 			return {
 				...host,
 				check: () => ({ ...host.check(), cost_usd: 1 }),
 			};
 		},
 	});
+
 	expect(runs.filter((r) => r.error).map((r) => r.pattern)).toEqual([
 		'shared',
 		'shared',
@@ -292,6 +329,7 @@ test('check failures are labelled; errors and private message text stay out of t
 			};
 		},
 	});
+
 	expect(text).toContain('split/solo #1: check failed');
 	expect(text).not.toContain('private result');
 });
@@ -300,13 +338,17 @@ test.each([true, false])(
 	'teardown failure stops further attempts without masking cancellation (%s)',
 	async (cancel) => {
 		const controller = new AbortController();
+
 		const close = vi.fn(() => {
 			throw new Error('teardown');
 		});
+
 		const open = vi.fn((input: Attempt) => {
 			if (cancel) controller.abort(new Error('cancelled'));
+
 			return { ...fixture(input), close };
 		});
+
 		await expect(
 			compare_offline({ signal: controller.signal, open }),
 		).rejects.toThrow(

@@ -521,6 +521,7 @@ test('session: exposure and direct tool labels survive reconnect', async () => {
 		name: 'mcp__gh',
 		summary: 'GitHub issues and code.',
 	};
+
 	const check_tools = () => {
 		const tools = s.tools();
 		expect(tools).toMatchObject([

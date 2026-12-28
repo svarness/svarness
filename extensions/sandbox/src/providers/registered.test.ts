@@ -12,6 +12,7 @@ test('repeated, reserved and malformed providers cannot displace working provide
 		{ ...entry, networks: [] },
 		{ ...entry, networks: ['allow'] },
 	];
+
 	const reserved = [
 		'here',
 		'worktree',
@@ -20,7 +21,9 @@ test('repeated, reserved and malformed providers cannot displace working provide
 		'docker-cloud',
 		entry.id,
 	];
+
 	const notify = vi.fn();
+
 	const providers = registered_providers(
 		() => [
 			entry,
@@ -30,10 +33,12 @@ test('repeated, reserved and malformed providers cannot displace working provide
 		sandbox_providers,
 		notify,
 	);
+
 	expect(providers().map((p) => p.id)).toEqual([entry.id]);
 	expect(notify).toHaveBeenCalledTimes(
 		invalid.length + reserved.length,
 	);
+
 	for (const id of reserved)
 		expect(notify).toHaveBeenCalledWith(
 			`Sandbox provider id "${id}" is already taken.`,
@@ -51,6 +56,7 @@ test('discovery keeps a bound snapshot until the published entries change', () =
 		},
 		load: vi.fn(entry.load),
 	};
+
 	const values = [candidate];
 	const providers = registered_providers(() => values, [], vi.fn());
 	expect(providers()[0].check_sites([])).toBe(entry.label);

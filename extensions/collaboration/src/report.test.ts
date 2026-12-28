@@ -8,7 +8,7 @@ const signal = new AbortController().signal;
 test('report files and check names pass through the store’s text redaction, never metadata', async () => {
 	const { host, room, store, posts } = room_fixture();
 	const save = store.post;
-	store.post = (id, sender, target, text, recipients, options) =>
+	host.store.post = (id, sender, target, text, recipients, options) =>
 		save(
 			id,
 			sender,
@@ -18,12 +18,15 @@ test('report files and check names pass through the store’s text redaction, ne
 			options,
 		);
 	const [, assign] = plan_tools(host);
+
 	const result = await assign.run(
 		{ room: room.id, owner: 'lead', task: 'Check API' },
 		signal,
 	);
+
 	const { task, version } = JSON.parse(result.text);
 	const [, , report] = plan_tools(host);
+
 	const input = {
 		room: room.id,
 		task,
@@ -31,7 +34,9 @@ test('report files and check names pass through the store’s text redaction, ne
 		status: 'progress',
 		summary: 'Checked synthetic-secret',
 	};
+
 	expect(posts).toHaveLength(1);
+
 	const sent = await report.run(
 		{
 			...input,
@@ -43,6 +48,7 @@ test('report files and check names pass through the store’s text redaction, ne
 		},
 		signal,
 	);
+
 	expect(sent.is_error).toBeFalsy();
 	const saved = posts.at(-1)!;
 	expect(JSON.stringify(saved)).not.toContain('synthetic-secret');
@@ -55,6 +61,7 @@ test('report files and check names pass through the store’s text redaction, ne
 
 test('old reports keep their evidence without inventing a list of files or checks', () => {
 	const { store, room } = room_fixture();
+
 	const old = store.post(
 		room.id,
 		'lead',
@@ -67,6 +74,7 @@ test('old reports keep their evidence without inventing a list of files or check
 			},
 		},
 	);
+
 	const detail = shared_report_detail(old);
 	expect(detail).toContain('Evidence: manual review');
 	expect(detail).toContain('File list unavailable');

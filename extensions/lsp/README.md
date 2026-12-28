@@ -17,22 +17,29 @@ symbols, and check files after edits.
 svarness install npm:@svarness/lsp
 ```
 
-In an open session, run `/reload`, then `/extensions` to check the installation.
+In an open session, run `/reload`, then `/extensions` to check the
+installation.
 
 ## Language servers
 
-The [entry](https://github.com/svarness/svarness/blob/main/extensions/lsp/src/extension.ts) registers navigation and diagnostics
-tools, checks changed files and stops servers on disposal. The
+The
+[entry](https://github.com/svarness/svarness/blob/main/extensions/lsp/src/extension.ts)
+registers navigation and diagnostics tools, checks changed files and
+stops servers on disposal. The
 [report](https://github.com/svarness/svarness/blob/main/extensions/lsp/src/report.ts)
-counts files with diagnostics, clean files, failed checks and incomplete
-checks separately. It sends the summary, literal details and warnings to
-`api.helpers.change_report`. See
+counts files with diagnostics, clean files, failed checks and
+incomplete checks separately. It sends the summary, literal details
+and warnings to `api.helpers.change_report`. See
 [LSP](https://github.com/svarness/svarness/blob/main/docs/lsp.md) for
 server setup.
 
-After building, `npm test` runs unit tests and an [offline CLI
-test](https://github.com/svarness/svarness/blob/main/extensions/lsp/test/cli.ts) with a [scripted provider](https://github.com/svarness/svarness/blob/main/extensions/lsp/test/provider.ts) and
-[fake language server](https://github.com/svarness/svarness/blob/main/extensions/lsp/src/fake-server.ts). It checks the CLI without
-LSP, with the built entry, and after disabling and re-enabling it.
+After building, `npm test` runs unit tests and an
+[offline CLI test](https://github.com/svarness/svarness/blob/main/extensions/lsp/test/cli.ts)
+with a
+[scripted provider](https://github.com/svarness/svarness/blob/main/extensions/lsp/test/provider.ts)
+and
+[fake language server](https://github.com/svarness/svarness/blob/main/extensions/lsp/src/fake-server.ts).
+It checks the CLI without LSP, with the built entry, and after
+disabling and re-enabling it.
 
 [Build and test with the packed CLI](https://github.com/svarness/svarness/blob/main/extensions/README.md)

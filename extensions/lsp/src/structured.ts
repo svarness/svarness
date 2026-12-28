@@ -20,8 +20,8 @@ function diagnostic_data(
 		character: start.character + 1,
 		end_line: end.line + 1,
 		end_character: end.character + 1,
-		...(diagnostic.source ? { source: diagnostic.source } : {}),
-		...(diagnostic.code == null ? {} : { code: diagnostic.code }),
+		...(diagnostic.source && { source: diagnostic.source }),
+		...(diagnostic.code != null && { code: diagnostic.code }),
 	};
 }
 
@@ -38,9 +38,7 @@ export function diagnostics_data(
 			server: check.server ?? null,
 			wait_ms: check.wait_ms,
 			diagnostics: (check.diagnostics ?? []).map(diagnostic_data),
-			...(check.unavailable
-				? { unavailable: check.unavailable }
-				: {}),
+			...(check.unavailable && { unavailable: check.unavailable }),
 		})),
 		counts: { ...counts },
 		complete: counts.failed === 0 && counts.incomplete === 0,
@@ -103,8 +101,7 @@ export const diagnostics_output_schema = {
 								},
 								code: {
 									type: ['string', 'number'],
-									description:
-										"The server's own code, when sent.",
+									description: "The server's own code, when sent.",
 								},
 							},
 							required: [
@@ -141,13 +138,7 @@ export const diagnostics_output_schema = {
 				failed: { type: 'number' },
 				incomplete: { type: 'number' },
 			},
-			required: [
-				'files',
-				'found',
-				'clean',
-				'failed',
-				'incomplete',
-			],
+			required: ['files', 'found', 'clean', 'failed', 'incomplete'],
 		},
 		complete: {
 			type: 'boolean',

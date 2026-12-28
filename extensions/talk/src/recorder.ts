@@ -65,9 +65,11 @@ export const pw_record: Recorder = (on) => {
 	// stderr can still have data after exit. Wait for both pipes to close.
 	child.once('close', (code, signal) => {
 		if (code === 0) return;
+
 		const reason = signal
 			? `stopped by ${signal}`
 			: `exited with code ${code}`;
+
 		fail(last_error || `pw-record ${reason}.`);
 	});
 

@@ -2,11 +2,14 @@ import { join } from 'node:path';
 import type { HarnessApi } from 'svarness';
 import * as v from 'valibot';
 
-const json_object = v.custom<Record<string, unknown>>(
-	(value) =>
-		value !== null &&
-		typeof value === 'object' &&
-		!Array.isArray(value),
+const not_array = v.check((value) => !Array.isArray(value));
+const provider_map = v.looseObject({});
+
+// Guard the original map: parsing a copy drops keys such as "constructor".
+const providers = v.pipe(
+	v.unknown(),
+	not_array,
+	v.guard((value) => v.is(provider_map, value)),
 );
 
 const choice_schema = v.object({
@@ -17,11 +20,11 @@ const choice_schema = v.object({
 const file_schema = v.pipe(
 	v.string(),
 	v.parseJson(),
-	json_object,
+	not_array,
 	v.looseObject({
 		enabled: v.fallback(v.boolean(), false),
 		provider: v.fallback(v.optional(v.string()), undefined),
-		providers: v.optional(json_object, () => ({})),
+		providers: v.optional(providers, () => ({})),
 	}),
 );
 
@@ -46,6 +49,6 @@ export function parse_talk_file(json: string): TalkFile {
 export function stored_choice(file: TalkFile, id: string) {
 	const choice = file.providers[id];
 
-	if (v.is(json_object, choice) && v.is(choice_schema, choice))
+	if (!Array.isArray(choice) && v.is(choice_schema, choice))
 		return choice;
 }

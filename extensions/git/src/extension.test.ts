@@ -14,13 +14,16 @@ import { afterEach, expect, test, vi } from 'vite-plus/test';
 import register from './extension.ts';
 
 const repos: string[] = [];
+
 afterEach(() => {
 	for (const repo of repos.splice(0))
 		execFileSync('rm', ['-rf', repo]);
 });
+
 function git(repo: string, ...args: string[]) {
 	return execFileSync('git', args, { cwd: repo, encoding: 'utf8' });
 }
+
 function repo_fixture() {
 	const repo = mkdtempSync(join(tmpdir(), 'svarness-git-'));
 	repos.push(repo);
@@ -33,32 +36,50 @@ function repo_fixture() {
 	git(repo, 'commit', '-qm', 'initial');
 	writeFileSync(join(repo, 'one.txt'), 'one changed\n');
 	writeFileSync(join(repo, 'two.txt'), 'two changed\n');
+
 	return repo;
 }
+
 function find(
 	node: ViewNode,
 	type: string,
 	id?: string,
 ): ViewNode | undefined {
 	if (node.type === type && (!id || node.id === id)) return node;
+
 	if ('children' in node)
 		for (const child of node.children) {
 			const found = find(child, type, id);
+
 			if (found) return found;
 		}
+
 	return undefined;
 }
+
+function composer(tree: ViewNode) {
+	const node = find(tree, 'composer');
+
+	if (node?.type !== 'composer') throw new Error('Composer missing');
+
+	return node;
+}
+
 function harness(repo: string, width = 120, height = 40) {
 	let spec:
 		| Parameters<NonNullable<ExtensionContext['ui']['view']>>[0]
 		| undefined;
+
 	let resolve_view: (() => void) | undefined;
+
 	let registered:
 		| Parameters<HarnessApi['register_command']>[0]
 		| undefined;
+
 	let focused: string | undefined;
 	let tool!: ExtensionTool;
-	const view_context = {
+
+	const view_context: ViewContext = {
 		width,
 		height,
 		signal: new AbortController().signal,
@@ -70,17 +91,16 @@ function harness(repo: string, width = 120, height = 40) {
 			focused = id;
 		},
 		close: () => resolve_view?.(),
-	} as unknown as ViewContext;
+	};
+
+	// SAFETY: Git only needs registration, the workspace, the view and these process helpers.
 	const api = {
 		interactive: true,
 		cwd: repo,
 		helpers: {
-			process_env: ({
-				set,
-			}: {
-				base: string;
-				set?: Record<string, string>;
-			}) => ({
+			error_text: (error) =>
+				error instanceof Error ? error.message : String(error),
+			process_env: ({ set }): NodeJS.ProcessEnv => ({
 				...process.env,
 				GIT_CONFIG_NOSYSTEM: '1',
 				GIT_CONFIG_GLOBAL: '/dev/null',
@@ -90,25 +110,30 @@ function harness(repo: string, width = 120, height = 40) {
 		register_tool(value: ExtensionTool) {
 			tool = value;
 		},
-		ui: () => ctx.ui,
+		ui: (_signal) => ctx.ui,
 		register_command(
 			command: Parameters<HarnessApi['register_command']>[0],
 		) {
 			registered = command;
 		},
-	} as unknown as HarnessApi;
+	} as HarnessApi;
+
 	register(api);
+
+	// SAFETY: The command only opens a view; the tool also needs its signal.
 	const ctx = {
 		signal: view_context.signal,
 		ui: {
 			view: (next: typeof spec) => {
 				spec = next;
+
 				return new Promise<void>((resolve) => {
 					resolve_view = resolve;
 				});
 			},
 		},
-	} as unknown as ExtensionContext;
+	} as ExtensionContext;
+
 	return {
 		tool,
 		get command() {
@@ -132,6 +157,7 @@ function harness(repo: string, width = 120, height = 40) {
 		},
 	};
 }
+
 const press = (
 	name: string,
 	options: Partial<ExtensionKeyEvent> = {},
@@ -157,7 +183,9 @@ test('opens focused on files, stages only the selected file, then commits it', a
 	);
 	const tree = view.render();
 	expect(JSON.stringify(tree)).not.toContain('Error:');
-	expect(git(repo, 'diff', '--cached', '--name-only')).toBe('one.txt\n');
+	expect(git(repo, 'diff', '--cached', '--name-only')).toBe(
+		'one.txt\n',
+	);
 	const diff = find(tree, 'code');
 	expect(diff?.type === 'code' && diff.content).toMatch(/^STAGED\n/);
 	const files = tree.type === 'row' ? tree.children[0] : undefined;
@@ -166,11 +194,8 @@ test('opens focused on files, stages only the selected file, then commits it', a
 			'children' in files &&
 			files.children.some((child) => child.type === 'button'),
 	).toBe(true);
-	const composer = find(tree, 'composer') as Extract<
-		ViewNode,
-		{ type: 'composer' }
-	>;
-	composer.on_input?.('commit one');
+
+	await composer(tree).on_input?.('commit one');
 	expect(view.key(press('enter', { ctrl: true }))).toBe(true);
 	await vi.waitFor(() =>
 		expect(JSON.stringify(view.render())).not.toContain('Working…'),
@@ -214,23 +239,13 @@ test('keeps a draft when commit fails', async () => {
 	const opening = view.command.run('', view.ctx);
 	view.mount();
 	await vi.waitFor(() => expect(view.focused).toBe('file:one.txt'));
-	const composer = find(view.render(), 'composer') as Extract<
-		ViewNode,
-		{ type: 'composer' }
-	>;
-	composer.on_input?.('keep this draft');
+
+	await composer(view.render()).on_input?.('keep this draft');
 	view.key(press('enter', { ctrl: true }));
 	await vi.waitFor(() =>
 		expect(JSON.stringify(view.render())).toContain('Error:'),
 	);
-	expect(
-		(
-			find(view.render(), 'composer') as Extract<
-				ViewNode,
-				{ type: 'composer' }
-			>
-		).value,
-	).toBe('keep this draft');
+	expect(composer(view.render()).value).toBe('keep this draft');
 	view.close();
 	await opening;
 });
@@ -265,6 +280,7 @@ test('lists untracked files individually and does not follow untracked symlinks'
 test('windows long file lists at narrow and wide sizes and keeps the latest diff', async () => {
 	const repo = repo_fixture();
 	mkdirSync(join(repo, 'many'));
+
 	for (let index = 0; index < 20; index++)
 		writeFileSync(join(repo, `many/${index}.txt`), `file ${index}\n`);
 	const narrow = harness(repo, 60, 20);
@@ -281,6 +297,7 @@ test('windows long file lists at narrow and wide sizes and keeps the latest diff
 			narrow_files.children.filter((node) => node.type === 'button')
 				.length,
 	).toBeLessThan(21);
+
 	for (let index = 0; index < 21; index++) narrow.key(press('down'));
 	expect(JSON.stringify(narrow.render())).toContain(
 		'file:many/9.txt',

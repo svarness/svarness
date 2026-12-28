@@ -61,10 +61,12 @@ function sandbox_status(setup: SandboxSetup): CommandReport {
 	);
 
 	const sections: ReportSection[] = [{ rows: lines }];
+
 	if (ignored.length)
 		sections.push({
 			rows: ignored.map((label) => ({ label, tone: 'warning' })),
 		});
+
 	if (images.length)
 		sections.push({
 			title: setup.probes.running ? 'Images (probing now)' : 'Images',
@@ -73,6 +75,7 @@ function sandbox_status(setup: SandboxSetup): CommandReport {
 	sections.push({
 		text: 'Keys are stored in the extension secrets file.',
 	});
+
 	return {
 		title: 'Sandboxes',
 		summary: 'Providers for agents',

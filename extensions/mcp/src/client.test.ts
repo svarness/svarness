@@ -1,6 +1,7 @@
 import type { ExtensionJsonObject } from 'svarness';
 import { expect, test, vi } from 'vite-plus/test';
 import { McpConnection, type McpTransport } from './client.ts';
+import type { Fields } from './fields.ts';
 import { fake_server } from './test/server.ts';
 import type { TransportHandlers } from './transport.ts';
 import { STATELESS_PROTOCOL_VERSION } from './versions.ts';
@@ -10,14 +11,17 @@ const echo = { name: 'echo', inputSchema: {} };
 
 test('a resource-only server never receives tools/list', async () => {
 	const methods: string[] = [];
+
 	const client = new McpConnection({
 		...info,
 		transport: () =>
 			fake_server({ resources: {} }, (method) => {
 				methods.push(method);
+
 				return { resources: [{ uri: 'docs://intro' }] };
 			}),
 	});
+
 	try {
 		expect(await client.start()).toMatchObject({
 			resources: true,
@@ -32,8 +36,34 @@ test('a resource-only server never receives tools/list', async () => {
 	}
 });
 
+test('an invalid cached schema falls back to discovery without losing vendor fields', async () => {
+	const tool = {
+		...echo,
+		inputSchema: { type: 'object', 'x-vendor': { mode: 'strict' } },
+		_meta: { source: 'server' },
+	};
+
+	const client = new McpConnection({
+		...info,
+		transport: () =>
+			fake_server({ tools: {} }, () => ({ tools: [tool] })),
+	});
+
+	try {
+		const catalog = await client.start({
+			tools: [{ ...echo, inputSchema: [] }],
+			resources: false,
+		});
+
+		expect(catalog.tools).toEqual([tool]);
+	} finally {
+		await client.close();
+	}
+});
+
 test('concurrent first use shares discovery and rejects a removed cached tool before dispatch', async () => {
 	const calls: unknown[] = [];
+
 	const transport = vi.fn(() =>
 		fake_server(
 			{ tools: {} },
@@ -43,22 +73,27 @@ test('concurrent first use shares discovery and rejects a removed cached tool be
 						? { tools: [echo] }
 						: { tools: [], nextCursor: 'next' };
 				calls.push(params.name);
+
 				return { structuredContent: [1, 2] };
 			},
 		),
 	);
+
 	const client = new McpConnection({ ...info, transport });
+
 	try {
 		await client.start({
 			tools: [echo, { ...echo, name: 'old' }],
 			resources: false,
 		});
 		expect(transport).not.toHaveBeenCalled();
+
 		const answers = await Promise.allSettled(
 			['echo', 'old', 'echo'].map((name) =>
 				client.call_tool(name, {}),
 			),
 		);
+
 		expect(answers).toMatchObject([
 			{ status: 'fulfilled', value: { structuredContent: [1, 2] } },
 			{ status: 'rejected' },
@@ -73,17 +108,23 @@ test('concurrent first use shares discovery and rejects a removed cached tool be
 
 test('a change during a refresh causes a fresh list, not a stale publication', async () => {
 	let count = 0;
+
 	const server = fake_server({ tools: { listChanged: true } }, () => {
 		count++;
+
 		if (count === 2) server.changed();
+
 		return { tools: [{ ...echo, name: `echo${count}` }] };
 	});
+
 	const published: string[] = [];
+
 	const client = new McpConnection({
 		...info,
 		transport: () => server,
 		on_catalog: ({ tools }) => published.push(tools[0]!.name),
 	});
+
 	try {
 		await client.start();
 		server.changed();
@@ -99,44 +140,58 @@ test('aborting one call cancels only its request and late replies cannot satisfy
 	let handlers: TransportHandlers;
 	const first = Promise.withResolvers<unknown>();
 	const cancelled: unknown[] = [];
-	let pending: unknown;
-	const reply = (id: unknown, result: unknown) =>
+	let pending: Fields | undefined;
+
+	const reply = ({ id }: Fields, result: ExtensionJsonObject) =>
 		handlers.message({ jsonrpc: '2.0', id, result });
+
 	const transport: McpTransport = {
 		async start(value) {
 			handlers = value;
 		},
 		async close() {},
-		async send({ method, id, params }) {
+		async send(request) {
+			const { method, id, params } = request;
+
 			if (method === 'initialize')
-				reply(id, {
+				reply(request, {
 					protocolVersion: '2025-06-18',
 					capabilities: { tools: {} },
 				});
-			if (method === 'tools/list') reply(id, { tools: [echo] });
+
+			if (method === 'tools/list') reply(request, { tools: [echo] });
+
 			if (method === 'notifications/cancelled')
 				cancelled.push(params);
+
 			if (method !== 'tools/call') return;
+
 			if (!pending) {
-				pending = id;
+				pending = request;
 				first.resolve(id);
+
 				return;
 			}
+
 			reply(pending, { structuredContent: 'stale' });
-			reply(id, { structuredContent: 'fresh' });
+			reply(request, { structuredContent: 'fresh' });
 		},
 	};
+
 	const client = new McpConnection({
 		...info,
 		transport: () => transport,
 	});
+
 	try {
 		const ac = new AbortController();
+
 		const result = client.call_tool(
 			'echo',
 			{},
 			{ signal: ac.signal },
 		);
+
 		const request_id = await first.promise;
 		ac.abort();
 		await expect(result).rejects.toMatchObject({
@@ -155,13 +210,15 @@ test('stateless tool requests carry the requested roots into the continuation', 
 	const roots = [{ uri: 'file:///workspace' }];
 	const requests: unknown[] = [];
 	let handlers: TransportHandlers;
+
 	const transport: McpTransport = {
 		async start(value) {
 			handlers = value;
 		},
 		async close() {},
 		async send({ method, id, params }) {
-			let result: unknown;
+			let result: ExtensionJsonObject;
+
 			if (method === 'server/discover')
 				result = {
 					supportedVersions: [STATELESS_PROTOCOL_VERSION],
@@ -184,12 +241,14 @@ test('stateless tool requests carry the requested roots into the continuation', 
 			handlers.message({ jsonrpc: '2.0', id, result });
 		},
 	};
+
 	const client = new McpConnection({
 		...info,
 		roots,
 		protocol: STATELESS_PROTOCOL_VERSION,
 		transport: () => transport,
 	});
+
 	try {
 		expect(
 			(await client.call_tool('echo', { n: 42 })).structuredContent,
@@ -211,6 +270,7 @@ test('stateless tool requests carry the requested roots into the continuation', 
 test('a server rejecting initialize can negotiate stateless discovery', async () => {
 	let handlers: TransportHandlers;
 	const requests: unknown[] = [];
+
 	const transport: McpTransport = {
 		async start(value) {
 			handlers = value;
@@ -218,6 +278,7 @@ test('a server rejecting initialize can negotiate stateless discovery', async ()
 		async close() {},
 		async send({ method, id, params }) {
 			requests.push({ method, params });
+
 			const body =
 				method === 'initialize'
 					? { error: { code: -32601, message: 'Method not found' } }
@@ -227,13 +288,16 @@ test('a server rejecting initialize can negotiate stateless discovery', async ()
 								capabilities: { resources: {} },
 							},
 						};
+
 			handlers.message({ jsonrpc: '2.0', id, ...body });
 		},
 	};
+
 	const client = new McpConnection({
 		...info,
 		transport: () => transport,
 	});
+
 	try {
 		expect((await client.start()).resources).toBe(true);
 		expect(requests).toMatchObject([

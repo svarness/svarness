@@ -17,13 +17,14 @@ export function fake_server(
 	instructions?: string,
 ) {
 	let handlers: TransportHandlers;
+
 	const transport: McpTransport = {
 		async start(listener) {
 			handlers = listener;
 		},
 		async close() {},
 		async send({ id, method, params }) {
-			if (id === undefined || typeof method !== 'string') return;
+			if (id === undefined || !v.is(v.string(), method)) return;
 			const input = v.parse(json_object, params ?? {});
 			handlers.message({
 				jsonrpc: '2.0',
@@ -40,6 +41,7 @@ export function fake_server(
 			});
 		},
 	};
+
 	return {
 		...transport,
 		changed() {

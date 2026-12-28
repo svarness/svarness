@@ -133,6 +133,7 @@ export class HoldSpace<Context = void> {
 		}
 
 		const stop = this.#on.start(state.typed, context);
+
 		if (!stop) {
 			this.reset();
 

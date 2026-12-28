@@ -194,6 +194,16 @@ jobs:
           jq -j '.[] | ., "\u0000"' <<< "$PACKAGES" |
             xargs -0 -n 1 -P 2 node tools/checks/extension/ci.ts extensions "$RUNNER_TEMP/packed-cli"
 
+      # Keep the package tests isolated above. The root rules need the full workspace.
+      - run: git sparse-checkout disable
+      - *pnpm
+      - *install
+      - name:
+          Check extension formatting and lint against the packed CLI
+        run: |
+          npm install --prefix extensions --no-save --package-lock=false "$RUNNER_TEMP"/packed-cli/svarness-*.tgz
+          pnpm exec vp check --deny-warnings extensions
+
   # Keep the required check stable regardless of the selected matrix.
   ci:
     needs: [changes, verify, pack]

@@ -53,8 +53,8 @@ not the CLI’s `ExtensionSession`.
    slot budget the same. Close the session and discard its workspace
    and room before the next attempt.
 2. [Dispatch](https://github.com/svarness/svarness/blob/main/extensions/workflows/src/attempt.ts)
-   uses the fixture’s `agents` and `call_tool` methods. Agents start with
-   `ready`, or
+   uses the fixture’s `agents` and `call_tool` methods. Agents start
+   with `ready`, or
    `ready: delegate writes to a private worker named worker` for
    leads. Handle `write both v1`, `write api.txt v1` and
    `write docs.txt v1`. In the revision case, apply `revision v2`
@@ -116,9 +116,9 @@ selects the optional name, turn number and check from the original
 command tokens. After `--`, quotes group words and preserve empty
 arguments and literal backslashes. No shell runs. The
 [save handler](src/save.ts) selects a turn from `session.turns()` and
-passes its `session.export_turn(turn)` handle to the evaluation library.
-The library writes the case under `.svarness/evals/` without running
-the check. Review the files before sharing or running them.
+passes its `session.export_turn(turn)` handle to the evaluation
+library. The library writes the case under `.svarness/evals/` without
+running the check. Review the files before sharing or running them.
 
 Run `/eval help` to check the command without running a trial. See
 [Workflows](https://github.com/svarness/svarness/blob/main/docs/workflows.md)

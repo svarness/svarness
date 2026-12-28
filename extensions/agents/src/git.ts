@@ -3,7 +3,7 @@ import type { HarnessApi } from 'svarness';
 
 export type GitHelpers = Pick<
 	HarnessApi['helpers'],
-	'git_identity' | 'process_env'
+	'git_identity' | 'process_env' | 'error_text'
 >;
 
 export type Git = (...args: string[]) => Promise<string>;

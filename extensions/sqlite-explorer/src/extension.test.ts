@@ -17,6 +17,7 @@ import register, {
 
 function temp_folder() {
 	const folder = mkdtempSync(join(tmpdir(), 'sqlite-explorer-'));
+
 	return {
 		folder,
 		remove: () => rmSync(folder, { recursive: true, force: true }),
@@ -31,13 +32,16 @@ function walk(node: ViewNode): ViewNode[] {
 		node.type === 'scroll'
 	)
 		return [node, ...node.children.flatMap(walk)];
+
 	if (node.type === 'section')
 		return [node, ...node.children.flatMap(walk)];
+
 	return [node];
 }
 
 function harness(copied: string[]) {
 	const refresh = vi.fn();
+
 	const ctx = {
 		ui: {
 			copy_text: vi.fn(
@@ -45,6 +49,7 @@ function harness(copied: string[]) {
 			),
 		},
 	};
+
 	const view_context: ViewContext = {
 		width: 100,
 		height: 30,
@@ -54,6 +59,7 @@ function harness(copied: string[]) {
 		focus: vi.fn(),
 		close: vi.fn(),
 	};
+
 	return { ctx, view_context, refresh };
 }
 
@@ -66,44 +72,54 @@ function database(folder: string, name: string) {
 		CREATE TABLE empty (id INTEGER);
 	`);
 	db.close();
+
 	return path;
 }
 
 test('open_sqlite shows a database picker without running SQL and table clicks reveal the schema', async () => {
 	const temp = temp_folder();
+
 	try {
 		const path = database(temp.folder, 'sample.db');
 		let tool!: ExtensionTool;
 		let view!: ExtensionView;
-		const command = vi.fn();
+		let command_name: string | undefined;
+
+		// SAFETY: Registration and opening the picker only use these hooks and the workspace.
 		register({
 			interactive: true,
 			cwd: temp.folder,
-			register_command: command,
+			register_command(command) {
+				command_name = command.name;
+			},
 			register_tool(value: ExtensionTool) {
 				tool = value;
 			},
-			ui: () => ({
+			ui: (_signal) => ({
 				view: async (spec: ExtensionView) => {
 					view = spec;
 				},
 			}),
-		} as unknown as HarnessApi);
-		expect(command.mock.calls[0][0].name).toBe('sqlite');
+		} as HarnessApi);
+		expect(command_name).toBe('sqlite');
 		expect(tool.name).toBe('open_sqlite');
 		const { view_context } = harness([]);
 		await tool.run({ path }, view_context.signal);
 		const close = view.mount!(view_context);
 		const nodes = () => walk(view.render(view_context));
+
 		function click(label: string) {
 			const match = nodes().find(
 				(n) => n.type === 'button' && n.label === label,
 			);
+
 			if (match?.type !== 'button') throw Error('Missing ' + label);
-			match.on_press();
+
+			return match.on_press();
 		}
-		click('sample.db');
-		click('users');
+
+		await click('sample.db');
+		await click('users');
 		const field = nodes().find((n) => n.type === 'composer')!;
 		expect(field.language).toBe('sql');
 		expect(
@@ -116,8 +132,8 @@ test('open_sqlite shows a database picker without running SQL and table clicks r
 				(n) => n.type === 'button' && n.label.includes('Ada'),
 			),
 		).toBe(false);
-		field.on_input?.('SELECT name FROM users');
-		click('empty');
+		await field.on_input?.('SELECT name FROM users');
+		await click('empty');
 		expect(nodes().find((n) => n.type === 'composer')?.value).toBe(
 			'SELECT name FROM users',
 		);
@@ -135,6 +151,7 @@ test('open_sqlite shows a database picker without running SQL and table clicks r
 test('explicit databases outside cwd open, render tables, run SQL and copy a selected row', async () => {
 	const cwd = temp_folder();
 	const outside = temp_folder();
+
 	try {
 		const path = database(outside.folder, 'known.sqlite');
 		const copied: string[] = [];
@@ -153,13 +170,15 @@ test('explicit databases outside cwd open, render tables, run SQL and copy a sel
 				(node) => node.type === 'button' && node.label === 'users',
 			),
 		).toBe(false);
+
 		const database_button = walk(tree).find(
 			(node) =>
 				node.type === 'button' && node.label === 'known.sqlite',
 		);
+
 		if (database_button?.type !== 'button')
 			throw new Error('Database button missing');
-		database_button.on_press();
+		await database_button.on_press();
 		tree = view.render(view_context);
 		expect(
 			walk(tree).some(
@@ -171,11 +190,15 @@ test('explicit databases outside cwd open, render tables, run SQL and copy a sel
 			walk(view.render(view_context)).find(
 				(node) => node.type === 'composer',
 			);
+
 		const field = editor();
 		expect(field?.type).toBe('composer');
+
 		if (field?.type !== 'composer')
 			throw new Error('SQL editor missing');
-		field.on_input?.('SELECT id, name, note FROM users ORDER BY id');
+		await field.on_input?.(
+			'SELECT id, name, note FROM users ORDER BY id',
+		);
 		await field.on_submit?.(
 			'SELECT id, name, note FROM users ORDER BY id',
 			[],
@@ -197,8 +220,9 @@ test('explicit databases outside cwd open, render tables, run SQL and copy a sel
 		const row = walk(tree).find(
 			(node) => node.type === 'button' && node.label.includes('Ada'),
 		);
+
 		if (row?.type !== 'button') throw new Error('Result row missing');
-		row.on_press();
+		await row.on_press();
 		view.on_key?.(
 			{
 				name: 'c',
@@ -232,23 +256,29 @@ test('explicit databases outside cwd open, render tables, run SQL and copy a sel
 
 test('empty results and invalid SQL keep the editable draft and report the error', async () => {
 	const temp = temp_folder();
+
 	try {
 		const path = database(temp.folder, 'empty.db');
 		const copied: string[] = [];
 		const { ctx, view_context } = harness(copied);
 		const view = create_sqlite_view(temp.folder, path, ctx);
 		const cleanup = view.mount!(view_context);
+
 		const db_button = walk(view.render(view_context)).find(
 			(node) => node.type === 'button' && node.label === 'empty.db',
 		);
+
 		if (db_button?.type !== 'button')
 			throw new Error('Database button missing');
-		db_button.on_press();
+		await db_button.on_press();
+
 		const editor = () =>
 			walk(view.render(view_context)).find(
 				(node) => node.type === 'composer',
 			);
+
 		let field = editor();
+
 		if (field?.type !== 'composer')
 			throw new Error('SQL editor missing');
 		await field.on_submit?.('SELECT * FROM empty', []);
@@ -259,6 +289,7 @@ test('empty results and invalid SQL keep the editable draft and report the error
 			),
 		).toBe(true);
 		field = walk(tree).find((node) => node.type === 'composer');
+
 		if (field?.type !== 'composer')
 			throw new Error('SQL editor missing');
 		await field.on_submit?.('SELECT FROM', []);
@@ -279,20 +310,23 @@ test('empty results and invalid SQL keep the editable draft and report the error
 	}
 });
 
-test('opening the view does not create or open a missing database', () => {
+test('opening the view does not create or open a missing database', async () => {
 	const temp = temp_folder();
+
 	try {
 		const path = join(temp.folder, 'missing.db');
 		const { ctx, view_context } = harness([]);
 		const view = create_sqlite_view(temp.folder, path, ctx);
 		view.mount!(view_context);
 		expect(existsSync(path)).toBe(false);
+
 		const db_button = walk(view.render(view_context)).find(
 			(node) => node.type === 'button' && node.label === 'missing.db',
 		);
+
 		if (db_button?.type !== 'button')
 			throw new Error('Database button missing');
-		db_button.on_press();
+		await db_button.on_press();
 		expect(existsSync(path)).toBe(false);
 	} finally {
 		temp.remove();
@@ -301,6 +335,7 @@ test('opening the view does not create or open a missing database', () => {
 
 test('view layout adapts to wide and narrow terminals and uses Ctrl+Enter submission', () => {
 	const temp = temp_folder();
+
 	try {
 		const { ctx, view_context } = harness([]);
 		const view = create_sqlite_view(temp.folder, undefined, ctx);
@@ -329,6 +364,7 @@ test('view layout adapts to wide and narrow terminals and uses Ctrl+Enter submis
 test('database discovery is local by default and explicit paths are preserved', () => {
 	const temp = temp_folder();
 	const outside = temp_folder();
+
 	try {
 		database(temp.folder, 'one.db');
 		database(temp.folder, 'two.sqlite3');

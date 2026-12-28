@@ -49,9 +49,11 @@ function turn(cwd: string, ...args: string[]) {
 
 await test('LSP tools and changed-file diagnostics follow the extension switch', () => {
 	const root = resolve(import.meta.dirname, '..');
+
 	const manifest = JSON.parse(
 		readFileSync(join(root, 'package.json'), 'utf8'),
 	);
+
 	const entry = join(root, manifest.svarness.extensions[0]);
 	using tmp = mkdtempDisposableSync(join(tmpdir(), 'svarness-lsp-'));
 	const cwd = tmp.path;

@@ -17,12 +17,14 @@ export function wav_session(
 		async finish() {
 			const pcm = Buffer.concat(chunks);
 			chunks.length = 0;
+
 			if (!pcm.byteLength || controller.signal.aborted) return;
 
 			try {
 				await send(wav(pcm), controller.signal);
 			} catch (error) {
 				if (controller.signal.aborted) return;
+
 				if (!on_error) throw error;
 				on_error(
 					error instanceof Error

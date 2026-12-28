@@ -1,5 +1,4 @@
 import type { WorkspaceResult } from 'svarness';
-import { error_text } from './checked-tool.ts';
 import type { BranchOutcome } from './checkout.ts';
 import {
 	git_in,
@@ -124,7 +123,7 @@ export async function merge_branch(
 				ok: false,
 				reason: conflicts.length
 					? `The merge conflicts in ${some_paths(conflicts)}. The checkout is as it was, and ${branch} is unchanged.`
-					: `git could not merge ${branch}: ${error_text(error)}`,
+					: `git could not merge ${branch}: ${helpers.error_text(error)}`,
 			};
 		}
 
@@ -146,7 +145,7 @@ export async function merge_branch(
 	} catch (error) {
 		return {
 			ok: false,
-			reason: error_text(error),
+			reason: helpers.error_text(error),
 		};
 	}
 }
@@ -159,6 +158,7 @@ async function pull_request_fields(
 	const { branch, diffstat } = reviewed;
 	const name = branch.slice('agents/'.length);
 	const base = await base_of(here, reviewed);
+
 	const log = await here(
 		'log',
 		'--reverse',
@@ -166,6 +166,7 @@ async function pull_request_fields(
 		`${base}..refs/heads/${branch}`,
 		'--',
 	);
+
 	const subject = log
 		.split('\n')
 		.find(
@@ -177,14 +178,17 @@ async function pull_request_fields(
 
 	// Keep gh's commit description, but not its multi-commit branch title.
 	if (subject) return ['--fill', '--title', subject];
+
 	if (!task) return ['--fill'];
 
 	// GitHub titles are limited to 256 characters. Keep Unicode characters intact.
 	const title = Array.from(task).slice(0, 256).join('');
+
 	const body = diffstat
 		?.split('\n')
 		.map((line) => '    ' + line)
 		.join('\n');
+
 	return ['--title', title, '--body', body || title];
 }
 
@@ -231,7 +235,7 @@ export async function publish_branch(
 	} catch (error) {
 		return {
 			ok: false,
-			reason: error_text(error),
+			reason: helpers.error_text(error),
 		};
 	}
 }

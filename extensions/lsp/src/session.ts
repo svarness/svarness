@@ -151,6 +151,7 @@ export class LspSession {
 		const existing = this.#clients.get(key);
 
 		if (existing) return existing;
+
 		const server = server_for(
 			language,
 			root,
@@ -169,10 +170,12 @@ export class LspSession {
 			},
 		}).catch((error) => {
 			this.#clients.delete(key);
+
 			const why =
 				error instanceof StartError && error.code === 'ENOENT'
 					? `${server.command} was not found on PATH`
 					: this.#error_text(error);
+
 			this.#failures.set(key, {
 				told: false,
 				message: `The ${language} language server is unavailable: ${why}. ${server.install_hint} Not retried this session.`,

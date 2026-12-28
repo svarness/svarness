@@ -4,10 +4,12 @@ import { store_fixture } from './fixture.ts';
 
 test('a human keeps the same ID when an existing alias is taken', () => {
 	const { first, lead, human } = store_fixture();
+
 	const other = first.create('collision', {
 		...lead,
 		alias: human.alias,
 	});
+
 	expect(other.members.find((m) => m.id === human.id)?.alias).toBe(
 		human.alias + '-2',
 	);
@@ -43,10 +45,12 @@ test('two connections edit the latest roster, not their earlier snapshots', () =
 
 test('equal room and participant names keep distinct identities and selections after reopen', () => {
 	const { first, open, room, lead, peer } = store_fixture();
+
 	const other = first.create(room.name, {
 		...peer,
 		alias: coordinator,
 	});
+
 	expect(other.id).not.toBe(room.id);
 	expect(first.list(peer.id)).toEqual([other]);
 	expect(() => first.select(peer.id, room.id)).toThrow();
@@ -77,6 +81,7 @@ test('failed creation, rename and invitations preserve the original room and sel
 	const next = second.create('next', lead);
 	expect(() => first.create(room.name, lead)).toThrow();
 	expect(() => first.rename(next.id, room.name)).toThrow();
+
 	for (const alias of [everyone, coordinator])
 		expect(() => first.invite(room.id, { ...peer, alias })).toThrow();
 	expect(second.selection(lead.id)).toEqual({

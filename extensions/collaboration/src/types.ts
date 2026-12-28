@@ -1,6 +1,7 @@
 import type {
-	ExtensionJsonObject,
+	ExtensionJson,
 	ExtensionReplyPart,
+	ExtensionSession,
 	MailOutcome,
 	MessageDisplay,
 	SessionPeer,
@@ -27,7 +28,7 @@ export type RoomRecord = {
 	members: RoomMember[];
 };
 
-export type ChannelPost<Data = unknown> = {
+export type ChannelPost<Data = ExtensionJson> = {
 	id: string;
 	room: string;
 	sender: string;
@@ -116,34 +117,20 @@ export type RoomSnapshot = {
 	deliveries: (ChannelOutcome & { post: string })[];
 };
 
-// Narrow slice of the optional host classifier used by this extension.
-export type ListenClassifier = (input: {
-	state: ExtensionJsonObject;
-	questions: Record<
-		string,
-		{
-			type: 'bool';
-			instructions: string;
-			criteria: { true: string; false: string };
-		}
-	>;
-	signal: AbortSignal;
-}) => Promise<
-	Record<string, { type: string; probability?: number }> | undefined
->;
+export type ListenClassifier = ExtensionSession['classify'];
 
 export type RoomMessaging = {
 	classify?: ListenClassifier;
 	/** Retire legacy writers and return their history. Retry with the same durable destination ID. */
-	handoff(destination: string): RoomSnapshot;
+	handoff: (destination: string) => RoomSnapshot;
 	/** Mask message text with the host's current log redactor before saving it. */
-	redact(text: string): string;
-	self(): SessionPeer;
-	retain(peer: SessionPeer): void;
-	agents(parent?: string): RoomParticipant[];
-	local_ids?(): string[];
-	parts?(id: string): ReplyParts | undefined;
-	request?(
+	redact: (text: string) => string;
+	self: () => SessionPeer;
+	retain: (peer: SessionPeer) => void;
+	agents: (parent?: string) => RoomParticipant[];
+	local_ids?: () => string[];
+	parts?: (id: string) => ReplyParts | undefined;
+	request?: (
 		id: string,
 		request: {
 			display?: MessageDisplay;
@@ -151,23 +138,23 @@ export type RoomMessaging = {
 			reply(text: string, parts?: ReplyParts): void;
 			receipt(outcome: MailOutcome): void;
 		},
-	): void;
-	peers(signal: AbortSignal): Promise<SessionPeer[]>;
-	lifetime(): AbortSignal;
-	deliver(
+	) => void;
+	peers: (signal: AbortSignal) => Promise<SessionPeer[]>;
+	lifetime: () => AbortSignal;
+	deliver: (
 		member: RoomParticipant,
 		text: string,
 		signal: AbortSignal,
 		receipt?: (outcome: MailOutcome) => void,
 		display?: MessageDisplay,
-	): Promise<string>;
-	record(
+	) => Promise<string>;
+	record: (
 		local: string,
 		post: ChannelPost,
 		recipient: string,
 		outcome: MailOutcome,
-	): void;
-	notify(message: string): void;
+	) => void;
+	notify: (message: string) => void;
 };
 
 export type RoomHost = Omit<RoomMessaging, 'handoff' | 'redact'> & {

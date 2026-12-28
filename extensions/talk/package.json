@@ -3,10 +3,10 @@
 	"version": "0.4.0",
 	"description": "Hold Space to dictate a draft or send native audio to chat. Choose a provider with /talk setup.",
 	"keywords": [
-		"svarness",
-		"svarness-extension",
 		"dictation",
-		"speech-to-text"
+		"speech-to-text",
+		"svarness",
+		"svarness-extension"
 	],
 	"homepage": "https://github.com/svarness/svarness/tree/main/extensions/talk#readme",
 	"bugs": {
@@ -28,9 +28,6 @@
 	"publishConfig": {
 		"access": "public"
 	},
-	"engines": {
-		"node": ">=26.4"
-	},
 	"scripts": {
 		"build": "vp pack --no-config src/commands.ts",
 		"test": "vp test run",
@@ -46,6 +43,9 @@
 		"vite-plus": "1.12.0",
 		"which": "7.0.0",
 		"ws": "8.23.4"
+	},
+	"engines": {
+		"node": ">=26.4"
 	},
 	"svarness": {
 		"displayName": "Talk",

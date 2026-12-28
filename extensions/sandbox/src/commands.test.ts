@@ -1,5 +1,5 @@
 import { setTimeout as sleep } from 'node:timers/promises';
-import { expect, test, vi } from 'vite-plus/test';
+import { assert, expect, test, vi } from 'vite-plus/test';
 import { sandbox_command } from './commands.ts';
 import type { ProviderEntry } from './contracts.ts';
 import { SandboxKeyStore } from './setup/keys.ts';
@@ -49,12 +49,12 @@ const run = (
 
 function status_text(s: SandboxSetup, args = '') {
 	const report = run(args, s);
-	if (
-		!report ||
-		typeof report !== 'object' ||
-		!('sections' in report)
-	)
-		throw new Error('Expected a sandbox report');
+
+	assert(
+		report instanceof Object && 'sections' in report,
+		'Expected a sandbox report',
+	);
+
 	return report.sections
 		.flatMap((section) => [
 			section.text,
@@ -225,12 +225,14 @@ test('recovery after restart uses an unselected provider key', async () => {
 	const config_dir = test_config_dir();
 	const secrets = test_secrets({ former: 'saved' });
 	const create = vi.fn(create_offline_test_provider);
+
 	const former: ProviderEntry = {
 		...offline_test_entry,
 		id: 'former',
 		key: { format: 'test key' },
 		load: async () => create,
 	};
+
 	const restart = async () =>
 		new SandboxSetup({
 			helpers: git_helpers,
@@ -244,6 +246,7 @@ test('recovery after restart uses an unselected provider key', async () => {
 				}),
 			builtins: [former],
 		});
+
 	const current = await restart();
 	expect(current.places().providers()).toEqual([]);
 	await current.left_over();

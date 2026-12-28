@@ -112,6 +112,7 @@ function handle({ id, method, params }: Incoming) {
 	} else if (method === 'exit') process.exit(0);
 	else if (id !== undefined) {
 		const document = documents.get(uri);
+
 		if (document?.text === 'EXIT') process.exit(1);
 
 		if (

@@ -116,6 +116,7 @@ const wait_schema = v.object({
 
 const stop_schema = v.object({ name: name_schema });
 const mailbox_scopes = ['parent', 'workers'] as const;
+
 const read_schema = v.object({
 	id: text_schema,
 	scope: v.optional(v.picklist(mailbox_scopes)),
@@ -150,12 +151,14 @@ export function mail_preview(
 		: undefined,
 ) {
 	const { delivered_text } = team.support;
+
 	if (mail.text.length <= preview_chars) return delivered_text(mail);
 
 	const preview = delivered_text({
 		...mail,
 		text: mail.text.slice(0, preview_chars),
 	});
+
 	const { name, input } = bindings.agents.read(mail.id);
 	const read = `${name}(${JSON.stringify({ ...input, scope })})`;
 
@@ -171,6 +174,7 @@ function full_text(
 		mail.reply_to && `in reply to ${mail.reply_to}`,
 		new Date(mail.time).toISOString(),
 	];
+
 	const deliveries = mail.deliveries
 		.map(({ recipient, outcome }) => `${recipient}: ${outcome}`)
 		.join(' • ');
@@ -203,10 +207,12 @@ const read_tool = (team: Team, name?: string) =>
 		({ id, scope }) => {
 			const parent =
 				scope !== 'workers' ? team.mailbox.get(id) : undefined;
+
 			const worker =
 				name && scope !== 'parent'
 					? team.workers(name)?.mailbox.get(id)
 					: undefined;
+
 			if (parent && worker)
 				throw new Error(
 					`Both mailboxes contain ${id}. Choose scope parent or workers.`,
@@ -311,6 +317,7 @@ const spawn_tool = (team: Team, choices: string | undefined) =>
 				throw new Error(
 					'This session cannot choose a model for an agent.',
 				);
+
 			if (session_send_to && !team.delegate)
 				throw new Error(
 					'Session messaging is not available to this team.',
@@ -319,9 +326,11 @@ const spawn_tool = (team: Team, choices: string | undefined) =>
 			const send = session_send_to
 				? team.delegate?.(spec.name, session_send_to)
 				: undefined;
+
 			const activity = activity_ref
 				? team.activity?.(activity_ref)
 				: undefined;
+
 			const agent = await team.open({ ...spec, call }, signal, {
 				send,
 				activity,

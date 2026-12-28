@@ -19,7 +19,8 @@ test('a delivered message keeps the exact header the model reads', () => {
 	expect(
 		team_display({ ...mail, kind: 'question', reply_to: 'm1' }),
 	).toMatchObject({
-		heading: 'Question from agent fix-review-223 • m23 • in reply to m1',
+		heading:
+			'Question from agent fix-review-223 • m23 • in reply to m1',
 		expanded: true,
 	});
 	expect(support.delivered_text(mail)).toBe(

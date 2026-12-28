@@ -12,6 +12,7 @@ import { room_fixture } from './fixture.ts';
 
 function channel() {
 	const { room, posts, store, host } = room_fixture();
+
 	function post(
 		id: string,
 		text: string,
@@ -35,20 +36,24 @@ function channel() {
 	const stop = vi.fn();
 	let refresh!: Parameters<RoomWatch>[0];
 	let rows: readonly ExtensionFeedRow[] | undefined;
-	vi.mocked(store.room_outcomes).mockReturnValue(outcomes);
+	store.room_outcomes.mockReturnValue(outcomes);
+
 	const feed = room_feed(
 		store,
 		room,
 		(listener) => {
 			refresh = listener;
 			listener(room);
+
 			return stop;
 		},
 		{ self: 'lead', live: () => live },
 	);
+
 	const close = feed.subscribe((next) => {
 		rows = next;
 	});
+
 	return {
 		room,
 		posts,
@@ -58,8 +63,10 @@ function channel() {
 		close,
 		stop,
 		host,
-		read(current = room) {
+		store,
+		read: (current = room) => {
 			refresh(current);
+
 			return rows;
 		},
 	};
@@ -74,7 +81,7 @@ test('presence refreshes without posts and closes on a room switch', () => {
 	const [online] = view.read()!;
 	expect(online.id).toBe(members.id);
 	expect(online.label).toContain('2/3 online');
-	expect(view.host.store.pending).not.toHaveBeenCalled();
+	expect(view.store.pending).not.toHaveBeenCalled();
 	expect(view.host.deliver).not.toHaveBeenCalled();
 	expect(online.detail).not.toContain('Private title');
 	expect(view.read({ ...room, id: 'another' })).toBeUndefined();
@@ -83,11 +90,13 @@ test('presence refreshes without posts and closes on a room switch', () => {
 });
 
 test('two assignments show delivery and reports without extra posts or inbox reads', async () => {
-	const { host, room, live, outcomes, posts, read } = channel();
-	const { store } = host;
+	const { host, store, room, live, outcomes, posts, read } =
+		channel();
+
 	const [, assign] = plan_tools(host);
 	const signal = host.lifetime();
 	const [, api, client] = room.members;
+
 	for (const owner of [api, client]) {
 		const saved = await assign.run(
 			{
@@ -97,8 +106,10 @@ test('two assignments show delivery and reports without extra posts or inbox rea
 			},
 			signal,
 		);
+
 		expect(saved.is_error).toBeFalsy();
 	}
+
 	const [first, second] = posts;
 	outcomes.set(first.id, [
 		{ recipient: client.id, state: 'failed' },
@@ -118,6 +129,7 @@ test('two assignments show delivery and reports without extra posts or inbox rea
 		'@api │ assigned • notice delivered',
 	);
 	const [, , report] = plan_tools({ ...host, self: () => api });
+
 	const result = await report.run(
 		{
 			room: room.id,
@@ -128,6 +140,7 @@ test('two assignments show delivery and reports without extra posts or inbox rea
 		},
 		signal,
 	);
+
 	expect(result.is_error).toBeFalsy();
 	posts.push({
 		...first,
@@ -327,9 +340,11 @@ test('a changed decision marks the prior verification for review without losing 
 });
 
 test('two sessions in one checkout see only the files and checks shared on each thread', () => {
-	const { post, posts, read, host } = channel();
+	const { post, posts, read, host, store } = channel();
+
 	for (const owner of ['api', 'client']) {
 		const task = owner + '-job';
+
 		const { text, shared } = shared_report(
 			{
 				summary: 'Testing',
@@ -341,6 +356,7 @@ test('two sessions in one checkout see only the files and checks shared on each 
 			},
 			'progress',
 		);
+
 		posts.push(
 			{
 				...post(task, 'Test ' + owner),
@@ -359,6 +375,7 @@ test('two sessions in one checkout see only the files and checks shared on each 
 			},
 		);
 	}
+
 	const [overview, client, , api] = read()!;
 	expect(overview.detail).toContain('Owner: @api │ Test api');
 	expect(overview.detail).toContain('Owner: @client │ Test client');
@@ -371,6 +388,6 @@ test('two sessions in one checkout see only the files and checks shared on each 
 	expect(api.detail).not.toMatch(/client|unavailable/);
 	expect(client.detail).toContain('client.ts');
 	expect(client.detail).not.toContain('api');
-	expect(host.store.pending).not.toHaveBeenCalled();
+	expect(store.pending).not.toHaveBeenCalled();
 	expect(host.deliver).not.toHaveBeenCalled();
 });

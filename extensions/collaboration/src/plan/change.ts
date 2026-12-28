@@ -5,6 +5,7 @@ export function goal_change(
 	items: Map<string, PlanItem>,
 ): PlanChange {
 	const goal = items.values().find((item) => item.kind === 'goal');
+
 	return { kind: 'goal', item: goal?.id, depends: [] };
 }
 
@@ -19,6 +20,7 @@ export function can_decide(item: PlanItem) {
 export function decision_change(previous?: PlanItem): PlanChange {
 	if (!previous || !can_decide(previous))
 		throw new Error('Choose a question or decision in this room.');
+
 	return {
 		kind: 'decision',
 		item: previous.id,

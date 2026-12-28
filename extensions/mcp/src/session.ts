@@ -76,12 +76,15 @@ function tool_name(server: string, tool: string, taken: Set<string>) {
 		/[^A-Za-z0-9_]/g,
 		'_',
 	);
+
 	if (name.length <= 64 && !taken.has(name)) return name;
+
 	// Keep identifiers stable for saved Code Mode scripts, even on collisions.
 	const suffix = createHash('sha256')
 		.update(`${server}\0${tool}`)
 		.digest('hex')
 		.slice(0, 8);
+
 	return `${name.slice(0, 55)}_${suffix}`;
 }
 
@@ -183,17 +186,21 @@ export class McpSession {
 
 	async #connect(server: McpServer, use_cache = false) {
 		const live = this.#servers.get(server.name)!;
+
 		const {
 			cwd,
 			version = '0.0.0',
 			oauth_file,
 			cache_file,
 		} = this.#options;
+
 		const cache =
 			server.lazy && cache_file
 				? catalog_cache(server, cwd, cache_file, oauth_file)
 				: undefined;
+
 		live.auth = auth_of(server, oauth_file, live);
+
 		const client = new McpConnection({
 			name: 'svarness',
 			version,
@@ -205,6 +212,7 @@ export class McpSession {
 				transport_of(server, live.auth),
 			on_catalog: (catalog, cached) => {
 				if (live.client !== client) return;
+
 				if (!cached) cache?.write(catalog);
 				this.#publish(live, client, catalog, cached);
 			},
@@ -212,22 +220,25 @@ export class McpSession {
 				if (live.client !== client) return;
 				cache?.write();
 				this.#drop_tools(live);
+
 				if (error instanceof McpOAuthAuthorizationRequiredError)
 					live.status.state = 'sign-in';
 				else {
 					live.status.state = 'failed';
 					live.status.error = error_text(error);
 				}
+
 				this.#changed();
 			},
 		});
+
 		live.client = client;
 		live.status = { ...live.status, state: 'connecting', tools: 0 };
 		delete live.status.error;
 		this.#changed();
 		// The connection reports failures individually through on_error.
 		await client
-			.start(use_cache ? cache?.read() : undefined)
+			.start(use_cache ? cache?.read()?.catalog : undefined)
 			.catch(() => {});
 	}
 
@@ -239,6 +250,7 @@ export class McpSession {
 	) {
 		this.#drop_tools(live);
 		const { server } = live;
+
 		const lines = (
 			server.description?.trim() ||
 			catalog.instructions?.trim() ||
@@ -246,6 +258,7 @@ export class McpSession {
 		)
 			.split('\n')
 			.map((line) => line.trim());
+
 		const group = {
 			name: 'mcp__' + server.name.replaceAll('-', '_'),
 			summary:
@@ -253,16 +266,20 @@ export class McpSession {
 				lines[0] ??
 				'',
 		};
+
 		live.tools = catalog.tools.flatMap((tool) => {
 			const exposure = tool_exposure(server.exposures, tool.name);
+
 			if (exposure === 'hidden') return [];
 			const name = tool_name(server.name, tool.name, this.#taken);
 			this.#taken.add(name);
 			const wrapped = mcp_tool(client, tool, name, server.name);
+
 			if (exposure === 'direct') {
 				wrapped.expandable = true;
 				wrapped.label = name.replace(/^mcp__/, '');
 			}
+
 			return exposed(wrapped, exposure, group) ?? [];
 		});
 		live.status.state = cached ? 'cached' : 'connected';

@@ -11,6 +11,7 @@ import {
 
 const host = { case_name_pattern: '^[a-z-]+$', error_text: String };
 const signal = new AbortController().signal;
+
 const saved: SavedCase = {
 	name: 'fix',
 	dir: '.svarness/evals/fix',
@@ -37,6 +38,7 @@ function fixture() {
 			{ turn: 3, prompt: 'Other', changes_applied: 0 },
 		],
 	};
+
 	const save = vi.fn<SaveHost['engine']['save']>(
 		async (_, handle, name, argv) => ({
 			...saved,
@@ -45,29 +47,35 @@ function fixture() {
 			check: !!argv,
 		}),
 	);
+
 	const session = {
 		turns: () => history,
 		can_write: () => true,
 		export_turn: vi.fn((turn: number) => ({ turn })),
 		redact: (text: string) => text.replaceAll('private', '[hidden]'),
 	};
+
 	const capture = {
 		session,
 		engine: { save },
 		workspace: '/project',
 	};
+
 	const run = (args: string) =>
 		eval_command(args, { signal, capture }, host);
+
 	return { run, save, session, history, capture };
 }
 
 test('save uses the selected turn and preserves exact quoted argv, never executing or echoing it', async () => {
 	const { run, save } = fixture();
+
 	const text = JSON.stringify(
 		await run(
 			`save fix --turn 2 -- node -e 'private script' -- --turn 2 --flag="a  b" '' '$HOME; *' 'a\\b'`,
 		),
 	);
+
 	expect(save).toHaveBeenCalledExactlyOnceWith(
 		'/project',
 		{ turn: 2 },
@@ -95,6 +103,7 @@ test('save uses the selected turn and preserves exact quoted argv, never executi
 
 test('malformed selectors and invalid checks never fall back to the default turn', async () => {
 	const { run, save } = fixture();
+
 	for (const args of [
 		'../other',
 		'"fix"',
@@ -111,8 +120,10 @@ test('malformed selectors and invalid checks never fall back to the default turn
 		'-- bad\\escape',
 	])
 		expect(() => parse_save(args, host.case_name_pattern)).toThrow();
+
 	for (const args of ['save two words', 'save --unknown', 'other'])
 		await run(args);
+
 	for (const number of [1, 3])
 		await expect(run(`save --turn ${number}`)).rejects.toThrow(
 			'no recorded edits',
@@ -156,11 +167,13 @@ test('model saves only completed edits and refuses mixed changes or read-only se
 	await expect(
 		capture_turn(capture, { name: 'fix', turn: 3 }, signal),
 	).rejects.toThrow('Turn 3');
+
 	const receipt = await capture_turn(
 		capture,
 		{ name: 'fix', argv: ['private'] },
 		signal,
 	);
+
 	expect(JSON.parse(receipt)).toMatchObject({
 		turn: 2,
 		check_status: 'Check saved, not run.',
@@ -188,9 +201,11 @@ test('receipts report reconstruction warnings without returning original file co
 		untracked: ['note.txt'],
 		outside: ['[hidden]'],
 	});
+
 	expect(report.summary).toBe(
 		'.svarness/evals/fix/ │ turn 2, base 12345678, start.patch with 1 file',
 	);
+
 	for (const fact of [
 		'current HEAD',
 		'1 shell command',

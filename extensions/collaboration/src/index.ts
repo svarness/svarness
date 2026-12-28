@@ -9,7 +9,7 @@ import {
 	room_presentation,
 } from './delivery.ts';
 import { connect_rooms } from './handoff.ts';
-import { room_messaging } from './messaging.ts';
+import { room_messaging, type MessagingApi } from './messaging.ts';
 import { participant_targets } from './participants.ts';
 import {
 	participant_tools,
@@ -26,7 +26,20 @@ const room_command_info = {
 		'Open rooms and direct messages: list to manage • listen on/off • responsibility @name • share a view • plan for tasks',
 };
 
-export default function register_collaboration(api: HarnessApi) {
+type CollaborationApi = MessagingApi &
+	Pick<
+		HarnessApi,
+		| 'config_dir'
+		| 'provide'
+		| 'register_mentions'
+		| 'on'
+		| 'register_tool_source'
+		| 'register_command'
+	> & { events: Pick<HarnessApi['events'], 'on'> };
+
+export default function register_collaboration(
+	api: CollaborationApi,
+) {
 	const command = '/' + room_command_info.name;
 	let host: RoomHost | undefined;
 	let close: (() => void) | undefined;
@@ -55,6 +68,7 @@ export default function register_collaboration(api: HarnessApi) {
 
 	function disconnect() {
 		clearInterval(timer);
+
 		for (const listener of listeners) listener(undefined);
 		listeners.clear();
 		close?.();
@@ -65,6 +79,7 @@ export default function register_collaboration(api: HarnessApi) {
 
 	function connect(signal: AbortSignal) {
 		const messaging = room_messaging(api, signal);
+
 		if (!messaging) return;
 		const rooms = connect_rooms(api.config_dir, messaging);
 		const connection = rooms.host;
@@ -76,6 +91,7 @@ export default function register_collaboration(api: HarnessApi) {
 			try {
 				// Process exit alone doesn't change SQLite's data version.
 				const members = local_members(connection);
+
 				for (const id of members) connection.store.recover(id);
 				const next = connection.store.revision();
 

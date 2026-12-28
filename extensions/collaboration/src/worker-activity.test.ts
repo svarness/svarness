@@ -11,6 +11,7 @@ async function setup() {
 	const { host, room, store, life } = fixture;
 	const [owner, peer] = room.members;
 	const activity = worker_activity();
+
 	const question = store.post(
 		room.id,
 		peer.id,
@@ -23,6 +24,7 @@ async function setup() {
 			},
 		},
 	);
+
 	const task = store.post(
 		room.id,
 		peer.id,
@@ -40,23 +42,31 @@ async function setup() {
 			},
 		},
 	);
+
 	vi.mocked(store.post).mockClear();
+
 	async function inspect(item?: string, self = owner) {
 		const [plan] = plan_tools(
 			{ ...host, self: () => self },
 			activity.reference,
 		);
+
 		const result = await plan.run(
 			{ room: room.id, ...(item && { item }) },
 			life.signal,
 		);
+
 		expect(result.is_error).toBeFalsy();
+
 		return JSON.parse(result.text);
 	}
+
 	const { activity_ref: ref } = await inspect(task.id);
 	const run = randomUUID();
+
 	const emit = (state: string, id = run) =>
 		activity.receive(host, { ref, run: id, state });
+
 	return {
 		...fixture,
 		owner,
@@ -83,6 +93,7 @@ test('only the assigned owner gets a reference; reading and unbound events publi
 		run,
 		store,
 	} = await setup();
+
 	expect(ref).toEqual(expect.any(String));
 	expect((await inspect(task.id)).activity_ref).toBe(ref);
 	expect(await inspect(task.id, peer)).not.toHaveProperty(
@@ -92,6 +103,7 @@ test('only the assigned owner gets a reference; reading and unbound events publi
 		'activity_ref',
 	);
 	expect(JSON.stringify(await inspect())).not.toContain(ref);
+
 	const invalid: ExtensionJson[] = [
 		null,
 		{},
@@ -99,6 +111,7 @@ test('only the assigned owner gets a reference; reading and unbound events publi
 		{ ref, run: 'bad', state: 'started' },
 		{ ref: randomUUID(), run, state: 'started' },
 	];
+
 	for (const event of invalid) activity.receive(host, event);
 	expect(store.post).not.toHaveBeenCalled();
 });
@@ -118,6 +131,7 @@ test.each(['finished', 'failed', 'stopped'])(
 			run,
 			activity,
 		} = await setup();
+
 		emit(outcome);
 		activity.receive(host, {
 			ref,
@@ -135,7 +149,9 @@ test.each(['finished', 'failed', 'stopped'])(
 			'Worker started.',
 			'Worker ' + outcome + '.',
 		]);
+
 		for (const reply of replies) expect(reply.reply_to).toBe(task.id);
+
 		for (const args of vi.mocked(store.post).mock.calls)
 			expect(args[4]).toEqual([]);
 		expect(host.deliver).not.toHaveBeenCalled();
@@ -149,6 +165,7 @@ test.each(['finished', 'failed', 'stopped'])(
 		let rows: readonly ExtensionFeedRow[] = [];
 		room_feed(store, room, (show) => {
 			show(room);
+
 			return () => {};
 		}).subscribe((next) => {
 			rows = next ?? [];
@@ -173,10 +190,12 @@ test('independent runs share a task reference until a dependency changes', async
 		ref,
 		posts,
 	} = await setup();
+
 	emit('started');
 	const other = randomUUID();
 	emit('started', other);
 	emit('finished', other);
+
 	const changed = store.post(
 		room.id,
 		owner.id,
@@ -190,6 +209,7 @@ test('independent runs share a task reference until a dependency changes', async
 			},
 		},
 	);
+
 	emit('finished');
 	emit('started', randomUUID());
 	expect(posts).toHaveLength(6);
@@ -203,7 +223,9 @@ test.each(['removal', 'switch', 'abort', 'reassign'])(
 	async (change) => {
 		const { host, store, room, task, life, peer, emit } =
 			await setup();
+
 		emit('started');
+
 		if (change === 'removal') {
 			const owner = host.self();
 			host.self = () => owner;

@@ -56,6 +56,6 @@ export const openai_compatible: SpeechProvider = {
 					`${destination(config.endpoint)} sent no transcript.`,
 				);
 			on.transcript({ text: body.output.text.trim(), final: true });
-		}, on.error);
+		}, on.error.bind(on));
 	},
 };

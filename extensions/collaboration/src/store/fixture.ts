@@ -9,12 +9,14 @@ import { open_store } from './index.ts';
 export function store_fixture(mask = (text: string) => text) {
 	const dir = mkdtempDisposableSync(join(tmpdir(), 'collaboration-'));
 	onTestFinished(() => dir.remove());
+
 	const human = {
 		id: 'human:local',
 		name: 'alex',
 		kind: 'human' as const,
 		workspace: '',
 	};
+
 	function open() {
 		const store = open_store(
 			dir.path,
@@ -29,9 +31,12 @@ export function store_fixture(mask = (text: string) => text) {
 			}),
 			human,
 		);
-		onTestFinished(store.close);
+
+		onTestFinished(() => store.close());
+
 		return store;
 	}
+
 	const lead: RoomMember = {
 		id: 'session-lead',
 		kind: 'session',
@@ -39,7 +44,9 @@ export function store_fixture(mask = (text: string) => text) {
 		workspace: '/project',
 		alias: coordinator,
 	};
+
 	const peer = { ...lead, id: 'session-peer', alias: 'peer' };
+
 	const agent: RoomMember = {
 		...lead,
 		id: 'agent-api',
@@ -47,8 +54,10 @@ export function store_fixture(mask = (text: string) => text) {
 		alias: 'api',
 		owner: lead.id,
 	};
+
 	const first = open();
 	const room = first.create('release', lead);
+
 	return {
 		open,
 		first,

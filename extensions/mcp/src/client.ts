@@ -1,47 +1,51 @@
 import * as v from 'valibot';
-import {
-	Rpc,
-	object,
-	type ClientOptions,
-	type Fields,
-} from './rpc.ts';
+import type { CacheEntry } from './catalog.ts';
+import { object_value, type Fields } from './fields.ts';
+import { Rpc, type ClientOptions } from './rpc.ts';
 import type { McpTransport } from './transport.ts';
 
 export {
-	McpHttpError, StdioTransport,
-	StreamableHttpTransport, type McpTransport
+	McpHttpError,
+	StdioTransport,
+	StreamableHttpTransport,
+	type McpTransport,
 } from './transport.ts';
 
 const text = v.optional(v.string());
-const schema = v.custom<Fields>(object);
+
 const tool = v.looseObject({
 	name: v.string(),
 	title: text,
 	description: text,
-	inputSchema: schema,
-	outputSchema: v.optional(schema),
+	inputSchema: object_value,
+	outputSchema: v.optional(object_value),
 });
+
 const resource_fields = {
 	name: text,
 	description: text,
 	title: text,
 	mimeType: text,
 };
+
 const resource = v.looseObject({
 	...resource_fields,
 	uri: v.string(),
 	size: v.optional(v.number()),
 });
+
 const template = v.looseObject({
 	...resource_fields,
 	uriTemplate: v.string(),
 });
+
 const contents = v.looseObject({
 	uri: v.string(),
 	mimeType: text,
 	text,
 	blob: text,
 });
+
 const call_result = v.looseObject({
 	content: v.optional(
 		v.array(
@@ -60,6 +64,7 @@ const call_result = v.looseObject({
 	structuredContent: v.optional(v.unknown()),
 	isError: v.optional(v.boolean()),
 });
+
 const catalog = v.object({
 	tools: v.array(tool),
 	instructions: text,
@@ -67,19 +72,23 @@ const catalog = v.object({
 });
 
 export type Tool = v.InferOutput<typeof tool>;
+
 export type CallToolResult = v.InferOutput<typeof call_result>;
+
 export type Resource = v.InferOutput<typeof resource> & {
 	name: string;
 };
+
 export type ResourceTemplate = v.InferOutput<typeof template> & {
 	name: string;
 };
+
 export type Catalog = v.InferOutput<typeof catalog>;
 
 export type ConnectionOptions = ClientOptions & {
 	transport: () => McpTransport;
 	on_catalog?: (catalog: Catalog, cached: boolean) => void;
-	on_error?: (error: unknown) => void;
+	on_error?: (cause: unknown) => void;
 };
 
 async function pages<T>(
@@ -90,25 +99,31 @@ async function pages<T>(
 	const items: T[] = [];
 	let cursor: string | undefined;
 	const seen = new Set<string>();
+
 	do {
 		const result = await page(cursor);
 		items.push(...result.items);
 		cursor = result.next_cursor;
+
 		if (cursor) {
 			if (seen.has(cursor))
 				throw new Error('MCP server repeated a page cursor');
 			seen.add(cursor);
 		}
 	} while (cursor);
+
 	return items;
 }
 
 function cursor_of(page: Fields) {
 	const cursor = page.nextCursor;
+
 	if (cursor === undefined || cursor === null || cursor === '')
 		return;
-	if (typeof cursor !== 'string')
+
+	if (!v.is(v.string(), cursor))
 		throw new Error('Invalid MCP page cursor');
+
 	return cursor;
 }
 
@@ -130,13 +145,16 @@ export class McpConnection {
 		return this.#catalog?.resources ? { resources: {} } : {};
 	}
 
-	async start(cached?: unknown): Promise<Catalog> {
+	async start(cached?: CacheEntry['catalog']): Promise<Catalog> {
 		if (!this.#ready && !this.#closed && v.is(catalog, cached)) {
 			this.#catalog = cached;
 			this.#options.on_catalog?.(cached, true);
+
 			return cached;
 		}
+
 		await this.#connect();
+
 		return this.#catalog!;
 	}
 
@@ -147,7 +165,9 @@ export class McpConnection {
 			throw error;
 		});
 		const rpc = await this.#ready;
+
 		if (this.#refresh) await this.#refresh;
+
 		return rpc;
 	}
 
@@ -155,6 +175,7 @@ export class McpConnection {
 		const rpc = new Rpc(this.#options.transport(), this.#options);
 		this.#rpc = rpc;
 		const live: Catalog = { tools: [], resources: false };
+
 		const hello = await rpc.start(
 			() => {
 				if (
@@ -167,13 +188,17 @@ export class McpConnection {
 			},
 			(error) => void this.#fail(error),
 		);
-		if (!object(hello.capabilities))
+
+		if (!v.is(object_value, hello.capabilities))
 			throw new Error('Invalid MCP capabilities');
 		live.resources = Boolean(hello.capabilities.resources);
-		if (typeof hello.instructions === 'string')
+
+		if (v.is(v.string(), hello.instructions))
 			live.instructions = hello.instructions;
+
 		if (hello.capabilities.tools) await this.#reload(rpc, live);
 		else this.#publish(live);
+
 		return rpc;
 	}
 
@@ -195,17 +220,20 @@ export class McpConnection {
 							'tools/list',
 							cursor ? { cursor } : {},
 						);
+
 						return {
 							items: v.parse(v.array(tool), page.tools),
 							next_cursor: cursor_of(page),
 						};
 					});
 				} while (this.#dirty && !this.#closed);
+
 				this.#publish(live);
 			})
 			.finally(() => {
 				this.#refresh = undefined;
 			});
+
 		return this.#refresh;
 	}
 
@@ -216,25 +244,31 @@ export class McpConnection {
 	): Promise<CallToolResult> {
 		options?.signal?.throwIfAborted();
 		const rpc = await this.#connect();
+
 		if (!this.#catalog?.tools.some((t) => t.name === name))
 			throw new Error(`Unknown MCP tool ${name}`);
+
 		const result = await rpc.request(
 			'tools/call',
 			{ name, arguments: args },
 			options?.signal,
 		);
+
 		return v.parse(call_result, result);
 	}
 
 	async list_resources_page(cursor?: string) {
 		const rpc = await this.#connect();
+
 		const page = await rpc.request(
 			'resources/list',
 			cursor ? { cursor } : {},
 		);
+
 		const resources = v
 			.parse(v.array(resource), page.resources)
 			.map((r) => ({ ...r, name: r.name ?? r.uri }));
+
 		return { resources, next_cursor: cursor_of(page) };
 	}
 
@@ -242,19 +276,23 @@ export class McpConnection {
 		return pages(async (cursor) => {
 			const { resources: items, next_cursor } =
 				await this.list_resources_page(cursor);
+
 			return { items, next_cursor };
 		});
 	}
 
 	async list_resource_templates_page(cursor?: string) {
 		const rpc = await this.#connect();
+
 		const page = await rpc.request(
 			'resources/templates/list',
 			cursor ? { cursor } : {},
 		);
+
 		const resource_templates = v
 			.parse(v.array(template), page.resourceTemplates)
 			.map((r) => ({ ...r, name: r.name ?? r.uriTemplate }));
+
 		return { resource_templates, next_cursor: cursor_of(page) };
 	}
 
@@ -262,6 +300,7 @@ export class McpConnection {
 		return pages(async (cursor) => {
 			const { resource_templates: items, next_cursor } =
 				await this.list_resource_templates_page(cursor);
+
 			return { items, next_cursor };
 		});
 	}
@@ -272,17 +311,19 @@ export class McpConnection {
 	) {
 		options?.signal?.throwIfAborted();
 		const rpc = await this.#connect();
+
 		const result = await rpc.request(
 			'resources/read',
 			{ uri },
 			options?.signal,
 		);
+
 		return { contents: v.parse(v.array(contents), result.contents) };
 	}
 
-	async #fail(error: unknown) {
+	async #fail(cause: unknown) {
 		if (this.#closed) return;
-		this.#options.on_error?.(error);
+		this.#options.on_error?.(cause);
 		await this.close().catch(() => {});
 	}
 

@@ -70,8 +70,10 @@ function overview(
 ): ExtensionFeedRow {
 	const members = room_activity(room, self, live());
 	const online = members.filter((m) => m.presence === 'online');
+
 	const detail = members.map((member, i) => {
 		const { id, alias, kind, presence, agent_status } = member;
+
 		return [
 			`@${alias}: ${kind} │ ${presence} • ${compact_id(id)}`,
 			room.members[i].responsibility,
@@ -89,26 +91,33 @@ function overview(
 			' │ /room listen',
 		'Online means reachable. Only room posts and reports show work.',
 	);
+
 	if (open.length) {
 		detail.push('', 'Open questions');
+
 		for (const post of open) detail.push(question_label(room, post));
 	}
+
 	if (tasks.size) {
 		detail.push('', 'Tasks (shared reports only)');
 		const counts = new Map<string, number>();
+
 		for (const activity of tasks.values()) {
 			const { status } = activity;
 			counts.set(status, (counts.get(status) ?? 0) + 1);
 			detail.push(task_summary(activity, 'overview'));
 		}
+
 		for (const [state, count] of counts)
 			summary.push(count + ' ' + state);
 	}
+
 	summary.push(
 		online.length + '/' + members.length + ' online',
 		'Open questions: ' + open.length,
 	);
 	detail.push('', room_help, '/room reply to notify the author');
+
 	return {
 		id: 'members:' + room.id,
 		label: summary.join('  '),
@@ -161,6 +170,7 @@ export function channel_snapshot(
 		].join('\n\n');
 
 		const shared = { detail, thread };
+
 		for (const post of thread) details.set(post.id, shared);
 	}
 

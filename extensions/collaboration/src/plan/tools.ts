@@ -41,6 +41,7 @@ function inspect_plan(
 	const posts = host.store.history(room.id);
 	const { items, review } = room_plan(posts);
 	const caller = host.self().id;
+
 	const info = {
 		room: room.id,
 		name: room.name,
@@ -57,17 +58,23 @@ function inspect_plan(
 
 	if (item !== undefined) {
 		const found = items.get(item);
+
 		if (!found) throw new Error('Unknown plan item in this room.');
 		const ids = new Set(found.versions.map((post) => post.id));
+
 		for (const post of found.versions)
 			if (post.reply_to) ids.add(post.reply_to);
+
 		const history = posts.filter((post) => {
 			if (ids.has(post.id)) return true;
+
 			if (post.metadata || !post.reply_to || !ids.has(post.reply_to))
 				return false;
 			ids.add(post.id);
+
 			return true;
 		});
+
 		return {
 			...info,
 			item,
@@ -116,6 +123,7 @@ function read_room_plan(
 ) {
 	if (args.room === undefined && args.item === undefined) {
 		const { current, rooms } = host.store.selection(session);
+
 		return {
 			caller: session,
 			selected: current?.id,
@@ -126,14 +134,18 @@ function read_room_plan(
 			})),
 		};
 	}
+
 	const room = member_room(host, session, args.room);
+
 	return inspect_plan(host, room, args.item, reference);
 }
 
 function member_id(room: RoomRecord, value: string | undefined) {
 	const member = room.members.find((m) => m.id === value);
+
 	if (!member)
 		throw new Error('Use the current member ID from room_plan.');
+
 	return member.id;
 }
 
@@ -147,6 +159,7 @@ async function update_plan(
 	const plan = room_plan(host.store.history(room.id));
 	const text = args.text.trim();
 	let change: PlanChange;
+
 	switch (args.kind) {
 		case 'goal':
 			change = goal_change(plan.items);
@@ -160,9 +173,11 @@ async function update_plan(
 			);
 			break;
 	}
+
 	const previous = change.item
 		? plan.items.get(change.item)
 		: undefined;
+
 	if (args.item !== change.item || args.version !== previous?.version)
 		throw new Error(
 			'Check the current item and version in room_plan.',
@@ -180,6 +195,7 @@ async function update_plan(
 		},
 		signal,
 	);
+
 	return {
 		item: change.item ?? post.id,
 		version: post.id,
@@ -199,20 +215,24 @@ async function assign_task(
 	const owner = member_id(room, args.owner);
 	const text = args.task.trim();
 	const depends = args.depends ?? [];
+
 	if (
 		!depends.every((key) => {
 			const item = plan.items.get(key);
+
 			return item && item.kind !== 'goal';
 		})
 	)
 		throw new Error(
 			'Use task, question or decision IDs from this room as dependencies.',
 		);
+
 	const change: PlanChange = {
 		kind: 'task',
 		owner,
 		depends: [...new Set<string>(depends)],
 	};
+
 	const { post, delivery } = await publish_plan(
 		host,
 		room,
@@ -220,6 +240,7 @@ async function assign_task(
 		{ change, text, role: 'assistant' },
 		signal,
 	);
+
 	return {
 		task: post.id,
 		version: post.id,
@@ -237,18 +258,22 @@ async function report_task(
 	const room = member_room(host, session, args.room);
 	const plan = room_plan(host.store.history(room.id));
 	const task = plan.items.get(args.task.trim());
+
 	if (task?.kind !== 'task')
 		throw new Error('Choose a task in this room.');
+
 	if (task.owner !== session)
 		throw new Error(
 			'Only the assigned owner can report against this task.',
 		);
+
 	if (task.version !== args.version)
 		throw new Error(
 			'Task or dependencies changed. Read room_plan again.',
 		);
 	const report = args.status;
 	const { text, shared } = shared_report(args, report);
+
 	const change: PlanChange = {
 		kind: 'task',
 		item: task.id,
@@ -258,8 +283,10 @@ async function report_task(
 		based_on: task.version,
 		shared,
 	};
+
 	if (args.notify !== undefined)
 		change.notify = member_id(room, args.notify);
+
 	const { post, delivery } = await publish_plan(
 		host,
 		room,
@@ -267,6 +294,7 @@ async function report_task(
 		{ change, text, reply_to: task.latest.id, role: 'assistant' },
 		signal,
 	);
+
 	return {
 		task: task.id,
 		version: post.id,
@@ -391,15 +419,20 @@ const plan_definitions: RoomToolDefinition[] = [
 		run(host, session, { room, post }) {
 			if (post !== undefined) {
 				const parent = host.store.lookup(session, post);
+
 				if (!parent || (room !== undefined && parent.room !== room))
 					throw new Error('Room post unavailable.');
+
 				const posts = threads(host.store.history(parent.room)).find(
 					(thread) => thread.some((entry) => entry.id === post),
 				);
+
 				return { room: parent.room, posts };
 			}
+
 			if (!room) throw new Error('Provide a room ID or a post ID.');
 			const current = member_room(host, session, room);
+
 			return { room, posts: host.store.history(current.id) };
 		},
 	}),
@@ -426,8 +459,10 @@ const plan_definitions: RoomToolDefinition[] = [
 		checked: true,
 		run(host, session, args, signal) {
 			const parent = host.store.lookup(session, args.post);
+
 			if (!parent) throw new Error('Room post unavailable.');
 			let parts: ReplyParts | undefined;
+
 			if (args.view !== undefined) {
 				const view = host
 					.parts?.(session)
@@ -435,6 +470,7 @@ const plan_definitions: RoomToolDefinition[] = [
 						(part) =>
 							part.type === 'view' && part.name === args.view?.trim(),
 					);
+
 				if (!view)
 					throw new Error(
 						'No matching view in this reply. Call create_view first.',
@@ -444,16 +480,20 @@ const plan_definitions: RoomToolDefinition[] = [
 					view,
 				];
 			}
+
 			const options = {
 				reply_to: parent.id,
 				parts,
 				role: 'assistant',
 			} as const;
+
 			if (args.notify !== undefined) {
 				const room = member_room(host, session, parent.room);
 				const member = room.members.find((m) => m.id === args.notify);
+
 				if (!member)
 					throw new Error('Use a current member ID from room_plan.');
+
 				return send_room(
 					host,
 					room,
@@ -463,6 +503,7 @@ const plan_definitions: RoomToolDefinition[] = [
 					options,
 				);
 			}
+
 			const reply = share_answer(
 				host,
 				parent,
@@ -470,6 +511,7 @@ const plan_definitions: RoomToolDefinition[] = [
 				args.text.trim(),
 				parts,
 			);
+
 			return {
 				room: parent.room,
 				post: reply.id,
@@ -495,7 +537,7 @@ function bind_tools(
 	reference?: ActivityReference,
 	lifetime?: AbortSignal,
 ): ExtensionTool[] {
-	return definitions.map(({ run, ...tool }) => ({
+	return definitions.map((tool) => ({
 		...tool,
 		inherit: false,
 		codemode: 'only',
@@ -503,20 +545,24 @@ function bind_tools(
 		async run(args, signal) {
 			lifetime?.throwIfAborted();
 			let active = signal;
+
 			try {
 				const host = resolve();
 				active = AbortSignal.any([signal, host.lifetime()]);
 				active.throwIfAborted();
-				const result = await run(
+
+				const result = await tool.run(
 					host,
 					host.self().id,
 					args,
 					active,
 					reference,
 				);
+
 				return { text: JSON.stringify(result) };
 			} catch (error) {
 				active.throwIfAborted();
+
 				return { text: error_text(error), is_error: true };
 			}
 		},
@@ -529,12 +575,15 @@ export function plan_tools(
 ): ExtensionTool[] {
 	const session = host.self().id;
 	const lifetime = host.lifetime();
+
 	if (lifetime.aborted) return [];
+
 	return bind_tools(
 		plan_definitions,
 		() => {
 			if (host.self().id !== session)
 				throw new Error('Session changed.');
+
 			return host;
 		},
 		reference,
@@ -553,14 +602,18 @@ export function participant_tools(
 		() => {
 			const host = current();
 			const id = identity();
+
 			if (!host || !id || host.lifetime().aborted)
 				throw new Error('Agent unavailable.');
+
 			const member = host.store
 				.list(id)
 				.flatMap((room) => room.members)
 				.find((m) => m.id === id && m.kind === 'agent');
+
 			if (!member)
 				throw new Error('This agent has not joined a room.');
+
 			return {
 				...host,
 				self: () => member,

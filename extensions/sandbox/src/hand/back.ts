@@ -36,6 +36,7 @@ async function download_changes(
 	{ sandbox, hand_in, signal }: HandBackInput,
 ) {
 	const { head, baseline } = hand_in;
+
 	// Keep the transfer incremental even for a history-free sandbox. Its
 	// baseline commit is new, but the host normally has its entire tree.
 	const tree =
@@ -48,9 +49,11 @@ async function download_changes(
 						{ signal },
 					)
 				).trim();
+
 	const exclude = tree
 		? `set -- "$base^@"; if [ "$(git rev-parse "$base^{tree}")" = ${quote(tree)} ]; then set -- "$@" "$base^{tree}"; fi`
 		: 'set -- "$base"';
+
 	const from = await shell_step(
 		sandbox,
 		[
@@ -69,6 +72,7 @@ async function download_changes(
 		signal,
 		'make the diff',
 	);
+
 	const read = (file: string) =>
 		read_sandbox_file(
 			sandbox,
@@ -76,9 +80,12 @@ async function download_changes(
 			max_transfer_bytes,
 			signal,
 		);
+
 	const tip = from.trim();
+
 	const bundle =
 		tip === baseline ? undefined : await read(bundle_file);
+
 	return { tip, bundle, patch: await read(patch_file) };
 }
 
@@ -111,7 +118,7 @@ async function commit_patch(
 export async function hand_back(
 	input: HandBackInput,
 ): Promise<HandBack> {
-	const { sandbox, hand_in, name, signal } = input;
+	const { hand_in, name, signal } = input;
 	const top = await repository_top(input.repo, input.helpers);
 	const branch = `agents/${name}`;
 
@@ -119,6 +126,7 @@ export async function hand_back(
 
 	const { tip, bundle, patch } = await download_changes(top, input);
 	const { head, baseline } = hand_in;
+
 	const parent = bundle
 		? await import_commits(
 				top,
@@ -127,7 +135,9 @@ export async function hand_back(
 				signal,
 			)
 		: head;
+
 	const snapshot = bundle ? tip : hand_in.snapshot;
+
 	const commit = patch.length
 		? await commit_patch(top, patch, input, parent, snapshot)
 		: parent;

@@ -14,10 +14,7 @@ import {
 	oauth_file,
 	oauth_session,
 } from '../test/oauth.ts';
-import {
-	forget_mcp_sign_in,
-	mcp_oauth_store,
-} from './store.ts';
+import { forget_mcp_sign_in, mcp_oauth_store } from './store.ts';
 
 const browser = {
 	open: (url: string) => void fetch(url),
@@ -119,7 +116,7 @@ test('restart keeps a sign-in and connects with it', async () => {
 	expect(remote_state(s)).toBe('connected');
 });
 
-test('invalid sign-ins are not used or rewritten', async () => {
+test('invalid sign-ins are not used or rewritten', () => {
 	const file = oauth_file(oauth_dir());
 	const { path } = file;
 	const url = 'https://example.test/mcp';
@@ -145,7 +142,7 @@ test('invalid sign-ins are not used or rewritten', async () => {
 			path,
 			JSON.stringify({ servers: { [`remote ${url}`]: state } }),
 		);
-		expect(await store.load()).toBeUndefined();
+		expect(store.load()).toBeUndefined();
 		expect(file.read()).toContain('secret');
 	}
 });
@@ -172,7 +169,9 @@ test('a refresh lock left by a dead process is taken over', async () => {
 		'https://example.test',
 	);
 
-	expect(await store.with_refresh_lock(async () => 'ran')).toBe('ran');
+	expect(await store.with_refresh_lock(async () => 'ran')).toBe(
+		'ran',
+	);
 	expect(existsSync(`${path}.lock`)).toBe(false);
 });
 

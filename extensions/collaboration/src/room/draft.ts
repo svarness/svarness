@@ -1,4 +1,5 @@
 type Recipient = { start: number; alias: string };
+
 export type Draft = { value: string; recipient?: Recipient };
 
 export function member_query(text: string, caret: number) {
@@ -7,10 +8,13 @@ export function member_query(text: string, caret: number) {
 		/```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|`[^`\n]*`?|(?:^|\s)@("(?:\\.|[^"\\\n])*"?|[^\s"`]*)/gu,
 	)) {
 		const raw = match[1];
+
 		if (raw === undefined || raw.startsWith('"')) continue;
 		const end = match.index + match[0].length;
 		const start = end - raw.length - 1;
+
 		if (caret <= start) return;
+
 		if (caret <= end)
 			return {
 				start,
@@ -28,12 +32,16 @@ function updated_recipient(
 	// Keep the selected occurrence, never a duplicate pasted after it.
 	let { start } = recipient;
 	const end = start + 1 + recipient.alias.length;
+
 	if (!next.startsWith(value.slice(0, end))) {
 		const tail = value.slice(start);
+
 		if (!next.endsWith(tail) || value.startsWith(next)) return;
 		start = next.length - tail.length;
 	}
+
 	const token = member_query(next, start + 1);
+
 	if (
 		token?.start === start &&
 		next.slice(start, token.end) === '@' + recipient.alias
@@ -47,6 +55,7 @@ export function post_body(
 ) {
 	const head = value.slice(0, start);
 	const tail = value.slice(start + 1 + alias.length);
+
 	return (
 		head +
 		(head.endsWith(' ') && tail.startsWith(' ')

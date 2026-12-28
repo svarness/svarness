@@ -88,10 +88,13 @@ test('advice uses the supplied case format and never accepts replay options', as
 
 test('cancelled advice does not start a read or return a stale result', async () => {
 	const controller = new AbortController();
+
 	const eval_advice = vi.fn(async () => {
 		controller.abort();
+
 		return project;
 	});
+
 	const tool = workflow_advice({ ...host, eval_advice });
 	await expect(tool.run({}, AbortSignal.abort())).rejects.toThrow();
 	expect(eval_advice).not.toHaveBeenCalled();

@@ -2,22 +2,29 @@ import { mkdir, readdir } from 'node:fs/promises';
 import { join } from 'node:path';
 import type { Evaluation, ExtensionSession } from 'svarness';
 import type { ReplayRequest } from './request.ts';
-import { capture_turn, replay_turns } from './save.ts';
+import { capture_turn, replay_turns, type SaveHost } from './save.ts';
 import { workflow_trace } from './trace.ts';
+
+export type WorkflowSession = SaveHost['session'] &
+	Pick<
+		ExtensionSession,
+		'allow_run' | 'model' | 'models' | 'model_history' | 'trace'
+	>;
 
 type WorkflowHost = {
 	workspace: string;
-	session: ExtensionSession;
+	session: WorkflowSession;
 	engine: Evaluation;
 };
 
 function current({ session }: WorkflowHost) {
 	const { provider, model } = session.model();
+
 	return provider && model ? provider + '/' + model : undefined;
 }
 
 async function available_models(
-	session: ExtensionSession,
+	session: WorkflowSession,
 	query: string,
 ) {
 	const terms = query.toLowerCase().split(/\s+/);
@@ -43,6 +50,7 @@ async function inventory(
 	kind: 'directory' | 'json',
 ) {
 	const case_name_pattern = new RegExp(pattern);
+
 	const entries = await readdir(dir, { withFileTypes: true }).catch(
 		(error) => {
 			if (error.code === 'ENOENT') return [];
@@ -197,6 +205,7 @@ export async function perform(
 			mode: 0o700,
 		});
 	signal.throwIfAborted();
+
 	return host.engine.run(
 		host.workspace,
 		input.action === 'verify' ? 'verify' : 'run',

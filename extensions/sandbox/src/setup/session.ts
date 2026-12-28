@@ -186,6 +186,7 @@ export class SandboxSetup {
 				);
 
 				this.#live.add(name);
+
 				const release = () => {
 					this.#live.delete(name);
 					unclaim();
@@ -238,6 +239,7 @@ export class SandboxSetup {
 	async forget(id: string) {
 		const removed = await this.#store.forget(id);
 		this.#changed?.();
+
 		return removed;
 	}
 

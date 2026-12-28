@@ -1,4 +1,6 @@
+import * as v from 'valibot';
 import { expect, test, vi } from 'vite-plus/test';
+import { object_value } from './fields.ts';
 import {
 	McpHttpError,
 	StdioTransport,
@@ -28,8 +30,10 @@ test('stdio decodes split UTF-8, drains the final frame and reports exit after i
 			process.exitCode = 2;
 		});
 	`);
+
 	const closed = Promise.withResolvers<Error>();
 	const values: unknown[] = [];
+
 	try {
 		await transport.start({
 			message: (value) => values.push(value),
@@ -62,12 +66,14 @@ test.skipIf(process.platform === 'win32')(
 		console.log(server.pid);
 		process.stdin.resume();
 	`);
+
 		const started = Promise.withResolvers<number>();
 		await transport.start({
 			message: (pid) => started.resolve(Number(pid)),
 			close: started.reject,
 		});
 		const pid = await started.promise;
+
 		try {
 			await transport.close();
 			await vi.waitFor(() =>
@@ -84,26 +90,32 @@ test.skipIf(process.platform === 'win32')(
 );
 
 const url = 'https://mcp.example.com/';
+
 const http = (fetch: typeof globalThis.fetch) =>
 	new StreamableHttpTransport({
 		url,
 		headers: { 'X-Client': 'example' },
 		fetch,
 	});
+
 const initialize = { id: 1, method: 'initialize', jsonrpc: '2.0' };
+
 const initialized = {
 	method: 'notifications/initialized',
 	jsonrpc: '2.0',
 };
+
 const sse = { 'content-type': 'text/event-stream; charset=utf-8' };
 
 test('HTTP shares session and version with the notification stream, requests and DELETE', async () => {
 	const requests: Request[] = [];
 	const changed = Promise.withResolvers<void>();
 	const cancelled = Promise.withResolvers<void>();
+
 	const transport = http(async (input, init) => {
 		const request = new Request(input, init);
 		requests.push(request);
+
 		if (request.method === 'GET') {
 			return new Response(
 				new ReadableStream({
@@ -119,23 +131,28 @@ test('HTTP shares session and version with the notification stream, requests and
 				{ headers: sse },
 			);
 		}
+
 		if (request.method === 'DELETE')
 			return new Response(null, { status: 204 });
 		const { method } = await request.json();
+
 		if (method === 'initialize')
 			return Response.json(
 				{ id: 1, result: {} },
 				{ headers: { 'Mcp-Session-Id': 'abc' } },
 			);
+
 		return new Response(null, { status: 202 });
 	});
+
 	await transport.start({
 		message: (value) => {
-			if (value && typeof value === 'object' && 'method' in value)
+			if (v.is(object_value, value) && 'method' in value)
 				changed.resolve();
 		},
 		close: changed.reject,
 	});
+
 	try {
 		await transport.send(initialize);
 		transport.set_protocol_version('2025-06-18');
@@ -144,6 +161,7 @@ test('HTTP shares session and version with the notification stream, requests and
 	} finally {
 		await transport.close();
 	}
+
 	await cancelled.promise;
 	expect(requests.map((r) => r.method)).toEqual([
 		'POST',
@@ -151,6 +169,7 @@ test('HTTP shares session and version with the notification stream, requests and
 		'GET',
 		'DELETE',
 	]);
+
 	for (const request of requests.slice(1)) {
 		expect(request.headers.get('Mcp-Session-Id')).toBe('abc');
 		expect(request.headers.get('MCP-Protocol-Version')).toBe(
@@ -169,6 +188,7 @@ test('HTTP emits multiline SSE notifications and the matching response without w
 						const frame = Buffer.from(
 							': ping\r\nevent: message\r\ndata: {"method":\r\ndata: "🌱"}\r\n\r\ndata: {"id":"1","result":{}}\n\n',
 						);
+
 						for (const byte of frame)
 							controller.enqueue(Uint8Array.of(byte));
 					},
@@ -176,11 +196,13 @@ test('HTTP emits multiline SSE notifications and the matching response without w
 				{ headers: sse },
 			),
 	);
+
 	const messages: unknown[] = [];
 	await transport.start({
 		message: (value) => messages.push(value),
 		close: () => {},
 	});
+
 	try {
 		await transport.send(initialize);
 		expect(messages).toEqual([
@@ -194,13 +216,16 @@ test('HTTP emits multiline SSE notifications and the matching response without w
 
 test('stateless HTTP abandons the initialization session and mirrors the tool name', async () => {
 	const requests: Request[] = [];
+
 	const transport = http(async (input, init) => {
 		requests.push(new Request(input, init));
+
 		return Response.json(
 			{ id: 1, result: {} },
 			{ headers: { 'Mcp-Session-Id': 'unused' } },
 		);
 	});
+
 	await transport.start({ message: () => {}, close: () => {} });
 	await transport.send(initialize);
 	transport.set_protocol_version(STATELESS_PROTOCOL_VERSION);
@@ -220,15 +245,19 @@ test('stateless HTTP abandons the initialization session and mirrors the tool na
 test('HTTP preserves auth failures, HTTP status and request cancellation', async () => {
 	const auth = new Error('sign in required');
 	let count = 0;
+
 	const transport = http(async (_, init) => {
 		if (++count === 1) throw auth;
+
 		if (count === 2) return new Response('rejected', { status: 400 });
+
 		return new Promise<Response>((_, reject) => {
 			init?.signal?.addEventListener('abort', () =>
 				reject(init.signal?.reason),
 			);
 		});
 	});
+
 	await transport.start({ message: () => {}, close: () => {} });
 	await expect(transport.send(initialize)).rejects.toBe(auth);
 	await expect(transport.send(initialize)).rejects.toMatchObject({

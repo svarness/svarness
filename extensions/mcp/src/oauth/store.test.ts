@@ -1,13 +1,11 @@
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { oauth_dir, oauth_file } from '../test/oauth.ts';
 import { mcp_auth_provider } from './index.ts';
-import {
-	forget_mcp_sign_in,
-	mcp_oauth_store,
-} from './store.ts';
+import { forget_mcp_sign_in, mcp_oauth_store } from './store.ts';
 
 const url = 'https://example.test/mcp';
 const key = `remote ${url}`;
+
 const expired = {
 	serverUrl: url,
 	clientInformation: { client_id: 'test-client' },
@@ -27,6 +25,7 @@ const expired = {
 	},
 	tokensExpireAt: 1,
 };
+
 const rotated = {
 	access_token: 'new-access',
 	refresh_token: 'new-refresh',
@@ -36,20 +35,25 @@ const rotated = {
 
 function refresh_fixture() {
 	const file = oauth_file(oauth_dir());
+
 	const siblings = {
 		broken: { tokens: 1 },
 		[`other ${url}`]: expired,
 	};
+
 	file.write(
 		JSON.stringify({
 			version: 1,
 			servers: { [key]: expired, ...siblings },
 		}),
 	);
+
 	const fetch = vi
 		.spyOn(globalThis, 'fetch')
 		.mockImplementation(async () => Response.json(rotated));
+
 	onTestFinished(() => fetch.mockRestore());
+
 	const refresh = () =>
 		mcp_auth_provider(
 			file,
@@ -95,7 +99,7 @@ test('logout waits for a late refresh and removes the rotated pair', async () =>
 	expect(JSON.parse(file.read()).servers).toEqual(siblings);
 });
 
-test('an interrupted update leaves the old pair intact and retry edits the latest document', async () => {
+test('an interrupted update leaves the old pair intact and retry edits the latest document', () => {
 	const { file, siblings } = refresh_fixture();
 	const store = mcp_oauth_store(file, 'remote', url);
 	const before = file.read();
@@ -104,6 +108,7 @@ test('an interrupted update leaves the old pair intact and retry edits the lates
 		change(before);
 		throw new Error('Interrupted before replacement');
 	};
+
 	expect(save).toThrow('Interrupted');
 	expect(file.read()).toBe(before);
 	file.update = (change) => {
@@ -111,7 +116,8 @@ test('an interrupted update leaves the old pair intact and retry edits the lates
 		latest.servers.extra = { saved: 'elsewhere' };
 		file.write(change(JSON.stringify(latest)));
 	};
-	await save();
+
+	save();
 	expect(JSON.parse(file.read()).servers).toEqual({
 		...siblings,
 		extra: { saved: 'elsewhere' },
@@ -122,6 +128,7 @@ test('an interrupted update leaves the old pair intact and retry edits the lates
 test('invalid documents are not treated as empty stores on save or logout', async () => {
 	const file = oauth_file(oauth_dir());
 	const store = mcp_oauth_store(file, 'remote', url);
+
 	for (const text of [
 		'{"servers":',
 		'[]',
@@ -129,7 +136,7 @@ test('invalid documents are not treated as empty stores on save or logout', asyn
 		'{"servers":null}',
 	]) {
 		file.write(text);
-		expect(await store.load()).toBeUndefined();
+		expect(store.load()).toBeUndefined();
 		expect(() => store.save(expired)).toThrow(
 			'Invalid MCP sign-in file',
 		);

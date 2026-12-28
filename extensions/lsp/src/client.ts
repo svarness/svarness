@@ -158,6 +158,7 @@ export class LspClient implements LspClientLike {
 				proc,
 				pull: capabilities.diagnosticProvider !== undefined,
 			};
+
 			if (this.#options.on_close)
 				this.#events.once('closed', this.#options.on_close);
 		} catch (error) {

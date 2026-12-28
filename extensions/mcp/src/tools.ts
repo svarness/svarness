@@ -38,6 +38,7 @@ function tool_result({
 				const resource = block.resource;
 
 				if (!resource) break;
+
 				if (resource.text !== undefined) text.push(resource.text);
 				else if (
 					resource.blob !== undefined &&
@@ -53,6 +54,7 @@ function tool_result({
 					);
 				break;
 			}
+
 			default:
 				text.push(`[unsupported MCP content ${block.type}]`);
 		}
@@ -68,6 +70,7 @@ function tool_result({
 	const out: ExtensionToolResult = { text: text.join('\n') };
 
 	if (images.length) out.images = images;
+
 	if (is_error) out.is_error = true;
 	else if (structured_content !== undefined) {
 		const data = v.safeParse(json_value, structured_content);
@@ -82,6 +85,7 @@ function parameters_of({
 	inputSchema: input_schema,
 }: Tool): ExtensionJsonObject {
 	const { properties = {} } = input_schema;
+
 	const parsed = v.safeParse(json_object, {
 		...input_schema,
 		type: input_schema.type ?? 'object',
@@ -115,7 +119,7 @@ export function mcp_tool(
 		name,
 		description: `${tool.description ?? tool.title ?? tool.name} (MCP server ${server}).`,
 		parameters: parameters_of(tool),
-		...(output_schema ? { outputSchema: output_schema } : {}),
+		...(output_schema && { outputSchema: output_schema }),
 		async run(args, signal): Promise<ExtensionToolResult> {
 			try {
 				const result = await client.call_tool(tool.name, args, {

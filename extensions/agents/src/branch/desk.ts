@@ -1,5 +1,9 @@
 import type { WorkspaceResult } from 'svarness';
-import type { Agent, BranchLanding, MergeQuestion } from '../agent.ts';
+import type {
+	Agent,
+	BranchLanding,
+	MergeQuestion,
+} from '../agent.ts';
 import { error_text } from '../checked-tool.ts';
 import type { BranchOutcome, BranchPort } from '../checkout.ts';
 import { branch_outcome_text } from './review.ts';
@@ -35,6 +39,7 @@ export class BranchDesk {
 		operation: Promise<BranchOutcome>,
 	): Promise<BranchOutcome> {
 		this.#in_flight.add(operation);
+
 		try {
 			return await operation;
 		} catch (error) {
@@ -61,6 +66,7 @@ export class BranchDesk {
 
 		agent.hand_back = { phase: 'publishing', result };
 		this.#invalidate?.();
+
 		const published = await this.#run(
 			port.publish(result, agent.task),
 		);
@@ -86,7 +92,8 @@ export class BranchDesk {
 			return this.#landed(agent, result, 'kept', error_text(error));
 		}
 
-		if (!merge || !this.#open()) return this.#landed(agent, result, 'kept');
+		if (!merge || !this.#open())
+			return this.#landed(agent, result, 'kept');
 
 		agent.hand_back = { phase: 'merging', result };
 		this.#invalidate?.();

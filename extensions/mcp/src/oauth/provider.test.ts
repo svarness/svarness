@@ -11,6 +11,7 @@ import { mcp_oauth_store } from './store.ts';
 
 const url = 'https://remote.test/mcp';
 const issuer = 'https://identity.test/team';
+
 const metadata = {
 	issuer,
 	authorization_endpoint: `${issuer}/authorize`,
@@ -18,6 +19,7 @@ const metadata = {
 	response_types_supported: ['code'],
 	token_endpoint_auth_methods_supported: ['client_secret_post'],
 };
+
 const target = {
 	name: 'remote',
 	url,
@@ -27,6 +29,7 @@ const target = {
 		scope: 'read',
 	},
 };
+
 const tokens = { access_token: 'granted', token_type: 'Bearer' };
 
 function intercept(reply: (request: Request) => Promise<Response>) {
@@ -35,19 +38,24 @@ function intercept(reply: (request: Request) => Promise<Response>) {
 		.mockImplementation((input, init) =>
 			reply(new Request(input, init)),
 		);
+
 	onTestFinished(() => mock.mockRestore());
+
 	return mock;
 }
 
 test('401 supplies discovery and scope for explicit PKCE login with a configured client', async () => {
 	const file = oauth_file(oauth_dir());
 	let challenge: OAuthChallenge | undefined;
+
 	const auth = mcp_auth_provider(
 		file,
 		target,
 		(value) => (challenge = value),
 	);
+
 	let page: URLSearchParams;
+
 	const mock = intercept(async (request) => {
 		switch (request.url) {
 			case url:
@@ -73,16 +81,21 @@ test('401 supplies discovery and scope for explicit PKCE login with a configured
 				expect(form.get('redirect_uri')).toBe(
 					page.get('redirect_uri'),
 				);
+
 				const hash = createHash('sha256')
 					.update(form.get('code_verifier')!)
 					.digest('base64url');
+
 				expect(hash).toBe(page.get('code_challenge'));
+
 				return Response.json(tokens);
 			}
+
 			default:
 				throw new Error(`Unexpected request: ${request.url}`);
 		}
 	});
+
 	await expect(auth.fetch(url)).rejects.toBeInstanceOf(
 		McpOAuthAuthorizationRequiredError,
 	);
@@ -124,16 +137,20 @@ test('parallel 401s retry with one refresh, preserving the POST body and subsequ
 	intercept(async (request) => {
 		if (request.url === metadata.token_endpoint) {
 			refreshes++;
+
 			return Response.json(tokens);
 		}
+
 		if (request.method === 'POST')
 			expect(await request.text()).toBe('payload');
+
 		if (request.headers.get('authorization') === 'Bearer old')
 			return new Response(null, { status: 401 });
 		expect(request.headers.get('authorization')).toBe(
 			'Bearer granted',
 		);
 		sent.push(request.method);
+
 		return new Response(null, { status: 204 });
 	});
 	await Promise.all([
@@ -157,11 +174,13 @@ test('a rejected grant clears the pair and requires an explicit sign-in', async 
 		},
 		tokens: { ...tokens, refresh_token: 'revoked' },
 	});
+
 	const mock = intercept(async (request) =>
 		request.url === url
 			? new Response(null, { status: 401 })
 			: Response.json({ error: 'invalid_grant' }, { status: 400 }),
 	);
+
 	const auth = mcp_auth_provider(file, target, () => {});
 	await expect(auth.fetch(url)).rejects.toBeInstanceOf(
 		McpOAuthAuthorizationRequiredError,
@@ -183,12 +202,15 @@ test('neither an unrelated URL nor a cleartext token endpoint receives credentia
 		},
 		tokens: { ...tokens, refresh_token: 'keep' },
 	});
+
 	const mock = intercept(async (request) => {
 		if (request.url === url)
 			return new Response(null, { status: 401 });
 		expect(request.headers.has('authorization')).toBe(false);
+
 		return new Response(null);
 	});
+
 	const auth = mcp_auth_provider(file, target, () => {});
 	await auth.fetch('https://another.test/');
 	await expect(auth.fetch(url)).rejects.toThrow('non-HTTPS');

@@ -220,6 +220,10 @@ built by [build.ts](apps/terminal/build.ts); see
 [docs/releases.md](docs/releases.md) for publishing. See
 [how the terminal loads extensions](docs/extensions.md).
 
+For a full checkout,
+[install the packed CLI for extension type checks](extensions/README.md#check-types-in-the-workspace)
+before running the root formatter or linter.
+
 ```sh
 pnpm run format                   # apply Vite+ formatting and lint fixes
 pnpm run check                     # lint, format, types and repo checks

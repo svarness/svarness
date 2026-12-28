@@ -1,6 +1,9 @@
 import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
 import type { ReadableStream } from 'node:stream/web';
+import * as v from 'valibot';
+import { object_value, type Fields } from './fields.ts';
+import type { rpc_frame } from './rpc.ts';
 import type { McpTransport, TransportHandlers } from './transport.ts';
 import { STATELESS_PROTOCOL_VERSION } from './versions.ts';
 
@@ -22,21 +25,26 @@ export class McpHttpError extends Error {
 
 // Stateless requests mirror their method and tool, prompt or resource
 // name in HTTP headers. Non-ASCII or ambiguous values use MCP's base64 form.
-function mirror(headers: Headers, method: string, params: unknown) {
+function mirror(headers: Headers, { id, method, params }: Fields) {
+	if (id === undefined || !v.is(v.string(), method)) return;
 	headers.set('Mcp-Method', method);
-	if (!params || typeof params !== 'object') return;
+
+	if (!v.is(object_value, params)) return;
+
 	const name =
-		method === 'resources/read' && 'uri' in params
+		method === 'resources/read'
 			? params.uri
-			: (method === 'tools/call' || method === 'prompts/get') &&
-				  'name' in params
+			: method === 'tools/call' || method === 'prompts/get'
 				? params.name
 				: undefined;
-	if (typeof name !== 'string') return;
+
+	if (!v.is(v.string(), name)) return;
+
 	const plain =
 		name.trim() === name &&
 		/^[ -~]*$/.test(name) &&
 		!/^=\?base64\?.*\?=$/.test(name);
+
 	headers.set(
 		'Mcp-Name',
 		plain
@@ -48,19 +56,22 @@ function mirror(headers: Headers, method: string, params: unknown) {
 async function* events(
 	body: NonNullable<Response['body']>,
 	signal: AbortSignal,
-) {
-	// Node and lib.dom declare different BYOB overloads for the same web stream.
+): AsyncGenerator<unknown> {
+	// SAFETY: Node and lib.dom declare different BYOB overloads for the same web stream.
 	const input = Readable.fromWeb(body as ReadableStream, { signal });
 	const lines = createInterface({ input, crlfDelay: Infinity });
 	let event = '';
 	let data: string[] = [];
+
 	const payload = () =>
 		!event || event === 'message' ? data.join('\n').trim() : '';
+
 	try {
 		for await (const line of lines) {
 			if (!line) {
 				const text = payload();
-				if (text) yield JSON.parse(text) as unknown;
+
+				if (text) yield JSON.parse(text);
 				data = [];
 				event = '';
 			} else if (line.startsWith('data:'))
@@ -68,8 +79,10 @@ async function* events(
 			else if (line.startsWith('event:'))
 				event = line.slice(6).trim();
 		}
+
 		const tail = payload();
-		if (tail) yield JSON.parse(tail) as unknown;
+
+		if (tail) yield JSON.parse(tail);
 	} finally {
 		input.destroy();
 	}
@@ -95,6 +108,7 @@ export class StreamableHttpTransport implements McpTransport {
 
 	set_protocol_version(version: string) {
 		this.#version = version;
+
 		if (version === STATELESS_PROTOCOL_VERSION)
 			this.#session = undefined;
 	}
@@ -102,31 +116,35 @@ export class StreamableHttpTransport implements McpTransport {
 	async #request(
 		method: string,
 		signal: AbortSignal,
-		message?: Record<string, unknown>,
+		message?: Fields,
 	) {
 		const { url, fetch = globalThis.fetch } = this.#options;
 		const headers = new Headers(this.#options.headers);
+
 		if (this.#session) headers.set('Mcp-Session-Id', this.#session);
+
 		if (this.#version)
 			headers.set('MCP-Protocol-Version', this.#version);
+
 		if (method === 'GET') headers.set('Accept', 'text/event-stream');
+
 		if (message) {
 			headers.set('Content-Type', 'application/json');
 			headers.set('Accept', 'application/json, text/event-stream');
-			if (
-				this.#version === STATELESS_PROTOCOL_VERSION &&
-				message.id !== undefined &&
-				typeof message.method === 'string'
-			)
-				mirror(headers, message.method, message.params);
+
+			if (this.#version === STATELESS_PROTOCOL_VERSION)
+				mirror(headers, message);
 		}
+
 		signal.throwIfAborted();
+
 		const response = await fetch(url, {
 			method,
 			headers,
 			body: JSON.stringify(message),
 			signal,
 		});
+
 		if (!response.ok) {
 			const detail = (await response.text()).trim();
 			throw new McpHttpError(
@@ -134,41 +152,60 @@ export class StreamableHttpTransport implements McpTransport {
 				`MCP HTTP ${response.status}${detail ? `: ${detail}` : ''}`,
 			);
 		}
+
 		const session = response.headers.get('Mcp-Session-Id');
+
 		if (session && this.#version !== STATELESS_PROTOCOL_VERSION)
 			this.#session = session;
+
 		return response;
 	}
 
-	async send(message: Record<string, unknown>, signal?: AbortSignal) {
+	async send(message: Fields, signal?: AbortSignal) {
 		if (!this.#handlers || this.#closing)
 			throw new Error('MCP connection closed');
+
 		if (
 			this.#version === STATELESS_PROTOCOL_VERSION &&
 			message.method === 'notifications/cancelled'
 		)
 			return;
 		const lifetime = this.#controller.signal;
+
 		const active = signal
 			? AbortSignal.any([signal, lifetime])
 			: lifetime;
+
 		const response = await this.#request('POST', active, message);
+
 		if (message.id === undefined || !message.method) {
 			await response.body?.cancel();
+
 			if (message.method === 'notifications/initialized') {
 				// Servers may decline the optional notification stream (405).
 				// A failed GET does not invalidate a working POST connection.
 				void this.#listen(lifetime).catch(() => {});
 			}
+
 			return;
 		}
+
+		return this.#reply(response, message, active);
+	}
+
+	async #reply(
+		response: Response,
+		message: Fields,
+		signal: AbortSignal,
+	) {
 		if (response.status === 202 || response.status === 204) {
 			await response.body?.cancel();
 			throw new McpHttpError(
 				response.status,
-				`MCP server accepted ${message.method} without a response`,
+				`MCP server accepted ${String(message.method)} without a response`,
 			);
 		}
+
 		if (
 			response.headers
 				.get('content-type')
@@ -176,33 +213,39 @@ export class StreamableHttpTransport implements McpTransport {
 				.includes('text/event-stream') &&
 			response.body
 		) {
-			for await (const value of events(response.body, active)) {
-				if (this.#deliver(value, message.id)) return;
+			for await (const value of events(response.body, signal)) {
+				if (this.#deliver(value, message)) return;
 			}
-		} else if (this.#deliver(await response.json(), message.id))
-			return;
-		throw new Error(`MCP ${message.method} ended without a response`);
+		} else if (this.#deliver(await response.json(), message)) return;
+		throw new Error(
+			`MCP ${String(message.method)} ended without a response`,
+		);
 	}
 
-	#deliver(value: unknown, id?: unknown) {
+	#deliver(value: v.InferInput<typeof rpc_frame>, request?: Fields) {
 		let answered = false;
+
 		for (const item of Array.isArray(value) ? value : [value]) {
 			if (this.#closing) break;
 			this.#handlers?.message(item);
+
 			if (
-				id !== undefined &&
+				request &&
 				item &&
-				String(item.id) === String(id) &&
+				String(item.id) === String(request.id) &&
 				!item.method
 			)
 				answered = true;
 		}
+
 		return answered;
 	}
 
 	async #listen(signal: AbortSignal) {
 		const response = await this.#request('GET', signal);
+
 		if (!response.body) return;
+
 		if (
 			!response.headers
 				.get('content-type')
@@ -210,8 +253,10 @@ export class StreamableHttpTransport implements McpTransport {
 				.includes('text/event-stream')
 		) {
 			await response.body.cancel();
+
 			return;
 		}
+
 		for await (const value of events(response.body, signal))
 			this.#deliver(value);
 	}
@@ -222,12 +267,15 @@ export class StreamableHttpTransport implements McpTransport {
 
 	async #stop() {
 		this.#controller.abort();
+
 		if (!this.#session) return;
+
 		try {
 			const response = await this.#request(
 				'DELETE',
 				AbortSignal.timeout(1000),
 			);
+
 			await response.body?.cancel();
 		} catch {
 			// Session termination is best effort.

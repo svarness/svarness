@@ -9,9 +9,11 @@ function channel_fixture() {
 	const { room, store, host, life } = fixture;
 	store.selection = () => ({ rooms: [room], current: room });
 	store.active = () => room.id;
+
 	const panel = vi.fn<ExtensionContext['ui']['panel']>(
 		async () => undefined,
 	);
+
 	const ctx: ExtensionContext = {
 		cwd: '/project',
 		signal: life.signal,
@@ -33,16 +35,20 @@ function channel_fixture() {
 			notify: vi.fn(),
 		},
 	};
+
 	const command = (args: string) =>
 		manage_rooms(host, args, ctx, vi.fn());
+
 	return { ...fixture, ctx, panel, command };
 }
 
 test('the room command and a named room open the workspace, list and history keep their panels', async () => {
 	const { ctx, room, panel, command, store } = channel_fixture();
+
 	const view = vi.fn<NonNullable<ExtensionContext['ui']['view']>>(
 		async () => {},
 	);
+
 	ctx.ui.view = view;
 	await command('');
 	await command(room.name);
@@ -75,6 +81,7 @@ test('room listening and responsibility commands act on the selected room and ca
 	);
 	panel.mockImplementationOnce(async () => {
 		store.active = () => 'other';
+
 		return 'off';
 	});
 	expect(await command('listen')).toContain('Room changed');
@@ -124,12 +131,14 @@ test('the selected room opens the channel, list still manages, and a post never 
 
 test('sharing picks one saved view even when titles repeat and never follows a room switch', async () => {
 	const { host, room, ctx, panel, store } = channel_fixture();
+
 	const view = {
 		type: 'view',
 		name: 'Ticket',
 		template: '<Text>{data}</Text>',
 		data: 'A7',
 	} as const;
+
 	const share = () =>
 		share_view(
 			host,
@@ -143,9 +152,11 @@ test('sharing picks one saved view even when titles repeat and never follows a r
 			],
 			ctx,
 		);
+
 	await share();
 	expect(store.post).not.toHaveBeenCalled();
 	const [picker] = panel.mock.calls[0];
+
 	if (picker.kind !== 'pick') throw new Error('Missing view picker');
 	panel.mockResolvedValueOnce(picker.options[1].id);
 	await share();
@@ -159,6 +170,7 @@ test('sharing picks one saved view even when titles repeat and never follows a r
 	);
 	panel.mockImplementationOnce(async () => {
 		store.active = () => 'another';
+
 		return picker.options[0].id;
 	});
 	await share();
@@ -170,6 +182,7 @@ test('a post draft cannot be delivered after a room switch', async () => {
 	const { command, panel, store } = channel_fixture();
 	panel.mockImplementationOnce(async () => {
 		store.active = () => 'two';
+
 		return 'private draft';
 	});
 	await command('post');
@@ -183,15 +196,18 @@ test('presence follows reconnects without new posts and stops on session switch'
 	});
 	const { host, room, life, store } = channel_fixture();
 	const unsubscribe = vi.fn();
+
 	const feed = room_channel(
 		host,
 		room,
 		(show) => {
 			show(room);
+
 			return unsubscribe;
 		},
 		new AbortController().signal,
 	);
+
 	const show = vi.fn<(rows?: readonly ExtensionFeedRow[]) => void>();
 	const close = feed.subscribe(show);
 	const detail = () => show.mock.calls.at(-1)?.[0]?.[0].detail;

@@ -19,8 +19,8 @@ import type {
 	RoomRecord,
 } from './types.ts';
 
-export const error_text = (error: unknown) =>
-	error instanceof Error ? error.message : String(error);
+export const error_text = (cause: unknown) =>
+	cause instanceof Error ? cause.message : String(cause);
 
 function room_notice(
 	host: RoomHost,
@@ -29,34 +29,41 @@ function room_notice(
 	recipient: RoomMember,
 ) {
 	const change = post.metadata;
+
 	// Session members fetch the original; agents also get the task text.
 	if (change?.report && recipient.kind === 'session')
 		return `Room report: ${change.report}. Read room_plan with room ${room.id} and item ${change.item}. Report ID: ${post.id}. Review the result and follow up on blockers in the room.`;
 
 	const item = change?.item ?? post.id;
 	const notice: string[] = [];
+
 	if (change?.kind === 'task' && !change.report) {
 		// Queued tasks can be revised or reassigned before reconnect.
 		const assigned =
 			change.owner === recipient.id &&
 			room_plan(host.store.history(room.id)).items.get(item)?.latest
 				.id === post.id;
+
 		const kind = assigned ? 'assignment' : 'task update';
 		notice.push(`Room ${kind} from ${post.sender}.`);
+
 		if (assigned)
 			notice.push(
 				'Use room_report for progress, blockers and results.',
 			);
+
 		if (recipient.kind === 'session') {
 			notice.push(
 				`Read room_plan with room ${room.id} and item ${item} for the current task and owner.`,
 			);
+
 			return notice.join(' ');
 		}
 	}
 
 	const original =
 		change?.item && host.store.lookup(host.self().id, change.item);
+
 	return [
 		...notice,
 		post_text(room, post),
@@ -86,18 +93,23 @@ function shared_notice(post: RoomPost) {
 // The wire text is only a lookup hint. The local store supplies identity and reply scope.
 export function room_presentation(host: RoomHost, mail: PeerLetter) {
 	const id = /^Room post ([^\s]+)\n/.exec(mail.text)?.[1];
+
 	if (!id || mail.to !== host.self().id) return;
 	const post = host.store.lookup(mail.to, id);
+
 	if (
 		!post ||
 		post.metadata ||
 		(post.via ?? post.sender) !== mail.from.id
 	)
 		return;
+
 	const room = host.store
 		.list(mail.to)
 		.find((r) => r.id === post.room);
+
 	if (!room || mail.text !== shared_notice(post)) return;
+
 	if (
 		!host.store
 			.outcomes(id)
@@ -105,6 +117,7 @@ export function room_presentation(host: RoomHost, mail: PeerLetter) {
 	)
 		return;
 	const { sender, body } = room_message(room, post);
+
 	return {
 		sender,
 		text: body,
@@ -117,26 +130,37 @@ function request_reply(
 	request: NonNullable<RoomHost['request']>,
 	room: RoomRecord,
 	post: RoomPost,
-	id: string,
-	text: string,
-	receipt: (outcome: MailOutcome) => void,
+	{
+		id,
+		text,
+		receipt,
+	}: {
+		id: string;
+		text: string;
+		receipt: (outcome: MailOutcome) => void;
+	},
 ) {
 	const { store } = host;
 	const lifetime = host.lifetime();
+
 	const current = () =>
 		!lifetime.aborted &&
 		store.lookup(id, post.id) &&
 		store
 			.outcomes(post.id)
 			.some((outcome) => outcome.recipient === id);
+
 	request(id, {
 		display: room_message(room, post),
 		input() {
 			if (!current()) return;
+
 			const room = store
 				.list(id)
 				.find((item) => item.id === post.room);
+
 			if (!room) return;
+
 			return [
 				'Shared room request. Your final answer will be posted in this thread under your own name. Share only your answer, not private messages or worker conversations. Wait for any delegated research and summarize it yourself. Views you create with create_view in this answer are displayed in the room, including their data. Use only shareable data.',
 				room_brief(host, room, post, id),
@@ -146,6 +170,7 @@ function request_reply(
 		},
 		reply(answer, parts) {
 			if (!current()) return;
+
 			// An explicit reply or task report has already answered this request.
 			if (
 				store
@@ -158,8 +183,10 @@ function request_reply(
 		receipt(outcome) {
 			if (lifetime.aborted) {
 				store.settle(id, post.id, 'pending');
+
 				return;
 			}
+
 			receipt(outcome);
 		},
 	});
@@ -184,6 +211,7 @@ async function deliver_post(
 	let text = remote
 		? `Room delivery from ${post.sender}:\n${JSON.stringify(body)}`
 		: body;
+
 	if (!post.metadata && recipient.kind === 'session') {
 		text =
 			id === self.id
@@ -209,20 +237,20 @@ async function deliver_post(
 				'#' + room.name + ' › @' + post.author + ': ' + preview(post),
 			);
 			receipt('inbox');
+
 			return `@${alias}: notified`;
 		}
+
 		if (recipient.kind === 'agent' && host.request) {
-			request_reply(
-				host,
-				host.request,
-				room,
-				post,
+			request_reply(host, host.request, room, post, {
 				id,
 				text,
 				receipt,
-			);
+			});
+
 			return `@${alias}: sent`;
 		}
+
 		if (id === self.id)
 			await host.deliver(
 				recipient,
@@ -265,6 +293,7 @@ export function publish_plan(
 		change,
 		room_sender(room, host.self().id, role),
 	);
+
 	return publish_room(
 		host,
 		room,
@@ -284,11 +313,13 @@ export async function send_room(
 	options?: PostOptions,
 ) {
 	if (!body) return `Use /room @${address.alias} <message>.`;
+
 	if (
 		address.alias !== host.everyone &&
 		!room.members.some((member) => member.alias === address.alias)
 	)
 		return `No @${address.alias} in ${room.name}. Use /room members.`;
+
 	return (
 		await publish_room(host, room, address, body, signal, options)
 	).delivery;
@@ -313,14 +344,18 @@ async function publish_room(
 	const role = options?.role ?? 'user';
 	const human = human_member(room);
 	const sender = room_sender(room, self.id, role);
+
 	const recipients = room.members.filter((member) => {
 		if (plan) return plan.recipients.has(member.id);
+
 		if (alias !== host.everyone) return member.alias === alias;
+
 		return member.id !== sender;
 	});
 
 	const child = 'kind' in self && self.kind === 'agent';
 	const online = new Set([self.id]);
+
 	if (human) online.add(human.id);
 
 	if (recipients.some((member) => !online.has(member.id))) {
@@ -379,6 +414,7 @@ async function publish_room(
 export function local_members(host: RoomHost) {
 	const local =
 		host.local_ids?.() ?? host.agents().map((agent) => agent.id);
+
 	return [host.self().id, ...local];
 }
 
@@ -408,5 +444,6 @@ export async function receive_pending(
 			await deliver_post(host, room, post, recipient, signal);
 		}
 	}
+
 	if (!signal.aborted) await receive_listeners(host, members);
 }

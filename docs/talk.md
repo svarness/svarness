@@ -62,7 +62,14 @@ The composer counts down the audio captured against
 At the limit, Talk keeps recording without truncating or sending.
 `/talk status` also shows the limit. Talk sends the WAV as an
 [attachment](extension-ui.md#send-an-attachment) for the current turn
-only. History shows `[Voice note]`.
+only.
+
+Chat shows `[Voice note]` while Talk waits for Astra to transcribe
+your words. The instructions stay out of chat and history. When Astra
+returns a marked transcript, it replaces the voice note in chat and
+saved history. The answer stays in the assistant message. If Astra
+answers without a transcript, you see `[Voice note]` and the original
+reply. Check the transcript for misheard words.
 
 ## Dictation providers
 

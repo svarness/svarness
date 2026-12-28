@@ -24,7 +24,14 @@ Run `/talk setup`. Deepgram and OpenAI-compatible transcribe into the
 composer. Native audio sends the recording using the chat sign-in,
 currently GPT-6.3 Astra on OpenAI or Codex. Release Space or press
 Enter to send. If your terminal doesn't report releases, use Enter.
-Esc cancels. Native audio requires a host with `ctx.attachments`.
+Esc cancels. Native transcription needs a CLI with `message_transform`
+and the `model_text` option for attachments.
+
+While Astra responds, chat shows `[Voice note]`. Talk asks Astra for
+a transcript in the same request. It shows the
+transcript as your message and the answer separately. If Astra omits
+the transcript, the chat keeps `[Voice note]` and the original reply.
+
 The composer counts down to
 [OpenAI’s recording limit](https://developers.openai.com/api/docs/guides/audio-understanding#formats-and-limits)
 without cutting the recording short.

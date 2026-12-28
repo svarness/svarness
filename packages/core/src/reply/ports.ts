@@ -1,5 +1,6 @@
 import type { ChatMessage, ReplyInput } from '@svarness/domain';
 import { run_change } from '../change/run.ts';
+import type { AttachedTurn } from '../compaction.ts';
 import type { ConversationOptions } from '../conversation-options.ts';
 import type { Conversation } from '../conversation.svelte.ts';
 import { reply_tools } from '../extra-tools.ts';
@@ -35,6 +36,7 @@ export function reply_ports(
 	at: () => ChatMessage,
 	live: () => boolean,
 	turn_signal: AbortSignal,
+	attached?: AttachedTurn,
 ) {
 	const { writer, shell, views, extra_tools } = options;
 
@@ -46,12 +48,26 @@ export function reply_ports(
 			if (!transform) return;
 			// Steering appends a new pair. Bind this stream to its own user.
 			const owner = chat.messages.at(-2)!;
+
+			const model_text =
+				owner === attached?.owner
+					? attached.attachment.model_text
+					: undefined;
+
 			const stream = Object.freeze({});
 			let user = owner.text;
 
 			return (assistant, final) => {
 				if (!live() || turn_signal.aborted) return assistant;
-				const next = transform({ stream, user, assistant, final });
+
+				const next = transform({
+					stream,
+					user,
+					model_text,
+					assistant,
+					final,
+				});
+
 				user = next?.user ?? user;
 
 				// Discarded requests must not change the prompt on retry.

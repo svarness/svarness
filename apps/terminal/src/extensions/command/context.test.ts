@@ -1,6 +1,6 @@
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { open_test_session } from '@svarness/app/test/session';
-import type { ChatModel, TurnAttachment } from '@svarness/domain';
+import type { ChatModel, RequestMessage } from '@svarness/domain';
 import type {
 	ExtensionContext,
 	ExtensionSessionEnd,
@@ -34,13 +34,13 @@ async function command_fixture() {
 		access,
 	);
 
-	const sent: TurnAttachment[] = [];
+	const sent: RequestMessage[] = [];
 
 	const model: ChatModel = {
 		async reply({ messages, on_event }) {
-			const attachment = messages.at(-1)?.attachment;
+			const last = messages.at(-1);
 
-			if (attachment) sent.push(attachment);
+			if (last?.attachment) sent.push(last);
 			on_event({ type: 'text', delta: 'Received' });
 		},
 	};
@@ -123,7 +123,12 @@ test('a live slash command gets the active session and attachments, but model ho
 	expect(ctx.session?.model()).toMatchObject(destination);
 	expect(ctx.attachments).toMatchObject(destination);
 	await ctx.attachments!.send('Read this', sample);
-	expect(sent).toEqual([{ ...destination, part: sample }]);
+	expect(sent).toMatchObject([
+		{
+			text: 'Read this',
+			attachment: { ...destination, part: sample },
+		},
+	]);
 	expect(ctx.session?.history()).toMatchObject([
 		{ role: 'user', text: 'Read this' },
 		{ role: 'assistant', text: 'Received' },
@@ -138,6 +143,23 @@ test('a live slash command gets the active session and attachments, but model ho
 	expect(latest().attachments).toBeUndefined();
 	expect(latest().session).toBeUndefined();
 	expect(latest().composer).toBeUndefined();
+});
+
+test('attachment instructions stay out of the visible message and history', async () => {
+	const { settings, command, sent, chat } = await command_fixture();
+	settings.session_model.select(destination);
+	const ctx = await command();
+	const model_text = 'Extract the invoice total and currency.';
+
+	const pending = ctx.attachments!.send('Invoice.pdf', sample, {
+		model_text,
+	});
+
+	expect(chat.messages[0].text).toBe('Invoice.pdf');
+	await pending;
+	expect(sent[0].text).toBe(model_text);
+	expect(ctx.session!.history()[0].text).toBe('Invoice.pdf');
+	expect(JSON.stringify(chat.messages)).not.toContain(model_text);
 });
 
 test('model discovery reads current providers without leaking credentials or requesting a reply', async () => {

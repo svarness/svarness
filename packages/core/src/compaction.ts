@@ -77,8 +77,10 @@ export function sent_messages(
 	const sent = messages.slice(Math.max(0, at)).map((message) => {
 		const copy: RequestMessage = model_message(message);
 
-		if (message === attached?.owner)
+		if (message === attached?.owner) {
 			copy.attachment = attached.attachment;
+			copy.text = attached.attachment.model_text ?? copy.text;
+		}
 
 		return copy;
 	});

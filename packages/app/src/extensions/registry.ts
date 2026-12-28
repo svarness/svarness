@@ -581,11 +581,11 @@ export class UserExtensions {
 	get message_transform(): MessageTransformHandler | undefined {
 		if (!this.#files.some((file) => file.transforms.length)) return;
 
-		return ({ user, assistant, stream, final }) => {
+		return ({ user, assistant, ...event }) => {
 			for (const { file, transforms } of this.#files)
 				for (const handler of transforms) {
 					try {
-						const next = handler({ user, assistant, stream, final });
+						const next = handler({ ...event, user, assistant });
 
 						if (v.is(v.string(), next?.user)) user = next.user;
 

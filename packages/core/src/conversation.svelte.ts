@@ -195,7 +195,14 @@ export class Conversation {
 					return [model_message(update)];
 				},
 				compact: this.#compact_turn(live, signal, attached),
-				...reply_ports(this, this.#options, at, live, signal),
+				...reply_ports(
+					this,
+					this.#options,
+					at,
+					live,
+					signal,
+					attached,
+				),
 			});
 			signal.throwIfAborted();
 		} catch (error) {

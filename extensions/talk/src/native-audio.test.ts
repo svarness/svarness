@@ -1,7 +1,11 @@
-import type { ExtensionAttachment, ExtensionToggle } from 'svarness';
+import type { ExtensionToggle } from 'svarness';
+import type { Attachments } from './provider.ts';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { TalkInput } from './dictation.ts';
-import { native_audio } from './providers/native-audio.ts';
+import {
+	native_audio,
+	voice_transcript,
+} from './providers/native-audio.ts';
 import { talk_report, talk_settings } from './settings.ts';
 import { talk_setup } from './setup.ts';
 import { Talk, type TalkContext } from './talk.ts';
@@ -12,9 +16,7 @@ function fixture() {
 	let draft = 'unfinished';
 	const controller = new AbortController();
 	const stop = vi.fn();
-	const send = vi.fn(
-		async (_text: string, _part: ExtensionAttachment) => {},
-	);
+	const send = vi.fn<Attachments['send']>(async () => {});
 	const notify = vi.fn();
 	const panel = vi.fn(async () => 'native-audio');
 	const file = {
@@ -147,15 +149,96 @@ test('holding Space sends one WAV on release without sending or replacing the dr
 	expect(key('release')).toBe(true);
 	expect(stop).toHaveBeenCalledTimes(1);
 	expect(ctx.composer.text()).toBe('unfinished');
-	expect(send).toHaveBeenCalledExactlyOnceWith('[Voice note]', {
-		type: 'input_audio',
-		audio_url: expect.stringMatching(/^data:audio\/wav;base64,/),
-	});
+	expect(send).toHaveBeenCalledExactlyOnceWith(
+		'[Voice note]',
+		{
+			type: 'input_audio',
+			audio_url: expect.stringMatching(/^data:audio\/wav;base64,/),
+		},
+		{
+			model_text: expect.stringContaining(
+				'<transcript>...</transcript>',
+			),
+		},
+	);
 	const url = String(send.mock.calls[0][1].audio_url);
 	const wav = Buffer.from(url.split(',')[1], 'base64');
 	expect(wav.toString('ascii', 0, 4)).toBe('RIFF');
 	expect(wav.readUInt32LE(24)).toBe(16_000);
 	expect([...wav.subarray(44)]).toEqual([1, 2, 3, 4]);
+});
+
+async function voice_message() {
+	const { ctx, send } = fixture();
+	const recording = native_audio.open(ctx.attachments);
+	recording.send(Uint8Array.of(1, 2));
+	await recording.finish();
+	const [user, , options] = send.mock.calls[0];
+
+	return { user, ...options };
+}
+
+test('only the transcript prefix is withheld, including split tags and whitespace', async () => {
+	const transform = voice_transcript();
+	const message = await voice_message();
+	const stream = {};
+	const chunk = (assistant: string) =>
+		transform({ ...message, stream, assistant, final: false });
+
+	for (const part of [
+		' \n<trans',
+		'cript>What is\n2 + 2?</tra',
+		'nscript>',
+		'\n\n',
+	])
+		expect(chunk(part)).toEqual({ assistant: '' });
+
+	expect(chunk('It is')).toEqual({
+		user: 'What is\n2 + 2?',
+		assistant: 'It is',
+	});
+	expect(chunk(' four.')).toBeUndefined();
+});
+
+test('a tool-only round leaves the voice note open and a transcript can end a round', async () => {
+	const transform = voice_transcript();
+	const message = await voice_message();
+	const done = { ...message, assistant: '', final: true };
+	expect(transform({ ...done, stream: {} })).toBeUndefined();
+	const stream = {};
+	transform({
+		stream,
+		...message,
+		assistant: '<transcript>Run the tests.</transcript>',
+		final: false,
+	});
+	expect(transform({ ...done, stream })).toEqual({
+		user: 'Run the tests.',
+		assistant: '',
+	});
+});
+
+test('unmarked answers stream unchanged and incomplete tags are not lost or shared', async () => {
+	const transform = voice_transcript();
+	const message = await voice_message();
+	const stream = {};
+	const partial = '<transcript>Unfinished';
+	transform({ stream, ...message, assistant: partial, final: false });
+	const other = { ...message, stream: {}, final: false };
+	expect(transform({ ...other, assistant: 'Hello' })).toBeUndefined();
+	const assistant = '<transcript>Example</transcript>';
+	expect(transform({ ...other, assistant })).toBeUndefined();
+	expect(
+		transform({ stream, ...message, assistant: '', final: true }),
+	).toEqual({ assistant: partial });
+	expect(
+		transform({
+			stream: {},
+			user: '[Voice note]',
+			assistant,
+			final: false,
+		}),
+	).toBeUndefined();
 });
 
 test('a gap in plain Space presses never sends a voice note before release', async () => {

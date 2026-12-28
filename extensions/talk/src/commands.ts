@@ -1,5 +1,6 @@
 import type { ExtensionContext, HarnessApi } from 'svarness';
 import { TalkInput } from './dictation.ts';
+import { voice_transcript } from './providers/native-audio.ts';
 import { talk_report, talk_settings } from './settings.ts';
 import { talk_setup } from './setup.ts';
 import { talk_file } from './store.ts';
@@ -71,6 +72,7 @@ export default async function register_talk(api: HarnessApi) {
 		...talk_command_info,
 		run: (args, ctx) => talk_command(args, ctx, talk, input),
 	});
+	api.on('message_transform', voice_transcript());
 	api.on('key', (event, ctx) => input.key(event, ctx));
 	api.on('blur', () => input.cancel());
 	api.on('dispose', () => input.cancel());

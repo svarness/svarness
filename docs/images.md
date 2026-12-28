@@ -10,10 +10,9 @@ Drag a file into the terminal, paste its path, or type it. Accepted
 forms: absolute, `~/`, relative to the workspace, quoted, escaped
 spaces, `file://` URL.
 
-- A path becomes a chip `[Image #1]` only if the file exists, is a
-  regular file, is `.png`, `.jpg`, `.jpeg`, `.gif` or `.webp`, is at
-  most 5 MB, and its first bytes match that type. Otherwise it stays
-  text.
+- A path becomes a chip `[Image #1]` if it points to a regular file
+  with a `.png`, `.jpg`, `.jpeg`, `.gif` or `.webp` extension and a
+  matching image header. Otherwise it stays text.
 - Chips are listed above the composer as
   `[Image #1] name.png • 214 KB`. Backspace right after a chip removes
   it.

@@ -1,9 +1,3 @@
-import { max_attachment_bytes, max_images } from '@svarness/domain';
-
-export const image_too_many = `At most ${max_images} images per message.`;
-
-export const max_attachment_label = `${max_attachment_bytes / 1024 / 1024} MB`;
-
 export const chip_token = (n: number) => `[Image #${n}]`;
 
 export const chip_pattern = /\[Image #\d+\]/gu;

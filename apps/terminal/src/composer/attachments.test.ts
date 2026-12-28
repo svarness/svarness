@@ -7,7 +7,6 @@ import {
 	load_image,
 	remove_chip_before,
 } from '@svarness/app/composer/attachments';
-import { max_attachment_bytes } from '@svarness/domain';
 import { mkdirSync, symlinkSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { join } from 'node:path';
@@ -47,7 +46,7 @@ test('match offsets cover the whole path including quotes', () => {
 	expect(text.slice(m.start, m.end)).toBe('"/a b/c.png"');
 });
 
-test('load_image checks existence, file type, magic bytes and size', async () => {
+test('load_image checks existence, file type and magic bytes', async () => {
 	const { dir, write } = image_files();
 	const ok = write('ok.png');
 	expect(await load_image(ok, 'image/png')).toMatchObject({
@@ -69,14 +68,6 @@ test('load_image checks existence, file type, magic bytes and size', async () =>
 	const link = join(dir, 'link.png');
 	symlinkSync(ok, link);
 	expect(await load_image(link, 'image/png')).toBeDefined();
-
-	const padding = max_attachment_bytes - png().length;
-	const exact = write('exact.png', png(1, 1, padding));
-	const big = write('big.png', png(1, 1, padding + 1));
-	expect((await load_image(exact, 'image/png'))?.bytes).toBe(
-		max_attachment_bytes,
-	);
-	expect(await load_image(big, 'image/png')).toBeUndefined();
 });
 
 test('attach_images swaps valid paths for numbered chips and leaves the rest', async () => {
@@ -100,21 +91,23 @@ test('attach_images swaps valid paths for numbered chips and leaves the rest', a
 	);
 });
 
-test('attach_images stops at the image limit and says so', async () => {
+test('a fifth image larger than 5 MiB is attached in full', async () => {
 	const { dir, write } = image_files();
-	const file = write('a.png');
+	const large = png(1, 1, 5 * 1024 * 1024);
+	write('a.png');
+	write('large.png', large);
 
 	const result = await attach_images(
-		`${file} ${file} ${file}`,
+		'a.png a.png a.png a.png large.png',
 		dir,
 		1,
-		[{}, {}],
 	);
 
-	expect(result.attachments).toHaveLength(2);
-	expect(result.text).toBe(`[Image #1] [Image #2] ${file}`);
-	expect(result.notice).toBe('At most 4 images per message.');
-	expect((await attach_images('hi', dir, 1)).notice).toBe('');
+	const { text, images } = finalize(result.text, result.attachments);
+	expect(text).toBe(
+		'[Image #1] [Image #2] [Image #3] [Image #4] [Image #5]',
+	);
+	expect(images[4].data).toBe(large.toString('base64'));
 });
 
 test('finalize drops removed chips and renumbers in order', () => {

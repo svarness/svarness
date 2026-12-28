@@ -1,17 +1,12 @@
 import {
 	chip_at_end,
 	chip_token,
-	image_too_many,
 	renumber_chips,
 } from '@svarness/core';
-import {
-	max_attachment_bytes,
-	max_images,
-	type ImageAttachment,
-} from '@svarness/domain';
+import type { ImageAttachment } from '@svarness/domain';
 import { size_text } from '@svarness/presentation';
 import { expand_home, image_mime } from '@svarness/rules';
-import { open, stat } from 'node:fs/promises';
+import { readFile, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, isAbsolute, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -88,33 +83,8 @@ export async function load_image(
 	mime: string,
 ): Promise<Omit<Attachment, 'token'> | undefined> {
 	try {
-		const info = await stat(path);
-
-		if (
-			!info.isFile() ||
-			info.size > max_attachment_bytes ||
-			!info.size
-		)
-			return undefined;
-		const file = await open(path, 'r');
-		let bytes: Uint8Array;
-
-		try {
-			const buffer = Buffer.alloc(max_attachment_bytes + 1);
-
-			const { bytesRead: bytes_read } = await file.read(
-				buffer,
-				0,
-				buffer.length,
-				0,
-			);
-
-			bytes = buffer.subarray(0, bytes_read);
-		} finally {
-			await file.close();
-		}
-
-		if (bytes.length > max_attachment_bytes) return undefined;
+		if (!(await stat(path)).isFile()) return undefined;
+		const bytes = await readFile(path);
 
 		if (image_mime(bytes) !== mime) return undefined;
 
@@ -123,7 +93,7 @@ export async function load_image(
 			path,
 			mime,
 			bytes: bytes.length,
-			data: Buffer.from(bytes).toString('base64'),
+			data: bytes.toString('base64'),
 		};
 	} catch {
 		return undefined;
@@ -134,36 +104,25 @@ export async function attach_images(
 	text: string,
 	cwd: string,
 	first: number,
-	held: readonly unknown[] = [],
 ): Promise<{
 	text: string;
 	attachments: Attachment[];
-	notice: string;
 }> {
-	const matches = find_image_paths(text, cwd);
-
-	const loaded = await Promise.all(
-		matches.map((m) => load_image(m.path, m.mime)),
-	);
-
 	const attachments: Attachment[] = [];
-	let notice = '';
 	let out = '';
 	let from = 0;
-	matches.forEach((match, i) => {
-		const image = loaded[i];
 
-		if (!image) return;
+	for (const match of find_image_paths(text, cwd)) {
+		const image = await load_image(match.path, match.mime);
 
-		if (held.length + attachments.length >= max_images)
-			return void (notice = image_too_many);
+		if (!image) continue;
 		const token = chip_token(first + attachments.length);
 		attachments.push({ ...image, token });
 		out += text.slice(from, match.start) + token;
 		from = match.end;
-	});
+	}
 
-	return { text: out + text.slice(from), attachments, notice };
+	return { text: out + text.slice(from), attachments };
 }
 
 export function restore_attachments(

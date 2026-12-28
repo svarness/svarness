@@ -84,9 +84,7 @@ export {
 	chip_label,
 	chip_pattern,
 	chip_token,
-	image_too_many,
-	max_attachment_label,
 	renumber_chips,
-} from './image-limits.ts';
+} from './image-chips.ts';
 
 export { team_header, team_header_pattern } from './team-header.ts';

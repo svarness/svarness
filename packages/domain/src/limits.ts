@@ -12,10 +12,6 @@ export const read_page_lines = 2000;
 export const list_entries = 500;
 export const image_header_bytes = 12;
 
-export const max_attachment_bytes = 5 * 1024 * 1024;
-
-export const max_images = 4;
-
 export const resize_side_pixels = 2000;
 export const resize_base64_bytes = 4.5 * 1024 * 1024;
 

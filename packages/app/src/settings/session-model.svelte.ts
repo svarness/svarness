@@ -1,7 +1,11 @@
 import { thinking_values } from '@svarness/domain';
 import type { History, SavedModel } from '@svarness/history';
-import { effective_selection } from '@svarness/model';
+import {
+	effective_selection,
+	nearest_thinking_level,
+} from '@svarness/model';
 import type { SettingsStore } from '@svarness/settings';
+import type { ModelCatalog } from '../models/catalog.ts';
 
 export const is_model_field = (
 	key: string,
@@ -14,6 +18,7 @@ export class SessionModel {
 	#save?: (value: SavedModel) => void;
 	#saved = false;
 
+	catalog?: ModelCatalog;
 	readonly override?: Pick<SavedModel, 'provider' | 'model'>;
 
 	constructor(
@@ -26,7 +31,21 @@ export class SessionModel {
 	}
 
 	effective(selection = this.value) {
-		return effective_selection(selection, this.override);
+		return this.resolved(
+			effective_selection(selection, this.override),
+		);
+	}
+
+	resolved(selection: SavedModel) {
+		const { provider, model, thinking } = selection;
+		const info = this.catalog?.model(provider, model);
+
+		return info
+			? {
+					...selection,
+					thinking: nearest_thinking_level(info.thinking, thinking),
+				}
+			: selection;
 	}
 
 	#defaults(): SavedModel {

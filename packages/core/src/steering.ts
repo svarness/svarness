@@ -1,20 +1,36 @@
-import type { ChatMessage, UserInput } from '@svarness/domain';
+import type {
+	ChatMessage,
+	ImageAttachment,
+	UserInput,
+} from '@svarness/domain';
+import { chip_token, replace_chips } from './image-chips.ts';
 import { skill_marker } from './markers.ts';
 import { team_header_pattern } from './team-header.ts';
 
 export function joined_message(
 	taken: readonly UserInput[],
 ): ChatMessage {
-	const texts = taken.map(({ text }) => text.trim());
+	const images: ImageAttachment[] = [];
+
+	const texts = taken.map((item) => {
+		const labels = [];
+
+		for (const image of item.images ?? []) {
+			images.push({ ...image });
+			labels.push(chip_token(images.length));
+		}
+
+		return replace_chips(item.text.trim(), labels);
+	});
+
 	const text = texts.join('\n\n');
-	const images = taken.flatMap((item) => item.images ?? []);
 	const commands = taken.flatMap((item) => item.commands ?? []);
 	const user: ChatMessage = { role: 'user', text };
 
 	if (taken.length === 1 && taken[0].skill)
 		user.skill = taken[0].skill;
 
-	if (images.length) user.images = images.map((i) => ({ ...i }));
+	if (images.length) user.images = images;
 
 	if (commands.length)
 		user.commands = commands.map((c) => ({ ...c }));

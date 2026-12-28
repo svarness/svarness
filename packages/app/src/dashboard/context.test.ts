@@ -35,6 +35,7 @@ function fixture(override?: SessionModel['override']) {
 
 	return {
 		messages,
+		session_model,
 		history: stores.history,
 		log: stores.observability,
 		read: (session = 'current') =>
@@ -74,6 +75,29 @@ test('the unsaved session uses live usage and redacts before cutting both the ti
 	expect(JSON.stringify(info)).not.toMatch(
 		/unique|unseen|reply|hidden/,
 	);
+});
+
+test('live and saved sessions show supported thinking without applying the live override to history', () => {
+	const { session_model, read, log, history } = fixture({
+		provider: 'live',
+		model: 'reasoner',
+	});
+
+	session_model.catalog = {
+		provider_name: (name) => name,
+		model: (_, id) => ({
+			thinking: id === 'reasoner' ? ['high'] : [],
+		}),
+	};
+	session_model.select({ thinking: 'off' });
+	expect(read()?.reasoning).toBe('high');
+	log.record(saved, 0, { type: 'request', ...request });
+	history.selection.save(saved.workspace, saved.session_id, {
+		provider: 'other',
+		model: 'plain',
+		thinking: 'high',
+	});
+	expect(read(saved.session_id)?.reasoning).toBe('off');
 });
 
 test('an older session uses its own workspace, saved selection, first user text and latest successful request', () => {

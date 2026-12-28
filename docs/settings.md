@@ -40,7 +40,10 @@ Provider, Model and Thinking apply to the current session. Select
 _Save as default_ and press Enter to use all three for new sessions.
 This runs the same save as [`/model default`](providers.md) in
 [session-model.svelte.ts](../packages/app/src/settings/session-model.svelte.ts).
-Personal role is shared across sessions and projects.
+If the model doesn't support your preferred Thinking level, F2 and the
+dashboard show the [supported level](../packages/ai/src/helpers.ts)
+used for requests. Switching models keeps your preference. Personal
+role is shared across sessions and projects.
 
 _Speed_ appears for
 [supported provider and model pairs](../packages/model/src/request/speed.ts).

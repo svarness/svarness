@@ -5,6 +5,8 @@ import type {
 	CompactionPlan,
 	CompactionSettings,
 	ReplyInput,
+	RequestMessage,
+	TurnAttachment,
 } from '@svarness/domain';
 import { context_meter, last_request } from '@svarness/rules';
 import { loaded_skills } from './markers.ts';
@@ -61,17 +63,30 @@ export function summary_text(
 	].join('\n\n');
 }
 
+export type AttachedTurn = {
+	owner: ChatMessage;
+	attachment: TurnAttachment;
+};
+
 export function sent_messages(
 	messages: readonly ChatMessage[],
-): ChatMessage[] {
+	attached?: AttachedTurn,
+): RequestMessage[] {
 	const at = last_compaction(messages);
 
-	if (at < 0) return messages.map(model_message);
+	const sent = messages.slice(Math.max(0, at)).map((message) => {
+		const copy: RequestMessage = model_message(message);
 
-	return [
-		{ role: 'user', text: summary_text(messages, at) },
-		...messages.slice(at).map(model_message),
-	];
+		if (message === attached?.owner)
+			copy.attachment = attached.attachment;
+
+		return copy;
+	});
+
+	if (at >= 0)
+		sent.unshift({ role: 'user', text: summary_text(messages, at) });
+
+	return sent;
 }
 
 export function model_message(message: ChatMessage): ChatMessage {
@@ -228,7 +243,9 @@ export function once_per_request() {
 /** Compacts inside a turn, before its next request, as Pi does. */
 export function turn_compactor(
 	due: (added?: number) => CompactionPlan | undefined,
-	compact: (plan: CompactionPlan) => Promise<readonly ChatMessage[]>,
+	compact: (
+		plan: CompactionPlan,
+	) => Promise<readonly RequestMessage[]>,
 	signal: AbortSignal,
 ): NonNullable<ReplyInput['compact']> {
 	// One summary, whether or not it helps, until the turn is back under

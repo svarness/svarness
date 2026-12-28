@@ -1,3 +1,5 @@
+import { PhotonImage } from '@silvia-odwyer/photon-node';
+import type { ExtensionAttachment } from '@svarness/domain/harness-api';
 import { Conversation } from '@svarness/core';
 import { mkdtempDisposableSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
@@ -80,6 +82,7 @@ async function offline(provider: string, fail = false) {
 	);
 	const access = await open_model_access({ auth_path });
 	onTestFinished(() => access.close());
+	const compaction = { enabled: false, keep_recent_tokens: 1 };
 	const bodies: string[] = [];
 	const contexts: string[] = [];
 	const stream = access.stream.bind(access);
@@ -99,6 +102,12 @@ async function offline(provider: string, fail = false) {
 
 				bodies.push(json);
 
+				if (compaction.enabled && bodies.length === 2)
+					return Response.json(
+						{ error: { code: 'context_length_exceeded' } },
+						{ status: 400 },
+					);
+
 				return fail
 					? new Response(json, { status: 400 })
 					: response(bodies.length === 1);
@@ -106,12 +115,18 @@ async function offline(provider: string, fail = false) {
 		});
 	};
 
+	const images = { block: false, resize: false };
 	const requests = { fast_for: () => false };
 	const target = { ...openai, provider };
 	const list = vi.fn(async () => 'files');
 
 	const model = create_live_model(
-		{ list, read: async () => '', codemode: async () => '' },
+		{
+			images: () => images,
+			list,
+			read: async () => '',
+			codemode: async () => '',
+		},
 		() => target,
 		Promise.resolve(access),
 		undefined,
@@ -126,13 +141,15 @@ async function offline(provider: string, fail = false) {
 
 	const chat = new Conversation({
 		model,
-		compaction: () => ({ enabled: false, keep_recent_tokens: 1 }),
+		compaction: () => compaction,
 	});
 
 	onTestFinished(() => chat.dispose());
 
 	return {
 		chat,
+		compaction,
+		images,
 		send: () =>
 			chat.send_batch([{ text: 'Read the file' }], {
 				...target,
@@ -148,21 +165,77 @@ async function offline(provider: string, fail = false) {
 	};
 }
 
-test('a malformed user item cannot redirect an attachment to the next message', async () => {
-	const { access } = await offline(openai.provider);
-	const { model } = await access.resolve(openai);
+test('Block images covers both inline and referenced extension images on every request', async () => {
+	const { chat, images, bodies } = await offline(openai.provider);
+	images.block = true;
 
-	const { onPayload: on_payload } = attachment_options(
-		model,
-		{ ...openai, user: 0, part },
-		() => openai,
+	const parts: ExtensionAttachment[] = [
+		{ type: 'input_image', image_url: 'data:image/png;base64,AAAA' },
+		{ type: 'input_image', file_id: 'file-1' },
+	];
+
+	for (const image of parts) {
+		await chat.send_batch([{ text: 'Look' }], {
+			...openai,
+			part: image,
+		});
+		expect(chat.error).toBeUndefined();
+	}
+
+	expect(bodies).toHaveLength(3);
+
+	for (const body of bodies) {
+		expect(body).toContain('images are blocked');
+		expect(body).not.toContain('input_image');
+	}
+});
+
+test('Resize images also processes inline extension images without storing them', async () => {
+	const { chat, images, bodies } = await offline(openai.provider);
+	images.resize = true;
+
+	const png = new PhotonImage(
+		new Uint8Array(3000 * 30 * 4),
+		3000,
+		30,
 	);
 
-	const input = [{ role: 'user' }, { role: 'user', content: [] }];
+	const url =
+		'data:image/png;base64,' +
+		Buffer.from(png.get_bytes()).toString('base64');
 
+	png.free();
+	await chat.send_batch([{ text: 'Look' }], {
+		...openai,
+		part: { type: 'input_image', image_url: url, detail: 'high' },
+	});
+	expect(chat.error).toBeUndefined();
+
+	const image = JSON.parse(bodies[0]).input.find(
+		(item: { role: string }) => item.role === 'user',
+	).content[1];
+
+	expect(image.detail).toBe('high');
+
+	const resized = PhotonImage.new_from_byteslice(
+		Buffer.from(image.image_url.split(',')[1], 'base64'),
+	);
+
+	expect(resized.get_width()).toBe(2000);
+	resized.free();
+	expect(JSON.stringify(chat.messages)).not.toContain('data:image');
+});
+
+test('the chosen adapter must implement Responses attachments', async () => {
+	const { access } = await offline(openai.provider);
+	const { model } = await access.resolve(openai);
 	expect(() =>
-		on_payload?.({ model: openai.model, input }, model),
-	).toThrow(/Cannot attach content/);
+		attachment_options(
+			{ ...model, api: 'unsupported-responses' },
+			{ ...openai, part },
+			() => openai,
+		),
+	).toThrow(/cannot send attachment/);
 });
 
 test.each([openai.provider, codex.provider])(
@@ -231,6 +304,40 @@ test.each([codex.provider, openai.provider])(
 		expect(JSON.parse(bodies[1])).not.toHaveProperty('service_tier');
 	},
 );
+
+test('overflow after steering keeps the attachment on its original message, not the summary or steer', async () => {
+	const { chat, send, model, bodies, compaction } = await offline(
+		openai.provider,
+	);
+
+	compaction.enabled = true;
+	chat.restore([
+		{ role: 'user', text: 'Earlier' },
+		{ role: 'assistant', text: 'Done' },
+		{ role: 'user', text: 'Earlier again' },
+		{ role: 'assistant', text: 'Done' },
+	]);
+	model.summarize = async ({ messages }) => {
+		expect(JSON.stringify(messages)).not.toContain(data);
+
+		return { summary: 'Earlier tasks', tokens: 3 };
+	};
+
+	const sent = send();
+	chat.enqueue('Also', [], 'steer');
+	await sent;
+	expect(chat.error).toBeUndefined();
+	expect(bodies).toHaveLength(3);
+	const final = bodies[2];
+	expect(final).toContain('Earlier tasks');
+	expect(final).toContain('Also');
+	expect(final.match(/input_file/g)).toHaveLength(1);
+	expect(JSON.parse(final).input).toContainEqual({
+		role: 'user',
+		content: [{ type: 'input_text', text: 'Read the file' }, part],
+	});
+	expect(JSON.stringify(chat.messages)).not.toContain(data);
+});
 
 test('switching providers cannot redirect an attachment', async () => {
 	const { chat, send, target, bodies } = await offline(

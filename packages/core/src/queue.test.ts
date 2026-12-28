@@ -183,6 +183,19 @@ test.each([
 	},
 );
 
+test('rewinding joined prompts keeps each chip tied to its own image', async () => {
+	const chat = conversation(async () => {}, together);
+	const first = chat.send('one');
+	chat.enqueue('before [Image #1]', [image]);
+	chat.enqueue('after [Image #1]', [other]);
+	await first;
+	await vi.runAllTimersAsync();
+
+	const { draft, images } = await chat.rewind(1, { files: false });
+	expect(draft).toBe('before [Image #1]\n\nafter [Image #2]');
+	expect(images).toEqual([image, other]);
+});
+
 test('reply listeners unsubscribe independently between queued replies', async () => {
 	const chat = conversation(async () => {});
 	const first_only = vi.fn();

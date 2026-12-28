@@ -50,3 +50,5 @@ export {
 	process_env,
 	snippet_dir_parts,
 } from './paths.ts';
+
+export { workspace_page } from './workspace-page.ts';

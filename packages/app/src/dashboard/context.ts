@@ -53,9 +53,13 @@ export function dashboard_context(
 	const title = history.title(root, selected);
 	const request = live ?? (trace && retained_request(trace));
 
-	const model =
-		(current && session_model?.effective()) ||
-		history.selection.load(root, selected);
+	let model = current ? session_model?.effective() : undefined;
+
+	if (!model) {
+		const saved = history.selection.load(root, selected);
+		model =
+			saved && session_model ? session_model.resolved(saved) : saved;
+	}
 
 	const { prompt, compaction } = current
 		? {

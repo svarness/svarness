@@ -37,7 +37,9 @@ async function command_fixture() {
 	const sent: TurnAttachment[] = [];
 
 	const model: ChatModel = {
-		async reply({ attachment, on_event }) {
+		async reply({ messages, on_event }) {
+			const attachment = messages.at(-1)?.attachment;
+
 			if (attachment) sent.push(attachment);
 			on_event({ type: 'text', delta: 'Received' });
 		},

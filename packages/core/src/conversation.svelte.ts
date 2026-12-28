@@ -16,6 +16,7 @@ import type {
 import { last_request, task_wakes } from '@svarness/rules';
 import { revert_all, type RevertSummary } from './change/run.ts';
 import {
+	type AttachedTurn,
 	apply_compaction,
 	model_message,
 	once_per_request,
@@ -160,8 +161,18 @@ export class Conversation {
 		attachment?: TurnAttachment,
 	): Promise<boolean | undefined> {
 		const { report } = this.#options;
-		const history = sent_messages([...this.messages, user]);
 		const first = this.#append(user, replies);
+
+		const attached = attachment && {
+			owner: this.messages.at(-2)!,
+			attachment,
+		};
+
+		const history = sent_messages(
+			this.messages.slice(0, -1),
+			attached,
+		);
+
 		let reply = first;
 		let status: ReplyEnd['status'] = 'completed';
 		const at = () => reply;
@@ -172,7 +183,6 @@ export class Conversation {
 		try {
 			await this.#model.reply({
 				messages: $state.snapshot(history),
-				attachment,
 				signal,
 				steer: () => {
 					if (!live() || signal.aborted) return [];
@@ -184,7 +194,7 @@ export class Conversation {
 
 					return [model_message(update)];
 				},
-				compact: this.#compact_turn(live, signal),
+				compact: this.#compact_turn(live, signal, attached),
 				...reply_ports(this, this.#options, at, live, signal),
 			});
 			signal.throwIfAborted();
@@ -245,14 +255,21 @@ export class Conversation {
 		);
 	}
 
-	#compact_turn(live: () => boolean, signal: AbortSignal) {
+	#compact_turn(
+		live: () => boolean,
+		signal: AbortSignal,
+		attached?: AttachedTurn,
+	) {
 		const settings = this.#options.compaction;
+
+		// Steering can add later user messages. Keep the attachment's own turn in the retained tail.
+		const through = attached && this.messages.length;
 
 		return turn_compactor(
 			(added) =>
 				live() && settings?.().enabled
 					? plan_compaction(
-							$state.snapshot(this.messages),
+							$state.snapshot(this.messages.slice(0, through)),
 							this.#model,
 							{
 								settings: settings(),
@@ -279,11 +296,15 @@ export class Conversation {
 					if (live()) this.activity = undefined;
 				}
 
-				const messages = $state.snapshot(this.messages);
+				const messages = this.messages.slice();
 
 				// Of the reply being written, send only its tool rounds.
 				if (!messages.at(-1)?.tool_context) messages.pop();
-				const sent = sent_messages(messages);
+
+				const sent = $state.snapshot(
+					sent_messages(messages, attached),
+				);
+
 				const last = sent.at(-1);
 
 				if (last?.role === 'assistant') last.text = '';

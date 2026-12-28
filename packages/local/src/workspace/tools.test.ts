@@ -413,6 +413,34 @@ test('codemode preserves large output for context capture and bounds VM memory',
 	await rejects(tools.view_script(allocate, signal));
 });
 
+test('views and standalone scripts can follow the file paging hint', async () => {
+	await writeFile(
+		join(root, 'large'),
+		'x\n'.repeat(read_page_lines) + 'tail\nlast',
+	);
+
+	const code = `
+		const first = await tools.workspace.read({ path: 'large' });
+		const offset = Number(first.match(/offset=(\\d+)/)[1]);
+		const next = await tools.workspace.read({ path: 'large', offset, limit: 1 });
+		const entries = await tools.workspace.list({ limit: 1 });
+		return [next, entries];
+	`;
+
+	const expected = [
+		await tools.read('large', signal, {
+			offset: read_page_lines + 1,
+			limit: 1,
+		}),
+		await tools.list('.', signal, { limit: 1 }),
+	];
+
+	expect(await tools.view_script(code, signal)).toEqual(expected);
+	expect(JSON.parse(await tools.codemode(code, signal))).toEqual(
+		expected,
+	);
+});
+
 test('only views restrict script length and file calls', async () => {
 	const batch = `for (let i=0; i<17; i++) await tools.workspace.list({}); return 17`;
 	const source = batch.padEnd(max_script_chars + 1);

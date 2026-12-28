@@ -641,7 +641,9 @@ The first argument is the user message. The
 [host](../packages/app/src/extensions/session.ts) checks focus,
 conversation and destination again before sending. Only the original
 user message gets the attachment, including on tool rounds. History
-keeps the text, not the attachment. See [Talk](talk.md#native-audio)
+keeps the text, not the attachment. [Image settings](images.md) apply
+on each request. Only inline image data can be resized; the host does
+not fetch remote URLs or file IDs. See [Talk](talk.md#native-audio)
 for an example that sends a recording.
 
 ## Register a theme

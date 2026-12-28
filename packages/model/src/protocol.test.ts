@@ -1291,6 +1291,24 @@ test('user images become image content, and omitted ones a text note', async () 
 	]);
 });
 
+test('switching to a text-only model leaves historical images for the adapter to replace', async () => {
+	const {
+		requests: [request],
+	} = await tool_reply('Hello!', {
+		model: text_only,
+		messages: [
+			{ role: 'user', text: 'Look', images: [image] },
+			{ role: 'assistant', text: 'A cat.' },
+			{ role: 'user', text: 'Translate that to French.' },
+		],
+	});
+
+	expect(request.messages[0].content).toEqual([
+		{ type: 'text', text: 'Look' },
+		{ type: 'image', data: image.data, mimeType: image.mime },
+	]);
+});
+
 test('a model that takes no image input gives a clear error', async () => {
 	await rejects(
 		tool_reply('Hello!', {

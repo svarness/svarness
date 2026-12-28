@@ -1,7 +1,19 @@
 export const chip_token = (n: number) => `[Image #${n}]`;
 
-export const chip_pattern = /\[Image #\d+\]/gu;
+export const chip_pattern = /\[Image #(\d+)\]/gu;
 export const chip_at_end = /\[Image #\d+\]$/u;
+
+export function replace_chips(
+	text: string,
+	labels: readonly string[],
+) {
+	if (!labels.length) return text;
+
+	return text.replace(
+		chip_pattern,
+		(token, n: string) => labels[Number(n) - 1] ?? token,
+	);
+}
 
 export const chip_label = (index: number, name: string) =>
 	`${chip_token(index + 1)} ${name}`;

@@ -105,7 +105,7 @@ export default defineConfig({
 					'packages/model/src/protocol.ts',
 					'packages/model/src/tools/view.ts',
 					'packages/model/src/tools/widget.ts',
-					'packages/model/src/tools/workspace.ts',
+					'packages/rules/src/workspace-page.ts',
 					'packages/ui/src/views.ts',
 					'packages/presentation/src/directive-data.ts',
 					'packages/presentation/src/highlight.ts',

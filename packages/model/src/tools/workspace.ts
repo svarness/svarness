@@ -9,7 +9,8 @@ import {
 	type ReplyInput,
 	type WorkspaceTools,
 } from '@svarness/domain';
-import { image_mime } from '@svarness/rules';
+import { image_mime, workspace_page } from '@svarness/rules';
+import * as v from 'valibot';
 import { define_tool, path_field } from './definition.ts';
 import { tool_error, tool_result } from './result.ts';
 
@@ -91,43 +92,24 @@ export function workspace_input(
 	call: ToolCall,
 	field: 'code' | 'path',
 ) {
+	if (call.argumentsError !== undefined) return;
 	const args = call.arguments;
 
-	if (
-		call.argumentsError !== undefined ||
-		!args ||
-		typeof args !== 'object' ||
-		Array.isArray(args)
-	)
+	if (!args || Array.isArray(args) || !v.is(v.object({}), args))
 		return;
 
-	for (const [key, value] of Object.entries(args)) {
-		if (key === field) continue;
+	if (field === 'path') {
+		if (call.name === 'read' || call.name === 'list')
+			return workspace_page(call.name, args)?.path;
 
-		if (
-			field === 'code' ||
-			(key !== 'limit' && !(call.name === 'read' && key === 'offset'))
-		)
-			return;
-
-		if (
-			typeof value !== 'number' ||
-			!Number.isSafeInteger(value) ||
-			value < 1
-		)
-			return;
+		return;
 	}
 
-	if (!Object.hasOwn(args, field))
-		return call.name === 'list' ? '.' : undefined;
-	const input = args[field];
+	if (Object.keys(args).length !== 1) return;
+	const { code } = args;
 
-	if (
-		typeof input === 'string' &&
-		input.trim() &&
-		!input.includes('\0')
-	)
-		return input;
+	if (v.is(v.string(), code) && code.trim() && !code.includes('\0'))
+		return code;
 }
 
 export async function run_tool(
@@ -193,7 +175,7 @@ export async function run_tool(
 
 		signal.throwIfAborted();
 
-		if (typeof output !== 'string')
+		if (!v.is(v.string(), output))
 			return tool_result(call, 'Invalid tool output.', true);
 
 		if (data !== undefined) capture?.(data);

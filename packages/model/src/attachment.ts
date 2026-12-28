@@ -1,28 +1,19 @@
-import type { Api, Model, SimpleStreamOptions } from '@svarness/ai';
-import * as v from 'valibot';
-import type { Selection } from './access/index.ts';
 import {
-	ConfigurationError,
-	type RequestAttachment,
-} from './protocol.ts';
+	responses_api,
+	type Model,
+	type SimpleStreamOptions,
+} from '@svarness/ai';
+import type { TurnAttachment } from '@svarness/domain';
+import type { Selection } from './access/index.ts';
+import { ConfigurationError } from './protocol.ts';
 import { request_reasoning_summary } from './reasoning-summary.ts';
 
-const responses_request = v.object({
-	model: v.string(),
-	input: v.array(v.unknown()),
-});
-
-const user_message = v.object({
-	role: v.literal('user'),
-	content: v.optional(v.unknown()),
-});
-
 export function attachment_options(
-	chosen: Model<Api>,
-	attachment: RequestAttachment,
+	chosen: Model,
+	attachment: TurnAttachment,
 	active: () => Selection,
 ): SimpleStreamOptions {
-	function check_destination(model: Model<Api>) {
+	function check_destination(model: Model) {
 		const current = active();
 
 		if (
@@ -35,7 +26,7 @@ export function attachment_options(
 				'The attachment destination changed.',
 			);
 
-		if (!model.api.endsWith('-responses'))
+		if (!responses_api(model.api))
 			throw new ConfigurationError(
 				'This API cannot send attachment parts.',
 			);
@@ -47,33 +38,8 @@ export function attachment_options(
 		cacheRetention: 'none',
 		onPayload(payload, model) {
 			check_destination(model);
-			const body = request_reasoning_summary(payload) ?? payload;
 
-			const request = v.is(responses_request, body)
-				? body
-				: undefined;
-
-			const user = request?.input.filter((item) =>
-				v.is(user_message, item),
-			)[attachment.user];
-
-			if (
-				request?.model !== attachment.model ||
-				!user ||
-				!v.is(v.array(v.unknown()), user.content)
-			)
-				throw new ConfigurationError(
-					'Cannot attach content to this request.',
-				);
-
-			const content = [...user.content, attachment.part];
-
-			return {
-				...request,
-				input: request.input.map((item) =>
-					item === user ? { ...user, content } : item,
-				),
-			};
+			return request_reasoning_summary(payload);
 		},
 	};
 }

@@ -12,11 +12,10 @@ import {
 	type TextContent,
 	type ToolCall,
 } from '@svarness/ai';
-import { user_turn_index } from '@svarness/core';
 import type {
-	ChatMessage,
 	ChatModel,
 	ImageAttachment,
+	RequestMessage,
 	SteerMessage,
 	TurnAttachment,
 	WorkspaceTools,
@@ -127,14 +126,12 @@ export type ModelReply = AssistantMessage & {
 	max_output?: number;
 };
 
-export type RequestAttachment = TurnAttachment & { user: number };
-
 export type Request = (
 	context: ContextFor,
 	signal: AbortSignal,
 	on_text?: (delta: string) => void,
 	on_thinking?: (delta: string) => void,
-	attachment?: RequestAttachment,
+	attachment?: TurnAttachment,
 	on_thinking_end?: () => void,
 ) => Promise<ModelReply>;
 
@@ -165,7 +162,7 @@ const steering_message = (m: SteerMessage): Message => ({
 });
 
 export function replay_message(
-	message: ChatMessage,
+	message: RequestMessage,
 	{ api, provider, id }: Parameters<ContextFor>[0],
 ): Message[] {
 	const { role, text, images } = message;
@@ -176,7 +173,10 @@ export function replay_message(
 			? user_content(text, images)
 			: text;
 
-		return [{ role, content, timestamp }];
+		const part = message.attachment?.part;
+		const attachment = part && (() => part);
+
+		return [{ role, content, timestamp, attachment }];
 	}
 
 	const messages: Message[] = [...tool_messages(message)];
@@ -197,7 +197,7 @@ export function replay_message(
 }
 
 export const replay = (
-	messages: readonly ChatMessage[],
+	messages: readonly RequestMessage[],
 	model: Parameters<ContextFor>[0],
 ) => messages.flatMap((message) => replay_message(message, model));
 
@@ -241,16 +241,16 @@ function image_checked(
 			: context(model);
 
 		const input = (model as { input?: unknown }).input;
+		const latest = built.messages.at(-1);
 
+		// Adapters replace images in earlier turns with placeholders.
 		if (
 			Array.isArray(input) &&
 			!input.includes('image') &&
-			built.messages.some(
-				(m) =>
-					m.role === 'user' &&
-					Array.isArray(m.content) &&
-					m.content.some((c) => c.type === 'image'),
-			)
+			latest?.role === 'user' &&
+			(latest.attachment?.().type === 'input_image' ||
+				(Array.isArray(latest.content) &&
+					latest.content.some((c) => c.type === 'image')))
 		)
 			throw new ConfigurationError(
 				'This model does not accept images. Choose another model with /model or remove the image.',
@@ -333,19 +333,13 @@ export function bind_model(
 			const ids = new Set<string>();
 			let base: Message[] | undefined;
 
-			const attachment = input.attachment && {
-				...input.attachment,
-				user: user_turn_index(messages),
-			};
+			const attachment = messages.at(-1)?.attachment;
 
 			const { text, thinking } = reply_streams(on_event);
 			let recovering = false;
 
 			async function compact(added?: number) {
-				// A summary could replace the message that owns the attachment.
-				const shorter = attachment
-					? undefined
-					: await input.compact?.(added);
+				const shorter = await input.compact?.(added);
 
 				signal.throwIfAborted();
 

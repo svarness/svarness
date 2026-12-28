@@ -172,6 +172,8 @@ function create_live_model(
 
 export { create_live_model };
 
+export { nearest_thinking_level } from '@svarness/ai';
+
 export { fast_mode } from './request/speed.ts';
 
 export type { Caching, RequestSettings } from './request/options.ts';

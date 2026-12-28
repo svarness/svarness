@@ -292,8 +292,7 @@ export class Composer {
 	}
 
 	fill(text: string, images: readonly ImageAttachment[]) {
-		this.attached.restore(images);
-		set_draft(this.#input, text);
+		set_draft(this.#input, this.attached.restore(images, text));
 	}
 
 	dismiss_picker = () => {

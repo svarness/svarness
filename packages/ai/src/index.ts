@@ -1,5 +1,7 @@
 export type * from './types.ts';
 
+export { responses_api } from './adapters.ts';
+
 export { MissingProviderSdk } from './optional.ts';
 
 export { saved_block } from './replay.ts';
@@ -16,6 +18,7 @@ export {
 	clamp_thinking_level,
 	content_text,
 	get_supported_thinking_levels,
+	nearest_thinking_level,
 	is_context_overflow,
 	is_recoverable_length,
 	normalize_context,

@@ -14,15 +14,30 @@
 				"packages/coding-agent/src/core/runtime-credentials.ts",
 				"packages/coding-agent/src/core/resolve-config-value.ts",
 				"packages/ai/src/auth/resolve.ts",
+				"packages/ai/src/oauth.ts",
 				"packages/ai/src/models.ts",
 				"packages/ai/src/providers/all.ts"
 			],
 			"local": [
+				"packages/ai/src/oauth.ts",
+				"packages/ai/src/adapters.ts",
 				"packages/model/src/access/index.ts",
 				"packages/model/src/access/credentials.ts",
 				"packages/model/src/access/auth-file.ts"
 			],
-			"check": "Concurrent refresh, cancellation, logout and permissions. pi-ai supplies login methods and provider flows; svarness owns its auth.json."
+			"check": "Trace login and provider requests through packages/ai and credential persistence through packages/model. Check concurrent refresh, cancellation, logout and permissions."
+		},
+		{
+			"area": "Provider output limits",
+			"upstream": [
+				"packages/ai/src/utils/estimate.ts",
+				"packages/ai/src/api/simple-options.ts"
+			],
+			"local": [
+				"packages/ai/src/estimate.ts",
+				"packages/ai/src/output-limit.test.ts"
+			],
+			"check": "Compare default and explicit reply limits near the context boundary, including thinking tokens."
 		},
 		{
 			"area": "Compaction and estimates",
@@ -61,7 +76,7 @@
 				"packages/model/src/context/instruction-files.ts",
 				"packages/model/src/context/agent/skills.ts",
 				"packages/model/src/context/agent/context.ts",
-				"packages/model/src/context/box-context.ts"
+				"packages/model/src/context/workspace-context.ts"
 			],
 			"check": "Check parent order, symlinks, worktrees, ignore rules, hidden skills and sandbox paths. Svarness reads .agents and uses its Project context setting."
 		},

@@ -32,12 +32,12 @@
 	"devDependencies": {
 		"@aws-sdk/client-bedrock-runtime": "3.1197.0",
 		"@types/node": "catalog:",
-		"google-auth-library": "10.9.1",
+		"google-auth-library": "11.4.1",
 		"typescript": "catalog:"
 	},
 	"peerDependencies": {
 		"@aws-sdk/client-bedrock-runtime": "^3.1127.0",
-		"google-auth-library": "^10.9.1"
+		"google-auth-library": "^10.9.1 || ^11.0.0"
 	},
 	"peerDependenciesMeta": {
 		"@aws-sdk/client-bedrock-runtime": {

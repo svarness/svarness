@@ -256,6 +256,7 @@ export type TurnAttachment = {
 	provider: string;
 	model: string;
 	part: ExtensionAttachment;
+	model_text?: string;
 };
 
 /** Request-only content is never part of the stored transcript. */

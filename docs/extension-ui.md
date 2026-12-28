@@ -630,15 +630,21 @@ supports the Responses API.
 ```ts
 const target = ctx.attachments;
 if (target?.provider === 'openai') {
-	await target.send('Summarise this document.', {
-		type: 'input_file',
-		file_id: fileId,
-	});
+	await target.send(
+		'Invoice.pdf',
+		{ type: 'input_file', file_id: fileId },
+		{ model_text: 'Extract the invoice total and currency.' },
+	);
 }
 ```
 
-The first argument is the user message. The
-[host](../packages/app/src/extensions/session.ts) checks focus,
+The first argument is the user message shown in chat. By default the
+model receives that same text. Optional `model_text` replaces it only
+for requests carrying this attachment, not in chat or saved history.
+[Message transforms](extension-api.md#transform-messages) can read
+both.
+
+The [host](../packages/app/src/extensions/session.ts) checks focus,
 conversation and destination again before sending. Only the original
 user message gets the attachment, including on tool rounds. History
 keeps the text, not the attachment. [Image settings](images.md) apply

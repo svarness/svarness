@@ -253,7 +253,12 @@ export type ExtensionContext = {
 	readonly attachments?: {
 		readonly provider: string;
 		readonly model: string;
-		send(text: string, part: ExtensionAttachment): Promise<void>;
+		/** Keep text in chat; optionally send model_text instead for this turn. */
+		send(
+			text: string,
+			part: ExtensionAttachment,
+			options?: { model_text?: string },
+		): Promise<void>;
 	};
 	set_status(text: string): void;
 	after_command(callback: () => void): void;
@@ -321,6 +326,8 @@ export type MessageTransformHandler = (event: {
 	/** Opaque identity for buffering across chunks of this request. */
 	readonly stream: object;
 	readonly user: string;
+	/** Request-only text supplied for this message's attachment, if any. */
+	readonly model_text?: string;
 	/** The next text chunk, or an empty string on the final call. */
 	readonly assistant: string;
 	readonly final: boolean;

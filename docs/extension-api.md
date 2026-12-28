@@ -52,6 +52,11 @@ calls, thinking and activity markers are not text chunks.
 chunks see the proposed replacement. You can return both fields
 together. The hook cannot edit earlier messages.
 
+If the originating message has an
+[attachment](extension-ui.md#send-an-attachment) with a `model_text`
+override, the handler receives that value separately from `user`. A
+later steering message does not inherit it.
+
 Use `stream` as a `WeakMap` key to
 [buffer split text](extension-examples.md#split-a-question-and-answer).
 Each model request gets a new key, including retries and requests

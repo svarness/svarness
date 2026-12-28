@@ -102,7 +102,7 @@ test('direct tool rows keep their masked label through reload without renaming c
 
 test('transforms follow the user across tool rounds and switch pairs on steering', async () => {
 	const runtime = offline_extensions();
-	const streams = new Set<object>();
+	const streams = new Map<object, string | undefined>();
 	await runtime.user.found.register((api) => {
 		api.register_tool(echo('lookup'));
 		api.on('message_transform', ({ assistant }) => ({
@@ -110,8 +110,8 @@ test('transforms follow the user across tool rounds and switch pairs on steering
 		}));
 		api.on(
 			'message_transform',
-			({ user, assistant, final, stream }) => {
-				streams.add(stream);
+			({ user, assistant, final, stream, model_text }) => {
+				streams.set(stream, model_text);
 
 				if (final) return { user: user + '!' };
 
@@ -142,8 +142,17 @@ test('transforms follow the user across tool rounds and switch pairs on steering
 		chat.dispose();
 		runtime.user.found.dispose();
 	});
-	await chat.send('first');
-	expect(streams.size).toBe(3);
+	await chat.send_batch([{ text: 'first' }], {
+		provider: 'openai',
+		model: 'example',
+		part: { type: 'input_file', file_id: 'file-123' },
+		model_text: 'Inspect the document',
+	});
+	expect([...streams.values()]).toEqual([
+		'Inspect the document',
+		'Inspect the document',
+		undefined,
+	]);
 	const { history } = test_stores();
 	history.save('w', 's', chat.messages);
 	chat.restore(history.load('w', 's')!);

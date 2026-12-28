@@ -151,10 +151,11 @@ async function offline(provider: string, fail = false) {
 		compaction,
 		second,
 		images,
-		send: () =>
+		send: (model_text?: string) =>
 			chat.send_batch([{ text: 'Read the file' }], {
 				...target,
 				part,
+				model_text,
 			}),
 		target,
 		bodies,
@@ -249,7 +250,8 @@ test.each([openai.provider, codex.provider])(
 			{ role: 'user', text: 'Earlier' },
 			{ role: 'assistant', text: 'OK' },
 		]);
-		const sent = send();
+		const model_text = 'Extract the invoice total and currency.';
+		const sent = send(model_text);
 		chat.enqueue('Also', [], 'steer');
 		await sent;
 		expect(chat.error).toBeUndefined();
@@ -260,10 +262,7 @@ test.each([openai.provider, codex.provider])(
 			expect(body.match(/input_file/g)).toHaveLength(1);
 			expect(JSON.parse(body).input).toContainEqual({
 				role: 'user',
-				content: [
-					{ type: 'input_text', text: 'Read the file' },
-					part,
-				],
+				content: [{ type: 'input_text', text: model_text }, part],
 			});
 		}
 
@@ -280,6 +279,8 @@ test.each([openai.provider, codex.provider])(
 		expect(chat.error).toBeUndefined();
 		expect(bodies).toHaveLength(5);
 		expect(bodies[2]).toContain('shared');
+		expect(bodies[2]).toContain('Read the file');
+		expect(bodies.slice(2).join()).not.toContain(model_text);
 		expect(bodies.slice(2).join()).not.toContain(data);
 		expect(contexts.join()).not.toContain(data);
 	},

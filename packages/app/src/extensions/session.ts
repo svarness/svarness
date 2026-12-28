@@ -243,7 +243,7 @@ export function extension_attachments(
 	return {
 		provider,
 		model,
-		async send(text, part) {
+		async send(text, part, options) {
 			signal.throwIfAborted();
 			const current = selected_model(host);
 
@@ -264,6 +264,7 @@ export function extension_attachments(
 				provider,
 				model,
 				part: structuredClone(part),
+				model_text: options?.model_text,
 			});
 
 			if (!sent)

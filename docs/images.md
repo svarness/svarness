@@ -16,16 +16,16 @@ spaces, `file://` URL.
 - Chips are listed above the composer as
   `[Image #1] name.png • 214 KB`. Backspace right after a chip removes
   it.
-- On Enter the images go to the model with the message. A model that
-  does not take images fails with "This model does not accept images".
+- On Enter the images go to the model with the message. A new image
+  needs a model that takes images. Earlier images do not prevent a
+  text-only follow-up after switching models.
 - An extension tool, such as an MCP server's, may send images back to
   the model. A model that takes no images gets a placeholder instead
   of failing.
-- Settings (F2), checked at each request, change what is sent; the
-  conversation keeps the originals. Block images (default Off) sends
-  no images, attached or returned by a tool: each becomes
-  `[Image not sent: images are blocked.]`, and a model that takes no
-  images no longer fails.
+- Settings (F2) also apply to extension images on each request. Block
+  images (default Off) sends no images, attached or returned by a
+  tool: each becomes `[Image not sent: images are blocked.]`, and a
+  model that takes no images no longer fails.
 - Resize images (default Off) sends a readable image unchanged if both
   sides are at most 2000 pixels and its base64 data is under 4.5 MiB.
   Otherwise it re-encodes the image as PNG or JPEG, reducing the

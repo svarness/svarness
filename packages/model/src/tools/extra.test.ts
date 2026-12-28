@@ -72,7 +72,9 @@ test('an extension tool cannot take the name of a built-in one', async () => {
 	expect(results).toEqual([[false, 'file text']]);
 });
 
-test('an extension tool image reaches the model, and an oversized one is left out', async () => {
+test('extension tool images reach the model request even when large or returned without text', async () => {
+	const large = 'x'.repeat(8 * 1024 * 1024);
+
 	const shot: ExtraTool = {
 		...echo,
 		name: 'shot',
@@ -81,7 +83,7 @@ test('an extension tool image reaches the model, and an oversized one is left ou
 				text: args.text === 'only' ? '' : 'a picture',
 				images: [
 					{ data: 'abc', mime: 'image/png' },
-					{ data: 'x'.repeat(7_000_001), mime: 'image/png' },
+					{ data: large, mime: 'image/png' },
 				],
 			};
 		},
@@ -91,19 +93,21 @@ test('an extension tool image reaches the model, and an oversized one is left ou
 		tool_results: [result],
 	} = await run([call('shot', { text: 'hi' })], [shot]);
 
-	expect(result?.content).toEqual([
-		{ type: 'text', text: 'a picture\n[1 image too large to send]' },
+	const images = [
 		{ type: 'image', data: 'abc', mimeType: 'image/png' },
+		{ type: 'image', data: large, mimeType: 'image/png' },
+	];
+
+	expect(result.content).toEqual([
+		{ type: 'text', text: 'a picture' },
+		...images,
 	]);
 
 	const {
 		tool_results: [bare],
 	} = await run([call('shot', { text: 'only' })], [shot]);
 
-	expect(bare?.content[0]).toEqual({
-		type: 'text',
-		text: '\n[1 image too large to send]',
-	});
+	expect(bare.content).toEqual(images);
 });
 
 test('without the sidecar, long extension results mark the omission and keep the end', async () => {

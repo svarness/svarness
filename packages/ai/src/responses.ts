@@ -480,18 +480,13 @@ function user_item(
 	model: Model,
 	message: UserMessage,
 ): WireObject | undefined {
-	if (!Array.isArray(message.content)) {
-		if (message.content.trim() === '') return undefined;
-
-		return {
-			role: 'user',
-			content: [{ type: 'input_text', text: message.content }],
-		};
-	}
-
 	const content: WireObject[] = [];
 
-	for (const block of message.content) {
+	const blocks = is_string(message.content)
+		? [{ type: 'text' as const, text: message.content }]
+		: message.content;
+
+	for (const block of blocks) {
 		if (block.type === 'image') {
 			if (!model.input.includes('image')) {
 				content.push({
@@ -512,6 +507,8 @@ function user_item(
 		if (block.text.trim() === '') continue;
 		content.push({ type: 'input_text', text: block.text });
 	}
+
+	if (message.attachment) content.push(message.attachment());
 
 	if (content.length === 0) return undefined;
 

@@ -255,6 +255,8 @@ export interface SystemMessage {
 
 export interface UserMessage {
 	role: 'user';
+	/** Provider content for this request only. Keep it out of serialised contexts. */
+	attachment?: () => JsonObject;
 	content: string | (TextContent | ImageContent)[];
 	timestamp: number;
 }

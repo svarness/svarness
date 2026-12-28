@@ -30,9 +30,10 @@ What happens:
   is left, nothing happens.
 - If what is kept still leaves too little room, or the summary fails,
   a turn goes on without another summary until a request does not fit.
-  A turn with an
-  [extension attachment](extension-ui.md#send-an-attachment) compacts
-  only after it ends.
+  When a turn includes an
+  [extension attachment](extension-ui.md#send-an-attachment),
+  compaction keeps the original message with its attachment. The
+  attachment is not sent to the summariser.
 - The current model gets a text transcript with tool calls and the
   first 2,000 characters of each result, without thinking blocks or
   image data. It writes a structured summary without a thinking

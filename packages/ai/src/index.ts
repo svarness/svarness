@@ -1,5 +1,7 @@
 export type * from './types.ts';
 
+export { responses_api } from './adapters.ts';
+
 export { MissingProviderSdk } from './optional.ts';
 
 export { saved_block } from './replay.ts';

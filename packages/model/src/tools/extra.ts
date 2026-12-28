@@ -17,8 +17,6 @@ import {
 	type ToolRun,
 } from './result.ts';
 
-const image_limit = 7_000_000;
-
 export const declared = (tool: ExtraTool) => tool.codemode !== 'only';
 
 export const scriptable = (tool: ExtraTool) =>
@@ -104,26 +102,14 @@ export async function run_extra(
 			call.id,
 		);
 
-		const sent = (images ?? []).filter(
-			(image) => image.data.length <= image_limit,
-		);
-
-		const left_out = (images?.length ?? 0) - sent.length;
 		const structured = checked_data(tool, data);
 
-		const notes = [
-			left_out > 0
-				? `[${left_out} image${left_out === 1 ? '' : 's'} too large to send]`
-				: '',
-			structured.problem ?? '',
-		].filter(Boolean);
-
-		const shown = notes.length
-			? `${text}\n${notes.join('\n')}`
+		const shown = structured.problem
+			? `${text}\n${structured.problem}`
 			: text;
 
 		return {
-			result: tool_result(call, shown, !!is_error, sent),
+			result: tool_result(call, shown, !!is_error, images),
 			data: structured.data,
 		};
 	} catch (error) {

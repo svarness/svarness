@@ -258,10 +258,14 @@ export type TurnAttachment = {
 	part: ExtensionAttachment;
 };
 
-export type ReplyInput = {
+/** Request-only content is never part of the stored transcript. */
+export type RequestMessage = ChatMessage & {
 	attachment?: TurnAttachment;
+};
+
+export type ReplyInput = {
 	on_prompt?: (prompt: string) => void;
-	messages: readonly ChatMessage[];
+	messages: readonly RequestMessage[];
 	signal: AbortSignal;
 	on_event: (event: ReplyEvent) => void;
 	on_round?: (round: readonly unknown[]) => void;
@@ -290,7 +294,7 @@ export type ReplyInput = {
 	/** Compacts mid-turn and returns the messages to send instead. `added` is the tokens since the last request; without it that request did not fit. */
 	compact?: (
 		added?: number,
-	) => Promise<readonly ChatMessage[] | undefined>;
+	) => Promise<readonly RequestMessage[] | undefined>;
 };
 
 export type ExtensionResult =

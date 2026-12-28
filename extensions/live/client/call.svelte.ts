@@ -1,7 +1,18 @@
+import * as v from 'valibot';
 import { create_delegation } from './delegation.ts';
+import {
+	parse_event,
+	read_replies,
+	type ClientEvent,
+	type LiveEvent,
+	type SessionReply,
+} from './events.ts';
 import { append_speech, type Caption } from './transcript.ts';
 
-type LiveEvent = Record<string, unknown>;
+const session_schema = v.object({
+	sdp: v.optional(v.string()),
+	error: v.optional(v.string()),
+});
 
 function stop(stream?: MediaStream) {
 	stream?.getTracks().forEach((track) => track.stop());
@@ -16,6 +27,7 @@ async function gather_ice(
 		peer.onicegatheringstatechange = () => {
 			if (peer.iceGatheringState === 'complete') resolve();
 		};
+
 		signal.addEventListener('abort', () => reject(signal.reason), {
 			once: true,
 		});
@@ -52,14 +64,28 @@ export class Call {
 		const { signal } = this.#lifetime;
 		const headers = { Authorization: `Bearer ${token}` };
 		let failure = 'Could not reach Svarness. Open a new Live link.';
+
 		try {
 			const host = await fetch('/events', { headers, signal });
+
 			if (!host.ok || !host.body) return this.close(failure);
-			void this.#watch(host.body);
+
+			const { receive, reply } = create_delegation({
+				token,
+				signal,
+				send: (event) => this.#send(event),
+				status: (message) => {
+					if (!signal.aborted) this.agent = message;
+				},
+			});
+
+			void this.#watch(host.body, reply);
 			failure = 'Allow microphone access to start a call.';
+
 			const mic = await navigator.mediaDevices.getUserMedia({
 				audio: true,
 			});
+
 			if (signal.aborted) return stop(mic);
 			this.#microphone = mic;
 			const [track] = mic.getAudioTracks();
@@ -81,6 +107,7 @@ export class Call {
 				)
 					lost();
 			};
+
 			peer.ontrack = ({ track }) => {
 				if (signal.aborted || track.kind !== 'audio') return;
 				this.#audio.srcObject = new MediaStream([track]);
@@ -88,25 +115,22 @@ export class Call {
 					if (!signal.aborted) this.play_blocked = true;
 				});
 			};
+
 			peer.addTrack(track, mic);
 			this.#video = peer.addTransceiver('video', {
 				direction: 'sendonly',
 			});
+
 			const events = (this.#events =
 				peer.createDataChannel('oai-events'));
-			const delegate = create_delegation({
-				token,
-				signal,
-				send: (event) => this.#send(event),
-				status: (message) => {
-					if (!signal.aborted) this.agent = message;
-				},
-			});
+
 			events.onclose = events.onerror = lost;
 			events.onmessage = ({ data }) => {
 				try {
-					const event: LiveEvent = JSON.parse(data);
-					delegate(event);
+					const event = parse_event(data);
+
+					if (!event) return;
+					receive(event);
 					this.#receive(event);
 				} catch {
 					this.close('Could not process a GPT-Live event.');
@@ -117,19 +141,21 @@ export class Call {
 			signal.throwIfAborted();
 			await gather_ice(peer, signal);
 			const sdp = peer.localDescription?.sdp;
+
 			if (!sdp) return this.close(failure);
+
 			const response = await fetch('/session', {
 				method: 'POST',
 				headers: { ...headers, 'Content-Type': 'application/json' },
 				body: JSON.stringify({ sdp }),
 				signal,
 			});
-			const result = await response.json();
-			if (!response.ok || !result.sdp) {
-				return this.close(
-					typeof result.error === 'string' ? result.error : failure,
-				);
-			}
+
+			const result = v.parse(session_schema, await response.json());
+
+			if (!response.ok || !result.sdp)
+				return this.close(result.error ?? failure);
+
 			await peer.setRemoteDescription({
 				type: 'answer',
 				sdp: result.sdp,
@@ -139,21 +165,23 @@ export class Call {
 		}
 	}
 
-	async #watch(body: ReadableStream<Uint8Array>) {
-		// The stream is a lifetime signal, not a source of Live events.
+	async #watch(
+		body: ReadableStream<Uint8Array>,
+		reply: (event: SessionReply) => void,
+	) {
 		try {
-			await body.pipeTo(new WritableStream(), {
-				signal: this.#lifetime.signal,
-			});
+			await read_replies(body, this.#lifetime.signal, reply);
 		} catch {
 			// EOF and a broken connection both mean the host is gone.
 		}
+
 		if (!this.#lifetime.signal.aborted)
 			this.close('Svarness disconnected.');
 	}
 
-	#send(event: LiveEvent) {
+	#send(event: ClientEvent) {
 		if (this.#lifetime.signal.aborted) return;
+
 		try {
 			if (this.#events?.readyState !== 'open')
 				return this.close('Connection lost.');
@@ -165,21 +193,20 @@ export class Call {
 
 	#receive(event: LiveEvent) {
 		if (event.type === 'session.closed') return this.close();
+
 		if (this.#lifetime.signal.aborted) return;
+
 		switch (event.type) {
 			case 'session.started':
 				window.clearTimeout(this.#timeout);
 				this.phase = 'Live';
 				this.can_share =
 					this.#video?.currentDirection === 'sendonly' &&
-					typeof navigator.mediaDevices.getDisplayMedia ===
-						'function';
+					'getDisplayMedia' in navigator.mediaDevices;
 				break;
 			case 'session.input_transcript.delta':
-				append_speech(this.lines, 'You', event);
-				break;
 			case 'session.output_transcript.delta':
-				append_speech(this.lines, 'GPT-Live', event);
+				append_speech(this.lines, event);
 				break;
 			case 'session.input_audio.muted':
 			case 'session.input_audio.unmuted':
@@ -191,10 +218,10 @@ export class Call {
 			case 'error': {
 				if (this.phase === 'Connecting')
 					return this.close('GPT-Live could not start.');
-				const error = event.error as LiveEvent | undefined;
+
 				if (
 					this.mute_request &&
-					error?.client_event_id === this.mute_request
+					event.error?.client_event_id === this.mute_request
 				) {
 					this.mute_request = '';
 					this.muted = true;
@@ -222,10 +249,12 @@ export class Call {
 
 	async toggle_display() {
 		const video = this.#video;
+
 		if (!video || this.choosing) return;
 		const { signal } = this.#lifetime;
 		this.choosing = true;
 		this.notice = '';
+
 		try {
 			if (this.display) {
 				stop(this.display);
@@ -236,17 +265,22 @@ export class Call {
 					video: true,
 					audio: false,
 				});
+
 				if (signal.aborted) return stop(stream);
 				this.display = stream;
 				const [track] = stream.getVideoTracks();
 				await video.sender.replaceTrack(track);
+
 				if (signal.aborted) return;
 				track.onended = () => void this.toggle_display();
+
 				if (track.readyState === 'ended') {
 					this.choosing = false;
+
 					return void this.toggle_display();
 				}
 			}
+
 			this.#send({
 				type: 'session.thinking.append',
 				event_id: crypto.randomUUID(),
@@ -258,6 +292,7 @@ export class Call {
 		} catch {
 			stop(this.display);
 			this.display = undefined;
+
 			if (!signal.aborted)
 				this.notice = 'Display not shared. You can keep talking.';
 		} finally {
@@ -278,6 +313,7 @@ export class Call {
 	end() {
 		if (this.phase !== 'Live') return this.close();
 		this.#send({ type: 'session.close' });
+
 		if (this.#lifetime.signal.aborted) return;
 		this.phase = 'Ending';
 		this.#stop_media();

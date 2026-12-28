@@ -1,5 +1,6 @@
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { create_delegation } from './delegation.ts';
+import { parse_event, read_replies } from './events.ts';
 
 function session() {
 	const controller = new AbortController();
@@ -8,42 +9,46 @@ function session() {
 	onTestFinished(() => void vi.unstubAllGlobals());
 	const send = vi.fn();
 	const status = vi.fn();
-	const receive = create_delegation({
+
+	const { receive, reply } = create_delegation({
 		token: 'local',
 		send,
 		status,
 		signal: controller.signal,
 	});
+
 	const speech = (
 		start_ms: number,
 		delta: string,
-		speaker = 'input',
+		speaker: 'input' | 'output' = 'input',
 	) =>
 		receive({
 			type: `session.${speaker}_transcript.delta`,
 			start_ms,
 			delta,
 		});
+
 	const request = (id: string, offset_ms = 1000, target = 'client') =>
 		receive({
 			type: 'session.delegation.created',
 			offset_ms,
-			delegation: { type: 'delegation', id, target },
+			delegation: { id, target },
 		});
+
 	return {
 		controller,
 		fetch,
 		send,
 		status,
-		receive,
+		reply,
 		speech,
 		request,
 	};
 }
 
 test('only client delegations post a transcript and speak the matching answer', async () => {
-	const { receive, speech, request, fetch, send, controller } =
-		session();
+	const { speech, request, fetch, send, controller } = session();
+
 	fetch.mockResolvedValue(
 		Response.json({ text: 'All tests passed.' }),
 	);
@@ -51,10 +56,14 @@ test('only client delegations post a transcript and speak the matching answer', 
 	speech(500, 'Run the');
 	speech(100, 'Which check?', 'output');
 	speech(1200, 'Later question');
-	receive({
-		type: 'session.output_audio.delta',
-		delta: 'encoded audio',
-	});
+	expect(
+		parse_event(
+			JSON.stringify({
+				type: 'session.output_audio.delta',
+				delta: 'encoded audio',
+			}),
+		),
+	).toBeUndefined();
 	request('other', 1000, 'responses');
 	expect(fetch).not.toHaveBeenCalled();
 	request('one');
@@ -70,7 +79,8 @@ test('only client delegations post a transcript and speak the matching answer', 
 		},
 		signal: controller.signal,
 	});
-	expect(JSON.parse(String(init?.body))).toEqual({
+	expect(await new Response(init?.body).json()).toEqual({
+		delegation_id: 'one',
 		task: expect.stringMatching(
 			/GPT-Live: Which check\?\nUser: Run the tests\.$/,
 		),
@@ -131,13 +141,111 @@ test('overlapping results keep their IDs and split long answers without losing t
 	);
 });
 
+test('speaks a delayed session answer only for the original posted task', async () => {
+	const { speech, request, fetch, send, reply } = session();
+	fetch.mockResolvedValue(Response.json({ text: 'Message sent.' }));
+	request('missing');
+	speech(1200, 'Ask the build session.');
+	request('build', 1500);
+	await vi.waitFor(() => expect(send).toHaveBeenCalledTimes(2));
+	reply({ delegation_id: 'missing', text: 'No task was sent.' });
+	reply({ delegation_id: 'other', text: 'Unrelated.' });
+	reply({ delegation_id: 'build', text: 'Build session: passed.' });
+	expect(send).toHaveBeenCalledTimes(3);
+	expect(send).toHaveBeenLastCalledWith({
+		type: 'session.commentary.append',
+		delegation_id: 'build',
+		event_id: expect.any(String),
+		content: 'Build session: passed.',
+	});
+});
+
+test('two session replies survive a late receipt in speech and follow-up history', async () => {
+	const { speech, request, fetch, send, reply, status } = session();
+	const receipt = Promise.withResolvers<Response>();
+	fetch
+		.mockReturnValueOnce(receipt.promise)
+		.mockResolvedValueOnce(Response.json({ text: 'Done.' }));
+	speech(200, 'Ask both sessions.');
+	request('both');
+	reply({ delegation_id: 'both', text: 'Tests: passed.' });
+	receipt.resolve(Response.json({ text: 'Queued.' }));
+	await new Promise((resolve) => setImmediate(resolve));
+	expect(status).toHaveBeenLastCalledWith(
+		'Svarness session replied.',
+	);
+	reply({ delegation_id: 'both', text: 'Build: failed.' });
+	expect(
+		send.mock.calls.map(([event]) => [
+			event.delegation_id,
+			event.content,
+		]),
+	).toEqual([
+		['both', 'Tests: passed.'],
+		['both', 'Build: failed.'],
+	]);
+	speech(2000, 'Which failed?');
+	request('follow-up', 2500);
+
+	const next = await new Response(
+		fetch.mock.calls[1][1]?.body,
+	).json();
+
+	expect(next.task).toContain('Tests: passed.\nBuild: failed.');
+	expect(next.task).not.toContain('Queued.');
+});
+
+test('reads split UTF-8 replies and skips malformed or incomplete events', async () => {
+	const reply = vi.fn();
+	const first = { delegation_id: 'a', text: 'One 🌻\nTwo.' };
+	const second = { delegation_id: 'b', text: 'Next.' };
+	const encode = new TextEncoder();
+
+	const body = new ReadableStream<Uint8Array>({
+		start(stream) {
+			for (const byte of encode.encode(
+				`: connected\n\ndata: ${JSON.stringify(first)}\n\n`,
+			))
+				stream.enqueue(Uint8Array.of(byte));
+			stream.enqueue(
+				encode.encode(
+					[
+						'data: not json',
+						'data: {"text":"missing id"}',
+						'data: {"delegation_id":"a","text":" "}',
+						`data: ${JSON.stringify(second)}`,
+						`data: ${JSON.stringify(first)}`,
+					].join('\n\n'),
+				),
+			);
+			stream.close();
+		},
+	});
+
+	await read_replies(body, new AbortController().signal, reply);
+	expect(reply.mock.calls).toEqual([[first], [second]]);
+});
+
 test('disconnect suppresses late answers and further requests', async () => {
-	const { speech, request, fetch, controller, send } = session();
+	const { speech, request, fetch, controller, send, reply } =
+		session();
+
+	const cancel = vi.fn();
+
+	const reading = read_replies(
+		new ReadableStream({ cancel }),
+		controller.signal,
+		reply,
+	);
+
 	fetch.mockResolvedValue(Response.json({ text: 'Late' }));
 	speech(200, 'Build it.');
 	request('one');
 	controller.abort();
+	reply({ delegation_id: 'one', text: 'After hangup.' });
 	request('two');
+	await expect(reading).rejects.toBe(controller.signal.reason);
+	expect(cancel).toHaveBeenCalledOnce();
 	await new Promise((resolve) => setImmediate(resolve));
 	expect(fetch).toHaveBeenCalledOnce();
 	expect(send).not.toHaveBeenCalled();

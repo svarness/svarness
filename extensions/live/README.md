@@ -38,6 +38,20 @@ svarness -e "$PWD/extensions/live/dist/extension.mjs"
 extension secret store. It doesn't change your environment or `/login`
 credentials.
 
+## Talk to open sessions
+
+Try “Which Svarness sessions are open?” or “Ask the desktop session
+which checks passed and read me its answer.” The hosting session is
+the terminal where you ran `/live`. Reaching other open sessions
+requires the Agents extension on both sides.
+
+For a question, Live requests a reply to that specific message. A
+queued or delivered message is not an answer. When the recipient
+replies through the requested route, Live sends the answer to GPT-Live
+for speech. Normal chat messages and unrelated peer replies stay in
+the terminal. Hanging up closes the reply routes, not the receiving
+sessions.
+
 ## What gets sent
 
 Your browser sends microphone audio and any shared video to OpenAI

@@ -5257,6 +5257,37 @@ const model_profiles = {
 		},
 		type: 'chat',
 	},
+	// google-generative-ai generativelanguage.googleapis.com compat inputLimits thinkingLevelMap
+	p72bf6b359f: {
+		api: 'google-generative-ai',
+		baseUrl: 'https://generativelanguage.googleapis.com/v1beta',
+		compat: { thinkingConfig: 'level' },
+		input: ['text', 'image'],
+		inputLimits: {
+			images: {
+				maxPerRequest: 3600,
+				resize: {
+					jpegQuality: 80,
+					maxBytes: 4718592,
+					maxHeight: 2000,
+					maxWidth: 2000,
+				},
+			},
+			maxRequestBytes: 20971520,
+		},
+		provider: 'google',
+		reasoning: true,
+		thinkingLevelMap: {
+			high: 'high',
+			low: 'low',
+			max: null,
+			medium: 'medium',
+			minimal: 'minimal',
+			off: null,
+			xhigh: 'xhigh',
+		},
+		type: 'chat',
+	},
 	// openai-completions openrouter.ai compat inputLimits
 	p73f3c2b1c3: {
 		api: 'openai-completions',
@@ -15280,6 +15311,14 @@ const catalog_spec: readonly CatalogSpecEntry[] = [
 				profile: 'p3fa1ae15d9',
 			},
 			{
+				cost: { cacheRead: 0.2, cacheWrite: 5, input: 4, output: 20 },
+				contextWindow: 1000000,
+				id: 'claude-opus-5-6',
+				maxTokens: 128000,
+				name: 'Claude Opus 5.6',
+				profile: 'p3fa1ae15d9',
+			},
+			{
 				cost: {
 					cacheRead: 0.3,
 					cacheWrite: 3.75,
@@ -18999,6 +19038,19 @@ const catalog_spec: readonly CatalogSpecEntry[] = [
 				maxTokens: 65536,
 				name: 'Gemini Flash-Lite Latest',
 				profile: 'pb733bcdb70',
+			},
+			{
+				cost: {
+					cacheRead: 0.075,
+					cacheWrite: 0,
+					input: 1.5,
+					output: 7.5,
+				},
+				contextWindow: 1048576,
+				id: 'gemini-helium',
+				maxTokens: 65536,
+				name: 'Gemini Helium',
+				profile: 'p72bf6b359f',
 			},
 			{
 				cost: {

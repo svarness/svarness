@@ -12,6 +12,7 @@ import {
 	type CapturedRequest,
 } from './adapter-fixtures.ts';
 import { anthropic } from './anthropic.ts';
+import { builtin_models } from './runtime.ts';
 import type {
 	AssistantMessage,
 	AssistantMessageEvent,
@@ -50,6 +51,17 @@ function claude(overrides: Partial<Model> = {}): Model {
 		maxTokens: 64000,
 		...overrides,
 	};
+}
+
+function opus_5_6(): Model {
+	const model = builtin_models().get_model(
+		'anthropic',
+		'claude-opus-5-6',
+	);
+
+	assert.ok(model);
+
+	return model;
 }
 
 function frame(event: string, payload: JsonObject): string {
@@ -682,6 +694,37 @@ void test('keeps another model thinking out of the replay', async () => {
 	});
 });
 
+void test('Opus 5.6 keeps signed thinking across direct Claude model switches', async () => {
+	const thinking = {
+		type: 'thinking',
+		thinking: '',
+		signature: 'SIG',
+	} as const;
+
+	const answer = { type: 'text', text: 'answer' } as const;
+
+	const messages: Message[] = [
+		{ role: 'user', content: 'hi', timestamp: 0 },
+		assistant([thinking, answer], { model: 'claude-opus-5-5' }),
+		{ role: 'user', content: 'next', timestamp: 1 },
+		assistant([thinking, answer], {
+			provider: 'openrouter',
+			model: 'anthropic/claude-sonnet-5-6',
+		}),
+		{ role: 'user', content: 'continue', timestamp: 2 },
+	];
+
+	const { captured } = await run([message_start(), ...end_turn()], {
+		model: opus_5_6(),
+		context: { messages },
+	});
+
+	const replay = wire_list(captured[0].body.messages, 'messages');
+
+	assert.deepEqual(replay[1].content, [thinking, answer]);
+	assert.deepEqual(replay[3].content, [answer]);
+});
+
 void test('replaces images the model cannot read', async () => {
 	const messages: Message[] = [
 		{
@@ -753,20 +796,11 @@ void test('thinking cannot push the reply past the remaining context', async () 
 	});
 });
 
-void test('sends adaptive thinking as an effort level for adaptive models', async () => {
+void test('sends adaptive thinking as an effort level for Opus 5.6', async () => {
 	const { reply, captured } = await run(
 		[message_start(), ...end_turn()],
 		{
-			model: claude({
-				id: 'claude-opus-5',
-				compat: { forceAdaptiveThinking: true },
-				thinkingLevelMap: {
-					high: 'high',
-					xhigh: 'xhigh',
-					max: 'max',
-					off: null,
-				},
-			}),
+			model: opus_5_6(),
 			simple: { reasoning: 'xhigh', maxTokens: 1024 },
 		},
 	);
@@ -776,6 +810,8 @@ void test('sends adaptive thinking as an effort level for adaptive models', asyn
 		type: 'adaptive',
 		display: 'summarized',
 	});
+	assert.equal(body?.model, 'claude-opus-5-6');
+	assert.equal(captured[0].headers.get('anthropic-beta'), null);
 	assert.deepEqual(body?.output_config, { effort: 'xhigh' });
 	assert.equal(body?.max_tokens, 1024);
 	assert.equal(reply.providerThinkingLevel, 'xhigh');
@@ -791,12 +827,18 @@ void test('disables thinking when no level is asked for and allows temperature',
 	assert.equal(body?.temperature, 0.2);
 });
 
-void test('never disables thinking on a model that always thinks', async () => {
+void test('leaves Opus 5.6 thinking at the provider default and omits temperature', async () => {
 	const { captured } = await run([message_start(), ...end_turn()], {
-		model: claude({ thinkingLevelMap: { off: null, max: 'max' } }),
+		model: opus_5_6(),
+		simple: { temperature: 0.2 },
 	});
 
-	assert.equal(captured[0]?.body.thinking, undefined);
+	const { body, headers } = captured[0];
+
+	assert.equal(body.thinking, undefined);
+	assert.equal(body.output_config, undefined);
+	assert.equal(body.temperature, undefined);
+	assert.equal(headers.get('anthropic-beta'), null);
 });
 
 void test('sends tool choice, sampling, metadata and fallback models', async () => {
@@ -1154,6 +1196,15 @@ void test('maps each documented stop reason', async () => {
 			message_stop,
 		]),
 		/I cannot help with that/,
+	);
+
+	await assert.rejects(
+		run([
+			message_start(),
+			message_delta('schema_enforcement_failed'),
+			message_stop,
+		]),
+		/did not match the requested schema \(schema_enforcement_failed\)/,
 	);
 
 	await assert.rejects(

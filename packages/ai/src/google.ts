@@ -12,7 +12,7 @@
  * Behaviour follows the previous package's Google adapters where it is a
  * compatibility contract: one leading system instruction, function
  * declarations in `parametersJsonSchema`, thought signatures kept for replay,
- * `thinkingLevel` for Gemini 3+ else `thinkingBudget`, and usage read from
+ * model-specific `thinkingLevel` or `thinkingBudget`, and usage read from
  * `usageMetadata`.
  */
 import { apply_sampling, budget_level } from './adapter-shared.ts';
@@ -388,11 +388,13 @@ function gemini_major(id: string): number | undefined {
 
 /**
  * Whether the model takes a discrete `thinkingLevel` instead of a token
- * `thinkingBudget`: Gemini 3 Pro/Flash, Gemini 4 and later, the latest aliases
- * and Gemma 4. This only picks the wire field; which levels a model offers
- * comes from its `thinkingLevelMap`.
+ * `thinkingBudget`. Models without a version in their id can declare the
+ * wire format in `compat.thinkingConfig`. `thinkingLevelMap` determines
+ * which levels the model offers.
  */
 function uses_thinking_level(model: Model): boolean {
+	if (model.compat?.['thinkingConfig'] === 'level') return true;
+
 	const id = model.id.toLowerCase();
 
 	return (

@@ -226,7 +226,7 @@ use. Keep the [local release](#publish) path separate: running
 4. For each approved release, verify the registry archive against the
    plan. Create the annotated `PACKAGE@VERSION` Git tag at the exact
    workflow SHA, not a later `main`, then
-   [record the matching inventory](../security/inventory.md#record-a-report-after-publication).
+   [attach the verified report to the GitHub Release](../security/inventory.md#record-a-report-after-publication).
    Staging is independent of the local Changesets publish command, so
    it does not create Git tags.
 
@@ -271,6 +271,6 @@ latest Changeset. Run it after reviewing and committing the versions.
 Publishing creates a local `<package-name>@<version>` tag for each
 release. The script does not push commits or tags or create a GitHub
 Release. Once npm serves the new version,
-[record the matching inventory](../security/inventory.md#record-a-report-after-publication)
-for each published package. A candidate report alone is not release
+[attach the verified reports](../security/inventory.md#record-a-report-after-publication)
+to the GitHub Release. A candidate report alone is not release
 evidence.

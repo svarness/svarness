@@ -1,13 +1,12 @@
 import { strict as assert } from 'node:assert';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import * as v from 'valibot';
 import { inventory_summary } from './src/lib/server/inventory-report.ts';
 
 const root = resolve(import.meta.dirname, '../..');
-const destination = join(root, 'security/sbom');
 
 const distribution = v.object({
 	name: v.string(),
@@ -15,8 +14,7 @@ const distribution = v.object({
 	dist: v.object({ integrity: v.string() }),
 });
 
-// Record one package at a time: extensions and the CLI release independently.
-async function record(file: string) {
+async function prepare(destination: string, file: string) {
 	const text = readFileSync(file, 'utf8');
 
 	const {
@@ -60,16 +58,17 @@ async function record(file: string) {
 		`Published archive differs: ${spec}`,
 	);
 
-	mkdirSync(destination, { recursive: true });
 	writeFileSync(join(destination, output), text, { flag: 'wx' });
 	console.log(
-		`${spec}: matched npm and ${revision}, recorded ${output}`,
+		`${spec}: matched npm and ${revision}, prepared ${output}`,
 	);
 }
 
-const files = process.argv.slice(2);
+const [destination, ...files] = process.argv.slice(2);
 
-if (!files.length)
-	throw new Error('Pass one or more generated .cdx.json files.');
+if (!destination || !files.length)
+	throw new Error(
+		'Pass an output directory and generated .cdx.json files.',
+	);
 
-for (const file of files) await record(file);
+for (const file of files) await prepare(destination, file);

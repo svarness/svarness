@@ -66,12 +66,14 @@ versions to install. See the
 [release and recovery procedure](../docs/releases.md).
 
 [Download release inventories](inventory.md) for the CLI, Code Mode
-and official extensions. Each CycloneDX software bill of materials
-(SBOM) lists versions, declared licences and detected native binaries.
-Check the package, platform and npm archive integrity before relying
-on it. Matching version numbers alone do not establish that the files
-match. A matching checksum does not prove who built a package or that
-all required notices are present.
+and official extensions. The
+[verification records](https://github.com/svarness/svarness/issues/875)
+link published versions to staging runs and provenance. Each CycloneDX
+software bill of materials (SBOM) lists versions, declared licences
+and detected native binaries. Check the package, platform and npm
+archive integrity before relying on it. Matching version numbers alone
+do not establish that the files match. A matching checksum does not
+prove who built a package or that all required notices are present.
 
 ## How do I report a vulnerability?
 

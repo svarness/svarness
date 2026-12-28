@@ -1,5 +1,21 @@
 # @svarness/talk
 
+## 0.4.0
+
+### Minor Changes
+
+- fa247a3: Show Astra's transcript in place of a native voice note and keep the
+  answer separate. Update the bundled Talk guide. Native transcription
+  requires a CLI with `message_transform` and attachment `model_text`.
+
+### Patch Changes
+
+- 02ba0dd: Keep recording voice notes through gaps in Space repeats. Release
+  Space to send, or press Enter if your terminal doesn't report key
+  releases.
+- 1071fcf: Show the time left for a voice note and the keys to send or cancel.
+  Reaching the 20-minute limit does not stop or send the recording.
+
 ## 0.3.0
 
 ### Minor Changes

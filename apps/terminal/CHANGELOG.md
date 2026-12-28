@@ -1,5 +1,26 @@
 # svarness
 
+## 0.27.0
+
+### Minor Changes
+
+- 4a1e071: Extensions can pass `model_text` when sending an attachment
+  to keep request instructions separate from the message shown in chat
+  and saved in history.
+- 6fd9da2: Extensions can use `message_transform` to change streamed
+  replies and their originating user text before display and history
+  storage.
+
+### Patch Changes
+
+- ddc50ba: Update the bundled Talk guide to explain the recording
+  countdown and how to send a voice note when the terminal doesn't
+  report key releases.
+- fa247a3: Show Astra's transcript in place of a native voice note and
+  keep the answer separate. Update the bundled Talk guide. Native
+  transcription requires a CLI with `message_transform` and attachment
+  `model_text`.
+
 ## 0.26.0
 
 ### Minor Changes

@@ -267,7 +267,7 @@ function workspace_parameter(team: Team): JsonObject {
 const spawn_tool = (team: Team, choices: string | undefined) =>
 	checked_tool(
 		team_tool_names.spawn,
-		`Start an agent: a separate conversation that works on a task in the background, with this session's tools. Returns at once. Its final reply of each turn comes back to you as a result. You receive its messages, questions and results directly or with ${team_tool_names.wait}. Give it a self-contained task: it does not see this conversation. ${choices ?? 'It uses your model and thinking level.'}`,
+		`Start an agent: a separate conversation that works on a task in the background, with this session's tools. Returns at once. Messages, questions and results arrive automatically, even after you end your turn. Continue independent work. When none remains, end your turn instead of calling ${team_tool_names.wait}. Give it a self-contained task: it does not see this conversation. ${choices ?? 'It uses your model and thinking level.'}`,
 		{
 			properties: {
 				name: string('A short unique name, e.g. tests or docs.'),
@@ -337,7 +337,7 @@ const spawn_tool = (team: Team, choices: string | undefined) =>
 const wait_tool = (team: Team) =>
 	checked_tool(
 		team_tool_names.wait,
-		`Wait for a message, question or result from an agent. Returns empty at the timeout or when the selected agents and their workers have no pending work. Messages it returns are not delivered again.`,
+		`Wait for an agent's message, question or result only if you must act on it in the current turn. If you're just waiting for a reply, end your turn. The reply starts a new turn automatically. Returns empty at the timeout or when the selected agents and their workers have no pending work. Messages it returns are not delivered again.`,
 		{
 			properties: {
 				names: {

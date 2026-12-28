@@ -295,8 +295,8 @@ catalogs:
       specifier: ^2.1.1
       version: 2.1.1
     diff:
-      specifier: 9.0.0
-      version: 9.0.0
+      specifier: 10.0.1
+      version: 10.0.1
     es-module-lexer:
       specifier: ^3.0.0
       version: 3.0.6
@@ -629,7 +629,7 @@ importers:
         version: 3.0.5
       diff:
         specifier: 'catalog:'
-        version: 9.0.0
+        version: 10.0.1
       opentui-svelte:
         specifier: 'catalog:'
         version: 0.0.2(svelte@5.62.0)(typescript@7.1.2)(web-tree-sitter@0.25.10)
@@ -2813,6 +2813,9 @@ packages:
   devalue@6.0.4:
     resolution: {integrity: sha512-8L3d5HaKt6/wnWKRtwmJu7qrLM6YiGb6mxktIFfgjQzQzIAR5vAZdHioZv/252Pp4SN/xu47oxe7RlwoZzWTTA==}
     engines: {node: '>=18'}
+
+  diff@10.0.1:
+    resolution: {integrity: sha512-fWUzbsVHDNoW/++dd0s3nrRiidk2uU12VJYV+km5D1KrDmYeBytG2aNcdHQqB/M2dHGBtrKAV2/sFVCvk1392w==}
 
   diff@9.0.0:
     resolution: {integrity: sha512-svtcdpS8CgJyqAjEQIXdb3OjhFVVYjzGAPO8WGCmRbrml64SPw/jJD4GoE98aR7r25A0XcgrK3F02yw9R/vhQw==}
@@ -5005,6 +5008,8 @@ snapshots:
   detect-libc@2.1.2: {}
 
   devalue@6.0.4: {}
+
+  diff@10.0.1: {}
 
   diff@9.0.0: {}
 

@@ -3,10 +3,11 @@ import type {
 	ExtensionSettingsGroup,
 	ExtensionToggle,
 } from 'svarness';
+import { recording_limit } from './providers/native-audio.ts';
 import type { Talk, TalkContext, TalkStatus } from './talk.ts';
 
 function chat_target(ctx: TalkContext) {
-	const model = ctx.session?.model();
+	const model = ctx.attachments ?? ctx.session?.model();
 	return (
 		[model?.provider, model?.model].filter(Boolean).join('/') ||
 		'active chat'
@@ -17,7 +18,7 @@ export function provider_note(s: TalkStatus, ctx?: TalkContext) {
 	if (s.mode === 'native') {
 		if (!ctx)
 			return `Send on stop: active chat, e.g. ${s.provider.example}`;
-		return ctx.audio
+		return s.provider.supports(ctx.attachments)
 			? `Send on stop: ${chat_target(ctx)}`
 			: `Unavailable: needs ${s.provider.example}`;
 	}
@@ -40,7 +41,7 @@ export function talk_report(
 	const native = s.mode === 'native';
 	let state = 'ready';
 	let next = native
-		? 'Uses chat sign-in. Hold Space to record; release sends audio directly to chat.'
+		? `Uses chat sign-in. Hold Space to record; release sends audio directly to chat. OpenAI: ${recording_limit}.`
 		: 'Hold Space to dictate; release to stop.';
 
 	if (!native && s.needs_key) {
@@ -49,7 +50,7 @@ export function talk_report(
 	} else if (!s.enabled) {
 		state = 'off';
 		next = 'Run /talk on.';
-	} else if (native && !ctx.audio) {
+	} else if (native && !s.provider.supports(ctx.attachments)) {
 		state = 'unavailable';
 		next = s.unavailable;
 	}

@@ -24,7 +24,11 @@ async function talk_command(
 		case '': {
 			const status = talk.status();
 
-			if (!status.ready || (status.mode === 'native' && !ctx.audio))
+			if (
+				!status.ready ||
+				(status.mode === 'native' &&
+					!status.provider.supports(ctx.attachments))
+			)
 				return talk_report(status, ctx, talk.error);
 
 			return ctx.after_command(() => input.toggle(ctx));

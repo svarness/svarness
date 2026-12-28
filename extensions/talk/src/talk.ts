@@ -7,7 +7,7 @@ import { mic_level } from './level.ts';
 import {
 	destination,
 	is_local,
-	type Audio,
+	type Attachments,
 	type SpeechHandlers,
 	type SpeechSession,
 	type TalkProvider,
@@ -22,7 +22,7 @@ import {
 
 export type TalkContext = Pick<
 	ExtensionContext,
-	'audio' | 'composer' | 'set_status' | 'signal'
+	'attachments' | 'composer' | 'set_status' | 'signal'
 > & {
 	ui: Pick<ExtensionContext['ui'], 'notify' | 'panel'>;
 	session?: Pick<NonNullable<ExtensionContext['session']>, 'model'>;
@@ -89,7 +89,9 @@ export class Talk {
 	}
 
 	#write_key(id: string, key: string | undefined) {
-		return key ? this.#secrets.set(id, key) : this.#secrets.delete(id);
+		return key
+			? this.#secrets.set(id, key)
+			: this.#secrets.delete(id);
 	}
 
 	get path() {
@@ -184,15 +186,16 @@ export class Talk {
 		return had;
 	}
 
-	listen(on: SpeechHandlers, audio?: Audio): SpeechSession {
+	listen(on: SpeechHandlers, target?: Attachments): SpeechSession {
 		const file = this.#read();
 		if (!file.enabled)
 			throw new Error('Talk is off. /talk setup or /talk on.');
 
 		const r = this.#resolve(file);
 		if (r.mode === 'native') {
-			if (!audio) throw new Error(r.unavailable);
-			return r.provider.open(audio);
+			if (!r.provider.supports(target))
+				throw new Error(r.unavailable);
+			return r.provider.open(target);
 		}
 
 		if (!r.ready)
@@ -211,9 +214,9 @@ export class Talk {
 
 	record(
 		on: SpeechHandlers & { level?(level: number): void },
-		audio?: Audio,
+		target?: Attachments,
 	): Recording {
-		const session = this.listen(on, audio);
+		const session = this.listen(on, target);
 
 		const recording = this.#recorder({
 			data(pcm) {

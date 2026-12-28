@@ -1,6 +1,7 @@
 import type { ExtensionComposer, ExtensionKeyEvent } from 'svarness';
 import { HoldSpace } from './hold-space.ts';
 import { LiveTranscript } from './live-transcript.ts';
+import { recording_limit } from './providers/native-audio.ts';
 import type { Recording, Talk, TalkContext } from './talk.ts';
 
 type Turn = {
@@ -126,7 +127,7 @@ export class TalkInput {
 						this.cancel();
 					},
 				},
-				ctx.audio,
+				ctx.attachments,
 			);
 		} catch (error) {
 			ctx.ui.notify(this.#error_text(error));
@@ -144,7 +145,7 @@ export class TalkInput {
 		ctx.signal.addEventListener('abort', this.#abort, { once: true });
 		ctx.set_status(
 			native
-				? 'Recording: stop to send │ Esc cancels'
+				? `Rec │ ${recording_limit} │ Esc cancels │ Stop to send`
 				: 'Listening │ Esc cancels',
 		);
 		this.#state = {

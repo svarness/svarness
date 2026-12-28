@@ -1,6 +1,7 @@
-import type { ExtensionToggle } from 'svarness';
+import type { ExtensionAttachment, ExtensionToggle } from 'svarness';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { TalkInput } from './dictation.ts';
+import { native_audio } from './providers/native-audio.ts';
 import { talk_report, talk_settings } from './settings.ts';
 import { talk_setup } from './setup.ts';
 import { Talk, type TalkContext } from './talk.ts';
@@ -11,7 +12,9 @@ function fixture() {
 	let draft = 'unfinished';
 	const controller = new AbortController();
 	const stop = vi.fn();
-	const send = vi.fn(async (_wav: Uint8Array) => {});
+	const send = vi.fn(
+		async (_text: string, _part: ExtensionAttachment) => {},
+	);
 	const notify = vi.fn();
 	const panel = vi.fn(async () => 'native-audio');
 	const file = {
@@ -36,15 +39,13 @@ function fixture() {
 		},
 	});
 	const ctx = {
-		audio: { send },
+		attachments: {
+			provider: 'openai-codex',
+			model: 'gpt-6.3-astra',
+			send,
+		},
 		signal: controller.signal,
 		ui: { panel, notify },
-		session: {
-			model: () => ({
-				provider: 'openai-codex',
-				model: 'gpt-6.3-astra',
-			}),
-		},
 		composer: {
 			text: () => draft,
 			caret: () => draft.length,
@@ -58,7 +59,10 @@ function fixture() {
 		},
 		set_status: vi.fn<(text: string) => void>(),
 	} satisfies TalkContext;
-	const input = new TalkInput(talk, (error) => (error as Error).message);
+	const input = new TalkInput(
+		talk,
+		(error) => (error as Error).message,
+	);
 	const key = (
 		kind: 'press' | 'repeat' | 'release',
 		name = 'space',
@@ -107,7 +111,7 @@ test('setup, status and F2 share the saved provider without replacing dictation 
 					{ value: 'openai-codex/gpt-6.3-astra' },
 				],
 			},
-			{ text: expect.stringContaining('release sends') },
+			{ text: expect.stringContaining('OpenAI: 20 min max') },
 		],
 	});
 	expect(new Talk({ file, secrets }).status().mode).toBe('native');
@@ -140,13 +144,37 @@ test('holding Space sends one WAV on release without sending or replacing the dr
 	expect(key('release')).toBe(true);
 	expect(stop).toHaveBeenCalledTimes(1);
 	expect(ctx.composer.text()).toBe('unfinished');
-	expect(send).toHaveBeenCalledExactlyOnceWith(
-		expect.any(Uint8Array),
-	);
-	const wav = Buffer.from(send.mock.calls[0][0]);
+	expect(send).toHaveBeenCalledExactlyOnceWith('[Voice note]', {
+		type: 'input_audio',
+		audio_url: expect.stringMatching(/^data:audio\/wav;base64,/),
+	});
+	const url = String(send.mock.calls[0][1].audio_url);
+	const wav = Buffer.from(url.split(',')[1], 'base64');
 	expect(wav.toString('ascii', 0, 4)).toBe('RIFF');
 	expect(wav.readUInt32LE(24)).toBe(16_000);
 	expect([...wav.subarray(44)]).toEqual([1, 2, 3, 4]);
+});
+
+test('a three-minute voice note reaches the host intact on OpenAI', async () => {
+	const { ctx, send } = fixture();
+	const target = { ...ctx.attachments, provider: 'openai' };
+	expect(native_audio.supports(target)).toBe(true);
+	const recording = native_audio.open(target);
+	const pcm = new Uint8Array(3 * 60 * 32_000);
+	recording.send(pcm);
+	await recording.finish();
+	const url = String(send.mock.calls[0][1].audio_url);
+	expect(Buffer.byteLength(url.split(',')[1], 'base64')).toBe(
+		44 + pcm.length,
+	);
+});
+
+test('a partial PCM sample cannot be sent as a voice note', async () => {
+	const { ctx, send } = fixture();
+	const recording = native_audio.open(ctx.attachments);
+	recording.send(Uint8Array.of(1));
+	await expect(recording.finish()).rejects.toThrow(/16-bit/);
+	expect(send).not.toHaveBeenCalled();
 });
 
 test('Escape and session cancellation discard native recordings', async () => {
@@ -163,7 +191,7 @@ test('Escape and session cancellation discard native recordings', async () => {
 
 test('unavailable native audio never starts the recorder or falls back to transcription', async () => {
 	const { talk, input, ctx, notify, stop } = fixture();
-	const unavailable = { ...ctx, audio: undefined };
+	const unavailable = { ...ctx, attachments: undefined };
 	const status = await talk.setup({ provider: 'native-audio' });
 	expect(
 		talk_report(status, unavailable).sections[0].rows?.[0].value,
@@ -176,13 +204,33 @@ test('unavailable native audio never starts the recorder or falls back to transc
 	);
 });
 
+test.each([
+	{ provider: 'openai', model: 'other' },
+	{ provider: 'other', model: 'gpt-6.3-astra' },
+])(
+	'Talk checks the attachment destination before recording: %o',
+	async (target) => {
+		const { talk, input, ctx, notify, stop } = fixture();
+		await talk.setup({ provider: 'native-audio' });
+		input.toggle({
+			...ctx,
+			attachments: { ...ctx.attachments, ...target },
+		});
+		input.cancel();
+		expect(stop).not.toHaveBeenCalled();
+		expect(notify).toHaveBeenCalledWith(
+			expect.stringContaining('Astra'),
+		);
+	},
+);
+
 test('a rejected voice note reports the host error and leaves the composer free', async () => {
 	const { talk, input, ctx, send, notify, key } = fixture();
 	await talk.setup({ provider: 'native-audio' });
 	send.mockRejectedValueOnce(new Error('The conversation changed.'));
 	input.toggle(ctx);
 	expect(ctx.set_status).toHaveBeenLastCalledWith(
-		'Recording: stop to send │ Esc cancels',
+		expect.stringContaining('20 min max'),
 	);
 	key('press', 'return');
 	expect(ctx.set_status).toHaveBeenLastCalledWith('');
@@ -196,16 +244,14 @@ test('a rejected voice note reports the host error and leaves the composer free'
 test('Escape while transcribing cancels the upload and leaves Talk ready to record', async () => {
 	const { talk, input, ctx, key, notify } = fixture();
 	await talk.setup({ provider: 'openai-compatible', key: 'k1' });
-	const upload = vi
-		.spyOn(globalThis, 'fetch')
-		.mockImplementation(
-			(_url, init) =>
-				new Promise((_, reject) => {
-					init?.signal?.addEventListener('abort', () =>
-						reject(init.signal?.reason),
-					);
-				}),
-		);
+	const upload = vi.spyOn(globalThis, 'fetch').mockImplementation(
+		(_url, init) =>
+			new Promise((_, reject) => {
+				init?.signal?.addEventListener('abort', () =>
+					reject(init.signal?.reason),
+				);
+			}),
+	);
 	onTestFinished(() => {
 		upload.mockRestore();
 	});

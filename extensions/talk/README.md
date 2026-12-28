@@ -23,6 +23,9 @@ In an open session, run `/reload`, then `/extensions` to check the installation.
 Run `/talk setup`. Deepgram and OpenAI-compatible transcribe into the
 composer. Native audio sends the recording on release using the chat
 sign-in, currently GPT-6.3 Astra on OpenAI or Codex. Esc cancels.
+Native audio requires a host with `ctx.attachments`. Talk shows
+[OpenAI’s recording limit](https://developers.openai.com/api/docs/guides/audio-understanding#formats-and-limits)
+without cutting the recording short.
 
 Switch providers in F2 → Sandboxes and servers → Talk providers.
 Use `/talk status` to check

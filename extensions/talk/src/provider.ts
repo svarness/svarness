@@ -24,14 +24,17 @@ export type SpeechSession = {
 	cancel(): void;
 };
 
-export type Audio = NonNullable<ExtensionContext['audio']>;
+export type Attachments = NonNullable<
+	ExtensionContext['attachments']
+>;
 
 export type NativeProvider = {
 	id: string;
 	name: string;
 	mode: 'native';
 	example: string;
-	open(audio: Audio): SpeechSession;
+	supports(target?: Attachments): target is Attachments;
+	open(target: Attachments): SpeechSession;
 };
 
 export type TalkProvider = SpeechProvider | NativeProvider;

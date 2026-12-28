@@ -1,8 +1,6 @@
 # Review models.dev
 
-Use the requested
-[daily run](https://github.com/svarness/svarness/actions/workflows/model-catalog.yml)
-or fetch a fresh snapshot from the repository root:
+Fetch a fresh snapshot from the repository root:
 
 ```sh
 out=$(mktemp -d)

@@ -14,6 +14,7 @@ import {
 	type CapturedRequest,
 } from './adapter-fixtures.ts';
 import { google } from './google.ts';
+import { builtin_models } from './runtime.ts';
 import { make_stream } from './stream.ts';
 import type {
 	AssistantMessage,
@@ -595,6 +596,38 @@ void test('maps reasoning onto thinkingLevel for Gemini 3 and later', async () =
 	assert.deepEqual(thinking_config(extended.requests[0]), {
 		includeThoughts: true,
 		thinkingLevel: 'XHIGH',
+	});
+});
+
+void test('sends native thinking levels for Google Gemini Helium', async () => {
+	const model = builtin_models().get_model('google', 'gemini-helium');
+
+	assert.ok(model);
+
+	const frames = [finish_chunk('STOP')];
+
+	for (const reasoning of [
+		'high',
+		'minimal',
+		'low',
+		'medium',
+		'xhigh',
+	] as const) {
+		const { requests } = await run(user_context(), frames, {
+			model,
+			reasoning,
+		});
+
+		assert.deepEqual(thinking_config(requests[0]), {
+			includeThoughts: true,
+			thinkingLevel: reasoning.toUpperCase(),
+		});
+	}
+
+	const disabled = await run(user_context(), frames, { model });
+
+	assert.deepEqual(thinking_config(disabled.requests[0]), {
+		thinkingLevel: 'MINIMAL',
 	});
 });
 

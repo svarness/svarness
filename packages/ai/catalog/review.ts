@@ -137,7 +137,6 @@ async function read_previous(path?: string) {
 	try {
 		return await readFile(path, 'utf8');
 	} catch (error) {
-		// The scheduled review starts with an empty cache.
 		if (
 			error instanceof Error &&
 			'code' in error &&

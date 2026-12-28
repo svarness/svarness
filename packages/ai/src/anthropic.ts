@@ -766,17 +766,28 @@ function prepare_messages(
 				: { ...message, toolCallId: mapped };
 		}
 
-		const same_model =
+		const same_api =
 			message.provider === model.provider &&
-			message.api === model.api &&
-			message.model === model.id;
+			message.api === model.api;
+
+		const same_model = same_api && message.model === model.id;
+
+		// Opus 5.6 checks the full prefix, even across Claude model switches.
+		// https://platform.claude.com/docs/en/models/opus-5-6/migration-guide#keep-earlier-turns-unchanged
+		const preserve_signed_thinking =
+			same_api &&
+			model.provider === 'anthropic' &&
+			model.id === 'claude-opus-5-6';
 
 		const content: (TextContent | ThinkingContent | ToolCall)[] = [];
 
 		for (const block of message.content) {
 			if (block.type === 'thinking') {
-				// Another model's thinking is not valid replay data for this one.
-				if (same_model) content.push(block);
+				if (
+					same_model ||
+					(preserve_signed_thinking && block.signature?.trim())
+				)
+					content.push(block);
 				continue;
 			}
 
@@ -1768,6 +1779,11 @@ function map_stop_reason(
 			};
 		}
 
+		case 'schema_enforcement_failed':
+			return {
+				error:
+					'Anthropic output did not match the requested schema (schema_enforcement_failed)',
+			};
 		case 'sensitive':
 			return { error: 'Provider stopped with: sensitive' };
 		default:

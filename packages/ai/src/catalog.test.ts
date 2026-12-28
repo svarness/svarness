@@ -8,7 +8,7 @@ import { is_boolean, is_number, is_string } from './wire-values.ts';
 // The counts below pin the generated snapshot. Regenerating the data changes
 // them on purpose: the diff is the review.
 const provider_count = 43;
-const chat_model_count = 1691;
+const chat_model_count = 1693;
 const classifier_model_count = 104;
 
 const classifier_apis = [

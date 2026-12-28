@@ -34,7 +34,7 @@
 		"build": "vp pack --no-config src/extension.ts && vp build --config client-vite.ts",
 		"test": "vp test run",
 		"prepack": "npm run build",
-		"check:api": "svelte-check --tsconfig ./tsconfig.json --fail-on-warnings"
+		"check:api": "svelte-check --tsconfig ./tsconfig.svelte.json --fail-on-warnings"
 	},
 	"devDependencies": {
 		"@lucide/svelte": "1.96.0",

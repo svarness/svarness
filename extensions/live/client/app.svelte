@@ -35,14 +35,17 @@
 	onMount(() => {
 		const shutdown = () => call?.close();
 		window.addEventListener('pagehide', shutdown);
+
 		const observer = new MutationObserver(() => {
 			if (following) latest();
 		});
+
 		observer.observe(log, {
 			childList: true,
 			subtree: true,
 			characterData: true,
 		});
+
 		return () => {
 			observer.disconnect();
 			window.removeEventListener('pagehide', shutdown);

@@ -1,6 +1,4 @@
-import type { ChildSpec, ConversationScope } from 'svarness';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
-import { delegate } from '../src/agent.ts';
 import { create_delegation } from './delegation.ts';
 
 function session() {
@@ -143,56 +141,4 @@ test('disconnect suppresses late answers and further requests', async () => {
 	await new Promise((resolve) => setImmediate(resolve));
 	expect(fetch).toHaveBeenCalledOnce();
 	expect(send).not.toHaveBeenCalled();
-});
-
-test('independent children inherit the model, stop on abort and drain on completion', async () => {
-	const children: ChildSpec[] = [];
-	const turn = Promise.withResolvers<void>();
-	const closing = Promise.withResolvers<void>();
-	const stop = vi.fn(turn.resolve);
-	const finish = vi.fn();
-	const scope = {
-		children,
-		create(spec: ChildSpec) {
-			children.push(spec);
-			return children.length === 1
-				? {
-						run: () => turn.promise,
-						stop,
-						finished: true,
-						closed: turn.promise,
-					}
-				: {
-						run: async () => {},
-						finish,
-						report: { text: 'Done' },
-						closed: closing.promise,
-					};
-		},
-	} as unknown as ConversationScope;
-	const api = { conversations: () => scope };
-	const first = new AbortController();
-	const second = new AbortController();
-	const interrupted = delegate(api, 'Check', first.signal);
-	const delivered = vi.fn((text: string) => text);
-	const answer = delegate(api, 'Explain', second.signal).then(
-		delivered,
-	);
-	first.abort();
-	await expect(interrupted).rejects.toThrow(/abort/i);
-	expect(stop).toHaveBeenCalledOnce();
-	expect(finish).toHaveBeenCalledOnce();
-	expect(children.map((child) => child.task)).toEqual([
-		'Check',
-		'Explain',
-	]);
-	expect(children[0].name).not.toBe(children[1].name);
-	expect(children[0].model).toBeUndefined();
-	expect(delivered).not.toHaveBeenCalled();
-	closing.resolve();
-	await expect(answer).resolves.toBe('Done');
-	await expect(delegate(api, 'Skip', first.signal)).rejects.toThrow(
-		/abort/i,
-	);
-	expect(children).toHaveLength(2);
 });

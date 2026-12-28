@@ -48,7 +48,7 @@ catalog:
   ansi-regex: ^6.6.0
   bits-ui: ^2.24.0
   clsx: ^2.1.1
-  diff: 9.0.0
+  diff: 10.0.1
   es-module-lexer: ^3.0.0
   ignore: ^7.0.8
   layerchart: ^2.16.0

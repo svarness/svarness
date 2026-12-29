@@ -1,9 +1,10 @@
 import { watch_git_status, type GitSummary } from '@svarness/local';
+import { report_value } from '@svarness/presentation';
 import { createSubscriber } from 'svelte/reactivity';
-import { composer_title_room } from './index.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
 import { border_label, clip_label } from '../status.ts';
 import { string_width } from '../string-width.ts';
+import { composer_title_room } from './index.ts';
 
 export function composer_git(
 	workspace: string | undefined,
@@ -45,12 +46,12 @@ function indicators(counts: GitSummary['counts'], available: number) {
 	if (!counts) return '';
 
 	const parts = [
-		counts.conflicts && `!${counts.conflicts}`,
-		counts.unstaged && `±${counts.unstaged}`,
-		counts.staged && `●${counts.staged}`,
-		counts.untracked && `?${counts.untracked}`,
-		counts.ahead && `↑${counts.ahead}`,
-		counts.behind && `↓${counts.behind}`,
+		counts.conflicts && `!${report_value(counts.conflicts)}`,
+		counts.unstaged && `±${report_value(counts.unstaged)}`,
+		counts.staged && `●${report_value(counts.staged)}`,
+		counts.untracked && `?${report_value(counts.untracked)}`,
+		counts.ahead && `↑${report_value(counts.ahead)}`,
+		counts.behind && `↓${report_value(counts.behind)}`,
 	];
 
 	let suffix = '';
@@ -85,8 +86,8 @@ export function git_border(
 	const parts: GitPart[] = [];
 
 	if (diff && git_diff !== 'off') {
-		const added = `+${diff.added}`;
-		const removed = `-${diff.removed}`;
+		const added = `+${report_value(diff.added)}`;
+		const removed = `-${report_value(diff.removed)}`;
 		const needed = added.length + removed.length + (name ? 2 : 1);
 
 		if (needed <= room - reserved) {

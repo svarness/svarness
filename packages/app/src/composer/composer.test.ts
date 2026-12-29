@@ -37,14 +37,16 @@ test('the Git label fits whole counts, dropping zeroes and clipping the branch f
 		unstaged: 0,
 		staged: 0,
 		untracked: 2,
-		ahead: 13,
+		ahead: 1_300,
 		behind: 5,
 	};
 
+	const diff = { added: 19_653, removed: 5_957 };
+
 	const label = (width: number) =>
 		git_border(
-			{ branch: 'feature/long-branch-name', counts },
-			{ git_status: 'accent', git_diff: 'off' },
+			{ branch: 'feature/long-branch-name', counts, diff },
+			{ git_status: 'accent', git_diff: 'colour' },
 			width,
 		)
 			.map((part) => part.text)
@@ -52,7 +54,9 @@ test('the Git label fits whole counts, dropping zeroes and clipping the branch f
 			.replaceAll('\u00a0', ' ')
 			.trim();
 
-	expect(label(80)).toBe('⎇ feature/long-branch-name !1 ?2 ↑13 ↓5');
+	expect(label(80)).toBe(
+		'⎇ feature/long-branch-name !1 ?2 ↑1,300 ↓5 +19,653 -5,957',
+	);
 	expect(label(31)).toBe('⎇ feature/long… !1 ?2');
 });
 

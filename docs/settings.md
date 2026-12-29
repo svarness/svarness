@@ -80,7 +80,7 @@ new requests without changing the chat model.
 | ---------------------- | --------------------------- | ------------- | ---------------------------------------------------------------------------------------- |
 | Steering delivery      | All together, One at a time | All together  | Deliver [steering messages](queue.md#delivery) together or one per tool step.            |
 | Queue delivery         | One at a time, All together | One at a time | After a reply, send one message per turn or join them. Ctrl+Enter sends them together.   |
-| Next-prompt suggestion | On, Off                     | Off           | One extra request per turn for a prompt Tab takes                                        |
+| Next-prompt suggestion | On, Off                     | Off           | `/suggest on` adds a request per turn. Tab accepts the prompt. `/suggest off` stops it.  |
 | Name sessions          | On, Off                     | On            | One extra request per session to name it from its first exchange; a `/name` name is kept |
 
 ### Context and compaction

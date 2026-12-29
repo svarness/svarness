@@ -25,7 +25,7 @@ for these systems. No Rust toolchain or install script is needed.
 
 - _Linux x64_: glibc 2.34 or later, Wayland, XDG ScreenCast and
   RemoteDesktop portals, PipeWire and GStreamer with `pipewiresrc`,
-  `videoconvert` and `appsink`. The release was built on Ubuntu 24.04.
+  `videoconvert` and `appsink`.
 - _Windows x64 (experimental)_: Windows 10 version 2004 or later,
   Direct3D feature level 11.0 or higher and an interactive desktop.
   _Both modes share all active monitors without a picker._ Input can't
@@ -66,34 +66,6 @@ printable ASCII, tab and newline. A successful input result means the
 OS received the action. Allow the app to redraw and take another
 screenshot to check the outcome.
 
-## Control for another extension
-
-Desktop provides
-[desktop.control](https://github.com/svarness/svarness/blob/main/extensions/desktop/src/control.ts).
-A consumer such as Live looks up `api.provided('desktop.control')` at
-opt-in and checks for an `acquire` function. Discovery alone starts
-nothing. Call `await provider.acquire(signal)` with a fresh signal for
-that grant, not the lifetime of the whole extension.
-
-- Desktop waits for the helper to confirm access. With Desktop off,
-  only the requesting extension receives tools. An active
-  `/desktop start` shares its helper without changing its global
-  tools. A view-only session, pending request or private owner cannot
-  be replaced through this API.
-- The result contains `tools`, a revocation `signal` and an idempotent
-  `release()`. Abort the caller signal to cancel pending consent or
-  end access. Await `release()` on teardown. Only a privately started
-  helper is stopped. Session changes, replacement, unloading and
-  `/desktop stop` also revoke retained tool references.
-- Cancelling borrowed input discards its result and skips cancelled
-  queued actions. The helper finishes any action already sent before
-  accepting another. Cancellation cannot undo submitted input.
-
-Live owns explicit user consent, revocation on hang-up or sharing end,
-and excluding inherited Desktop tools from its delegates. Browser
-video is not consent to native access, which can span all monitors on
-Windows. Desktop accepts tabs and newlines.
-
 ## Use another helper
 
 [Desktop](https://github.com/svarness/svarness/blob/main/extensions/desktop/src/session.ts)
@@ -113,27 +85,3 @@ its absolute path before starting Svarness, for example:
 ```sh
 SVARNESS_DESKTOP_BIN="$HOME/bin/desktop" svarness
 ```
-
-## Pack a release
-
-[Upstream CI](https://github.com/svarness/desktop/actions/runs/52389057740)
-built the Linux and Windows CLIs with `cargo build --locked --release`
-from
-[the v0.2.0 source](https://github.com/svarness/desktop/tree/2e0bf01be604978d04ab76df49f5b99999d81811).
-The helper ships as GitHub archives, not separate npm packages. Both
-CLIs travel in one extension tarball, so npm doesn't need optional
-packages or a postinstall download.
-
-On the release runner, `pnpm pack` runs
-[pack.ts](https://github.com/svarness/svarness/blob/main/extensions/desktop/pack.ts)
-after the JavaScript build. It downloads the two archives, checks
-their pinned SHA-256 digests before extraction and uses `tar` and
-`unzip` to include only the CLIs and their MIT licence. For an
-upgrade, match the source tag to the build run and the release asset
-digests to `SHA256SUMS` before changing the pins. Inspect both
-executable entries in the
-[release inventory](https://github.com/svarness/svarness/blob/main/security/inventory.md)
-and check the installed helper's `--version` and `serve --help` with
-install scripts disabled.
-
-[Build and test with the packed CLI](https://github.com/svarness/svarness/blob/main/extensions/README.md)

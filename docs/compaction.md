@@ -46,8 +46,8 @@ What happens:
   Ctrl+T to read the summary. The context meter drops to the estimate
   until the next request.
 - A successful compaction replaces the covered tool rounds with the
-  summary. [Reopening the session](sessions.md#saved-sessions) keeps
-  the summary and the more recent rounds.
+  summary. [Reopening the session](sessions.md#what-gets-restored)
+  keeps the summary and the more recent rounds.
 
 Cost: the summary is one request, recorded in `/usage` as the side
 request kind `compaction`. Its input is the summarised turns: up to

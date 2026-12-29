@@ -1,330 +1,222 @@
 ---
 title: Sandboxes
 description:
-  Sandbox providers for agents, their keys and settings, clean-up, and
-  what a sandbox protects against.
+  Run an agent at a remote provider, limit its internet access and
+  recover its changes if the session ends unexpectedly.
 ---
 
 # Sandboxes
 
-The optional Sandboxes extension runs agent tools remotely. A sandbox
-is a machine at a provider where an agent's tools can run instead of
-on this one. The model loop, the mailbox and every model key stay in
-svarness; only the agent's tools and a copy of the repository go in.
-The
-[provider contract](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/contracts.ts)
-also lets an extension
-[add a provider](extension-sessions.md#add-a-sandbox-provider).
+A sandbox runs an agent's commands and file tools on a copy of your
+repository at a provider. The model connection and its keys stay on
+your machine. The provider receives your files, including any
+[secrets in the copy](#what-it-does-not-protect-against).
 
-Turning off Sandboxes in [F2 → Extensions](settings.md#extensions)
-does not delete remote sandboxes. Use [`/sandbox clean`](#clean-up)
-before disabling the extension.
+## Start an agent in a sandbox
 
-An agent is started in a sandbox with `agent_spawn` and a provider id
-as its `workspace`; the result says where the agent works, so one that
-stayed on this machine is visible. How it goes in and how its changes
-come back are on [agents](agents.md#sandboxes). This page covers the
-providers, keys, settings and clean-up.
+1. Install the
+   [Sandbox](https://github.com/svarness/svarness/tree/main/extensions/sandbox#install)
+   and
+   [Agents](https://github.com/svarness/svarness/tree/main/extensions/agents#install)
+   extensions. Run `/reload` in an open session.
+2. In a Git repository with at least one commit, run `/sandbox key`
+   and choose a [provider](#providers). For Docker Cloud, also set
+   [Sandbox images](#settings).
+3. Run `/sandbox` to check that the provider is ready and see what
+   network access the agent will have. The default is Open.
+4. Ask for the provider by name, for example: “Run the tests in a
+   Daytona sandbox and report any failures.” Check the `agent_spawn`
+   result for `in a daytona sandbox`. The default workspace is local.
+
+When the agent stops, its changes come back on `agents/<name>`. See
+[how Agents lands the branch](agents.md#landing-a-branch).
 
 ## Providers
 
-The sandbox package combines Docker Cloud and Daytona with
-[registered providers](extension-sessions.md#add-a-sandbox-provider).
-The two built-in providers load on demand and use HTTP APIs without an
-SDK. Extension providers have no `/sandbox key`. Name their IDs in
-[Sandbox providers](#settings) to use them, including for
-[clean-up](#clean-up). Check their isolation before use: the extension
-itself runs on your machine.
+| Provider ID                                                                                                           | Key                                                      | Image             |
+| --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ----------------- |
+| [daytona](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/providers/daytona/entry.ts)           | Daytona API key                                          | Optional snapshot |
+| [docker-cloud](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/providers/docker-cloud/entry.ts) | `<Docker ID>:<access token>` with Cloud Sandboxes access | Required          |
 
-| Provider               | id             | Key                                | Image setting | Size setting | Network                   |
-| ---------------------- | -------------- | ---------------------------------- | ------------- | ------------ | ------------------------- |
-| Docker Cloud Sandboxes | `docker-cloud` | `<Docker ID>:<access token>`       | image         | yes          | Open, None, Allowed sites |
-| Daytona                | `daytona`      | API key from the Daytona dashboard | snapshot      | no           | Open, None, Allowed sites |
+The Docker Cloud setup prompt lists a Docker Agentic Platform
+subscription as a prerequisite.
 
-- Docker Cloud needs a Docker Agentic Platform subscription and an
-  access token made with Cloud Sandboxes access. Docker stops a
-  sandbox at Sandbox longest life, or 24 hours, by itself.
-- Docker Cloud keeps None and Allowed sites as a `denyAll` network
-  policy sent when a sandbox is created. Open sends none, so the
-  Docker account's own default applies. A policy is set only on
-  create, and a spawn stops before it when a sandbox of that name
-  already exists, so a sandbox is never reused with an older network.
-- Daytona bills per second. svarness sends no size, so the snapshot's
-  resources apply, and leaves Daytona's 15-minute idle stop on.
+For a provider
+[added by an extension](extension-sessions.md#add-a-sandbox-provider),
+enter its ID in Sandbox providers to enable it for agents and
+clean-up. These providers don't use `/sandbox key`. Check what
+isolation the extension provides: the extension itself runs on your
+machine.
 
 ## Keys: /sandbox
 
-| Command                      | Does                                                                                                 |
-| ---------------------------- | ---------------------------------------------------------------------------------------------------- |
-| `/sandbox`                   | Each provider: ready with its network and image, or why not; each image's probe; where keys are kept |
-| `/sandbox key [provider]`    | Enter a provider's key; without a provider, pick one                                                 |
-| `/sandbox forget <provider>` | Remove its stored key                                                                                |
-| `/sandbox clean`             | List this workspace's sandboxes and delete them (below)                                              |
-| `/sandbox probe`             | Probe every listed image now, in the background (image probe)                                        |
+Use `/sandbox key daytona` or `/sandbox key docker-cloud` to add or
+replace a key. Enter it in the masked prompt, not in the conversation.
+The host's [extension secrets](extension-api.md#store-a-secret) store
+requires at least eight characters and saves keys in
+`extension-secrets.json` beside `auth.json`.
 
-- Sandboxes stores keys in the host's
-  [extension secrets](extension-api.md#store-a-secret), in
-  `extension-secrets.json` beside `auth.json`. Checking status does
-  not create the file. On POSIX the folder is 0700 and the file
-  is 0600. The [log redactor](../packages/app/src/observe.ts) reads
-  stored keys even with Sandboxes disabled. `/login` stays for model
-  providers.
-- A key is typed or pasted as dots and is not shown again. It goes
-  only into the provider's own API requests, never into a sandbox, the
-  conversation or an error message.
+To remove a saved key, [clean up](#clean-up) first, then run
+`/sandbox forget <provider>`. Without the key, `/sandbox clean` can't
+check that provider.
 
 ## Settings
 
-Open F2 → [Extensions](settings.md#extensions) → Sandbox. The
-Sandboxes extension provides this panel. Esc returns to F2.
+Open F2 → [Extensions](settings.md#extensions) → Sandbox.
 
-- **Sandbox providers**: ids agents may use, comma-separated. Empty:
-  every provider with a stored key. An id that is not a provider is
-  ignored, and `/sandbox` names it.
-- **Sandbox images**: `provider=name` entries, comma separated, for
-  example `daytona=my-snapshot, docker-cloud=node:22`. Name a provider
-  again to list another image for it
-  (`docker-cloud=node:22, docker-cloud=node:20`). Empty: Docker Cloud
-  has no default image, so it is not offered; Daytona uses its own
-  default snapshot. Which image a sandbox starts from is chosen by the
-  probe (below).
-- **Sandbox probe**: when to probe the listed images: Off, On change
-  (the default), Daily, Weekly.
-- **Sandbox size**: CPUs and memory, for providers with a size.
-- **Sandbox network**: Open is the provider's default access; None and
-  Allowed sites (with **Sandbox sites**) only where the provider can
-  keep them. A provider that cannot keep the setting is not offered. A
-  site the provider cannot keep fails the open with a message, never a
-  wider network. Daytona takes its `domainAllowList` format, such as
-  `*.npmjs.org`; Docker Cloud takes only host names such as
-  `example.com`, so a wildcard, port, scheme, path, IP address or CIDR
-  is refused there. Each allowed host is exact: `github.com` does not
-  allow `api.github.com`, `codeload.github.com` or
-  `objects.githubusercontent.com`, so a `git clone` or a git
-  dependency needs those listed too. Docker Cloud lowercases and trims
-  the list and drops repeats. A provider that cannot keep the list is
-  skipped, with the reason shown in `/sandbox` and the F2 Sandbox
-  panel, and the model is not offered it.
-- Under None or Allowed sites the hand-in and the returned branch
-  upload and download through the provider's file channel and run
-  `git` and `tar` inside the sandbox, none of which reaches the
-  network. What the agent cannot do is anything that fetches:
-  `pnpm install`, `git clone` or `curl` under None, and the same for
-  every site not in the list under Allowed sites, so list the registry
-  the project installs from.
-- **Sandboxes at once**: the most open at the same time, across
-  providers; one more fails to open with a message saying so. No cap
-  (the default) leaves it to Agents at once.
-- **Sandbox user files**: Off (the default) copies nothing outside the
-  repository, and the prompt names none of it: the project's own
-  skills and instruction files are named by their paths in the
-  sandbox, the text of your instruction files outside the repository
-  is given without a path, and your own skills are left out. On copies
-  the skills and instruction files outside the repository that an
-  agent's prompt names into each new sandbox (below), which sends
-  those files, and any secret in them, to the provider. The
-  coordinator's note for the agent then lists what was copied by item
-  and how many files and folders were left out.
-- **Sandbox longest life**: a sandbox is stopped this long after it
-  opens, by svarness for every provider, and Docker Cloud is told it
-  too. Provider default (the default): Docker Cloud stops a sandbox 24
-  hours after it starts, Daytona after 15 idle minutes. Its files stay
-  until it is deleted.
+- Sandbox providers: enter comma-separated IDs to limit the choices.
+  Leave blank to use built-in providers with stored keys.
+- Sandbox images: enter `provider=name` pairs, for example
+  `daytona=my-snapshot, docker-cloud=node:22, docker-cloud=node:20`.
+  Repeat an ID to give the [image probe](#image-probe) alternatives.
+- Sandbox size: choose CPUs and memory for Docker Cloud. Daytona uses
+  the snapshot's resources.
 
-Daytona's list of sandboxes can lag behind a create or delete, so
-svarness checks a Daytona sandbox by name (whether a name is taken,
-and each sandbox `/sandbox clean` offers) and does not trust the list
-alone.
+The same
+[panel](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/setup/preferences.ts)
+controls [network access](#run-a-sandbox-without-internet-access),
+[user files](#what-it-does-not-protect-against),
+[running limits](#cost) and [recovery prompts](#clean-up).
 
-The `agent_spawn` workspace description lists each ready provider and
-its network. For a configured image it gives the probe contents or
-says the image was not probed; it omits the provider's default image.
-It recommends the providers for untrusted code or their network
-policy. Extension tools and push or deploy steps stay on the host. The
-returned branch is
-[landed as a pull request or a merge question](agents.md#landing-a-branch).
+## Run a sandbox without internet access
+
+In F2 → Extensions → Sandbox, set Sandbox network to None. Run
+`/sandbox` and check for `network: none` before starting a new agent.
+Changing the setting doesn't disconnect an existing sandbox.
+
+The host still connects to the provider to transfer the repository and
+bring the branch back. The sandbox needs `git` and `tar`, but no
+internet access for either transfer. Choose an image with dependencies
+already installed: the agent can't download packages or clone a remote
+repository under None.
+
+## Allow only specific sites
+
+Set Sandbox network to Allowed sites and enter comma-separated domains
+in Sandbox sites. An empty list means None. Include every host a fetch
+needs, such as your package registry and any download hosts.
+
+- [Docker Cloud](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/providers/docker-cloud/sites.ts)
+  takes exact hostnames only. `github.com` doesn't include
+  `api.github.com` or `codeload.github.com`. Wildcards, ports, URLs,
+  IP addresses and CIDR ranges are rejected.
+- [Daytona](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/providers/daytona/index.ts)
+  receives the list as `domainAllowList`, for example `*.npmjs.org`.
+
+svarness
+[skips providers](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/setup/plan.ts)
+that don't support the selected network or site list. `/sandbox` shows
+why. If a provider rejects a list at creation, the sandbox fails to
+open rather than falling back to Open (the provider's default access).
 
 ## Image probe
 
-The hand-in runs `git` and `tar` inside the sandbox, so an image
-without either cannot be used. A probe opens a throwaway sandbox from
-the image (network None on every provider that can keep it, else its
-default), runs one read-only `sh` script that lists the system,
-languages with versions, package managers, tools and Python modules,
-and deletes the sandbox. The provider bills the sandbox for the
-seconds it runs.
+Run `/sandbox probe` to check configured images in the background. See
+the tools found or the reason an image failed in `/sandbox` or the
+Sandbox panel. The first listed image that passed wins. If none
+passed, the first unprobed image is used. If all failed, the provider
+is skipped.
 
-- Results are kept in `sandbox-probes.json` beside `auth.json`, by
-  provider and image, with the time, the contents line, the required
-  tools missing and any error. The provider's key is recorded only as
-  a short hash, to see it changed.
-- Which image is used: the first listed image that passed; if none
-  has, the first one not probed yet; never one that failed. A provider
-  whose listed images all failed is skipped, with each image's reason
-  in `/sandbox`. An image that is not probed yet is used, so Sandbox
-  probe Off never blocks a spawn; the model and the agent are told it
-  was not probed.
-- When it runs: at start and when Sandbox images, Sandbox providers,
-  Sandbox probe or a provider's key change, in the background, for the
-  images that are due. On change: an image never probed, or its
-  provider's key changed since. Daily and Weekly also when the last
-  probe is that old. Off: only `/sandbox probe`.
-- Probes run only for providers the settings allow, with a stored key
-  if the provider requires one.
-- A probe's sandbox is given a life of the probe's time plus two
-  minutes, so it stops even if deleting it fails. When the delete
-  fails, the result carries a note saying so, shown beside the image.
-  `/sandbox clean` also lists sandboxes named `svarness-probe-*` at
-  each provider with a key and each selected extension provider. It
-  deletes them without bringing anything back, as they hold no work.
-  It skips them while this session is probing; another window's
-  running probe would be deleted too.
-- The model is told what the image in use has, and the agent's
-  workspace notes say so too, so neither assumes a tool the image
-  lacks.
-- Results show per image in the Sandbox panel (F2) and in `/sandbox`:
-  passed with its contents line, or why it is not used.
+Each
+[probe](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/probe/run.ts)
+opens a temporary sandbox and can incur charges. It requests None
+where supported, otherwise Open. It checks for `git` and `tar`, lists
+installed tools and deletes the sandbox.
+
+Sandbox probe controls automatic checks at startup and after provider,
+image, schedule or key changes:
+
+- On change (default): check new images and images whose provider key
+  changed.
+- Daily or Weekly: also recheck results that old.
+- Off: probe only on request. Existing results still count.
 
 ## Git history
 
-The sandbox's repository has the history of your repository, so
-`git log`, `git blame` and `git diff main...HEAD` work there. The
-hand-in makes a `git bundle` of HEAD and the default branch (from
-`origin/HEAD`, else `main` or `master`, local or `origin`'s copy),
-uploads it over the file channel, and creates the repository from it,
-checked out at your HEAD. No remote and no credential go in: the agent
-cannot push or fetch from your remote. Uncommitted and untracked
-changes go in as one commit, `svarness baseline`, on top of your HEAD.
-With no changes the baseline is HEAD.
+The
+[repository copy](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/hand/in.ts)
+includes tracked files, uncommitted edits and untracked files Git
+doesn't ignore. It uses your Git name and email for new commits, but
+doesn't copy your remote or its credentials.
 
-On return, the
-[Sandbox extension](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/hand/commits.ts)
-fetches a local Git bundle with object verification enabled. The
-agent's commits keep their IDs when the baseline is your original HEAD
-and no copied user files need removing. Otherwise Git replays the
-commits on the original HEAD, preserving their authors, order and
-messages but changing IDs. This keeps unrelated local edits out of the
-returned branch. Uncommitted edits become a final commit. If the agent
-replaces the starting history, only the final file changes come back.
+Normally the agent gets history up to `HEAD` and the default branch,
+with local edits in a `svarness baseline` commit. Shallow clones,
+large histories and failed
+[Git bundles](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/hand/in-history.ts)
+get a single baseline commit instead. The agent's notes say which.
+Submodule contents aren't copied, and Git LFS history contains
+pointers.
 
-The history is withheld, and the repository goes in as a new one with
-a single `svarness baseline` commit, when:
-
-- the repository's objects take over four times the cap, which is not
-  bundled to find out; or the bundle is over 32 MiB (4 MiB on a
-  provider without upload, which moves 48 KB a command). This
-  repository's 770 commits are 8.8 MB, uploaded in 7 s (Daytona) to 20
-  s (Docker Cloud);
-- the checkout is a shallow clone, or git cannot make the bundle.
-
-The agent's notes say which. Other cases:
-
-- a detached HEAD: the history goes in at that commit, on no branch;
-- HEAD on the default branch: only that branch goes in;
-- no default branch here: HEAD's history only, and the notes do not
-  name one;
-- no commits yet: the hand-in refuses, as a branch needs a commit to
-  hand back onto;
-- submodules and Git LFS: not broken, and the notes say what is
-  missing (a submodule's files; LFS contents, as the history holds
-  pointers).
+The
+[returned branch](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/hand/commits.ts)
+starts at your launch commit, excluding unrelated local edits. Commits
+keep their IDs unless Git needs to replay them on that commit or
+remove copied user files. Replay preserves authors, order and
+messages, but not IDs or signatures. Uncommitted edits become a final
+commit. If the agent replaces the starting history, only the final
+file changes return.
 
 ## Clean-up
 
-Each sandbox's name starts with an id of the workspace's path (eight
-hex characters of its SHA-256), so the path itself is not sent. At
-startup and on `/reload`, the recovery prompt shows only sandboxes in
-this workspace labelled with the current session ID at creation. The
-Left-over sandbox prompt setting in the [Sandbox panel](#settings)
-turns that prompt off. Print mode skips the prompt.
+Run `/sandbox clean` from the original workspace after an interruption
+or before disabling Sandbox. Disabling the extension doesn't delete
+remote sandboxes. The command looks across sessions and skips agent
+sandboxes in use here or in another svarness window.
 
-`/sandbox clean` lists leftovers across workspace sessions, including
-sandboxes without a session label and the image probes described
-above. If the list is empty, it reports providers it could not reach.
-Esc leaves the selection untouched. Once recovery starts, Esc closes
-the progress panel but does not cancel it.
+Choose one sandbox or all. Esc leaves the selection untouched. Once
+[recovery](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/agent-workspace.ts)
+starts, Esc closes the progress panel without cancelling the work.
 
-Sandboxes of this session's running agents are not listed, nor are
-those a running agent of another svarness window is using: opening one
-writes a file named after the sandbox with the process id into
-`sandbox-owners/` beside the sandboxes folder, removed once its
-changes are back or the hand-back fails. Clean-up skips a sandbox
-whose file names another running process, again just before it hands
-one back. A file left by a process that ended names nothing alive, so
-that sandbox is listed.
+- svarness brings changes back on `agents/<name>` before deleting the
+  sandbox. If the changes already came back, it only retries deletion.
+- If the agent's edits conflict with your starting snapshot, resolve
+  the conflict in the remote sandbox and retry `/sandbox clean`.
+  Editing your local checkout doesn't change the saved snapshot.
+- If the branch already exists, the provider fails or the starting
+  snapshot is missing, svarness keeps the sandbox and reports why.
+  Delete it at the provider only if you don't need its work.
+- `svarness-probe-*` sandboxes hold no agent work and are deleted
+  directly. An active probe from another window can appear here. Wait
+  for it to finish before deleting it.
 
-Choosing one brings its changes back before deleting it:
-
-- The host uses the launch commit
-  (`refs/svarness/sandbox-heads/<sandbox>`) and the working copy
-  snapshot (`refs/svarness/sandboxes/<sandbox>`) to bring changes back
-  as `agents/<agent>`. It then deletes the sandbox.
-- If Git cannot separate the agent's edits from your uncommitted
-  changes, the sandbox stays at the provider. Resolve the conflict
-  there before retrying. Changes to your local checkout do not alter
-  the snapshot.
-- A sandbox whose changes already came back
-  (`refs/svarness/returned/<sandbox>`) is deleted.
-- Otherwise it is kept and the reason shown: the branch already
-  exists, the provider failed, or there is no record of its start in
-  this repository (a sandbox from another checkout). Delete such a
-  sandbox at the provider if you do not need its changes.
+The interactive startup and `/reload` prompt only covers leftovers
+labelled with the current session ID. Set Left-over sandbox prompt to
+Do not prompt to turn it off. `/sandbox clean` still works.
 
 ## Cost
 
-Providers bill for the time a sandbox runs. Each sandbox's open time
-is measured when it stops or is deleted. svarness adds it up per agent
-for the session it runs in, counting a sandbox still open up to now.
-`/usage` shows this time at the end of the agent's line. It is kept in
-memory: a restart starts again, and it is not stored with the
-session's usage.
+`/usage` shows
+[sandbox time](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/setup/session.ts)
+per agent, including time still running. The counter resets on
+restart. Check the provider for actual charges.
+
+- Sandboxes at once limits open agent sandboxes across providers. No
+  cap (default) leaves concurrency to Agents at once.
+- Sandbox longest life asks svarness to stop a sandbox after the
+  chosen time, even mid-task. With Provider default, the extension
+  requests a 24-hour limit for Docker Cloud and a 15-minute idle stop
+  for Daytona. Stopping a sandbox isn't [deleting it](#clean-up).
 
 ## What a sandbox protects against
 
-- **Your machine**: the agent's commands and file tools run at the
-  provider, not here. Relative paths start in the sandbox repository.
-  Absolute paths, `~/` and symlinks can reach other files in the
-  sandbox, not files on your machine
-  ([workspace paths](../packages/app/src/extensions/workspace.ts)).
-  Only changes in the repository can come back on the branch.
-- **Your keys**: model keys and sandbox keys never enter the sandbox.
-  The repository goes in as it is, so a secret in a file of it goes in
-  too.
-- **Your files outside the repository**: with Sandbox user files
-  turned on, the skills and instruction files the agent's prompt names
-  that are not in the repository (`~/.agents`, `AGENTS.md` in folders
-  above it) are copied in under `.svarness-user/` after the hand-in. A
-  symlink is followed to a regular file or folder. Files over 1 MiB (8
-  MiB in all), hard-linked files, devices and links that lead nowhere
-  are left out and counted. Only a file that arrived is named in the
-  prompt. The sandbox's git ignores the folder, and the hand-back
-  drops it on this machine whatever the agent did there, so it never
-  comes back on the agent's branch. The role file's text is in the
-  prompt; the file is not copied.
-- **Your git identity**: the hand-in copies `git config user.name` and
-  `user.email`, and nothing else of your git config. These are the
-  defaults for new sandbox commits and the identity used for
-  unfinished edits. An explicit commit author is preserved
-  ([packages/local/src/git/identity.ts](../packages/local/src/git/identity.ts)).
-  With either unset, `svarness` or `svarness@localhost` fills in and
-  the agent's notes say so.
-- **Your checkout**: changes come back as a branch, `agents/<name>`,
-  never straight into your files.
+With the built-in providers, commands and file tools run on the remote
+machine, not in your checkout. Even absolute paths and symlinks refer
+to the sandbox's filesystem. The host keeps model and provider keys
+out of the sandbox. Extension tools stay on the host.
 
 ## What it does not protect against
 
-- **The agent's network access**: with Open, it reaches what the
-  provider allows, so it can send anything in the repository copy
-  anywhere. Choose None or Allowed sites where the provider supports
-  them.
-- **The branch that comes back**: an agent in a sandbox runs its
-  actions at once. Its branch is unreviewed until you review it; merge
-  it only after reading the diff.
-- **Secrets in the repository**: a key in a file of the repository
-  goes into the sandbox with it, and into its history unless that is
-  withheld.
-- **Your files outside the repository**: with Sandbox user files
-  turned on, they go to the provider as well. A secret inside a skill
-  folder (a `config.json` holding a key) is copied.
-- **The provider**: the repository copy is on the provider's machines,
-  under its terms.
+- Secrets in copied files or Git history go to the provider. Even with
+  no internet access, the provider has the copy. With Open, the agent
+  can send data anywhere the provider permits.
+- With Sandbox user files Off (default), external instructions still
+  reach the agent as text, but personal skills are omitted. Turning it
+  on
+  [copies](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/user-context.ts)
+  external instruction files and skill folders into `.svarness-user/`.
+  Check for secrets, including in symlink targets. The copy follows
+  symlinks and skips files over 1 MiB or beyond 8 MiB in total. The
+  agent's notes report omissions. The folder stays off the returned
+  branch.
+- The agent runs commands without waiting for review. Inspect the
+  returned diff before merging or running the code locally.

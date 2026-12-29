@@ -16,16 +16,21 @@ spaces, `file://` URL.
 - Chips are listed above the composer as
   `[Image #1] name.png • 214 KB`. Backspace right after a chip removes
   it.
-- On Enter the images go to the model with the message. A new image
-  needs a model that takes images. Earlier images do not prevent a
-  text-only follow-up after switching models.
-- An extension tool, such as an MCP server's, may send images back to
-  the model. A model that takes no images gets a placeholder instead
-  of failing.
-- Settings (F2) also apply to extension images on each request. Block
-  images (default Off) sends no images, attached or returned by a
-  tool: each becomes `[Image not sent: images are blocked.]`, and a
-  model that takes no images no longer fails.
+
+## Send images to a model
+
+Press Enter to send the message and its images. Use a model that
+accepts images for new attachments. After switching to a text-only
+model you can continue in text. Tool images, including those from MCP
+servers, become placeholders for text-only models.
+
+## Block or resize images
+
+These F2 settings apply to both attachments and images returned by
+tools on each request:
+
+- Block images (default Off) replaces each image with
+  `[Image not sent: images are blocked.]`.
 - Resize images (default Off) sends a readable image unchanged if both
   sides are at most 2000 pixels and its base64 data is under 4.5 MiB.
   Otherwise it re-encodes the image as PNG or JPEG, reducing the
@@ -34,19 +39,14 @@ spaces, `file://` URL.
   model gets a note instead. The result is reused on later requests
   ([images/index.ts](../packages/model/src/images/index.ts),
   [images/resize.ts](../packages/model/src/images/resize.ts)).
-- Rewinding restores the message’s images in order. A missing image
-  becomes a named omission instead of a chip: `restore_attachments` in
-  [packages/app/src/composer/attachments.ts](../packages/app/src/composer/attachments.ts).
-- Sessions keep images up to 1 MB. A larger one is saved as name, type
-  and size, and replayed to the model as `[image omitted: name]`.
-- The demo (`svarness --demo`) answers an image with its type, size
-  and dimensions. Its "Images" step puts `images/sample.png` in the
-  workspace to attach.
 
-Source:
-[packages/app/src/composer/attachments.ts](../packages/app/src/composer/attachments.ts),
-`user_content` in
-[packages/model/src/protocol.ts](../packages/model/src/protocol.ts).
+## Restore images from a session
+
+[Rewinding](../packages/app/src/composer/attachments.ts) restores
+images in order and names any that are missing.
+[Sessions](../packages/history/src/transcript.ts) keep images up to 1
+MiB. For larger ones, they keep the name, type and size and send
+`[image omitted: name]` on replay.
 
 ## Image previews
 

@@ -10,10 +10,10 @@ The model stays fixed; the harness around it changes. A change is kept
 when repeated eval runs show it helps. The method is from Joel
 Niklaus, "Don't Train the Model, Evolve the Harness"
 (<https://huggingface.co/spaces/joelniklaus/harness-optimization>).
-Run the developer benchmarks in `tools/benchmarks/cases` with
-`pnpm run eval`. See `docs/evals.md` for benchmark definitions and
-result comparisons; what is recorded is in `docs/observability.md`.
-Baselines and results go as comments on epic #148.
+Run [developer benchmarks](../../../tools/benchmarks/src/cli.ts) with
+`pnpm run eval`. See
+[eval traces](../../../docs/observability.md#eval-runs). Baselines and
+results go as comments on epic #148.
 
 ## The loop
 
@@ -38,10 +38,9 @@ Baselines and results go as comments on epic #148.
    worse and one got better or cost fell. A gain on one model only is
    a per-model setting or is dropped.
 
-`pnpm run eval improve` runs steps 2 to 4 automatically, with svarness
-as the proposer (`docs/evals.md`, "Improve the harness
-automatically"). As the proposer, svarness gets this skill in its
-prompt.
+[`pnpm run eval improve`](../../../tools/benchmarks/src/improve/command.ts)
+uses the
+[automated gate](../../../tools/benchmarks/src/improve/gate.ts).
 
 ## Judgment
 
@@ -49,11 +48,8 @@ prompt.
   adopting.
 - If every model passes nearly every case, the cases cannot show a
   gain: add harder cases before changing the harness (#226).
-- Tune a change on the tuning suite; adopt it only after the held-out
-  suite, which the change was not developed against, agrees (#226).
-  This catches fixes that only fit the cases they were tuned on.
-  `pnpm run eval run` runs the tuning suite; the held-out suite is
-  `--cases tools/benchmarks/cases/held-out` (`docs/evals.md`).
+- Tune on the default suite. Confirm on
+  `--cases tools/benchmarks/cases/held-out` before adopting a change.
 - A case's checks must accept every correct answer. Read the traces of
   a case that fails on all attempts of one model before trusting it.
 - Real-session traces are the user's data: read them locally,

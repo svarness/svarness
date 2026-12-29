@@ -13,7 +13,9 @@ export function session_reports(
 		const id = scope === 'session' ? current() : undefined;
 
 		const agents =
-			id === undefined ? [] : history.agents(workspace, id);
+			id === undefined
+				? []
+				: history.agent_descendants(workspace, id);
 
 		return telemetry.usage(workspace, id, agents, detail);
 	};

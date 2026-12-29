@@ -84,11 +84,14 @@ export function usage_notice(
 
 	lines.push(...token_charts(totals, writes));
 
-	if (models.length && totals.cost_usd > 0)
+	// A missing price is also stored as zero. Only chart reported amounts.
+	const priced = models.filter((m) => m.cost_usd > 0);
+
+	if (priced.length)
 		lines.push({
 			directive: 'chart',
-			args: { title: 'Cost by model (USD)' },
-			body: models.map(
+			args: { title: 'Reported cost by model (USD)' },
+			body: priced.map(
 				(m) =>
 					`${model_name(m.provider, m.model)}: ${m.cost_usd.toFixed(6)}`,
 			),

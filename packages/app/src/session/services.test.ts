@@ -11,6 +11,7 @@ import type {
 	ChatModel,
 	WidgetSource,
 } from '@svarness/domain';
+import { request_record } from '@svarness/domain/testing';
 import type { SavedModel } from '@svarness/history';
 import type { CodemodeEnvironment } from '@svarness/local';
 import { notice_text } from '@svarness/presentation';
@@ -549,6 +550,96 @@ test('saves telemetry with the turn and usage() reads it back for the session an
 			{ name: 'read', calls: 1, errors: 0, avg_ms: 1 },
 		]);
 	}
+});
+
+test('resumed session usage includes nested workers once and keeps unrelated work out', async () => {
+	const request = (n: number) =>
+		request_record({
+			model: n > 3 ? 'worker' : 'lead',
+			input_tokens: n * 100,
+			cost_usd: n / 100,
+		});
+
+	const { chat, history, services, telemetry } = recording_session({
+		model: {
+			async reply({ on_event }) {
+				on_event({ type: 'request', ...request(1) });
+				on_event({ type: 'text', delta: 'done' });
+			},
+		},
+	});
+
+	const root = services.current_session();
+	await chat.send('delegate');
+	services.new_session();
+	const w = '/project';
+	const messages = [{ role: 'user', text: 'task' }] as const;
+
+	for (const [id, parent, n] of [
+		['api', root, 2],
+		['web', root, 3],
+		['a', 'api', 4],
+		['b', 'web', 5],
+	] as const) {
+		history.save_agent(
+			w,
+			parent,
+			id,
+			n > 3 ? 'Reviewer' : id,
+			messages,
+			`spawn-${id}`,
+		);
+		telemetry.record(w, id, 0, {
+			requests: [request(n)],
+			tools:
+				n > 3
+					? [
+							{
+								call_id: id,
+								name: 'read',
+								started_at: 1,
+								ended_at: 2,
+								is_error: id === 'b',
+								result_bytes: 1,
+							},
+						]
+					: [],
+		});
+	}
+
+	services.resume_session(root);
+	const report = services.usage('session', 'by_model');
+	expect(report.totals).toMatchObject({
+		requests: 5,
+		input_tokens: 1500,
+		cost_usd: 0.15,
+	});
+	expect(report.models).toContainEqual(
+		expect.objectContaining({ model: 'worker', cost_usd: 0.09 }),
+	);
+	expect(report.tools).toMatchObject([
+		{ name: 'read', calls: 2, errors: 1 },
+	]);
+	expect(report.agents).toHaveLength(4);
+	expect(history.agents(w, root)).toHaveLength(2);
+
+	telemetry.record_side(w, 'a', { ...request(1), kind: 'naming' });
+	telemetry.record(w, 'unlinked', 0, {
+		requests: [request(6)],
+		tools: [],
+	});
+	telemetry.record('elsewhere', 'a', 0, {
+		requests: [request(7)],
+		tools: [],
+	});
+	expect(services.usage('session').side).toMatchObject([
+		{ kind: 'naming', requests: 1 },
+	]);
+	expect(services.usage('session', 'totals').totals).toMatchObject({
+		requests: 5,
+		input_tokens: 1600,
+	});
+	expect(services.usage('workspace').totals.requests).toBe(6);
 });
 
 test('rewriting earlier messages drops the telemetry of the discarded turns', async () => {

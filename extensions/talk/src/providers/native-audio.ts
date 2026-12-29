@@ -26,7 +26,7 @@ export function voice_transcript(): MessageTransformHandler {
 	const pending = new WeakMap<object, string | null>();
 
 	return ({ stream, user, model_text, assistant, final }) => {
-		if (model_text !== prompt || user !== note) return;
+		if (model_text !== prompt) return;
 		const prefix = pending.get(stream);
 
 		// Only the start of the response can contain a transcript.
@@ -44,8 +44,12 @@ export function voice_transcript(): MessageTransformHandler {
 			if (answer || final) {
 				pending.set(stream, null);
 
+				// The model can transcribe the same audio again after a tool call.
 				return {
-					user: text.slice(start.length, close).trim() || note,
+					user:
+						user === note
+							? text.slice(start.length, close).trim() || note
+							: user,
 					assistant: answer,
 				};
 			}

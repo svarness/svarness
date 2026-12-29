@@ -4,6 +4,7 @@ import { readdir, readFile } from 'node:fs/promises';
 import { createServer, type ServerResponse } from 'node:http';
 import { extname } from 'node:path';
 import { json } from 'node:stream/consumers';
+import type { ExtensionContext, ThemePalette } from 'svarness';
 import * as v from 'valibot';
 
 const nonblank = v.pipe(v.string(), v.regex(/\S/));
@@ -21,6 +22,7 @@ const content_types = new Map([
 ]);
 
 export type LiveBackend = {
+	watch_theme: ExtensionContext['ui']['watch_theme'];
 	exchange(sdp: string, signal: AbortSignal): Promise<string>;
 	delegate(
 		task: string,
@@ -31,6 +33,35 @@ export type LiveBackend = {
 		},
 	): Promise<string>;
 };
+
+function page_styles(theme: Readonly<ThemePalette>) {
+	const { family, weight, ligatures } = theme.typography ?? {};
+	const rgb = parseInt(theme.background.slice(1), 16);
+
+	const brightness =
+		0.2126 * (rgb >> 16) +
+		0.7152 * ((rgb >> 8) & 255) +
+		0.0722 * (rgb & 255);
+
+	return {
+		'color-scheme': brightness > 140 ? 'light' : 'dark',
+		'--bg': theme.background,
+		'--surface': theme.surface,
+		'--text': theme.text,
+		'--muted': theme.muted,
+		'--accent': theme.accent,
+		'--border': theme.border,
+		'--success': theme.success,
+		'--warning': theme.warning,
+		'--danger': theme.danger,
+		'--user': theme.user,
+		'--mono': family
+			? JSON.stringify(family) + ', monospace'
+			: 'monospace',
+		'--font-weight': String(weight ?? 'normal'),
+		'--ligatures': ligatures === false ? 'none' : 'normal',
+	};
+}
 
 function respond(
 	res: ServerResponse,
@@ -99,6 +130,22 @@ export async function listen(
 			return respond(res, 403, {
 				error: 'Open a fresh window with /live.',
 			});
+		}
+
+		if (req.method === 'GET' && path === '/theme') {
+			res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+
+			res.flushHeaders();
+
+			const stop = backend.watch_theme((theme) => {
+				res.write(
+					'data: ' + JSON.stringify(page_styles(theme)) + '\n\n',
+				);
+			});
+
+			res.once('close', stop);
+
+			return;
 		}
 
 		if (req.method === 'GET' && path === '/events') {

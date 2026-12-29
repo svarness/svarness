@@ -90,6 +90,7 @@ export default function live(
 			stop();
 
 			const local = await listen({
+				watch_theme: ctx.ui.watch_theme.bind(ctx.ui),
 				exchange: (sdp, signal) =>
 					exchange(key, sdp, signal, preferences()),
 				delegate: (task, signal, route) =>

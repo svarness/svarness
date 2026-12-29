@@ -18,20 +18,7 @@
 	--color-ring: var(--accent);
 }
 
-/* The standalone client uses the observability dashboard's Midnight defaults. */
 :root {
-	color-scheme: dark;
-	--bg: #101724;
-	--surface: #1b2638;
-	--text: #eef3fa;
-	--muted: #adbad0;
-	--accent: #96c6ff;
-	--border: #74859e;
-	--success: #89dec1;
-	--warning: #f4c979;
-	--danger: #ffacac;
-	--user: #d4b7ff;
-	--mono: monospace;
 	--panel: color-mix(in srgb, var(--surface) 45%, var(--bg));
 }
 

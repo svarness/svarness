@@ -3,9 +3,12 @@ import { exchange } from './openai.ts';
 import { register_preferences } from './preferences.ts';
 import { listen, type LiveBackend } from './server.ts';
 
-async function browser(backend: LiveBackend) {
+async function browser(
+	backend: Pick<LiveBackend, 'exchange' | 'delegate'> &
+		Partial<LiveBackend>,
+) {
 	const server = await listen(
-		backend,
+		{ watch_theme: vi.fn(), ...backend },
 		new URL('../client/', import.meta.url),
 	);
 
@@ -33,7 +36,8 @@ async function browser(backend: LiveBackend) {
 		server,
 		post,
 		url,
-		connect: () => fetch(new URL('/events', url), { headers }),
+		connect: (path = '/events') =>
+			fetch(new URL(path, url), { headers }),
 	};
 }
 
@@ -142,6 +146,23 @@ test('answers outlive their HTTP request, but never cross into a new call', asyn
 		'data: {"delegation_id":"second","text":"New"}\n\n',
 	);
 	await second.cancel();
+});
+
+test('theme subscription follows the authenticated page independently of calls', async () => {
+	const stop = vi.fn();
+	const watch_theme = vi.fn(() => stop);
+
+	const { url, connect, server } = await browser({
+		exchange: vi.fn(),
+		delegate: vi.fn(),
+		watch_theme,
+	});
+
+	expect((await fetch(new URL('/theme', url))).status).toBe(403);
+	const theme = await connect('/theme');
+	expect(server.active).toBe(false);
+	await theme.body!.cancel();
+	await expect.poll(() => stop.mock.calls.length).toBe(1);
 });
 
 test('host shutdown disconnects the browser and cancels a pending exchange', async () => {

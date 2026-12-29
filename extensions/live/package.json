@@ -1,6 +1,6 @@
 {
 	"name": "@svarness/live",
-	"version": "0.0.0",
+	"version": "0.1.0",
 	"description": "Talk to GPT-Live, share your screen and delegate work to Svarness agents.",
 	"keywords": [
 		"svarness",

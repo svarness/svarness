@@ -3,7 +3,9 @@ import { clip_label } from '@svarness/app/status';
 import { Conversation } from '@svarness/core';
 import type { ChatModel } from '@svarness/domain';
 import { until } from '@svarness/test-support';
+import { render } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
+import App from './app.svelte';
 import { render_app } from './test/app.ts';
 
 const model: ChatModel = {
@@ -36,6 +38,30 @@ test('many markdown replies share one resize listener', async () => {
 	}
 
 	expect(ui.renderer.listenerCount('resize')).toBe(before);
+});
+
+test('remounting restores one resize listener scoped to that terminal', async () => {
+	const conversation = new Conversation({ model });
+	const mode = 'A long model label that clips on a narrow terminal';
+	const ui = await render_app(conversation, { mode });
+	const { renderer } = ui;
+	await ui.unmount();
+	expect(renderer.listenerCount('resize')).toBe(0);
+
+	await render(App, { renderer, props: { conversation, mode } });
+	expect(renderer.listenerCount('resize')).toBe(1);
+	await ui.waitForFrame((frame) => frame.includes(mode));
+
+	const other = await render_app(new Conversation({ model }), {
+		mode,
+	});
+
+	ui.resize(40, 20);
+	await ui.waitForFrame((frame) =>
+		frame.split('\n')[0].includes('…'),
+	);
+	await other.renderOnce();
+	expect(other.captureCharFrame()).toContain(mode);
 });
 
 test('clip_label fits a label to its columns with an ellipsis', () => {

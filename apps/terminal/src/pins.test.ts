@@ -160,6 +160,32 @@ test('at 110 columns pins stack to the right of the reply', async () => {
 	expect(second).toBe(first + 3);
 });
 
+test('tall pins scroll above the composer without drawing over it', async () => {
+	const { chat, ui } = await mount(140);
+	await chat.send('hello');
+
+	for (const label of ['first', 'second']) {
+		const text = `${label}\n${'progress\n'.repeat(10)}end of ${label}`;
+		chat.watch('note', { text });
+	}
+
+	const frame = await ui.waitForFrame((s) =>
+		s.includes('end of first'),
+	);
+
+	expect(frame.slice(frame.indexOf('╭'))).not.toContain('progress');
+
+	for (let i = 0; i < 8; i++)
+		await ui.mockMouse.scroll(132, 8, 'down');
+
+	const scrolled = await ui.waitForFrame((s) =>
+		s.includes('end of second'),
+	);
+
+	const after = scrolled.split('\n');
+	expect(row(after, 'end of second')).toBeLessThan(row(after, '╭'));
+});
+
 test('below 110 columns pins sit between the reply and composer and fold after three', async () => {
 	const { chat, ui, lines, first, second, reply } =
 		await two_pins(109);

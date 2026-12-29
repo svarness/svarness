@@ -62,6 +62,7 @@ export function serve(
 	const child = spawn(executable, args);
 	const lines = createInterface({ input: child.stdout });
 	const closed = Promise.withResolvers<void>();
+	const lifetime = new AbortController();
 	let stderr = '';
 	let stopped: Error | undefined;
 	let pending: PromiseWithResolvers<ExtensionJson> | undefined;
@@ -70,6 +71,7 @@ export function serve(
 	function stop(error?: Error) {
 		if (stopped) return closed.promise;
 		stopped = error ?? new Error('Desktop session stopped.');
+		lifetime.abort(stopped);
 		pending?.reject(stopped);
 		child.stdin.end();
 
@@ -136,7 +138,11 @@ export function serve(
 	// in the helper's stdin, and a null-id error belongs to exactly one call.
 	let tail = Promise.resolve();
 
-	function request(action: ExtensionJsonObject, signal: AbortSignal) {
+	function request(
+		action: ExtensionJsonObject,
+		signal: AbortSignal,
+		interrupt = true,
+	) {
 		const next = tail.then(async () => {
 			if (stopped) throw stopped;
 			signal.throwIfAborted();
@@ -145,7 +151,10 @@ export function serve(
 			const cancel = () =>
 				stop(new Error('Desktop action cancelled.'));
 
-			signal.addEventListener('abort', cancel, { once: true });
+			// A borrower may discard its result but must drain the reply before
+			// the manual session can send another action on the same pipe.
+			if (interrupt)
+				signal.addEventListener('abort', cancel, { once: true });
 
 			try {
 				pending = Promise.withResolvers<ExtensionJson>();
@@ -165,7 +174,12 @@ export function serve(
 		return next;
 	}
 
-	return { request, stop };
+	return {
+		request,
+		stop,
+		signal: lifetime.signal,
+		closed: closed.promise,
+	};
 }
 
 export type Desktop = ReturnType<typeof serve>;

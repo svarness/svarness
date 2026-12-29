@@ -1,8 +1,9 @@
 #!/usr/bin/env node
 // A real stdio peer, with no display or portal access.
-import { appendFileSync, writeFileSync } from 'node:fs';
+import { appendFileSync, existsSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { createInterface } from 'node:readline';
+import { setTimeout as wait } from 'node:timers/promises';
 import type { ExtensionJsonObject } from 'svarness';
 
 const log = (line: string) =>
@@ -25,6 +26,11 @@ for await (const line of createInterface({ input: process.stdin })) {
 	}
 
 	if (consent === 'wait' || text === 'block') continue;
+
+	if (text === 'hold') {
+		while (!existsSync(join(import.meta.dirname, 'resume')))
+			await wait(5);
+	}
 
 	if (text === 'exit') process.exit(1);
 

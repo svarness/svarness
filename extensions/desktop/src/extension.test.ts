@@ -5,6 +5,7 @@ import {
 	mkdtempDisposableSync,
 	readFileSync,
 	symlinkSync,
+	writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
@@ -16,6 +17,7 @@ import type {
 	ExtensionTool,
 } from 'svarness';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
+import type { DesktopControl } from './control.ts';
 import desktop from './extension.ts';
 import { desktop_executable } from './session.ts';
 
@@ -42,10 +44,12 @@ function harness(consent: 'allow' | 'wait' | 'deny' = 'allow') {
 	vi.stubEnv('FAKE_DESKTOP_CONSENT', consent);
 
 	const notify = vi.fn();
+	const provide = vi.fn();
 	let command!: ExtensionSlashCommand;
 	let tools: readonly ExtensionTool[] = [];
 	desktop({
 		notify,
+		provide,
 		on(event, handler) {
 			events[event] = handler;
 		},
@@ -56,6 +60,11 @@ function harness(consent: 'allow' | 'wait' | 'deny' = 'allow') {
 			tools = entries;
 		},
 	});
+	expect(provide).toHaveBeenCalledWith('desktop.control', {
+		version: 1,
+		acquire: expect.any(Function),
+	});
+	const provider: DesktopControl = provide.mock.calls[0][1];
 	const signal = new AbortController().signal;
 
 	// SAFETY: /desktop only reads the abort signal from the command context.
@@ -65,6 +74,8 @@ function harness(consent: 'allow' | 'wait' | 'deny' = 'allow') {
 	return {
 		notify,
 		run,
+		acquire: (caller = signal) => provider.acquire(caller),
+		resume: () => writeFileSync(join(dir.path, 'resume'), ''),
 		async open(mode: 'view' | 'start') {
 			await run(mode);
 			await expect.poll(() => tools.length).toBeGreaterThan(0);
@@ -233,6 +244,190 @@ test('denied access surfaces the helper error without publishing tools', async (
 		.toContainEqual([
 			expect.stringContaining('Portal access denied'),
 		]);
+	expect(app.names()).toEqual([]);
+});
+
+function tool(
+	access: { tools: readonly ExtensionTool[] },
+	name: string,
+) {
+	return access.tools.find((entry) => entry.name === name)!;
+}
+
+test('private control waits for access and never registers global tools', async () => {
+	const app = harness();
+	const access = await app.acquire();
+	const signal = new AbortController().signal;
+	expect(app.names()).toEqual([]);
+	expect(await app.run('status')).toContain(
+		'requesting extension only',
+	);
+	await expect(app.acquire()).rejects.toThrow('busy');
+	const click = tool(access, 'desktop_click');
+	await click.run({ x: 3, y: 4 }, signal);
+	expect(app.requests()).toEqual([
+		['serve', '--pointer', '--keyboard'],
+		{ id: 1, op: 'monitors' },
+		{ id: 2, op: 'click', x: 3, y: 4 },
+	]);
+	await Promise.all([access.release(), access.release()]);
+	expect(access.signal.aborted).toBe(true);
+	expect(await app.run('status')).toContain('off');
+	await expect(click.run({ x: 0, y: 0 }, signal)).rejects.toThrow();
+	expect(app.requests()).toHaveLength(3);
+});
+
+test('a caller cannot replace or upgrade a manual view session', async () => {
+	const app = harness();
+	await app.open('view');
+	await expect(app.acquire()).rejects.toThrow('view-only');
+	await app.call('desktop_monitors', {});
+	expect(app.names()).toEqual([
+		'desktop_monitors',
+		'desktop_screenshot',
+	]);
+	expect(app.requests().map((line) => line.op ?? line)).toEqual([
+		['serve'],
+		'monitors',
+		'monitors',
+	]);
+});
+
+test('release and action cancellation leave borrowed manual control usable', async () => {
+	const app = harness();
+	await app.open('start');
+	const access = await app.acquire();
+	const action = new AbortController();
+	const key = tool(access, 'desktop_key');
+
+	const typing = tool(access, 'desktop_type').run(
+		{ text: 'hold' },
+		action.signal,
+	);
+
+	await expect.poll(() => app.requests()[2]?.text).toBe('hold');
+	action.abort();
+	await expect(typing).rejects.toThrow();
+	expect(access.signal.aborted).toBe(false);
+	const signal = new AbortController().signal;
+	const queued = key.run({ chord: 'enter' }, signal);
+	await access.release();
+	await expect(queued).rejects.toThrow();
+	await access.release();
+	await expect(key.run({ chord: 'enter' }, signal)).rejects.toThrow();
+	app.resume();
+	await app.call('desktop_key', { chord: 'esc' });
+	expect(
+		app
+			.requests()
+			.map((line) => line.chord ?? line.text ?? line.op ?? line),
+	).toEqual([
+		['serve', '--pointer', '--keyboard'],
+		'monitors',
+		'hold',
+		'esc',
+	]);
+});
+
+test('call cancellation revokes borrowed tools without stopping the owner', async () => {
+	const app = harness();
+	await app.open('start');
+	const call = new AbortController();
+	const access = await app.acquire(call.signal);
+	const signal = new AbortController().signal;
+	const type = tool(access, 'desktop_type');
+	const pending = type.run({ text: 'hold' }, signal);
+	await expect.poll(() => app.requests()[2]?.text).toBe('hold');
+	call.abort();
+	await expect(pending).rejects.toThrow();
+	expect(access.signal.aborted).toBe(true);
+	app.resume();
+	await app.call('desktop_monitors', {});
+	expect(app.requests().at(-1).op).toBe('monitors');
+});
+
+test.each(['stop', 'switch', 'dispose', 'replace', 'abort'])(
+	'%s revokes private control and stale tools cannot reach a new session',
+	async (end) => {
+		const app = harness();
+		const call = new AbortController();
+		const access = await app.acquire(call.signal);
+		const key = tool(access, 'desktop_key');
+		const signal = new AbortController().signal;
+
+		const typing = tool(access, 'desktop_type').run(
+			{ text: 'block' },
+			signal,
+		);
+
+		const queued = key.run({ chord: 'enter' }, signal);
+		const results = Promise.allSettled([typing, queued]);
+		await expect.poll(() => app.requests()[2]?.text).toBe('block');
+
+		if (end === 'stop') await app.run('stop');
+		else if (end === 'switch') await app.switch();
+		else if (end === 'dispose') app.dispose();
+		else if (end === 'replace') await app.open('start');
+		else call.abort();
+
+		expect(access.signal.aborted).toBe(true);
+		expect(await results).toMatchObject([
+			{ status: 'rejected' },
+			{ status: 'rejected' },
+		]);
+		await access.release();
+		await expect(
+			key.run({ chord: 'enter' }, signal),
+		).rejects.toThrow();
+
+		if (end === 'dispose')
+			await expect(app.acquire()).rejects.toThrow('unloaded');
+
+		if (end === 'replace') await app.call('desktop_monitors', {});
+		else expect(await app.run('status')).toContain('off');
+		expect(app.requests().some((line) => line.op === 'key')).toBe(
+			false,
+		);
+	},
+);
+
+test('manual replacement revokes a borrower without retargeting its tools', async () => {
+	const app = harness();
+	await app.open('start');
+	const access = await app.acquire();
+	await app.open('start');
+	expect(access.signal.aborted).toBe(true);
+	await access.release();
+	await expect(
+		tool(access, 'desktop_key').run(
+			{ chord: 'enter' },
+			new AbortController().signal,
+		),
+	).rejects.toThrow();
+	await app.call('desktop_monitors', {});
+	expect(app.requests().some((line) => line.op === 'key')).toBe(
+		false,
+	);
+});
+
+test('hang-up cancels pending consent without exposing input', async () => {
+	const app = harness('wait');
+	const call = new AbortController();
+	const pending = app.acquire(call.signal);
+	await expect.poll(() => app.requests()[1]?.op).toBe('monitors');
+	await expect(app.acquire()).rejects.toThrow('busy');
+	call.abort();
+	await expect(pending).rejects.toThrow();
+	expect(await app.run('status')).toContain('off');
+	expect(app.names()).toEqual([]);
+	expect(app.requests()).toHaveLength(2);
+});
+
+test('denial and an already aborted call grant no control', async () => {
+	const app = harness('deny');
+	await expect(app.acquire(AbortSignal.abort())).rejects.toThrow();
+	await expect(app.acquire()).rejects.toThrow('Portal access denied');
+	expect(app.requests()).toHaveLength(2);
 	expect(app.names()).toEqual([]);
 });
 

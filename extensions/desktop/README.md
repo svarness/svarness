@@ -57,6 +57,36 @@ printable ASCII, tab and newline. A successful input result means the
 OS received the action. Allow the app to redraw and take another
 screenshot to check the outcome.
 
+## Control for another extension
+
+Desktop provides [desktop.control version 1](src/control.ts). A
+consumer such as Live looks up `api.provided('desktop.control')` at
+opt-in and checks for version 1 and an `acquire` function. Discovery
+alone starts nothing. Call `await provider.acquire(signal)` with a
+fresh signal for that grant, not the lifetime of the whole extension.
+
+- Desktop waits for the helper to confirm access. With Desktop off,
+  only the requesting extension receives tools. An active
+  `/desktop start` shares its helper without changing its global
+  tools. A view-only session, pending request or private owner cannot
+  be replaced through this API.
+- The result contains `tools`, a revocation `signal` and an idempotent
+  `release()`. Abort the caller signal to cancel pending consent or
+  end access. Await `release()` on teardown. Only a privately started
+  helper is stopped. Session changes, replacement, unloading and
+  `/desktop stop` also revoke retained tool references.
+- Cancelling borrowed input discards its result and skips cancelled
+  queued actions. The helper finishes any action already sent before
+  accepting another. Cancellation cannot undo submitted input.
+
+Live owns explicit user consent, revocation on hang-up or sharing end,
+and excluding inherited Desktop tools from its delegates. Browser
+video is not consent to native access, which can span all monitors on
+Windows. Live must use fresh native screenshots for targeting, reject
+control characters in drafts and require a separate request for Enter.
+Desktop itself still accepts tabs and newlines. Never retry uncertain
+input.
+
 ## Use another helper
 
 [Desktop](src/session.ts) checks `SVARNESS_DESKTOP_BIN` first, then

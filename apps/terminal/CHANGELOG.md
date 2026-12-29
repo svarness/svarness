@@ -1,5 +1,29 @@
 # svarness
 
+## 0.28.0
+
+### Minor Changes
+
+- 886d1df: Let extensions choose which extension tools a child
+  conversation inherits.
+- a7a1efb: Install missing companion extensions and reuse existing
+  installations.
+- 84e5512: Let extensions follow the active terminal palette and
+  typography.
+
+### Patch Changes
+
+- d44556c: Show thousands separators in Git status and diff counts on
+  the composer border.
+- ebffac8: Show provider sign-in results with the Svarness logo and
+  Neon Afterglow colours. Successful callbacks close the tab after
+  three seconds when the browser allows it. Errors stay visible.
+- 9a8ed18: Find Live and Desktop in the official extension guides,
+  with setup instructions for voice calls, screen sharing and desktop
+  control.
+- c035057: Keep tall pinned widgets scrollable above the composer so
+  they no longer cover the input or footer.
+
 ## 0.27.0
 
 ### Minor Changes

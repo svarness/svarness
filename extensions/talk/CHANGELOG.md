@@ -1,5 +1,12 @@
 # @svarness/talk
 
+## 0.4.1
+
+### Patch Changes
+
+- 39b171c: Keep the first voice note transcript in your message and
+  omit repeated transcripts from replies after tool calls.
+
 ## 0.4.0
 
 ### Minor Changes

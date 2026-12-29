@@ -61,6 +61,18 @@ export function read_replies(
 	signal: AbortSignal,
 	reply: (event: SessionReply) => void,
 ) {
+	return read_events(body, signal, (data) => {
+		const parsed = v.safeParse(session_reply, data);
+
+		if (parsed.success) reply(parsed.output);
+	});
+}
+
+export function read_events(
+	body: ReadableStream<Uint8Array>,
+	signal: AbortSignal,
+	receive: (data: string) => void,
+) {
 	const decoder = new TextDecoder();
 	let pending = '';
 
@@ -73,9 +85,7 @@ export function read_replies(
 
 				for (const frame of frames) {
 					if (!frame.startsWith('data:')) continue;
-					const parsed = v.safeParse(session_reply, frame.slice(5));
-
-					if (parsed.success) reply(parsed.output);
+					receive(frame.slice(5));
 				}
 			},
 		}),

@@ -1,5 +1,6 @@
 import type { HarnessApi } from 'svarness';
 import { delegate } from './agent.ts';
+import { acquire_desktop } from './desktop.ts';
 import { exchange } from './openai.ts';
 import { register_preferences } from './preferences.ts';
 import { create_replies } from './replies.ts';
@@ -18,6 +19,7 @@ export default function live(
 		| 'register_settings_group'
 		| 'conversations'
 		| 'provide'
+		| 'provided'
 		| 'register_tool_source'
 		| 'invalidate'
 	>,
@@ -27,8 +29,10 @@ export default function live(
 	let server: Awaited<ReturnType<typeof listen>> | undefined;
 
 	function stop() {
-		server?.stop();
+		const current = server;
 		server = undefined;
+
+		return current?.stop();
 	}
 
 	api.on('dispose', stop);
@@ -45,7 +49,7 @@ export default function live(
 		async run(args, ctx) {
 			switch (args.trim()) {
 				case 'stop':
-					stop();
+					await stop();
 
 					return 'Live stopped.';
 				case 'status':
@@ -61,13 +65,13 @@ export default function live(
 
 					if (!key) return;
 					await ctx.secrets.set(secret, key);
-					stop();
+					await stop();
 
 					return 'Live key saved. Use /live to open a call.';
 				}
 
 				case 'forget':
-					stop();
+					await stop();
 					await ctx.secrets.delete(secret);
 
 					return 'Stored Live key removed. OPENAI_API_KEY is unchanged.';
@@ -86,10 +90,12 @@ export default function live(
 
 			if (!key)
 				return 'Use /live setup or set OPENAI_API_KEY before starting Svarness.';
+			await stop();
 			ctx.signal.throwIfAborted();
-			stop();
 
 			const local = await listen({
+				watch_theme: ctx.ui.watch_theme.bind(ctx.ui),
+				acquire: (signal) => acquire_desktop(api, signal),
 				exchange: (sdp, signal) =>
 					exchange(key, sdp, signal, preferences()),
 				delegate: (task, signal, route) =>
@@ -99,6 +105,7 @@ export default function live(
 						signal,
 						ctx.session,
 						replies.open(route.signal, route.deliver),
+						route.tools,
 					),
 			});
 
@@ -106,7 +113,7 @@ export default function live(
 			server = local;
 
 			if (!(await api.open_url(local.url))) {
-				local.stop();
+				await local.stop();
 
 				if (server === local) server = undefined;
 				throw new Error(

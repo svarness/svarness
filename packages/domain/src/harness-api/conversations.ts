@@ -28,6 +28,7 @@ export type ChildSpec = {
 	model?: string;
 	thinking?: string;
 	tools?: readonly ChildTool[];
+	inherit_tool?(name: string): boolean;
 	call?: string;
 };
 

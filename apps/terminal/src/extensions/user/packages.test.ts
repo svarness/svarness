@@ -43,7 +43,12 @@ function package_workspace() {
 	});
 
 	const marker = join(root, 'imported');
-	const publish = { version: '1.0.0', entries: ['./index.mjs'] };
+
+	const publish = {
+		version: '1.0.0',
+		entries: ['./index.mjs'],
+		companions: new Map<string, string[]>(),
+	};
 
 	const fetch = vi.fn(
 		async (tree: string, name: string, pin?: string) => {
@@ -57,6 +62,7 @@ function package_workspace() {
 					version,
 					svarness: {
 						extensions: publish.entries,
+						companions: publish.companions.get(name),
 					},
 				}),
 			);
@@ -109,6 +115,37 @@ function package_workspace() {
 }
 
 const source = 'npm:@example/hello';
+
+test('companions follow their owners, sharing nested packages without duplicate installs', async () => {
+	const { run, publish, fetch } = package_workspace();
+	publish.companions.set('@example/hello', ['npm:screen']);
+	publish.companions.set('screen', ['npm:input']);
+	publish.companions.set('other', ['npm:input']);
+	await run('install', source);
+	await run('install', 'npm:other');
+	expect(fetch).toHaveBeenCalledTimes(4);
+	await run('remove', source);
+	expect(await run('list')).not.toContain('npm:screen');
+	expect(await run('list')).toContain('npm:input');
+	publish.companions.delete('other');
+	await run('update', 'npm:other');
+	expect(await run('list')).not.toContain('npm:input');
+});
+
+test('updates retry a failed companion download and respect an explicit pin', async () => {
+	const { run, publish, fetch } = package_workspace();
+	publish.companions.set('@example/hello', ['npm:screen']);
+	fetch
+		.mockImplementationOnce(fetch.getMockImplementation()!)
+		.mockRejectedValueOnce(new Error('offline'));
+	expect(await run('install', source)).toContain('offline');
+	expect(await run('update', source)).toContain('npm:screen');
+	await run('install', 'npm:screen@1.0.0');
+	publish.version = '2.0.0';
+	await run('update', source);
+	await run('remove', source);
+	expect(await run('list')).toBe('npm:screen@1.0.0 (pinned)');
+});
 
 test('project packages wait for trust, are separate from personal installs and never run npm on load', async () => {
 	const { run, load, marker, questions, trust, fetch } =

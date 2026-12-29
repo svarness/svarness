@@ -16,6 +16,7 @@ import type {
 } from '@svarness/domain';
 import type { ExtensionContext } from '@svarness/domain/harness-api';
 import { SvelteMap } from 'svelte/reactivity';
+import { toStore } from 'svelte/store';
 import {
 	prompt_user,
 	show_view,
@@ -133,6 +134,28 @@ export class UserSlot {
 				...extension_ui(this.#questions, signal, (text) =>
 					this.found.notify(text),
 				),
+				watch_theme: (listener) => {
+					signal.throwIfAborted();
+					const current = this.host?.theme;
+
+					if (!current)
+						throw new Error('No terminal theme available.');
+
+					const stop = toStore(current).subscribe((theme) => {
+						try {
+							listener(structuredClone(theme));
+						} catch (error) {
+							this.found.notify(String(error));
+						}
+					});
+
+					signal.addEventListener('abort', stop, { once: true });
+
+					return () => {
+						signal.removeEventListener('abort', stop);
+						stop();
+					};
+				},
 				copy_text:
 					copy_text &&
 					((text) => {

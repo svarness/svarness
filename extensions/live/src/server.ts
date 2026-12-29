@@ -4,7 +4,9 @@ import { readdir, readFile } from 'node:fs/promises';
 import { createServer, type ServerResponse } from 'node:http';
 import { extname } from 'node:path';
 import { json } from 'node:stream/consumers';
+import type { ExtensionContext, ThemePalette } from 'svarness';
 import * as v from 'valibot';
+import type { Desktop } from './desktop.ts';
 
 const nonblank = v.pipe(v.string(), v.regex(/\S/));
 const offer = v.object({ sdp: nonblank });
@@ -12,6 +14,7 @@ const offer = v.object({ sdp: nonblank });
 const delegation = v.object({
 	task: nonblank,
 	delegation_id: nonblank,
+	control: v.optional(nonblank),
 });
 
 const content_types = new Map([
@@ -21,16 +24,48 @@ const content_types = new Map([
 ]);
 
 export type LiveBackend = {
+	watch_theme: ExtensionContext['ui']['watch_theme'];
+	acquire(signal: AbortSignal): Promise<Desktop>;
 	exchange(sdp: string, signal: AbortSignal): Promise<string>;
 	delegate(
 		task: string,
 		signal: AbortSignal,
 		replies: {
 			signal: AbortSignal;
+			tools?: Desktop['tools'];
 			deliver: (text: string) => void;
 		},
 	): Promise<string>;
 };
+
+function page_styles(theme: Readonly<ThemePalette>) {
+	const { family, weight, ligatures } = theme.typography ?? {};
+	const rgb = parseInt(theme.background.slice(1), 16);
+
+	const brightness =
+		0.2126 * (rgb >> 16) +
+		0.7152 * ((rgb >> 8) & 255) +
+		0.0722 * (rgb & 255);
+
+	return {
+		'color-scheme': brightness > 140 ? 'light' : 'dark',
+		'--bg': theme.background,
+		'--surface': theme.surface,
+		'--text': theme.text,
+		'--muted': theme.muted,
+		'--accent': theme.accent,
+		'--border': theme.border,
+		'--success': theme.success,
+		'--warning': theme.warning,
+		'--danger': theme.danger,
+		'--user': theme.user,
+		'--mono': family
+			? JSON.stringify(family) + ', monospace'
+			: 'monospace',
+		'--font-weight': String(weight ?? 'normal'),
+		'--ligatures': ligatures === false ? 'none' : 'normal',
+	};
+}
 
 function respond(
 	res: ServerResponse,
@@ -64,6 +99,8 @@ export async function listen(
 				controller: AbortController;
 				ready: boolean;
 				stream: ServerResponse;
+				control?: { id: string; desktop: Desktop };
+				access?: Promise<void>;
 		  }
 		| undefined;
 
@@ -101,6 +138,22 @@ export async function listen(
 			});
 		}
 
+		if (req.method === 'GET' && path === '/theme') {
+			res.writeHead(200, { 'Content-Type': 'text/event-stream' });
+
+			res.flushHeaders();
+
+			const stop = backend.watch_theme((theme) => {
+				res.write(
+					'data: ' + JSON.stringify(page_styles(theme)) + '\n\n',
+				);
+			});
+
+			res.once('close', stop);
+
+			return;
+		}
+
 		if (req.method === 'GET' && path === '/events') {
 			if (call)
 				return respond(res, 409, {
@@ -120,7 +173,7 @@ export async function listen(
 
 		if (
 			req.method !== 'POST' ||
-			(path !== '/session' && path !== '/delegate')
+			!['/session', '/delegate', '/control'].includes(path)
 		) {
 			return respond(res, 404, { error: 'Unknown Live endpoint.' });
 		}
@@ -156,6 +209,43 @@ export async function listen(
 					error: 'Live session not connected.',
 				});
 
+			if (path === '/control') {
+				if (active.access)
+					return respond(res, 409, {
+						error: 'Control already requested.',
+					});
+				// The request stays open until the caller or Desktop revokes control.
+				active.access = backend
+					.acquire(signal)
+					.then(async (desktop) => {
+						try {
+							const lifetime = AbortSignal.any([
+								signal,
+								desktop.signal,
+							]);
+
+							lifetime.throwIfAborted();
+							const id = randomBytes(24).toString('base64url');
+							active.control = { id, desktop };
+							res.writeHead(200, { 'X-Control': id });
+							res.write('active');
+							await once(lifetime, 'abort');
+						} finally {
+							active.control = undefined;
+							await desktop.release();
+						}
+					});
+
+				try {
+					await active.access;
+					res.end();
+				} finally {
+					active.access = undefined;
+				}
+
+				return;
+			}
+
 			if (!v.is(delegation, body))
 				return respond(res, 400, { error: 'Invalid task.' });
 
@@ -163,6 +253,10 @@ export async function listen(
 			// stream that requested the work may receive them.
 			const text = await backend.delegate(body.task, signal, {
 				signal: active.controller.signal,
+				tools:
+					active.control?.id === body.control
+						? active.control?.desktop.tools
+						: undefined,
 				deliver(text) {
 					if (
 						active.controller.signal.aborted ||
@@ -178,6 +272,7 @@ export async function listen(
 
 			respond(res, 200, { text });
 		} catch (error) {
+			if (res.headersSent) return res.end();
 			respond(res, 502, {
 				error:
 					error instanceof Error
@@ -199,10 +294,12 @@ export async function listen(
 		get active() {
 			return !!call;
 		},
-		stop() {
+		async stop() {
+			const access = call?.access;
 			call?.controller.abort();
 			server.close();
 			server.closeAllConnections();
+			await access?.catch(() => {});
 		},
 	};
 }

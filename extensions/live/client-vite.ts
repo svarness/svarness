@@ -1,10 +1,14 @@
 import { svelte } from '@sveltejs/vite-plugin-svelte';
 import tailwindcss from '@tailwindcss/vite';
-import { defineConfig } from 'vite';
+import { join } from 'node:path';
+import { defineConfig, searchForWorkspaceRoot } from 'vite';
+
+// Svelte embeds filenames, including components from hoisted dependencies.
+const rootDir = searchForWorkspaceRoot(import.meta.dirname);
 
 export default defineConfig({
-	root: 'client',
-	plugins: [tailwindcss(), svelte()],
+	root: join(import.meta.dirname, 'client'),
+	plugins: [tailwindcss(), svelte({ compilerOptions: { rootDir } })],
 	build: {
 		outDir: '../dist/client',
 		emptyOutDir: true,

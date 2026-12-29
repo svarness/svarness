@@ -15,6 +15,7 @@ type Task = { answer: string; replies?: string[] };
 
 type Options = {
 	token: string;
+	control?: () => string | undefined;
 	send: (event: ClientEvent) => void;
 	status: (message: string) => void;
 	signal: AbortSignal;
@@ -36,6 +37,7 @@ function* commentary(text: string) {
 
 export function create_delegation({
 	token,
+	control,
 	send,
 	status,
 	signal,
@@ -43,10 +45,12 @@ export function create_delegation({
 	const history: Caption[] = [];
 	const tasks = new Map<string, Task>();
 	let last_offset = -1;
+	let untimed = false;
 
 	function prompt(offset?: number) {
 		let latest = last_offset;
-		let fresh = false;
+		let fresh = untimed;
+		untimed = false;
 
 		const lines = [
 			'Handle the latest user request in this live voice conversation.',
@@ -131,7 +135,11 @@ export function create_delegation({
 					Authorization: `Bearer ${token}`,
 					'Content-Type': 'application/json',
 				},
-				body: JSON.stringify({ delegation_id: id, task }),
+				body: JSON.stringify({
+					delegation_id: id,
+					task,
+					control: control?.(),
+				}),
 				signal,
 			});
 
@@ -158,6 +166,13 @@ export function create_delegation({
 		switch (event.type) {
 			case 'session.input_transcript.delta':
 			case 'session.output_transcript.delta':
+				if (
+					event.type === 'session.input_transcript.delta' &&
+					event.start_ms === undefined &&
+					event.delta.trim()
+				)
+					untimed = true;
+
 				return append_speech(history, event);
 			case 'session.delegation.created': {
 				const { id, target } = event.delegation;

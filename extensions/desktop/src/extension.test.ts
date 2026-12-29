@@ -61,7 +61,6 @@ function harness(consent: 'allow' | 'wait' | 'deny' = 'allow') {
 		},
 	});
 	expect(provide).toHaveBeenCalledWith('desktop.control', {
-		version: 1,
 		acquire: expect.any(Function),
 	});
 	const provider: DesktopControl = provide.mock.calls[0][1];

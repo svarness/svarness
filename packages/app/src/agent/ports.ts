@@ -110,7 +110,9 @@ export function child_options(
 			keep.has('extensions') && !workspace
 				? () =>
 						(parent.extra_tools?.() ?? []).filter(
-							(tool) => tool.inherit !== false,
+							(tool) =>
+								tool.inherit !== false &&
+								choices.inherit_tool?.(tool.name) !== false,
 						)
 				: () => [],
 		sources: [],

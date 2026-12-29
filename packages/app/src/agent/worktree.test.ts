@@ -71,6 +71,12 @@ test('children inherit shareable tools only in the parent checkout', () => {
 		[tool],
 	);
 	expect(
+		child_options(parent, {
+			name: 'a',
+			inherit_tool: (name) => name !== 'x',
+		}).extra_tools!(),
+	).toEqual([]);
+	expect(
 		child_options(parent, { name: 'a' }, undefined, workspace())
 			.extra_tools!(),
 	).toEqual([]);

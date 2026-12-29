@@ -18,7 +18,7 @@ function session() {
 	});
 
 	const speech = (
-		start_ms: number,
+		start_ms: number | undefined,
 		delta: string,
 		speaker: 'input' | 'output' = 'input',
 	) =>
@@ -107,6 +107,16 @@ test('asks for clarification instead of rerunning a stale request', () => {
 		send.mock.calls.map(([event]) => event.delegation_id),
 	).toEqual(['missing', 'stale']);
 	expect(send.mock.calls[1][0].content).toContain('repeat');
+});
+
+test('distinct untimed requests both reach the agent', () => {
+	const { speech, request, fetch } = session();
+	fetch.mockResolvedValue(Response.json({ text: 'Done' }));
+	speech(undefined, 'List sessions');
+	request('a');
+	speech(undefined, 'Send the answer');
+	request('b');
+	expect(fetch).toHaveBeenCalledTimes(2);
 });
 
 test('overlapping results keep their IDs and split long answers without losing text', async () => {

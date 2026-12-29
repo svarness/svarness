@@ -54,7 +54,16 @@ export class Call {
 	#video?: RTCRtpTransceiver;
 	#microphone?: MediaStream;
 	#audio: HTMLAudioElement;
-	#timeout?: number;
+	#ending?: number;
+	#access = $state<AbortController>();
+	#control = $state<string>();
+	mode = $derived(
+		this.#control
+			? 'Control enabled'
+			: this.#access
+				? 'Requesting control'
+				: 'View only',
+	);
 
 	constructor(audio: HTMLAudioElement) {
 		this.#audio = audio;
@@ -72,6 +81,7 @@ export class Call {
 
 			const { receive, reply } = create_delegation({
 				token,
+				control: () => this.#control,
 				signal,
 				send: (event) => this.#send(event),
 				status: (message) => {
@@ -93,17 +103,12 @@ export class Call {
 
 			failure =
 				'Could not connect to GPT-Live. Try starting a new call.';
-			this.#timeout = window.setTimeout(
-				() => this.close('Connection timed out.'),
-				30_000,
-			);
 			const peer = (this.#peer = new RTCPeerConnection());
 			const lost = () => this.close('Connection to GPT-Live lost.');
 			peer.onconnectionstatechange = () => {
 				if (
-					['failed', 'disconnected', 'closed'].includes(
-						peer.connectionState,
-					)
+					peer.connectionState === 'failed' ||
+					peer.connectionState === 'closed'
 				)
 					lost();
 			};
@@ -198,7 +203,6 @@ export class Call {
 
 		switch (event.type) {
 			case 'session.started':
-				window.clearTimeout(this.#timeout);
 				this.phase = 'Live';
 				this.can_share =
 					this.#video?.currentDirection === 'sendonly' &&
@@ -247,6 +251,47 @@ export class Call {
 		});
 	}
 
+	view_only() {
+		this.#access?.abort();
+		this.#access = undefined;
+		this.#control = undefined;
+	}
+
+	async allow_control(token: string) {
+		if (!this.display || this.#access) return;
+		const access = new AbortController();
+		this.#access = access;
+		this.notice = '';
+
+		try {
+			const response = await fetch('/control', {
+				method: 'POST',
+				headers: { Authorization: 'Bearer ' + token },
+				signal: access.signal,
+			});
+
+			if (!response.ok) {
+				const result = v.parse(session_schema, await response.json());
+				throw new Error(
+					result.error ?? 'Desktop control unavailable.',
+				);
+			}
+
+			access.signal.throwIfAborted();
+			this.#control = response.headers.get('X-Control') ?? undefined;
+			await response.text();
+
+			if (!access.signal.aborted)
+				this.notice = 'Desktop control ended.';
+		} catch (error) {
+			if (!access.signal.aborted)
+				this.notice =
+					error instanceof Error ? error.message : String(error);
+		} finally {
+			if (this.#access === access) this.view_only();
+		}
+	}
+
 	async toggle_display() {
 		const video = this.#video;
 
@@ -257,6 +302,7 @@ export class Call {
 
 		try {
 			if (this.display) {
+				this.view_only();
 				stop(this.display);
 				this.display = undefined;
 				await video.sender.replaceTrack(null);
@@ -301,6 +347,7 @@ export class Call {
 	}
 
 	#stop_media() {
+		this.view_only();
 		this.#lifetime.abort();
 		stop(this.#microphone);
 		stop(this.display);
@@ -318,7 +365,7 @@ export class Call {
 		this.phase = 'Ending';
 		this.#stop_media();
 		// Let the final session.closed event drain without keeping capture open.
-		this.#timeout = window.setTimeout(
+		this.#ending = window.setTimeout(
 			() => this.close('Call ended without confirmation.'),
 			15_000,
 		);
@@ -328,7 +375,7 @@ export class Call {
 		if (this.phase === 'Ended') return;
 		this.phase = 'Ended';
 		this.notice = message;
-		window.clearTimeout(this.#timeout);
+		window.clearTimeout(this.#ending);
 		this.#stop_media();
 		this.#events?.close();
 		this.#peer?.close();

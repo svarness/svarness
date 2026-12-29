@@ -22,6 +22,7 @@ export type ExtensionHost = Partial<
 		| 'resume_conversation'
 	>
 > & {
+	theme?(): Theme;
 	side_view?(view: ExtensionView, signal: AbortSignal): void;
 	view_conversation?(
 		view?: Parameters<ExtensionContext['ui']['view_conversation']>[0],

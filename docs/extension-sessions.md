@@ -178,7 +178,9 @@ not a roster of another extension's children.
 
 - `scope.create(spec, tools?, ports?, bind?)` queues the task. Supply
   `name` and `task` in `spec`. Its optional `tools` selects tool
-  groups; the second argument adds extension tools.
+  groups; the second argument adds extension tools. Return false from
+  `spec.inherit_tool(name)` to omit an inherited extension tool from
+  this child without changing the parent's tools.
 - Your extension schedules `child.run()` for queued work. Read
   `child.status`, `child.report` and `child.error` after a turn. Send
   follow-ups with `child.deliver(text, mail?, receipt?, display?)`.

@@ -28,7 +28,7 @@
 <Scroll
 	{width}
 	marginLeft={indent}
-	flexShrink={0}
+	flexShrink={1}
 	scrollbar={{
 		thumb: theme.muted,
 		track: background,

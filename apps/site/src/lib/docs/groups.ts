@@ -69,7 +69,10 @@ export const doc_groups: readonly DocGroup<string>[] = [
 				title: 'Inspect code and data',
 				docs: ['git', 'sqlite-explorer'],
 			},
-			{ title: 'Connect tools', docs: ['desktop', 'mcp', 'lsp'] },
+			{
+				title: 'Connect tools',
+				docs: ['desktop', 'rex', 'mcp', 'lsp'],
+			},
 			{
 				title: 'Coordinate work',
 				docs: [

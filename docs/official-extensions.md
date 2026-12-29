@@ -2,8 +2,8 @@
 title: Official extensions you can install
 description:
   Choose and install extensions for Git, SQLite, voice calls, desktop
-  control, dictation, agents, shared rooms, questions, language
-  servers, MCP, sandboxes or replays.
+  control, Rex terminals, dictation, agents, shared rooms, questions,
+  language servers, MCP, sandboxes or replays.
 ---
 
 # Official extensions you can install
@@ -62,6 +62,16 @@ Install [Desktop](desktop.md): `@svarness/desktop`.
 
 Run `/desktop view` for screenshots or `/desktop start` to allow mouse
 and keyboard input too.
+
+## Rex: run commands in persistent terminals
+
+Install [Rex](rex.md): `@svarness/rex`.
+
+> Install Rex so I can run tests in a terminal pane and get the
+> result.
+
+With the local Rex server running, ask the agent to list your Rex
+sessions or start a command in a new pane.
 
 ## Ask User: choose from a list in chat
 

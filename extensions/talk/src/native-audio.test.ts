@@ -1,6 +1,5 @@
 import type { ExtensionToggle } from 'svarness';
 import * as v from 'valibot';
-import type { Attachments } from './provider.ts';
 import {
 	assert,
 	expect,
@@ -9,6 +8,7 @@ import {
 	vi,
 } from 'vite-plus/test';
 import { TalkInput } from './dictation.ts';
+import type { Attachments } from './provider.ts';
 import {
 	native_audio,
 	voice_transcript,
@@ -216,7 +216,7 @@ test('only the transcript prefix is withheld, including split tags and whitespac
 	expect(chunk(' four.')).toBeUndefined();
 });
 
-test('a tool-only round leaves the voice note open and a transcript can end a round', async () => {
+test('tool rounds keep the first transcript and stream only the answer', async () => {
 	const transform = voice_transcript();
 	const message = await voice_message();
 	const done = { ...message, assistant: '', final: true };
@@ -228,9 +228,21 @@ test('a tool-only round leaves the voice note open and a transcript can end a ro
 		assistant: '<transcript>Run the tests.</transcript>',
 		final: false,
 	});
-	expect(transform({ ...done, stream })).toEqual({
+	const first = transform({ ...done, stream });
+	expect(first).toEqual({ user: 'Run the tests.', assistant: '' });
+
+	const next = { ...message, ...first, stream: {}, final: false };
+	expect(
+		transform({
+			...next,
+			assistant: '<transcript>Run tests.</transcript>',
+		}),
+	).toEqual({ assistant: '' });
+	expect(
+		transform({ ...next, assistant: '\n\nAll passed.' }),
+	).toEqual({
 		user: 'Run the tests.',
-		assistant: '',
+		assistant: 'All passed.',
 	});
 });
 

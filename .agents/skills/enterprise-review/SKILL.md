@@ -26,7 +26,7 @@ description: Use when preparing enterprise security evidence, a workstation pilo
    upgrade, rollback, removal and the opt-in tool decision example.
    Compare enabled, disabled and removed states. Defaults and hooks do
    not enforce workstation policy. Follow
-   [harness design](../harness-design/SKILL.md) for proposed behaviour
+   [engineering](../engineering/SKILL.md) for proposed behaviour
    changes.
 5. Give a different reviewer the published instructions and
    [verified artefacts](../release/SKILL.md#verify-publication).

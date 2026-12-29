@@ -99,7 +99,6 @@ export default function desktop(
 	}
 
 	api.provide<DesktopControl>('desktop.control', {
-		version: 1,
 		async acquire(signal) {
 			signal.throwIfAborted();
 

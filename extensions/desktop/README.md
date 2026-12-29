@@ -59,11 +59,11 @@ screenshot to check the outcome.
 
 ## Control for another extension
 
-Desktop provides [desktop.control version 1](src/control.ts). A
-consumer such as Live looks up `api.provided('desktop.control')` at
-opt-in and checks for version 1 and an `acquire` function. Discovery
-alone starts nothing. Call `await provider.acquire(signal)` with a
-fresh signal for that grant, not the lifetime of the whole extension.
+Desktop provides [desktop.control](src/control.ts). A consumer such as
+Live looks up `api.provided('desktop.control')` at opt-in and checks
+for an `acquire` function. Discovery alone starts nothing. Call
+`await provider.acquire(signal)` with a fresh signal for that grant,
+not the lifetime of the whole extension.
 
 - Desktop waits for the helper to confirm access. With Desktop off,
   only the requesting extension receives tools. An active
@@ -82,10 +82,7 @@ fresh signal for that grant, not the lifetime of the whole extension.
 Live owns explicit user consent, revocation on hang-up or sharing end,
 and excluding inherited Desktop tools from its delegates. Browser
 video is not consent to native access, which can span all monitors on
-Windows. Live must use fresh native screenshots for targeting, reject
-control characters in drafts and require a separate request for Enter.
-Desktop itself still accepts tabs and newlines. Never retry uncertain
-input.
+Windows. Desktop accepts tabs and newlines.
 
 ## Use another helper
 

@@ -4,7 +4,6 @@ import type { Desktop } from './session.ts';
 import { desktop_tools } from './tools.ts';
 
 export type DesktopControl = {
-	version: 1;
 	acquire(signal: AbortSignal): Promise<{
 		tools: readonly ExtensionTool[];
 		signal: AbortSignal;

@@ -103,7 +103,7 @@ export function prompt_sections(parts: PromptParts): PromptSection[] {
 		{
 			name: 'Widgets',
 			text: parts.widgets
-				? 'To keep an eye on something that changes (a file, git status or usage), pin it with watch; it updates live in your reply, and pin moves it beside the conversation so it stays visible. Use read_widget to read its current value instead of running a tool again, and unwatch when it is no longer useful. '
+				? 'During a reply, watch starts an inline live widget. Use pin to keep it beside the conversation while scrolling and read_widget to get its current value. '
 				: '',
 		},
 		{

@@ -75,7 +75,7 @@ test('bad arguments and a failing store are errors, not searches', () => {
 	expect(text(failed)).not.toContain('secret');
 });
 
-test('the tool and its prompt line are offered only with a recall port', async () => {
+test('earlier sessions are searchable only with a recall port', async () => {
 	const ask = async (recall?: RecallPort) => {
 		const { requests } = await tool_reply('Done.', { recall });
 
@@ -84,10 +84,9 @@ test('the tool and its prompt line are offered only with a recall port', async (
 
 	const without = await ask();
 	expect(without.tools).toBeUndefined();
-	expect(without.systemPrompt).not.toContain('search_sessions');
 	const withit = await ask({ search: () => [] });
 	expect(withit.tools?.map((t) => t.name)).toEqual([
 		'search_sessions',
 	]);
-	expect(withit.systemPrompt).toContain('search_sessions');
+	expect(withit.systemPrompt).toBe(without.systemPrompt);
 });

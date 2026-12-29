@@ -22,7 +22,7 @@ const args_schema = v.strictObject({
 export const recall_tools = [
 	define_tool(
 		recall_tool_name,
-		"Search the user's earlier sessions in this workspace for a decision, fix or explanation, before working it out again. Every word must appear in the same message. Returns matching excerpts with session title, date and turn. The current session is not searched.",
+		'Search earlier sessions in this workspace when the request depends on past work or decisions. Every word must appear in the same message. Returns matching excerpts with session title, date and turn. The current session is not searched.',
 		{
 			query: {
 				type: 'string',

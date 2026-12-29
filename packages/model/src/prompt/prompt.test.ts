@@ -46,7 +46,6 @@ test('workflow guidance needs the docs tool and a writable local session, not a 
 			context: false,
 			widgets: false,
 			views: false,
-			recall: false,
 		}).find((s) => s.name === 'Workflows')?.text;
 
 	expect(hint(true, true, true)).toBeUndefined();

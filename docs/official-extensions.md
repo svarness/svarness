@@ -1,9 +1,9 @@
 ---
 title: Official extensions you can install
 description:
-  Choose and install extensions for Git, SQLite, voice input, agents,
-  shared rooms, questions, language servers, MCP, sandboxes or
-  replays.
+  Choose and install extensions for Git, SQLite, voice calls, desktop
+  control, dictation, agents, shared rooms, questions, language
+  servers, MCP, sandboxes or replays.
 ---
 
 # Official extensions you can install
@@ -44,6 +44,24 @@ Install [Talk](talk.md): `@svarness/talk`.
 
 Run `/talk setup` to choose dictation for an editable draft or native
 audio to send a voice note. Hold Space to record.
+
+## Live: talk and share your screen
+
+Install [Live](live.md): `@svarness/live`.
+
+> Install Live so I can talk to an agent while sharing my screen.
+
+Run `/live setup` to save your OpenAI API key, then `/live` to open
+the call page.
+
+## Desktop: share screenshots and control
+
+Install [Desktop](desktop.md): `@svarness/desktop`.
+
+> Install Desktop so an agent can inspect my screen.
+
+Run `/desktop view` for screenshots or `/desktop start` to allow mouse
+and keyboard input too.
 
 ## Ask User: choose from a list in chat
 

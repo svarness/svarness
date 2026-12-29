@@ -7,7 +7,6 @@ import type {
 	TraceRun,
 	TraceSpan,
 	TraceSpanDetail,
-	UsageSummary,
 } from '@svarness/domain';
 import { revision_reader, type Database } from '@svarness/sqlite';
 import * as v from 'valibot';
@@ -337,38 +336,11 @@ export function trace_reader(
 ) {
 	const revision = revision_reader(db);
 
-	// A pinned widget needs the current run, not a waterfall of every prior turn.
-	const usage = db.prepare<
-		NonNullable<UsageSummary['active']>,
-		[string, string, string, number]
-	>(`
-		SELECT count(*) FILTER (WHERE type = 'request') AS requests,
-			coalesce(sum(input_tokens), 0) AS input_tokens,
-			coalesce(sum(output_tokens), 0) AS output_tokens,
-			coalesce(sum(cost_usd), 0) AS cost_usd
-		FROM events WHERE turn_id = ?1 AND workspace = ?2 AND session_id = ?3
-		HAVING count(*) > 0 AND NOT EXISTS (
-			SELECT 1 FROM events WHERE workspace = ?2 AND session_id = ?3 LIMIT 1 OFFSET ?4
-		)`);
-
 	return {
 		revision() {
 			flush();
 
 			return revision();
-		},
-		active_usage(where: Where) {
-			const run = active(where);
-
-			if (!run) return;
-			flush();
-
-			return usage.get(
-				run,
-				where.workspace,
-				where.session_id,
-				max_trace_events,
-			);
 		},
 		current_request_run(
 			workspace: string,

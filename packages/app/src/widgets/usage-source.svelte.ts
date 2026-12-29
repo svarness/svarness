@@ -1,5 +1,5 @@
 import type { Conversation } from '@svarness/core';
-import type { WidgetSource, WidgetValue } from '@svarness/domain';
+import type { WidgetSource } from '@svarness/domain';
 import {
 	scope_label,
 	usage_totals_text,
@@ -15,7 +15,7 @@ export function create_usage_source(
 	return {
 		name: 'usage',
 		description:
-			'Token, request, tool-call and cost totals. Session usage includes recorded requests from the running turn.',
+			'Token, request, tool-call and cost totals, refreshed after each turn.',
 		args: {
 			scope: {
 				type: 'string',
@@ -29,33 +29,28 @@ export function create_usage_source(
 					text: 'scope must be session or workspace.',
 				});
 
-			const read = (): WidgetValue => {
+			const read = () => {
 				try {
-					const report = services.usage(scope, 'totals');
-					const { totals, active } = report;
-
-					return {
+					const { totals } = services.usage(scope, 'totals');
+					emit({
 						status: 'ok',
-						text: `${scope_label(scope)}: ${usage_totals_text(report)}`,
-						data: { scope, totals, active },
-					};
+						text: `${scope_label(scope)}: ${usage_totals_text(totals)}`,
+						data: { scope, totals },
+					});
 				} catch {
-					return { status: 'error', text: usage_unavailable };
+					emit({ status: 'error', text: usage_unavailable });
 				}
 			};
 
 			const stop = $effect.root(() => {
-				if (chat.phase !== 'idle') emit(read());
+				if (chat.phase !== 'idle') read();
 
 				const idle_count = $derived(
 					chat.phase === 'idle' ? chat.messages.length : undefined,
 				);
 
 				$effect(() => {
-					if (idle_count === undefined && scope === 'workspace')
-						return;
-					const value = read();
-					untrack(() => emit(value));
+					if (idle_count !== undefined) untrack(read);
 				});
 			});
 

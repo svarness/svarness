@@ -60,7 +60,6 @@ export function open_history(db: Database) {
 		saved_agent: agents.identity,
 		hide_agent: agents.hide,
 		agents: agents.list,
-		agent_descendants: agents.descendants,
 		remove: agents.remove,
 		set_title: titles.set,
 		title: titles.get,

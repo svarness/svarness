@@ -19,20 +19,6 @@ export function open_agents(db: Database, save: SaveTranscript) {
 	>(`SELECT id, agent_name AS name, title, updated, panel_hidden, agent_call AS call FROM sessions
 		WHERE workspace = ? AND agent_of = ? ORDER BY rowid`);
 
-	const descendants = db.prepare<
-		Pick<AgentSummary, 'id' | 'name'>,
-		[string, string]
-	>(
-		`WITH RECURSIVE tree(id) AS (
-			VALUES (?2)
-			UNION
-			SELECT s.id FROM sessions s JOIN tree ON s.agent_of = tree.id
-			WHERE s.workspace = ?1
-		)
-		SELECT id, agent_name AS name FROM sessions
-		WHERE workspace = ?1 AND id IN tree AND id <> ?2 ORDER BY rowid`,
-	);
-
 	const hide = db.prepare(`UPDATE sessions SET panel_hidden = 1
 		WHERE workspace = ? AND agent_of = ? AND id = ?`);
 
@@ -95,8 +81,6 @@ export function open_agents(db: Database, save: SaveTranscript) {
 				? { parent: row.agent_of, name: row.agent_name }
 				: undefined;
 		},
-		descendants: (workspace: string, coordinator: string) =>
-			descendants.all(workspace, coordinator),
 		list: (workspace: string, coordinator: string) =>
 			of_session.all(workspace, coordinator),
 		hide: (workspace: string, coordinator: string, id: string) =>

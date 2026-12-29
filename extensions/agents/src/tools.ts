@@ -346,7 +346,7 @@ const spawn_tool = (team: Team, choices: string | undefined) =>
 const wait_tool = (team: Team) =>
 	checked_tool(
 		team_tool_names.wait,
-		`Wait for an agent's message, question or result only if you must act on it in the current turn. If you're just waiting for a reply, end your turn. The reply starts a new turn automatically. Returns empty at the timeout or when the selected agents and their workers have no pending work. Messages it returns are not delivered again.`,
+		`Wait for mail you need in this turn. Otherwise end your turn; replies start a new one automatically. Returns agent status with messages, or "No team message" on timeout or when the selected agents and their workers have no pending work. Returned messages aren't delivered again.`,
 		{
 			properties: {
 				names: {

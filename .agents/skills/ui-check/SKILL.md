@@ -43,7 +43,7 @@ verify each button's `aria-keyshortcuts` matches the key that works.
 
 If both interfaces show a figure, compare it for the same recorded
 input. Check the underlying contract or calculation, not identical
-phrasing or layout (`.agents/skills/one-source/SKILL.md`).
+phrasing or layout.
 
 ## Website pages
 

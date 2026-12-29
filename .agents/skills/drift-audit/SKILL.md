@@ -6,9 +6,9 @@ description: Use when reviewing a large feature for drift or when asked to find 
 
 # Finding drift
 
-Look for facts or decisions maintained independently in several places
-(`.agents/skills/one-source/SKILL.md`). Identical labels alone do not
-establish a shared rule. Report first; fix what the user picks.
+Look for facts or decisions maintained independently in several
+places. Identical labels alone do not establish a shared rule. Report
+first; fix what the user picks.
 
 Check `tools/checks/boundaries.ts` and `tools/checks/review.ts` for
 scope. Look for equivalent logic under different names and conflicting

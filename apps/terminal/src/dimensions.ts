@@ -1,17 +1,9 @@
 import { TerminalDimensions } from 'opentui-svelte';
 import { getContext, setContext } from 'svelte';
 
-const key = Symbol('terminal-dimensions');
-
-export function provide_dimensions(): TerminalDimensions {
-	const dimensions = new TerminalDimensions();
-
-	setContext(key, dimensions);
-
-	return dimensions;
-}
-
 const pin_space = Symbol('pin-space');
+
+export const use_dimensions = () => new TerminalDimensions();
 
 export function reserve_pin_space(width: () => number) {
 	setContext(pin_space, width);
@@ -26,10 +18,3 @@ export function use_chat_width() {
 
 export const composer_gap = (height: number) =>
 	height >= 24 ? 1 : 0;
-
-export function use_dimensions(): TerminalDimensions {
-	return (
-		getContext<TerminalDimensions | undefined>(key) ??
-		new TerminalDimensions()
-	);
-}

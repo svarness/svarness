@@ -48,7 +48,7 @@
 	import ComposerPanes from './composer/panes.svelte';
 	import { composer_tools } from './composer/tools.svelte.ts';
 	import { use_notifications } from './desktop-notifications.ts';
-	import { composer_gap, provide_dimensions } from './dimensions.ts';
+	import { composer_gap, use_dimensions } from './dimensions.ts';
 	import { provide_ui_contexts } from './directive-data.ts';
 	import { use_composer } from './extensions/composer.ts';
 	import { offline_extensions } from './extensions/index.ts';
@@ -234,7 +234,7 @@
 		view: panel instanceof Object ? panel.view : undefined,
 	}));
 
-	const dimensions = provide_dimensions();
+	const dimensions = use_dimensions();
 	const pinned = $derived(chat.pinned);
 
 	let trace_pinned = $state(false);

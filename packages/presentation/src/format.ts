@@ -6,6 +6,7 @@ import type {
 	SideUsage,
 	Telemetry,
 	UsageScope,
+	UsageSummary,
 	UsageTotals,
 } from '@svarness/domain';
 
@@ -123,11 +124,17 @@ export function stats_text(...groups: (string | undefined)[][]) {
 		.join('  │  ');
 }
 
-export function usage_totals_text(t: ShownTotals) {
-	return stats_text(
+export function usage_totals_text({
+	totals: t,
+	active,
+}: {
+	totals: ShownTotals;
+	active?: UsageSummary['active'];
+}) {
+	const saved = stats_text(
 		[
 			`${t.turns} ${t.turns === 1 ? 'turn' : 'turns'}`,
-			requests_text(t.requests),
+			active ? undefined : requests_text(t.requests),
 			`${t.tools} tool ${t.tools === 1 ? 'call' : 'calls'}` +
 				(t.tool_errors ? ` (${t.tool_errors} failed)` : ''),
 		],
@@ -135,6 +142,24 @@ export function usage_totals_text(t: ShownTotals) {
 		[
 			t.cost_usd ? money(t.cost_usd) : undefined,
 			seconds(t.duration_ms),
+		],
+	);
+
+	if (active === undefined) return saved;
+
+	if (active === null)
+		return `Saved: ${saved}  │  Active usage unknown`;
+
+	return stats_text(
+		[
+			requests_text(t.requests + active.requests),
+			`(${t.requests} saved + ${active.requests} active)`,
+		],
+		['Saved:', saved],
+		[
+			'Active:',
+			tokens_text(active.input_tokens, active.output_tokens),
+			active.cost_usd ? money(active.cost_usd) : undefined,
 		],
 	);
 }

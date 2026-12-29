@@ -497,7 +497,7 @@ export function bind_session_services(
 			return draft;
 		},
 		...tool_services(tools, controller.signal),
-		...session_reports(stores, workspace, current, flush),
+		...session_reports(stores, workspace, current, flush, chat),
 	};
 
 	return {

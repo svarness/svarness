@@ -41,13 +41,8 @@ export function usage_notice(
 	>,
 	messages: readonly ChatMessage[] = [],
 ): NoticeLine[] {
-	const {
-		totals,
-		tools,
-		side,
-		agents,
-		models = [],
-	} = services.usage('session', 'by_model');
+	const report = services.usage('session', 'by_model');
+	const { totals, tools, side, agents, models = [] } = report;
 
 	const last = last_request(messages);
 	const meter = last && context_meter(messages, last);
@@ -56,7 +51,7 @@ export function usage_notice(
 	const lines: NoticeLine[] = [
 		[
 			{ text: scope_label('session'), role: 'heading' },
-			{ text: `: ${usage_totals_text(totals)}` },
+			{ text: `: ${usage_totals_text(report)}` },
 		],
 	];
 
@@ -173,7 +168,7 @@ function workspace_details({
 	side,
 	tools,
 }: UsageSummary): NoticeLine {
-	const rows = [usage_totals_text(totals)];
+	const rows = [usage_totals_text({ totals })];
 
 	if (side) rows.push(`Side requests: ${side_usage_text(side)}`);
 

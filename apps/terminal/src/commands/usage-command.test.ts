@@ -1,6 +1,9 @@
 import { open_test_session } from '@svarness/app/test/session';
 import { usage_notice } from '@svarness/app/usage-text';
 import { create_usage_source } from '@svarness/app/widgets/usage-source.svelte';
+import type { ChatModel } from '@svarness/domain';
+import { observe_model } from '@svarness/observability';
+import { request_event } from '@svarness/observability/testing';
 import { notice_text, themes } from '@svarness/presentation';
 import { testRender } from 'opentui-svelte';
 import { flushSync } from 'svelte';
@@ -29,31 +32,123 @@ const usage = () => ({
 const summary =
 	'This session: 1 turn  1 request  1 tool call (1 failed)  │  ↑1.2k  ↓50  │  $0.01  2.0s';
 
-test('a usage widget started mid-reply reads immediately and refreshes only at idle', () => {
-	const { chat, sources, close } = open_test_session();
-	onTestFinished(close);
-	const read = vi.fn(usage);
-	sources.push(create_usage_source(chat, { usage: read }));
+test('a widget started mid-reply shows unknown usage until the active run is available', () => {
+	const { chat, sources, close, session, stores } =
+		open_test_session();
 
+	onTestFinished(close);
+	const { services } = session;
+	sources.push(create_usage_source(chat, services));
 	chat.phase = 'replying';
 	const widget = chat.watch('usage');
-	expect(widget.value).toEqual({
-		status: 'ok',
-		text: summary,
-		data: { scope: 'session', totals },
-	});
+	expect(widget.value.text).toContain('Active usage unknown');
+
+	const where = {
+		workspace: '/project',
+		session_id: services.current_session(),
+	};
+
+	const log = stores.observability;
+	log.record(where, 0, request_event(1, 2));
+	log.end_turn(where);
+	log.record(where, 0, request_event(3, 4));
 	flushSync();
+	expect(widget.value.text).toContain('0 saved + 1 active');
+	log.end_turn(where);
+	expect(services.usage('session').active).toBeNull();
 	chat.phase = 'checking';
 	flushSync();
-	expect(read).toHaveBeenCalledTimes(1);
-	chat.phase = 'idle';
-	flushSync();
-	expect(read).toHaveBeenCalledTimes(2);
-
-	const started_idle = chat.watch('usage');
-	flushSync();
-	expect(started_idle.value).toEqual(widget.value);
+	expect(widget.value.text).not.toMatch(/active/i);
 });
+
+for (const width of [44, 110]) {
+	test(`recorded requests update the pinned widget and directive at ${width} columns`, async () => {
+		let model: ChatModel;
+
+		const s = open_test_session({
+			reply: (input) => model.reply(input),
+		});
+
+		onTestFinished(s.close);
+		const { chat, stores, session, sources } = s;
+		const { services } = session;
+		const finish = Promise.withResolvers<void>();
+		let record!: () => void;
+		model = observe_model(
+			{
+				async reply({ on_event, messages }) {
+					on_event({
+						type: 'text',
+						delta: '::usage(scope=session)\n',
+					});
+					record = () =>
+						on_event(
+							request_event(1, 2, {
+								input_tokens: 100,
+								output_tokens: 10,
+								cost_usd: 0.25,
+							}),
+						);
+
+					if (messages.length === 1) record();
+					else await finish.promise;
+				},
+			},
+			stores,
+			{
+				workspace: '/project',
+				session: () => services.current_session(),
+				messages: () => chat.messages,
+			},
+		);
+		const id = services.current_session();
+		await chat.send('first');
+		services.new_session();
+		services.resume_session(id);
+		sources.push(create_usage_source(chat, services));
+		const widget = chat.watch('usage');
+
+		const ui = await render_app(chat, {
+			width,
+			height: 44,
+			services,
+		});
+
+		const reply = chat.send('next');
+		expect(services.usage('session').active).toBeNull();
+
+		for (const n of [1, 2]) {
+			record();
+			flushSync();
+			const split = `1 saved + ${n} active`;
+			expect(widget.value.text).toContain(split);
+			expect(widget.value.data).toMatchObject({
+				totals: { requests: 1 },
+				active: {
+					requests: n,
+					input_tokens: 100 * n,
+					output_tokens: 10 * n,
+					cost_usd: n * 0.25,
+				},
+			});
+			expect(notice_text(usage_notice(services))).toContain(split);
+			expect(services.usage('workspace').totals.requests).toBe(1);
+			await ui.renderOnce();
+			const frame = ui.captureCharFrame().replace(/[│\s]+/g, ' ');
+			expect(frame.split(split).length).toBeGreaterThanOrEqual(3);
+		}
+
+		finish.resolve();
+		await reply;
+		flushSync();
+		expect(widget.value.text).toContain('3 requests');
+		expect(widget.value.text).not.toMatch(/active/i);
+		expect(services.usage('session').totals).toMatchObject({
+			requests: 3,
+			cost_usd: 0.75,
+		});
+	});
+}
 
 test('the usage directive reads once, the live and restored widgets render their own readings', async () => {
 	const s = open_test_session({

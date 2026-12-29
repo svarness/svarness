@@ -2,7 +2,11 @@ import type { ReplyEvent } from '@svarness/domain';
 import { open_database } from '@svarness/sqlite';
 import { expect, test } from 'vite-plus/test';
 import { open_observability } from './index.ts';
-import { session_trace, span_detail } from './trace.ts';
+import {
+	max_trace_events,
+	session_trace,
+	span_detail,
+} from './trace.ts';
 
 import {
 	request_event,
@@ -277,6 +281,20 @@ test('a session opens from any workspace, and an unknown id is empty', () => {
 	expect(none.workspace).toBeNull();
 	expect(none.started_at).toBeNull();
 	expect(none.last_event).toBe(0);
+});
+
+test('active usage is unavailable once the session trace is capped', () => {
+	const { store } = open();
+
+	for (let i = 0; i < max_trace_events; i++)
+		store.record(where, 0, request(i, i + 1));
+	expect(store.active_usage(where)?.requests).toBe(max_trace_events);
+	store.record(
+		where,
+		0,
+		request(max_trace_events, max_trace_events + 1),
+	);
+	expect(store.active_usage(where)).toBeUndefined();
 });
 
 test('keeps the newest events when the trace is capped', () => {

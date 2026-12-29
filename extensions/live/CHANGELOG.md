@@ -4,6 +4,9 @@
 
 ### Minor Changes
 
+- Follow the terminal theme and offer optional desktop control while
+  sharing. Installing Live also installs Desktop if needed.
+
 - 63ac32f: Choose a voice, speaking speed, reply timing, volume, tone
   and accent in F2 → Extensions → Live. Saved preferences apply to the
   next call.

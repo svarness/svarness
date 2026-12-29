@@ -58,6 +58,9 @@
 	},
 	"svarness": {
 		"displayName": "Live",
+		"companions": [
+			"npm:@svarness/desktop"
+		],
 		"image": "https://svarness.com/og/extension-live.png",
 		"extensions": [
 			"./dist/extension.mjs"

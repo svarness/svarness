@@ -8,7 +8,7 @@ async function browser(
 		Partial<LiveBackend>,
 ) {
 	const server = await listen(
-		{ watch_theme: vi.fn(), ...backend },
+		{ watch_theme: vi.fn(), acquire: vi.fn(), ...backend },
 		new URL('../client/', import.meta.url),
 	);
 
@@ -19,7 +19,9 @@ async function browser(
 
 	const post = (
 		path: string,
-		body: { sdp: string } | { task: string; delegation_id: string },
+		body?:
+			| { sdp: string }
+			| { task: string; delegation_id: string; control?: string },
 		origin = url.origin,
 	) =>
 		fetch(new URL(path, url), {
@@ -148,6 +150,53 @@ test('answers outlive their HTTP request, but never cross into a new call', asyn
 	await second.cancel();
 });
 
+test('only the current control request lends tools, and hangup releases them', async () => {
+	const release = vi.fn(async () => {});
+
+	const tools = [
+		{
+			name: 'desktop_drag',
+			description: '',
+			parameters: {},
+			run: vi.fn(),
+		},
+	];
+
+	const { connect, post } = await browser({
+		exchange: async () => 'answer',
+		acquire: async (signal) => ({ signal, tools, release }),
+		delegate: async (_, __, route) => route.tools?.[0].name ?? 'view',
+	});
+
+	const events = await connect();
+	expect((await post('/control')).status).toBe(409);
+	await post('/session', { sdp: 'offer' });
+
+	const ask = async (control?: string) =>
+		(
+			await post('/delegate', {
+				task: 'Drag',
+				delegation_id: 'a',
+				control,
+			})
+		).json();
+
+	expect(await ask()).toEqual({ text: 'view' });
+	const first = await post('/control');
+	const id = first.headers.get('X-Control')!;
+	expect(await ask(id)).toEqual({ text: 'desktop_drag' });
+	await first.body!.cancel();
+	await expect.poll(() => release.mock.calls.length).toBe(1);
+	const second = await post('/control');
+	expect(await ask(id)).toEqual({ text: 'view' });
+	expect(await ask(second.headers.get('X-Control')!)).toEqual({
+		text: 'desktop_drag',
+	});
+	await events.body!.cancel();
+	await second.text();
+	expect(release).toHaveBeenCalledTimes(2);
+});
+
 test('theme subscription follows the authenticated page independently of calls', async () => {
 	const stop = vi.fn();
 	const watch_theme = vi.fn(() => stop);
@@ -188,7 +237,7 @@ test('host shutdown disconnects the browser and cancels a pending exchange', asy
 	);
 
 	const signal = await started.promise;
-	server.stop();
+	await server.stop();
 	await Promise.all([done, request]);
 	expect(signal.aborted).toBe(true);
 });

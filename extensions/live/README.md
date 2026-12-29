@@ -12,7 +12,10 @@ svarness install npm:@svarness/live
 ```
 
 In an open session, run `/reload`, then `/extensions` to check that
-Live is loaded.
+Live is loaded. Live follows the current terminal theme. Installation
+includes the
+[Desktop extension](https://github.com/svarness/svarness/tree/main/extensions/desktop)
+for optional control. Voice and sharing work without Desktop.
 
 ## Start a call
 
@@ -41,6 +44,18 @@ your Svarness `/login` credentials.
 `/live forget` stops Live and removes its key from the Svarness
 extension secret store. It doesn't change your environment or `/login`
 credentials.
+
+## Desktop control
+
+Sharing starts in _View only_. Choose _Allow control_ and approve any
+system prompt. Control can reach beyond the shared window. The agent
+can use native screenshots, move the pointer, click, drag, scroll,
+type and press keys. You can ask to type and send in one request.
+Verify the result in the application.
+
+Choose _View only_, stop sharing or end the call to release control.
+Live can borrow an existing `/desktop start` session without stopping
+it, but cannot upgrade `/desktop view`.
 
 ## Voice preferences
 

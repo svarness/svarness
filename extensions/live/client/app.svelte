@@ -70,7 +70,7 @@
 			{#if live && call}
 				<span role="status" class="text-muted-foreground">
 					{call.muted || call.mute_request ? 'Mic muted' : 'Mic on'} ·
-					{call.display ? 'Sharing display' : 'Display off'}
+					{call.display ? call.mode : 'Display off'}
 				</span>
 			{:else if token && (!call || call.phase === 'Ended')}
 				<Button onclick={start} class="text-primary">
@@ -109,6 +109,20 @@
 							<ScreenShare aria-hidden="true" /> Share display
 						{/if}
 					</Button>
+					{#if call.display}
+						{#if call.mode === 'View only'}
+							<Button
+								disabled={call.choosing}
+								onclick={() => call?.allow_control(token)}
+							>
+								Allow control
+							</Button>
+						{:else}
+							<Button onclick={() => call?.view_only()}>
+								View only
+							</Button>
+						{/if}
+					{/if}
 				{/if}
 				<Button
 					class="ms-auto text-destructive"
@@ -122,6 +136,10 @@
 			{#if live && !call.can_share}
 				<p>Display sharing is unavailable for this call.</p>
 			{:else if call.display}
+				<p>
+					Control lets the agent see and interact with the desktop
+					beyond the shared window.
+				</p>
 				<video
 					muted
 					autoplay

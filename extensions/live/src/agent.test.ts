@@ -43,12 +43,13 @@ test('independent children inherit the model, stop on abort and drain on complet
 	await expect(interrupted).rejects.toThrow(/abort/i);
 	expect(stop).toHaveBeenCalledOnce();
 	expect(finish).toHaveBeenCalledOnce();
-	expect(children.map((child) => child.task)).toEqual([
-		'Check',
-		'Explain',
-	]);
+	expect(
+		children.map((child) => child.task.split('\n').at(-1)),
+	).toEqual(['Check', 'Explain']);
 	expect(children[0].name).not.toBe(children[1].name);
 	expect(children[0].model).toBeUndefined();
+	expect(children[0].inherit_tool?.('desktop_click')).toBe(false);
+	expect(children[0].inherit_tool?.('session_send')).toBe(true);
 	expect(delivered).not.toHaveBeenCalled();
 	closing.resolve();
 	await expect(answer).resolves.toBe('Done');

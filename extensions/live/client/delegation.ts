@@ -15,6 +15,7 @@ type Task = { answer: string; replies?: string[] };
 
 type Options = {
 	token: string;
+	control?: () => string | undefined;
 	send: (event: ClientEvent) => void;
 	status: (message: string) => void;
 	signal: AbortSignal;
@@ -36,6 +37,7 @@ function* commentary(text: string) {
 
 export function create_delegation({
 	token,
+	control,
 	send,
 	status,
 	signal,
@@ -133,7 +135,11 @@ export function create_delegation({
 					Authorization: `Bearer ${token}`,
 					'Content-Type': 'application/json',
 				},
-				body: JSON.stringify({ delegation_id: id, task }),
+				body: JSON.stringify({
+					delegation_id: id,
+					task,
+					control: control?.(),
+				}),
 				signal,
 			});
 

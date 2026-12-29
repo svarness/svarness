@@ -38,6 +38,19 @@ svarness -e "$PWD/extensions/live/dist/extension.mjs"
 extension secret store. It doesn't change your environment or `/login`
 credentials.
 
+## Voice preferences
+
+Open F2 → Extensions → Live to choose a
+[voice](https://developers.openai.com/api/docs/guides/live-conversations#voice-options),
+adjust output volume or describe a preferred accent and tone. Changes
+apply to the next call. You can leave the browser page open.
+
+- _Speaking speed_ asks Live to speak slowly, normally, fast or very
+  fast. It guides delivery rather than changing playback speed by a
+  fixed amount. You can also ask Live to change pace during a call.
+- _Reply timing_ controls how soon Live answers when you pause. Choose
+  _Wait longer_ if it cuts you off.
+
 ## Talk to open sessions
 
 Try “Which Svarness sessions are open?” or “Ask the desktop session

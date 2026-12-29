@@ -1,5 +1,6 @@
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { exchange } from './openai.ts';
+import { register_preferences } from './preferences.ts';
 import { listen, type LiveBackend } from './server.ts';
 
 async function browser(backend: LiveBackend) {
@@ -185,7 +186,19 @@ test('OpenAI receives client delegation and the offer; the browser only gets SDP
 
 	vi.stubGlobal('fetch', send);
 	const signal = new AbortController().signal;
-	expect(await exchange('test-key', 'offer', signal)).toBe('answer');
+	const saved = new Map<string, string | number>();
+
+	const preferences = register_preferences({
+		register_settings_group: vi.fn(),
+		register_setting: vi.fn(
+			(field) => () => saved.get(field.key) ?? field.default,
+		),
+	});
+
+	const start = () =>
+		exchange('test-key', 'offer', signal, preferences());
+
+	expect(await start()).toBe('answer');
 	const [url, options] = send.mock.calls[0];
 	expect(url).toBe('https://api.openai.com/v1/live/sessions');
 	expect(options.headers).toMatchObject({
@@ -194,14 +207,36 @@ test('OpenAI receives client delegation and the offer; the browser only gets SDP
 	expect(await new Response(options.body).json()).toMatchObject({
 		session: {
 			model: 'gpt-live-1.2',
+			audio: { output: { voice: 'marin', gain_db: 0 } },
+			speech_eagerness: 'medium',
 			delegation: { type: 'client' },
 		},
 		transport: { type: 'webrtc', sdp: 'offer' },
 	});
+
+	saved.set('voice', 'halo');
+	saved.set('speed', 'Fast');
+	saved.set('timing', 'low');
+	saved.set('gain_db', -3);
+	saved.set('accent', 'Scottish');
+	saved.set('tone', 'Calm and direct');
+	await start();
+
+	const { session } = await new Response(
+		send.mock.calls[1][1].body,
+	).json();
+
+	expect(session.audio.output).toEqual({
+		voice: 'halo',
+		gain_db: -3,
+	});
+	expect(session.speech_eagerness).toBe('low');
+	expect(session.instructions).toContain('brisk');
+	expect(session.instructions).toContain('Scottish');
+	expect(session.instructions).toContain('Calm and direct');
+
 	send.mockResolvedValueOnce(
 		new Response('sensitive provider error', { status: 401 }),
 	);
-	await expect(exchange('test-key', 'offer', signal)).rejects.toThrow(
-		/HTTP 401/,
-	);
+	await expect(start()).rejects.toThrow(/HTTP 401/);
 });

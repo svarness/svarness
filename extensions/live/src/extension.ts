@@ -1,6 +1,7 @@
 import type { HarnessApi } from 'svarness';
 import { delegate } from './agent.ts';
 import { exchange } from './openai.ts';
+import { register_preferences } from './preferences.ts';
 import { create_replies } from './replies.ts';
 import { listen } from './server.ts';
 
@@ -13,12 +14,15 @@ export default function live(
 		| 'on'
 		| 'open_url'
 		| 'register_command'
+		| 'register_setting'
+		| 'register_settings_group'
 		| 'conversations'
 		| 'provide'
 		| 'register_tool_source'
 		| 'invalidate'
 	>,
 ) {
+	const preferences = register_preferences(api);
 	const replies = create_replies(api);
 	let server: Awaited<ReturnType<typeof listen>> | undefined;
 
@@ -86,7 +90,8 @@ export default function live(
 			stop();
 
 			const local = await listen({
-				exchange: (sdp, signal) => exchange(key, sdp, signal),
+				exchange: (sdp, signal) =>
+					exchange(key, sdp, signal, preferences()),
 				delegate: (task, signal, route) =>
 					delegate(
 						api,

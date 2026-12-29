@@ -368,6 +368,15 @@ test.each([48, 120])(
 		keys.pressEnter();
 		await wait('‹ Off ›');
 		expect(new Settings(store).desktop_notifications).toBe('off');
+		keys.pressArrow('down');
+		expect(await wait('› Show in notifications')).toContain(
+			'‹ Status ›',
+		);
+		keys.pressEnter();
+		await wait('‹ Session ›');
+		keys.pressEnter();
+		await wait('‹ Preview ›');
+		expect(new Settings(store).notification_detail).toBe('preview');
 	},
 );
 

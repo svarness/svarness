@@ -1,5 +1,12 @@
 # @svarness/collaboration
 
+## 0.4.6
+
+### Patch Changes
+
+- 4ce7c8b: Show the saved post text when a room view contains invalid
+  error metadata.
+
 ## 0.4.5
 
 ### Patch Changes

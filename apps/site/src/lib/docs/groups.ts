@@ -61,12 +61,15 @@ export const doc_groups: readonly DocGroup<string>[] = [
 				title: 'Choose and install',
 				docs: ['official-extensions', 'installing-extensions'],
 			},
-			{ title: 'Talk to the model', docs: ['talk', 'ask-user'] },
+			{
+				title: 'Talk to the model',
+				docs: ['talk', 'live', 'ask-user'],
+			},
 			{
 				title: 'Inspect code and data',
 				docs: ['git', 'sqlite-explorer'],
 			},
-			{ title: 'Connect tools', docs: ['mcp', 'lsp'] },
+			{ title: 'Connect tools', docs: ['desktop', 'mcp', 'lsp'] },
 			{
 				title: 'Coordinate work',
 				docs: [

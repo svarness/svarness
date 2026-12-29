@@ -376,6 +376,11 @@ The install command still uses the npm package name. Optional
 `svarness.image` and `svarness.video` fields take HTTPS preview URLs.
 With both, the image is the video poster.
 
+To install another extension alongside yours, list npm specs in
+`svarness.companions`, for example `["npm:@example/screen"]`. Each
+package loads independently. Use `api.provided` to discover what is
+available, including when a companion is disabled or unavailable.
+
 ## Ship skills with an extension
 
 Call `api.register_skills` during setup, once per directory:

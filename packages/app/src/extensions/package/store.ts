@@ -29,6 +29,8 @@ const installation_record = v.pipe(
 		name: v.string(),
 		version: v.string(),
 		pinned: v.boolean(),
+		automatic: v.optional(v.boolean()),
+		companions: v.optional(v.array(v.string())),
 		directory: v.string(),
 	}),
 );
@@ -82,6 +84,7 @@ const extension_manifest = v.pipe(
 		svarness: v.object({
 			displayName: v.fallback(v.optional(v.string()), undefined),
 			extensions: v.pipe(v.array(v.string()), v.minLength(1)),
+			companions: v.optional(v.array(v.string())),
 		}),
 	}),
 );
@@ -171,6 +174,7 @@ export function package_entries(
 	return {
 		version,
 		entries,
+		companions: svarness.companions?.map(package_spec),
 		display: extension_display_name(name, svarness.displayName),
 	};
 }

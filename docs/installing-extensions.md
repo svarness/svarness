@@ -46,6 +46,10 @@ load only in a [trusted workspace](trust.md).
   [installer](../packages/app/src/extensions/packages.ts) doesn't edit
   your project's dependencies. Keep `.svarness/extension-packages/`
   out of version control.
+- Packages can declare companion extensions. The installer reuses
+  existing installations. Updating retries missing companions.
+  Removing the last package that needs a companion removes it too,
+  unless you installed it directly. Use F2 to keep a companion off.
 - F2 → Extensions lists the package version and scope. Each entry
   keeps its switch, settings and secrets across updates as long as its
   package name, scope and relative path stay the same.

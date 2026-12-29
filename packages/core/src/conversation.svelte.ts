@@ -234,7 +234,7 @@ export class Conversation {
 				this.#prune();
 				this.error = error_text(error);
 
-				this.#settle(turn, status);
+				this.#settle(turn, { status, changed_files: 0, text: '' });
 
 				return false;
 			} else this.error = error_text(error);
@@ -244,13 +244,19 @@ export class Conversation {
 		this.activity = undefined;
 
 		const files = applied_paths(replies);
+		// Only the final response, before any extension report.
+		const text = reply.text.slice(reply.tool_context?.text_end);
 
 		if (report && files.length && !signal.aborted) {
 			this.phase = 'checking';
 			await append_report(report, files, reply, signal, live);
 		}
 
-		this.#settle(turn, signal.aborted ? 'stopped' : status);
+		this.#settle(turn, {
+			status: signal.aborted ? 'stopped' : status,
+			changed_files: files.length,
+			text,
+		});
 
 		return true;
 	}
@@ -387,7 +393,10 @@ export class Conversation {
 		}
 	}
 
-	#settle(turn?: AbortController, status?: ReplyEnd['status']) {
+	#settle(
+		turn?: AbortController,
+		result?: Omit<ReplyEnd, 'queued' | 'elapsed_ms'>,
+	) {
 		if (this.#turn !== turn || this.#disposed) return;
 
 		if (this.#reply) end_thinking(this.#reply);
@@ -395,15 +404,17 @@ export class Conversation {
 		this.#reply = undefined;
 		this.activity = undefined;
 		this.queue.settle();
+		const started = this.run_started_at;
 		this.#shell.flush(this.messages);
 		this.run_started_at = this.#shell.started_at;
 		this.phase = this.shell_running ? 'shell' : 'idle';
 
 		if (this.phase === 'idle') this.resume_queue();
 
-		if (status) {
+		if (result) {
 			const event: ReplyEnd = {
-				status,
+				...result,
+				elapsed_ms: started === undefined ? 0 : Date.now() - started,
 				queued: this.queue.items.length,
 			};
 

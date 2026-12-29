@@ -221,6 +221,7 @@ export class Settings {
 	reduce_motion = $state('off');
 	splash = $state('on');
 	desktop_notifications = $state('unfocused');
+	notification_detail = $state('status');
 	tab_title = $state('on');
 	title_spinner = $state<string>(spinners[0].value);
 	spinner_speed = $state('1000');

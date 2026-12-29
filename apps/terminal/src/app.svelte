@@ -222,6 +222,7 @@
 	use_notifications(() => ({
 		chat,
 		settings,
+		services,
 		questions: extensions.questions,
 	}));
 

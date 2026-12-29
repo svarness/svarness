@@ -209,10 +209,10 @@ test('reply listeners unsubscribe independently between queued replies', async (
 	unsubscribe();
 	await vi.runAllTimersAsync();
 
-	expect(first_only.mock.calls).toEqual([
+	expect(first_only.mock.calls).toMatchObject([
 		[{ status: 'completed', queued: 1 }],
 	]);
-	expect(both.mock.calls).toEqual([
+	expect(both.mock.calls).toMatchObject([
 		[{ status: 'completed', queued: 1 }],
 		[{ status: 'completed', queued: 0 }],
 	]);

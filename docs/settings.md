@@ -160,6 +160,7 @@ caching.
 | Reduce motion         | Off, On                            | Off       | Skip animations without changing the saved Splash or Title spinner choices.                                                         |
 | Splash                | On, No animation, Off              | On        | The svarness sign and start-up facts in an empty conversation; while On, the mouse over the sign pushes its characters aside        |
 | Desktop notifications | Unfocused, Always, Off             | Unfocused | Desktop alerts when a reply finishes or a question needs your input                                                                 |
+| Show in notifications | Status, Session, Preview           | Status    | What [desktop notifications](#desktop-notifications) show                                                                           |
 | Tab title             | On, Off                            | On        | Terminal tab title: state, session name, project (see below)                                                                        |
 | Title spinner         | ◔ ◑ ◕, ⠋ ⠙ ⠹, / - \\, No animation | ◔ ◑ ◕     | The tab title's glyph while working                                                                                                 |
 | Spinner speed         | 250ms, 500ms, 1s                   | 1s        | Time per spinner frame                                                                                                              |
@@ -172,10 +173,20 @@ choices.
 
 #### Desktop notifications
 
-[Notifications](../apps/terminal/src/desktop-notifications.ts) go
-through the terminal without prompt or reply text. Allow notifications
+Allow [notifications](../apps/terminal/src/desktop-notifications.ts)
 in both the terminal and desktop settings. If your terminal doesn't
 report focus changes, choose Always instead of Unfocused.
+
+Choose _Show in notifications_ in F2. Alerts may appear on your lock
+screen.
+
+- _Status_ shows when input is needed or a reply finishes or fails.
+  Replies include elapsed time from one second and a count of files
+  edited through the file tools, if any.
+- _Session_ adds the project folder name and session name.
+- _Preview_ also shows a short excerpt from the end of the reply or
+  the first question. Masked questions and failure messages stay
+  hidden.
 
 #### Terminal tab title
 

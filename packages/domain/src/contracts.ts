@@ -46,6 +46,9 @@ export type ConversationPhase =
 export type ReplyEnd = {
 	readonly status: 'completed' | 'failed' | 'stopped';
 	readonly queued: number;
+	readonly elapsed_ms: number;
+	readonly changed_files: number;
+	readonly text: string;
 };
 
 export type ToolContext = {

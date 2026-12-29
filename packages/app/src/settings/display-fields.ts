@@ -120,6 +120,17 @@ export const display_fields = [
 		],
 	},
 	{
+		key: 'notification_detail',
+		label: 'Show in notifications',
+		kind: 'choice',
+		hint: 'Status shows timing and file counts. Session adds project and session names. Preview also shows reply or question text, which may appear on your lock screen.',
+		options: [
+			{ value: 'status', label: 'Status' },
+			{ value: 'session', label: 'Session' },
+			{ value: 'preview', label: 'Preview' },
+		],
+	},
+	{
 		key: 'tab_title',
 		label: 'Tab title',
 		hint: 'Set the terminal tab title to the session name and project, with a spinner while working, ◉ while a question waits for you, and ○ when idle.',

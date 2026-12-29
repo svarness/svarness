@@ -5,6 +5,11 @@ import { join } from 'node:path';
 import type { ExtensionJsonObject, ExtensionTool } from 'svarness';
 import type { Desktop } from './session.ts';
 
+type ToolSession = {
+	request: Desktop['request'];
+	stop?: Desktop['stop'];
+};
+
 const monitor = {
 	type: 'integer',
 	minimum: 0,
@@ -25,7 +30,7 @@ const coordinates =
 	'Use original screenshot pixels from the top left of that monitor.';
 
 async function screenshot(
-	session: Desktop,
+	session: ToolSession,
 	args: ExtensionJsonObject,
 	signal: AbortSignal,
 ) {
@@ -47,11 +52,14 @@ async function screenshot(
 			images: [{ mime: 'image/png', data: png.toString('base64') }],
 		};
 	} finally {
-		if (signal.aborted) await session.stop();
+		if (signal.aborted) await session.stop?.();
 	}
 }
 
-export function desktop_tools(session: Desktop, control: boolean) {
+export function desktop_tools(
+	session: ToolSession,
+	control: boolean,
+) {
 	function tool(
 		op: string,
 		description: string,

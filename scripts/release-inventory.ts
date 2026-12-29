@@ -154,10 +154,13 @@ function component(
 		properties.push(property('notice', file));
 
 	if (origin !== 'bundled') {
-		const binaries = globSync('**/*.{node,so,dll,dylib,wasm,exe}', {
-			cwd: dir,
-			exclude: ['node_modules/**'],
-		});
+		const binaries = globSync(
+			'**/*.{node,so,dll,dylib,wasm,exe,elf}',
+			{
+				cwd: dir,
+				exclude: ['node_modules/**'],
+			},
+		);
 
 		for (const file of binaries)
 			properties.push(property('binary', file));

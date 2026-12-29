@@ -244,17 +244,19 @@ hidden, then the entries that were skipped.
 | `/mcp login <server>`     | Opens the sign-in panel, then connects.                  |
 | `/mcp logout <server>`    | Removes the stored tokens; an enabled server reconnects. |
 
-Enable and disable save the choice, as Pi's `/mcp` does: `enabled` is
-set in the project `mcp.json` if its server or override loaded,
-otherwise in the user file. Skipped entries are left alone. On is the
-default, so a full entry loses the key; an override keeps it. Other
-content is kept and the file keeps its indentation. The MCP servers
-row in F2 → Extensions does the same: it lists each server with its
-state and tool count, and Enter or Left / Right turns it on or off.
+Enable or disable a server here or in **F2 → Extensions → MCP
+servers**. The choice is saved in the project's `mcp.json` if that
+project's entry or override loaded, otherwise in the user file.
+
+## Remove MCP credentials with /mcp logout
+
+To sign out of MCP, run
+[`/mcp logout <server>`](../extensions/mcp/src/commands.ts). This
+removes local tokens without revoking them at the authorization
+server. To stop the server reconnecting, use `/mcp disable <server>`.
 
 ## Not supported yet
 
 `tool_search` (so `deferred` tools are only reached from codemode),
 `describeNamespace()` in scripts, the full `CallToolResult` in
-scripts, and prompts. Signing out does not revoke the tokens at the
-authorization server.
+scripts, and prompts.

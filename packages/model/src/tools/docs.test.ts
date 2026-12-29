@@ -114,6 +114,55 @@ test.each([
 	expect(text(result).startsWith(section)).toBe(true);
 });
 
+test.each([
+	['How do I sign out?', '/logout <provider>'],
+	['Sign out of MCP', '/mcp logout <server>'],
+	['Where are my settings stored?', 'SVARNESS_DB_PATH'],
+	['/resume', 'session picker'],
+	['/reload', 'extension edits'],
+	['session retention', 'Keep sessions for'],
+	['Run a sandbox without internet', 'Sandbox network'],
+	['session_send_to', 'session_list'],
+	['activity_ref', 'room_plan'],
+	['agent_wait', 'No team message'],
+	['What does claimed mean?', 'retry delivery'],
+	[
+		'How many recent sessions does the history picker show?',
+		'100 most recent',
+	],
+	['How many excerpts can search_sessions return?', '8 excerpts'],
+	['How many characters does automatic session naming use?', '2,000'],
+	['Stored observability event payload size', '32,000'],
+	['Maximum timeout_seconds for agent_wait', '3,600'],
+	['How many characters of team mail are previewed?', '1,500'],
+	[
+		'Automatic agent commit with no Git identity',
+		'svarness@localhost',
+	],
+	['How long will /storage compact wait?', 'five seconds'],
+	[
+		'How do I check my eval setup without a trial model?',
+		'svarness eval verify',
+	],
+	[
+		'How can I stop a worktree agent from pushing a PR or prompting me to merge?',
+		'Keep the branch',
+	],
+])(
+	'the first section for %s contains the answer',
+	(query, answer) => {
+		const dir = bundled_docs_dir();
+
+		const hits = run_docs(
+			tool_call('s', 'svarness_docs', { query }),
+			dir,
+		);
+
+		const [target] = text(hits).split(' ');
+		expect(text(run_docs(call(target), dir))).toContain(answer);
+	},
+);
+
 test('search and read agree on duplicate headings and ignore headings in examples', () => {
 	const { dir } = fixture();
 	writeFileSync(

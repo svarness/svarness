@@ -5,25 +5,17 @@ description: The settings panel, its fields and the theme selector.
 
 # Settings
 
-F2 or `/settings` opens the panel. Rows sit under section headings:
-Model, Trust and permissions, Turns and queue, Context and compaction,
-Requests and caching, Data and retention, Image display, Appearance
-and [Extensions](#extensions). Folded headings show a short
-description. On narrow screens it appears below the selected heading.
-Help appears below the selected setting, with commands, environment
-variables and paths in the theme's syntax colours. Up / Down move,
-Left / Right change a choice, Enter edits text, Esc closes. The
-sections start folded, and one is open at a time: on a heading, Enter
-or Left / Right folds or unfolds its section, unfolding one folds the
-one that was open, and PageUp / PageDown jump to the previous or next
-heading; a click on a heading folds it too. The rows of a section come
-and go a row at a time. The open section stays open until the app
-exits. Typing filters rows by label across folded sections and
-extension groups, without headings (Space types a space; Esc clears
-the filter first). Choices save immediately. Fields:
-[packages/app/src/settings/settings.svelte.ts](../packages/app/src/settings/settings.svelte.ts),
-sections:
-[packages/app/src/settings/sections.ts](../packages/app/src/settings/sections.ts).
+Press F2 or run `/settings`. Type part of a label to search across
+[sections](../packages/app/src/settings/sections.ts) and extensions.
+Esc clears the filter, then closes the panel.
+
+- Up and Down select a row. Enter opens a section or edits a field.
+- Left and Right change a choice. PageUp and PageDown jump between
+  sections.
+- Choices save immediately. See
+  [database location](sessions.md#where-settings-and-sessions-are-stored).
+
+### Personal role
 
 **Personal role** opens `$XDG_CONFIG_HOME/svarness/role.md` (default:
 `~/.config/svarness/role.md`). If missing, the editor shows the
@@ -130,13 +122,13 @@ own timeouts and retries. See
 
 ### Data and retention
 
-| Setting            | Values                                 | Default | Notes                                                                                                                                                                                             |
-| ------------------ | -------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Database file      | An absolute path                       | default | Saved as `database_path` in `config.json` beside `auth.json`, not in the database. The row shows the path in use and its source; a change applies from `/reload` or the next start (see sessions) |
-| Keep sessions for  | 30, 90, 180, 365 days, Forever         | Forever | Sessions not saved for this long are deleted at startup, with their turns, messages and usage rows; Forever deletes nothing (see sessions)                                                        |
-| Keep undo data for | 7, 30, 90, 180 days, Forever           | Forever | The file contents a turn kept for `/undo` and diffs are dropped from sessions not saved for this long; the session stays (see sessions)                                                           |
-| Keep events for    | 7, 14, 30, 90, 180, 365 days, No limit | 14 days | Older events and eval run labels are deleted at startup; No limit keeps them (see observability)                                                                                                  |
-| Most events kept   | 10,000, 100,000, 500,000, 1,000,000    | 100,000 | Only the newest this many events are kept (see observability)                                                                                                                                     |
+| Setting            | Values                                 | Default | Notes                                                                                                |
+| ------------------ | -------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------- |
+| Database file      | An absolute path                       | default | [Change the database path](sessions.md#where-settings-and-sessions-are-stored) on reload or restart. |
+| Keep sessions for  | 30, 90, 180, 365 days, Forever         | Forever | [Expire inactive chats](sessions.md#session-retention) and their usage at startup.                   |
+| Keep undo data for | 7, 30, 90, 180 days, Forever           | Forever | Remove saved file snapshots without deleting the chat.                                               |
+| Keep events for    | 7, 14, 30, 90, 180, 365 days, No limit | 14 days | Older events and eval run labels are deleted at startup; No limit keeps them (see observability)     |
+| Most events kept   | 10,000, 100,000, 500,000, 1,000,000    | 100,000 | Only the newest this many events are kept (see observability)                                        |
 
 ### Image display
 
@@ -158,7 +150,7 @@ caching.
 | Setting               | Values                             | Default   | Notes                                                                                                                               |
 | --------------------- | ---------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------- |
 | Theme                 | built-in and personal palettes     | Midnight  | Also F6 / `/theme`                                                                                                                  |
-| Git status            | Accent, Muted, Plain, Off          | Accent    | Branch and [Git counts](sessions.md#saved-sessions) on the composer border. Plain uses the normal text colour.                      |
+| Git status            | Accent, Muted, Plain, Off          | Accent    | Branch and [Git counts](sessions.md#read-git-counts-in-the-composer) on the composer border. Plain uses the normal text colour.     |
 | Git diff              | Off, Colour, Accent, Muted, Plain  | Off       | Tracked lines added and removed since `HEAD`, e.g. `+296 -89`. Colour uses the theme’s addition and deletion colours.               |
 | Activity              | Compact, Expanded                  | Compact   | Compact folds diffs and saved check output. Commands, reads and skills remain. Click Diagnostics for the [per-file report](lsp.md). |
 | Scroll                | On, Off, Navigator                 | On        | Off hides the transcript scrollbar without disabling scrolling. Navigator marks your prompts.                                       |
@@ -172,50 +164,37 @@ caching.
 | Title spinner         | ◔ ◑ ◕, ⠋ ⠙ ⠹, / - \\, No animation | ◔ ◑ ◕     | The tab title's glyph while working                                                                                                 |
 | Spinner speed         | 250ms, 500ms, 1s                   | 1s        | Time per spinner frame                                                                                                              |
 
-Reduce motion makes settings sections, inline help, file previews and
-transcript rows open and close immediately. It keeps the splash still
-and shows `●` while working. Off restores the individual choices.
+#### Reduce motion
 
-Desktop notifications use
-[your terminal](../apps/terminal/src/desktop-notifications.ts) without
-sending prompt or reply text. Unfocused sends alerts only after the
-terminal reports losing focus. Choose Always if your terminal does not
-report focus changes. Your terminal and desktop must allow
-notifications.
+Turn on Reduce motion for immediate transitions, a still splash and a
+steady `●` while working. Turn it off to restore your animation
+choices.
 
-The tab title is `<glyph> <session name> - <project>`. The glyph is
-the spinner while the model or a command runs, `◉` while an `ask_user`
-question or another question waits for you, and `○` when idle
-([packages/presentation/src/tab-title.ts](../packages/presentation/src/tab-title.ts)).
-The terminal sets it with OSC 0
-([apps/terminal/src/tab-title.svelte.ts](../apps/terminal/src/tab-title.svelte.ts))
-and clears it on exit or when turned off. An
+#### Desktop notifications
+
+[Notifications](../apps/terminal/src/desktop-notifications.ts) go
+through the terminal without prompt or reply text. Allow notifications
+in both the terminal and desktop settings. If your terminal doesn't
+report focus changes, choose Always instead of Unfocused.
+
+#### Terminal tab title
+
+The [tab title](../packages/presentation/src/tab-title.ts) shows the
+session name and project. A spinner means work is running, `◉` means a
+question is waiting for you and `○` means idle. An
 [interactive view](extension-ui.md#interactive-views) can temporarily
-replace the session name in the tab. Keeping a view open does not spin
-the glyph while the model is idle.
+replace the session name.
 
-Sign-in and credentials: see providers; sandbox keys: see sandboxes.
-Built-in themes are defined in
-[theme/palettes.ts](../packages/presentation/src/theme/palettes.ts);
-`/theme` or F6 lists them: the app takes each theme as you move to it,
-Enter or a click keeps it and Esc goes back to the one before. The
-choice is saved. The splash's icon is lit in the theme's colours (Neon
-Afterglow's are the icon's own); on a light theme its glow is the
-colour soaked into what is round it, since light does not show there.
-A scroll box's bar shares the palette: the thumb is `muted` and the
-track the colour of the box it scrolls, instead of OpenTUI's greys
-([packages/app/src/scroll-bar.ts](../packages/app/src/scroll-bar.ts)).
-The next-prompt suggestion is also `/suggest on` and `/suggest off`.
+#### Change the theme
 
-If the terminal reports its background colour, svarness uses OSC 11 to
-match it to the active theme, including previews, and restores the
-original colour on exit. This also colours the padding in terminals
-that paint it with the background
-([terminal-background.svelte.ts](../apps/terminal/src/terminal-background.svelte.ts)).
+Press F6 or run `/theme`. Move through the
+[palettes](../packages/presentation/src/theme/palettes.ts) to preview
+them. Press Enter or click to save, or Esc to cancel.
 
-All [built-in themes](../packages/presentation/src/theme/palettes.ts)
-italicise keywords and comments and show function names in bold. The
-terminal emulator controls its own font and ligatures.
+If the terminal reports its background colour, svarness
+[matches it to the theme](../apps/terminal/src/terminal-background.svelte.ts)
+during previews and restores the original on exit. The terminal
+emulator controls the font and ligatures.
 
 ### Extensions
 

@@ -10,7 +10,8 @@ description:
 A software factory in svarness is a way to organise a team of
 [agents](agents.md) around a repeatable task. You describe who does
 what, what each agent hands to the next and how to check the result.
-There’s no separate factory command or background service.
+Save a [skill](skills.md) to reuse the instructions or a
+[strategy](evals.md#compare-workflows) to test the team on a replay.
 
 Install [Agents](agents.md) to run a team in chat. Add
 [Workflows](workflows.md) to replay a task and compare teams.

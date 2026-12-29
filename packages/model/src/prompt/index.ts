@@ -122,7 +122,7 @@ export function prompt_sections(parts: PromptParts): PromptSection[] {
 				? parts.capabilities +
 					' Use available tools to act. For user-only actions give the exact steps. If unsupported, say so rather than inventing a command.' +
 					(parts.docs
-						? ` For questions about using svarness, search ${docs_tool_name} by task (query), then read the relevant page#heading. If a feature is missing, check "official-extensions" before suggesting custom code. For questions about software factories or reusable agent teams, read "software-factories" with ${docs_tool_name}. Distinguish a project skill for coordinating agents from a strategy for testing them. `
+						? ` For svarness questions, search ${docs_tool_name} by task, then read the relevant page#heading. Check "official-extensions" before suggesting custom code for a missing feature. For software factories or reusable agent teams, read "software-factories" with ${docs_tool_name}. `
 						: ' ')
 				: '',
 		},

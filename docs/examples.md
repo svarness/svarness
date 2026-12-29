@@ -29,9 +29,10 @@ Open the workspace where you discussed it and ask:
 > code we shipped yesterday. Don’t edit anything.
 
 Give the agent the deployed Git revision if it can’t identify it.
-[Session search](sessions.md#saved-sessions) looks in this workspace,
-not your team’s chats or production logs. If the conversation is on
-another machine, paste the decision or start from Git history.
+[Session search](sessions.md#search-earlier-sessions) looks in this
+workspace, not your team’s chats or production logs. If the
+conversation is on another machine, paste the decision or start from
+Git history.
 
 Check the sequence the test covers. A failure _before_ the mail
 service accepts the request is different from a lost response _after_

@@ -72,8 +72,8 @@ last request, for example `42k / 200k (21%)`:
   for that request.
 - It turns the warning colour from 80% of the window. The threshold is
   fixed, not a setting.
-- [Reopening a session](sessions.md#saved-sessions) restores the last
-  request's meter and `/context` breakdown when saved. A later
+- [Reopening a session](sessions.md#what-gets-restored) restores the
+  last request's meter and `/context` breakdown when saved. A later
   [compaction](compaction.md) replaces the meter reading with its
   estimate until the next request. No meter appears without a recorded
   request and a known window.

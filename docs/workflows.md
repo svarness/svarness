@@ -2,7 +2,7 @@
 title: Workflows and replays
 description:
   Save a replay, see what went wrong, compare cheaper models and reuse
-  an approach on similar work. Ask in chat, without slash commands.
+  an approach on similar work. Ask in chat or use /eval.
 ---
 
 # Workflows and replays
@@ -36,8 +36,8 @@ would do on this task.
 
 The
 [session trace](https://github.com/svarness/svarness/blob/main/extensions/workflows/src/trace.ts)
-can show failed calls. A later successful call doesn't prove the
-problem was fixed. You can't resume a live chat at a failed tool call.
+shows failed calls and what followed. To retry from a failed round,
+use a [replay checkpoint](evals.md#resume-after-a-failed-tool-round).
 
 ## Save a replay
 
@@ -53,11 +53,12 @@ the prompt, not the whole chat. It doesn't undo the fix or run the
 check. Review `.svarness/evals/migration/` for secrets and unrecorded
 shell changes. The starting files are an approximation.
 
-> Verify the migration replay. Does the check fail before the fix?
+## Verify an eval without a trial model
 
-Verification runs setup and checks without a trial model. If the test
-already passes, doing nothing would pass too. Verification and trials
-need [project trust](trust.md) because commands run as you.
+Run `svarness eval verify --case migration` to run setup and checks
+without a model. Look for the original failure. In contrast,
+`run --preview` only shows the plan. See [evals](evals.md#run) and
+[project trust](trust.md).
 
 ## Compare two models
 
@@ -70,9 +71,9 @@ the list:
 The
 [chat tool](https://github.com/svarness/svarness/blob/main/extensions/workflows/src/tool.ts)
 takes one case at a time, with one attempt per setup by default.
-Preview shows the plan without starting trials. Trials make extra paid
-requests. The tool description tells the model to run them only when
-you ask.
+Preview shows the plan without running checks. Use
+`svarness eval verify --case migration` to run checks without a model.
+Live trials make paid requests.
 
 > Run that comparison now. Which passed, at what cost and how fast?
 

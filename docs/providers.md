@@ -32,8 +32,7 @@ third-party client.
 Direct Anthropic access uses an API key, not a Claude subscription.
 Use `/login` → Anthropic to save or replace the key. To switch from a
 saved subscription to an environment key, run `/logout anthropic` and
-set `ANTHROPIC_API_KEY` before restarting. Svarness does not delete
-old credentials automatically. See
+set `ANTHROPIC_API_KEY` before restarting. See
 [Anthropic’s authentication policy](https://code.claude.com/docs/en/legal-and-compliance#authentication-and-credential-use).
 
 ## Optional cloud SDKs
@@ -99,12 +98,13 @@ or Esc to close the list without switching.
   [branching](undo-rewind-branch.md) copies it. A session with no
   recorded selection uses the default on first resume.
 
-## Remove a login
+## Sign out of a provider or remove a login
 
-Run `/logout` and choose a stored credential, or use
-`/logout <provider>` with the provider ID. This removes the local
-entry. If the provider still appears in `/model`, check for an
-environment key. Unset it in your shell and restart svarness.
+To log out of an account, run `/logout` and choose a stored
+credential, or use `/logout <provider>` with the provider ID. This
+removes the local entry. If the provider still appears in `/model`,
+check for an environment key. Unset it in your shell and restart
+svarness.
 
 ## Troubleshoot credentials
 

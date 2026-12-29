@@ -10,8 +10,37 @@ import { open_database } from '@svarness/sqlite';
 import { temp_folder } from '@svarness/test-support';
 import { mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
-import { expect, test } from 'vite-plus/test';
+import { flushSync } from 'svelte';
+import { expect, test, vi } from 'vite-plus/test';
 import { load_user_extensions } from '../index.ts';
+
+test('extensions see the selected palette immediately and until their context ends', async () => {
+	using db = open_database(':memory:');
+	const settings = new Settings(open_settings(db));
+	const cwd = temp_folder('watch-theme-');
+
+	const slot = load_user_extensions({
+		cwd,
+		auth_path: join(cwd, 'auth.json'),
+	});
+
+	await slot.ready;
+	slot.host = { theme: () => settings.active_theme };
+	const turn = new AbortController();
+	const listener = vi.fn();
+	slot.context(turn.signal, 'test').ui.watch_theme(listener);
+	expect(listener).toHaveBeenCalledWith(themes[0]);
+	flushSync(() => {
+		settings.theme = themes[1].name;
+	});
+	turn.abort();
+	flushSync(() => {
+		settings.theme = themes[0].name;
+	});
+	expect(listener).toHaveBeenCalledTimes(2);
+	expect(listener).toHaveBeenLastCalledWith(themes[1]);
+	slot.found.dispose();
+});
 
 test('a theme extension can be added, edited and removed without losing the saved choice', async () => {
 	const tmp = temp_folder('theme-extension-');

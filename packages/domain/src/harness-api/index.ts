@@ -2,7 +2,7 @@ import type { ChangeReport, FileChange } from '../change-report.js';
 import type { CommandReport } from '../command/report.js';
 import type { ExtensionTool, ToolOutcome } from '../extra-tools.js';
 import type { MentionProvider } from '../peer-mail.js';
-import type { ExtensionTheme } from '../theme.js';
+import type { ExtensionTheme, ThemePalette } from '../theme.js';
 import type {
 	ChildConversation,
 	ConversationScope,
@@ -27,7 +27,7 @@ import type {
 
 export type * from '../command/report.js';
 
-export type { ExtensionTheme };
+export type { ExtensionTheme, ThemePalette };
 
 export type * from '../change-report.js';
 
@@ -263,6 +263,10 @@ export type ExtensionContext = {
 	set_status(text: string): void;
 	after_command(callback: () => void): void;
 	ui: {
+		/** Receive the resolved palette immediately and on each theme change. */
+		watch_theme(
+			listener: (theme: Readonly<ThemePalette>) => void,
+		): () => void;
 		panel(
 			prompt: ExtensionPrompt,
 			signal?: AbortSignal,

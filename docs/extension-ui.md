@@ -652,6 +652,13 @@ on each request. Only inline image data can be resized; the host does
 not fetch remote URLs or file IDs. See [Talk](talk.md#native-audio)
 for an example that sends a recording.
 
+## Follow the active theme
+
+`ctx.ui.watch_theme(listener)` calls `listener` with the resolved
+`ThemePalette` immediately and whenever the theme changes. The palette
+includes colours, typography and syntax styles. Call the returned
+function to unsubscribe early. Ending the context also unsubscribes.
+
 ## Register a theme
 
 Save this file as `desk.mts` in your

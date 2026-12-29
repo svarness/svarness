@@ -15,7 +15,7 @@ export function create_usage_source(
 	return {
 		name: 'usage',
 		description:
-			'Token, request, tool-call and cost totals, refreshed after each turn.',
+			'Token, request, tool-call and cost totals. Session usage includes recorded requests from the running turn.',
 		args: {
 			scope: {
 				type: 'string',
@@ -31,14 +31,19 @@ export function create_usage_source(
 
 			const read = () => {
 				try {
-					const { totals } = services.usage(scope, 'totals');
-					emit({
-						status: 'ok',
-						text: `${scope_label(scope)}: ${usage_totals_text(totals)}`,
-						data: { scope, totals },
-					});
+					const report = services.usage(scope, 'totals');
+					const { totals, active } = report;
+					untrack(() =>
+						emit({
+							status: 'ok',
+							text: `${scope_label(scope)}: ${usage_totals_text(report)}`,
+							data: { scope, totals, active },
+						}),
+					);
 				} catch {
-					emit({ status: 'error', text: usage_unavailable });
+					untrack(() =>
+						emit({ status: 'error', text: usage_unavailable }),
+					);
 				}
 			};
 
@@ -50,7 +55,7 @@ export function create_usage_source(
 				);
 
 				$effect(() => {
-					if (idle_count !== undefined) untrack(read);
+					if (idle_count !== undefined || scope === 'session') read();
 				});
 			});
 

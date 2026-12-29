@@ -42,6 +42,8 @@ export type AgentUsage = Omit<UsageTotals, 'tool_errors'> & {
 
 export type UsageSummary = {
 	totals: UsageTotals;
+	/** Saved totals exclude the running turn. Null means its usage is unavailable. */
+	active?: (TokenTotals & { requests: number }) | null;
 	tools: ToolUsage[];
 	side?: SideUsage[];
 	agents?: AgentUsage[];

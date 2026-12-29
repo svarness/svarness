@@ -41,13 +41,8 @@ export function usage_notice(
 	>,
 	messages: readonly ChatMessage[] = [],
 ): NoticeLine[] {
-	const {
-		totals,
-		tools,
-		side,
-		agents,
-		models = [],
-	} = services.usage('session', 'by_model');
+	const report = services.usage('session', 'by_model');
+	const { totals, tools, side, agents, models = [] } = report;
 
 	const last = last_request(messages);
 	const meter = last && context_meter(messages, last);
@@ -56,7 +51,7 @@ export function usage_notice(
 	const lines: NoticeLine[] = [
 		[
 			{ text: scope_label('session'), role: 'heading' },
-			{ text: `: ${usage_totals_text(totals)}` },
+			{ text: `: ${usage_totals_text(report)}` },
 		],
 	];
 
@@ -84,11 +79,14 @@ export function usage_notice(
 
 	lines.push(...token_charts(totals, writes));
 
-	if (models.length && totals.cost_usd > 0)
+	// A missing price is also stored as zero. Only chart reported amounts.
+	const priced = models.filter((m) => m.cost_usd > 0);
+
+	if (priced.length)
 		lines.push({
 			directive: 'chart',
-			args: { title: 'Cost by model (USD)' },
-			body: models.map(
+			args: { title: 'Reported cost by model (USD)' },
+			body: priced.map(
 				(m) =>
 					`${model_name(m.provider, m.model)}: ${m.cost_usd.toFixed(6)}`,
 			),
@@ -170,7 +168,7 @@ function workspace_details({
 	side,
 	tools,
 }: UsageSummary): NoticeLine {
-	const rows = [usage_totals_text(totals)];
+	const rows = [usage_totals_text({ totals })];
 
 	if (side) rows.push(`Side requests: ${side_usage_text(side)}`);
 

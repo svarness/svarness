@@ -197,7 +197,7 @@ function declared_groups_text(groups: readonly ScriptGroup[]) {
 function script_groups_text(groups: readonly ScriptGroup[]) {
 	const lines = groups.map(group_line);
 
-	return `These groups include tools available only in codemode. ALL_TOOLS lists their dotted paths. Use await describe_tool(path) to see how to call each tool:\n${lines.join('\n')}\n`;
+	return `These groups include tools available only in codemode:\n${lines.join('\n')}\n`;
 }
 
 export function system_prompt(parts: PromptParts) {

@@ -71,18 +71,17 @@ type ToolGroup = {
 		docs_dir?: string,
 	) => boolean;
 	tools: (
-		input: Pick<ReplyInput, 'widgets' | 'extra_tools' | 'on_task'>,
+		input: Pick<
+			ReplyInput,
+			'widgets' | 'extra_tools' | 'on_command' | 'on_task'
+		>,
 	) => Tool[];
 };
 
 const tool_groups: readonly ToolGroup[] = [
 	{
 		on: (_, tools) => Boolean(tools),
-		tools: ({ extra_tools, on_task }) =>
-			workspace_tools(
-				extra_tools?.some(scriptable),
-				Boolean(on_task),
-			),
+		tools: workspace_tools,
 	},
 	{
 		on: (input) => Boolean(input.on_change),

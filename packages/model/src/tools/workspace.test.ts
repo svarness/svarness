@@ -2,16 +2,14 @@ import type { ToolCall } from '@svarness/ai';
 import { ToolFailure } from '@svarness/core';
 import type { WorkspaceTools } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
-import { tool_call } from '../test/tool-reply.ts';
+import { tool_call, tool_reply } from '../test/tool-reply.ts';
 import { run_change_call } from './change.ts';
 import { run_tool, workspace_tools } from './workspace.ts';
 
 const codemode = (code: string) =>
 	tool_call('c1', 'codemode', { code });
 
-const tools = (
-	run: (code: string) => Promise<string>,
-): WorkspaceTools => ({
+const tools = (run: WorkspaceTools['codemode']): WorkspaceTools => ({
 	read: async () => '',
 	list: async () => '',
 	codemode: run,
@@ -57,6 +55,29 @@ test('the codemode description says what list returns and notes side effects', (
 		'{entries:[{name,directory}],truncated}',
 	);
 	expect(tool?.description).toContain('side effects');
+});
+
+test('codemode advertises shell.run only when the script can call it', async () => {
+	for (const enabled of [false, true]) {
+		const { requests, results } = await tool_reply('Done.', {
+			calls: [codemode('return ALL_TOOLS.map(t => t.name)')],
+			tools: tools(async (_, _signal, extra) =>
+				JSON.stringify(extra?.map((tool) => tool.script_path)),
+			),
+			on_command: enabled
+				? async () => ({ text: '', is_error: false })
+				: undefined,
+		});
+
+		const script = requests[0].tools?.find(
+			(t) => t.name === 'codemode',
+		);
+
+		expect(script?.description.includes('tools.shell.run')).toBe(
+			enabled,
+		);
+		expect(results[0][1].includes('shell.run')).toBe(enabled);
+	}
 });
 
 const file_call = (name: string, path: string) =>

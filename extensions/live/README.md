@@ -1,9 +1,14 @@
-# Live
+# @svarness/live
 
-Talk to GPT-Live-1.2, share a window or display, and ask a Svarness
-agent to work in the current workspace. The browser handles audio and
-video. No desktop helper, MCP server or separate Agents extension is
-required.
+[![built with Vite+](https://img.shields.io/badge/built%20with-Vite+-646CFF?logo=vite&logoColor=white)](https://viteplus.dev)
+[![tested with Vitest](https://img.shields.io/badge/tested%20with-Vitest-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev)
+[![npm version](https://img.shields.io/npm/v/@svarness/live?color=CB3837&logo=npm&logoColor=white)](https://www.npmjs.com/package/@svarness/live)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/svarness/svarness/blob/main/LICENSE)
+
+[![svarness: a terminal coding agent built with Svelte and OpenTUI](https://raw.githubusercontent.com/svarness/svarness/main/assets/readme-hero.png)](https://svarness.com)
+
+Talk to GPT-Live, share your screen and ask a Svarness agent to work
+in the current workspace.
 
 ## Install
 
@@ -11,11 +16,17 @@ required.
 svarness install npm:@svarness/live
 ```
 
-In an open session, run `/reload`, then `/extensions` to check that
-Live is loaded. Live follows the current terminal theme. Installation
-includes the
-[Desktop extension](https://github.com/svarness/svarness/tree/main/extensions/desktop)
-for optional control. Voice and sharing work without Desktop.
+In an open session, run `/reload`, then `/extensions` to check the
+installation.
+
+Live needs a CLI with `ctx.ui.watch_theme` and child tool filtering.
+The published `svarness@0.27.0` lacks these APIs. If you upgrade the
+CLI in an open session, restart it before running `/live`.
+
+Live follows the terminal theme. Installing Live also installs or
+reuses the
+[Desktop extension](https://www.npmjs.com/package/@svarness/desktop)
+for optional control. Voice and display sharing work without Desktop.
 
 ## Start a call
 
@@ -115,3 +126,5 @@ browser client, then load the entry directly:
 pnpm --filter @svarness/live run build
 svarness -e "$PWD/extensions/live/dist/extension.mjs"
 ```
+
+[Build and test with the packed CLI](https://github.com/svarness/svarness/blob/main/extensions/README.md)

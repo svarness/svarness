@@ -1,8 +1,14 @@
-# Desktop
+# @svarness/desktop
 
-Share screenshots and optionally send pointer and keyboard input from
-Svarness. Each sharing session uses one `desktop serve` process.
-Live's browser-based voice and screen sharing don't need Desktop.
+[![built with Vite+](https://img.shields.io/badge/built%20with-Vite+-646CFF?logo=vite&logoColor=white)](https://viteplus.dev)
+[![tested with Vitest](https://img.shields.io/badge/tested%20with-Vitest-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev)
+[![npm version](https://img.shields.io/npm/v/@svarness/desktop?color=CB3837&logo=npm&logoColor=white)](https://www.npmjs.com/package/@svarness/desktop)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/svarness/svarness/blob/main/LICENSE)
+
+[![svarness: a terminal coding agent built with Svelte and OpenTUI](https://raw.githubusercontent.com/svarness/svarness/main/assets/readme-hero.png)](https://svarness.com)
+
+Share screenshots with Svarness agents and let them use the mouse and
+keyboard when you choose.
 
 ## Install
 
@@ -10,7 +16,10 @@ Live's browser-based voice and screen sharing don't need Desktop.
 svarness install npm:@svarness/desktop
 ```
 
-Run `/reload`, then `/desktop status`. The npm package includes the
+In an open session, run `/reload`, then `/extensions` to check the
+installation.
+
+Run `/desktop status` to check sharing. The npm package includes the
 [native helper](https://github.com/svarness/desktop/releases/tag/v0.2.0)
 for these systems. No Rust toolchain or install script is needed.
 
@@ -59,11 +68,12 @@ screenshot to check the outcome.
 
 ## Control for another extension
 
-Desktop provides [desktop.control](src/control.ts). A consumer such as
-Live looks up `api.provided('desktop.control')` at opt-in and checks
-for an `acquire` function. Discovery alone starts nothing. Call
-`await provider.acquire(signal)` with a fresh signal for that grant,
-not the lifetime of the whole extension.
+Desktop provides
+[desktop.control](https://github.com/svarness/svarness/blob/main/extensions/desktop/src/control.ts).
+A consumer such as Live looks up `api.provided('desktop.control')` at
+opt-in and checks for an `acquire` function. Discovery alone starts
+nothing. Call `await provider.acquire(signal)` with a fresh signal for
+that grant, not the lifetime of the whole extension.
 
 - Desktop waits for the helper to confirm access. With Desktop off,
   only the requesting extension receives tools. An active
@@ -86,10 +96,11 @@ Windows. Desktop accepts tabs and newlines.
 
 ## Use another helper
 
-[Desktop](src/session.ts) checks `SVARNESS_DESKTOP_BIN` first, then
-the matching executable beside the extension entry, then `desktop` on
-`PATH` if the package has no compatible helper. A local
-`npm run build` only builds the extension.
+[Desktop](https://github.com/svarness/svarness/blob/main/extensions/desktop/src/session.ts)
+checks `SVARNESS_DESKTOP_BIN` first, then the matching executable
+beside the extension entry, then `desktop` on `PATH` if the package
+has no compatible helper. A local `npm run build` only builds the
+extension.
 
 If the helper is missing, reinstall the package or download the
 [release and SHA256SUMS](https://github.com/svarness/desktop/releases/tag/v0.2.0).
@@ -113,12 +124,16 @@ The helper ships as GitHub archives, not separate npm packages. Both
 CLIs travel in one extension tarball, so npm doesn't need optional
 packages or a postinstall download.
 
-On the release runner, `pnpm pack` runs [pack.ts](pack.ts) after the
-JavaScript build. It downloads the two archives, checks their pinned
-SHA-256 digests before extraction and uses `tar` and `unzip` to
-include only the CLIs and their MIT licence. For an upgrade, match the
-source tag to the build run and the release asset digests to
-`SHA256SUMS` before changing the pins. Inspect both executable entries
-in the [release inventory](../../security/inventory.md) and check the
-installed helper's `--version` and `serve --help` with install scripts
-disabled.
+On the release runner, `pnpm pack` runs
+[pack.ts](https://github.com/svarness/svarness/blob/main/extensions/desktop/pack.ts)
+after the JavaScript build. It downloads the two archives, checks
+their pinned SHA-256 digests before extraction and uses `tar` and
+`unzip` to include only the CLIs and their MIT licence. For an
+upgrade, match the source tag to the build run and the release asset
+digests to `SHA256SUMS` before changing the pins. Inspect both
+executable entries in the
+[release inventory](https://github.com/svarness/svarness/blob/main/security/inventory.md)
+and check the installed helper's `--version` and `serve --help` with
+install scripts disabled.
+
+[Build and test with the packed CLI](https://github.com/svarness/svarness/blob/main/extensions/README.md)

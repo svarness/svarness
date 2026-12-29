@@ -11,10 +11,19 @@ asked to push. For delegated work, see
 [subagent-prs](../subagent-prs/SKILL.md). Never rewrite pushed history
 or touch a stash you did not make.
 
+## Publish the reviewed diff
+
+When the user asks to branch, commit, push or open a PR for local
+work, treat that request as approval of the current diff and any
+requested Changesets, not permission to keep developing. If another
+edit is needed, even for formatting or a failing test, explain what
+needs to change and why. Wait for approval before editing and leave
+the additional changes uncommitted for review.
+
 ## Before each commit
 
-- Run `pnpm run format`. If formatting changes files after a commit,
-  make a new commit; amend only when the user asks.
+- Format before review, not during publication. Amend only when the
+  user asks.
 - Check the staged and unstaged diffs and untracked files. Stage only
   the reviewed change. Check `git diff --cached --check` before
   committing.

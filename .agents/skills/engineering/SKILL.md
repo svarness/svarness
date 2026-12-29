@@ -33,9 +33,19 @@ Before inventing new harness behaviour, compare Pi in `../my-pi`. Use
 slash commands with Tab completion for features and F2 for settings.
 Prefer queueing input to blocking it while the model works.
 
-## Verify the outcome
+## Verify before review
+
+Make the diff self-contained. Include the implementation, tests and
+any documentation needed to deliver the requested outcome. For an
+issue, check that merging the diff would resolve it.
 
 For changes to tool access, limits or defaults, run
 `pnpm run test:tool-parity` before and after. Test uncovered behaviour
-at its owner. Verify the requested outcome and stop when the relevant
-[checks](../../../AGENTS.md#checks) pass.
+at its owner. Run `pnpm run format` before review, inspect the diff
+and verify the outcome with the relevant
+[checks](../../../AGENTS.md#checks) on that revision.
+
+If work or verification is missing, say what's outstanding instead of
+calling the diff ready. If the user asks to publish while work is
+still underway, stop editing and follow
+[commit-groups](../commit-groups/SKILL.md).

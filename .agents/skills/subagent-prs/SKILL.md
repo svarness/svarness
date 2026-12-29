@@ -22,10 +22,14 @@ description: Use when delegating svarness issues, handling pull requests, checki
 
 ## Reviewing and rebasing
 
-- Review the diff against the issue and verify the checks on the final
-  revision. Use `Fixes #N` when merging completes the issue. For
-  partial work, link `#N` without closing it and list remaining
-  checks.
+- Compare the reviewed diff with the requested outcome. Use `Fixes #N`
+  when merging resolves the issue. If it won't, explain what's missing
+  before opening the PR. For an explicitly requested partial PR, link
+  `#N` without closing it and list the remaining work.
+- Report checks for the exact revision being published. If
+  verification or CI exposes a problem, report it and follow
+  [commit-groups](../commit-groups/SKILL.md#publish-the-reviewed-diff)
+  before making or delegating any edits.
 - When PRs overlap, land focused fixes before broad mechanical
   renames. Coordinate rebases with the branch owner. If the user has
   the branch checked out, add commits on top rather than rewriting it.

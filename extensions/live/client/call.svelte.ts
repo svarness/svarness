@@ -54,7 +54,7 @@ export class Call {
 	#video?: RTCRtpTransceiver;
 	#microphone?: MediaStream;
 	#audio: HTMLAudioElement;
-	#timeout?: number;
+	#ending?: number;
 
 	constructor(audio: HTMLAudioElement) {
 		this.#audio = audio;
@@ -93,17 +93,12 @@ export class Call {
 
 			failure =
 				'Could not connect to GPT-Live. Try starting a new call.';
-			this.#timeout = window.setTimeout(
-				() => this.close('Connection timed out.'),
-				30_000,
-			);
 			const peer = (this.#peer = new RTCPeerConnection());
 			const lost = () => this.close('Connection to GPT-Live lost.');
 			peer.onconnectionstatechange = () => {
 				if (
-					['failed', 'disconnected', 'closed'].includes(
-						peer.connectionState,
-					)
+					peer.connectionState === 'failed' ||
+					peer.connectionState === 'closed'
 				)
 					lost();
 			};
@@ -198,7 +193,6 @@ export class Call {
 
 		switch (event.type) {
 			case 'session.started':
-				window.clearTimeout(this.#timeout);
 				this.phase = 'Live';
 				this.can_share =
 					this.#video?.currentDirection === 'sendonly' &&
@@ -318,7 +312,7 @@ export class Call {
 		this.phase = 'Ending';
 		this.#stop_media();
 		// Let the final session.closed event drain without keeping capture open.
-		this.#timeout = window.setTimeout(
+		this.#ending = window.setTimeout(
 			() => this.close('Call ended without confirmation.'),
 			15_000,
 		);
@@ -328,7 +322,7 @@ export class Call {
 		if (this.phase === 'Ended') return;
 		this.phase = 'Ended';
 		this.notice = message;
-		window.clearTimeout(this.#timeout);
+		window.clearTimeout(this.#ending);
 		this.#stop_media();
 		this.#events?.close();
 		this.#peer?.close();

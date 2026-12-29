@@ -15,7 +15,10 @@ import { tmpdir } from 'node:os';
 import { basename, dirname, join, resolve } from 'node:path';
 import * as v from 'valibot';
 import { build } from 'vite-plus/pack';
-import { extension_build } from '../tools/checks/extension/build.ts';
+import {
+	client_inputs,
+	extension_build,
+} from '../tools/checks/extension/build.ts';
 import { extension_directories } from '../tools/checks/files.ts';
 
 const root = resolve(import.meta.dirname, '..');
@@ -53,12 +56,21 @@ async function extension_inputs(
 	installed: string,
 	work: string,
 ) {
+	const { client, ...pack } = extension_build(
+		manifest(cwd).scripts?.build,
+	);
+
+	const dist = join(installed, 'dist');
 	const chunks = new Set<string>();
-	const inputs = new Set<string>();
+
+	const inputs = client
+		? await client_inputs(cwd, join(dist, 'client'))
+		: new Set<string>();
+
 	await build({
 		cwd,
 		config: false,
-		...extension_build(manifest(cwd).scripts?.build),
+		...pack,
 		outDir: join(work, 'dry-run'),
 		write: false,
 		report: false,
@@ -69,7 +81,7 @@ async function extension_inputs(
 				generateBundle(_, bundle) {
 					for (const chunk of Object.values(bundle)) {
 						if (chunk.type !== 'chunk') continue;
-						const path = join(installed, 'dist', chunk.fileName);
+						const path = join(dist, chunk.fileName);
 						assert(
 							readFileSync(path, 'utf8') === chunk.code,
 							`Bundle mismatch: ${path}`,
@@ -87,7 +99,8 @@ async function extension_inputs(
 		chunks,
 		new Set(
 			globSync('**/*.{js,mjs,cjs,d.ts,d.mts,d.cts}', {
-				cwd: join(installed, 'dist'),
+				cwd: dist,
+				exclude: client ? ['client/**'] : [],
 			}),
 		),
 	);

@@ -164,7 +164,7 @@ test('codemode describes extension calls only when scripts can make them', async
 		/MCP|extension tools/,
 	);
 	expect(await description([scripted])).toContain(
-		'await tools.extensions.lookup(args)',
+		'return await search_tools("keyword")',
 	);
 });
 

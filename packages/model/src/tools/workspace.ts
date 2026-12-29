@@ -12,6 +12,7 @@ import {
 import { image_mime, workspace_page } from '@svarness/rules';
 import * as v from 'valibot';
 import { define_tool, path_field } from './definition.ts';
+import { scriptable } from './extra.ts';
 import { tool_error, tool_result } from './result.ts';
 
 const page_field = (description: string) => ({
@@ -43,20 +44,28 @@ const file_tools = [
 	),
 ];
 
-export function workspace_tools(extensions = false, tasks = false) {
-	const background = tasks
+export function workspace_tools({
+	extra_tools,
+	on_command,
+	on_task,
+}: Pick<ReplyInput, 'extra_tools' | 'on_command' | 'on_task'> = {}) {
+	const shell = on_command
+		? ' await tools.shell.run({command}) returns {output,exit_code,timed_out,truncated} even for nonzero exits.'
+		: '';
+
+	const background = on_task
 		? ' A transferred run returns a task instead. Use tools.shell.start({command,wake}), tools.shell.status({id}) or tools.shell.cancel({id}) for background tasks.'
 		: '';
 
-	const extra = extensions
-		? ' For extension tools, use the path from ALL_TOOLS, e.g. await tools.extensions.lookup(args).'
+	const extra = extra_tools?.some(scriptable)
+		? ' For extension tools, return await search_tools("keyword") for matching paths or inspect ALL_TOOLS. Use the returned path under tools.'
 		: '';
 
 	return [
 		...file_tools,
 		define_tool(
 			'codemode',
-			`Run an async JavaScript body. For one small result call its tool directly. For batches or logs, filter locally and return only the answer. await tools.workspace.read({path}) returns text; await tools.workspace.list({path}) returns {entries:[{name,directory}],truncated}. await tools.shell.run({command}) returns {output,exit_code,timed_out,truncated} even for nonzero exits.${background} Tools may have side effects. Failures reject. For independent reads, await gather(tools.workspace.read, paths.map(path=>({path}))) returns ordered {ok,value} or {ok:false,error}.${extra} Use await api('@workspace'), await search_tools(query) or await describe_tool('workspace.read') to discover paths and signatures. Return a value, text(value), or store(key,value) and load(key) in this session.`,
+			`Run an async JavaScript body. For one small result call its tool directly. For batches or logs, filter locally and return only the answer. await tools.workspace.read({path}) returns text; await tools.workspace.list({path}) returns {entries:[{name,directory}],truncated}.${shell}${background} Tools may have side effects. Failures reject. For independent reads, await gather(tools.workspace.read, paths.map(path=>({path}))) returns ordered {ok,value} or {ok:false,error}.${extra} For arguments, return await describe_tool(path). For workspace tools, return await api('@workspace'). Return a value, text(value), or store(key,value) and load(key) in this session.`,
 			{
 				code: {
 					type: 'string',

@@ -46,7 +46,6 @@ test('workflow guidance needs the docs tool and a writable local session, not a 
 			context: false,
 			widgets: false,
 			views: false,
-			recall: false,
 		}).find((s) => s.name === 'Workflows')?.text;
 
 	expect(hint(true, true, true)).toBeUndefined();
@@ -63,7 +62,7 @@ test('a group with a declared and a codemode-only tool is listed once, without c
 			tool('b', 'only', 'Mixed.'),
 		]),
 	).toBe(
-		'These groups include tools available only in codemode. ALL_TOOLS lists their dotted paths. Use await describe_tool(path) to see how to call each tool:\n- sample: Mixed.\n',
+		'These groups include tools available only in codemode:\n- sample: Mixed.\n',
 	);
 });
 

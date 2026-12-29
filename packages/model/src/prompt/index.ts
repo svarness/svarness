@@ -12,7 +12,6 @@ import {
 } from '../context/agent/context.ts';
 import { default_role, read_role } from '../role-file.ts';
 import { docs_tool_name } from '../tools/docs.ts';
-import { recall_tool_name } from '../tools/recall.ts';
 import { extensions_text } from './extensions.ts';
 
 export type PromptParts = {
@@ -26,7 +25,6 @@ export type PromptParts = {
 	context: boolean;
 	widgets: boolean;
 	views: boolean;
-	recall: boolean;
 	capabilities?: string;
 	snippets?: ReturnType<typeof snippet_dir_parts>;
 	personal_skills?: string;
@@ -103,18 +101,12 @@ export function prompt_sections(parts: PromptParts): PromptSection[] {
 		{
 			name: 'Widgets',
 			text: parts.widgets
-				? 'To keep an eye on something that changes (a file, git status or usage), pin it with watch; it updates live in your reply, and pin moves it beside the conversation so it stays visible. Use read_widget to read its current value instead of running a tool again, and unwatch when it is no longer useful. '
+				? 'During a reply, watch starts an inline live widget. Use pin to keep it beside the conversation while scrolling and read_widget to get its current value. '
 				: '',
 		},
 		{
 			name: 'Views',
 			text: parts.views ? views_prompt + ' ' : '',
-		},
-		{
-			name: 'Earlier sessions',
-			text: parts.recall
-				? `Before working out a decision, fix or explanation again, call ${recall_tool_name} to look for it in the user's earlier sessions in this workspace. `
-				: '',
 		},
 		{
 			name: 'Capabilities',
@@ -197,7 +189,7 @@ function declared_groups_text(groups: readonly ScriptGroup[]) {
 function script_groups_text(groups: readonly ScriptGroup[]) {
 	const lines = groups.map(group_line);
 
-	return `These groups include tools available only in codemode. ALL_TOOLS lists their dotted paths. Use await describe_tool(path) to see how to call each tool:\n${lines.join('\n')}\n`;
+	return `These groups include tools available only in codemode:\n${lines.join('\n')}\n`;
 }
 
 export function system_prompt(parts: PromptParts) {
@@ -244,7 +236,6 @@ export function reply_prompt_parts(
 		context: !!input.context,
 		widgets: !!input.widgets,
 		views: !!input.views,
-		recall: !!input.recall,
 		script_groups: [...scripted.values()],
 		declared_groups: [...declared.values()],
 		extensions: extensions_text(loaded?.extensions, app),

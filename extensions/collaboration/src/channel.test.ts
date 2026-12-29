@@ -22,6 +22,7 @@ function channel_fixture() {
 		storage: { get: vi.fn(), set: vi.fn(), delete: vi.fn() },
 		secrets: { get: vi.fn(), set: vi.fn(), delete: vi.fn() },
 		ui: {
+			watch_theme: vi.fn(),
 			panel,
 			view_conversation: vi.fn(),
 			saved_conversations: () => [],

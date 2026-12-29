@@ -17,6 +17,7 @@ import type {
 } from 'svarness';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import desktop from './extension.ts';
+import { desktop_executable } from './session.ts';
 
 const pixel =
 	'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=';
@@ -89,6 +90,57 @@ function harness(consent: 'allow' | 'wait' | 'deny' = 'allow') {
 		dispose: () => events.dispose!(),
 	};
 }
+
+test('the explicit override wins over the matching package binary, then PATH', () => {
+	using dir = mkdtempDisposableSync(join(tmpdir(), 'desktop-bin-'));
+	const report = vi.spyOn(process.report, 'getReport');
+	onTestFinished(() => {
+		report.mockRestore();
+		vi.unstubAllEnvs();
+	});
+	const linux = join(dir.path, 'desktop.elf');
+	const windows = join(dir.path, 'desktop.exe');
+	vi.stubEnv('SVARNESS_DESKTOP_BIN', undefined);
+	expect(desktop_executable(dir.path, 'linux', 'x64')).toBe(
+		'desktop',
+	);
+	symlinkSync(process.execPath, linux);
+	symlinkSync(process.execPath, windows);
+	report.mockReturnValue({ header: {} });
+	expect(desktop_executable(dir.path, 'linux', 'x64')).toBe(
+		'desktop',
+	);
+	report.mockReturnValue({ header: { glibcVersionRuntime: '2.33' } });
+	expect(desktop_executable(dir.path, 'linux', 'x64')).toBe(
+		'desktop',
+	);
+	report.mockReturnValue({ header: { glibcVersionRuntime: '2.34' } });
+	expect(desktop_executable(dir.path, 'linux', 'x64')).toBe(linux);
+	expect(desktop_executable(dir.path, 'win32', 'x64')).toBe(windows);
+	expect(desktop_executable(dir.path, 'linux', 'arm64')).toBe(
+		'desktop',
+	);
+	expect(desktop_executable(dir.path, 'darwin', 'x64')).toBe(
+		'desktop',
+	);
+	vi.stubEnv('SVARNESS_DESKTOP_BIN', process.execPath);
+	expect(desktop_executable(dir.path, 'linux', 'x64')).toBe(
+		process.execPath,
+	);
+});
+
+test('a missing helper reports recovery without enabling tools', async () => {
+	const app = harness();
+	vi.stubEnv('SVARNESS_DESKTOP_BIN', undefined);
+	await app.run('view');
+	await expect
+		.poll(() => app.notify.mock.calls)
+		.toContainEqual([
+			expect.stringMatching(/PATH.*SVARNESS_DESKTOP_BIN/),
+		]);
+	expect(app.names()).toEqual([]);
+	expect(await app.run('status')).toContain('off');
+});
 
 test('/desktop view returns PNG bytes and removes temporary screenshots even after an error', async () => {
 	const app = harness();

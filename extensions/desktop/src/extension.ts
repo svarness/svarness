@@ -62,8 +62,7 @@ export default function desktop(
 	api.on('dispose', stop);
 	api.register_command({
 		name: 'desktop',
-		description:
-			'Share your Wayland desktop: view, start, status, stop',
+		description: 'Share your desktop: view, start, status, stop',
 		takes_args: true,
 		get_argument_completions: (prefix) =>
 			commands.filter(({ id }) => id.startsWith(prefix)),

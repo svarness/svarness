@@ -1,11 +1,12 @@
 {
 	"name": "@svarness/desktop",
 	"version": "0.0.0",
-	"description": "Share a Wayland desktop with Svarness agents for screenshots and input.",
+	"description": "Share your desktop with Svarness agents for screenshots and input.",
 	"keywords": [
 		"svarness",
 		"svarness-extension",
-		"wayland"
+		"wayland",
+		"windows"
 	],
 	"homepage": "https://github.com/svarness/svarness/tree/main/extensions/desktop#readme",
 	"bugs": {
@@ -30,7 +31,7 @@
 	"scripts": {
 		"build": "vp pack --no-config src/extension.ts",
 		"test": "vp test run",
-		"prepack": "npm run build",
+		"prepack": "npm run build && node pack.ts",
 		"check:api": "tsc"
 	},
 	"devDependencies": {

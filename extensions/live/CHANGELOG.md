@@ -1,5 +1,12 @@
 # @svarness/live
 
+## 0.1.1
+
+### Patch Changes
+
+- a680a21: Match the other extension READMEs with package badges, the
+  Svarness cover image and installation checks. No runtime changes.
+
 ## 0.1.0
 
 ### Minor Changes

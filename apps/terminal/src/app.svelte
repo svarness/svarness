@@ -64,6 +64,7 @@
 	import { ScrollWatch } from './scroll-watch.svelte.ts';
 	import { sync_tab_title } from './tab-title.svelte.ts';
 	import { review_action } from './transcript/diff-review.ts';
+	import { TranscriptHistory } from './transcript/history.svelte.ts';
 	import { use_links } from './transcript/links.ts';
 	import { PromptNavigator } from './transcript/navigator.svelte.ts';
 	import NoticeBox from './transcript/notice-box.svelte';
@@ -134,9 +135,13 @@
 	// Resuming another session can replace the transcript on the same Conversation.
 	const first = $derived(shown.display_messages[0]);
 
+	const history = $derived(
+		first ? new TranscriptHistory(shown) : undefined,
+	);
+
 	const navigator = $derived(
 		settings.scroll === 'navigator' && first
-			? new PromptNavigator(shown)
+			? new PromptNavigator(shown, history)
 			: undefined,
 	);
 
@@ -486,11 +491,13 @@
 							theme,
 							settings.scroll,
 							navigator,
+							history,
 						)
 					}
 				>
 					<Transcript
 						chat={shown}
+						start={history?.start ?? 0}
 						{theme}
 						{welcome}
 						{folds_open}

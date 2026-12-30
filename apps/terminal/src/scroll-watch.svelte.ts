@@ -12,12 +12,14 @@ import {
 } from 'opentui-svelte/core';
 import { tick, untrack } from 'svelte';
 import { glide, smooth_scroll } from './primitives/smooth-scroll.ts';
+import type { TranscriptHistory } from './transcript/history.svelte.ts';
 import type { PromptNavigator } from './transcript/navigator.svelte.ts';
 
 export class ScrollWatch {
 	behind = $state(false);
 	#box: ScrollBoxRenderable | undefined;
 	#page_target?: number;
+	#history?: TranscriptHistory;
 	#primitives = get_primitives();
 
 	attach(
@@ -25,21 +27,30 @@ export class ScrollWatch {
 		theme: Theme,
 		mode: string,
 		navigator?: PromptNavigator,
+		history?: TranscriptHistory,
 	) {
 		if (this.#box !== box) {
 			this.#box = box;
 			smooth_scroll(box, () => this.#primitives.reduced_motion());
 		}
 
+		this.#history = history;
+		const detach = history?.attach(box);
 		const bar = box.verticalScrollBar;
 
 		box.scrollbarOptions = scroll_options(theme, theme.background);
 		bar.visible = mode === 'on' ? undefined : false;
 
-		const update = () => {
+		const position = () => {
 			this.behind =
 				bar.scrollSize - bar.viewportSize - bar.scrollPosition > 0;
 			navigator?.update(box);
+		};
+
+		const update = () => {
+			position();
+
+			if (this.#page_target === undefined) history?.update(box);
 		};
 
 		box.onMouseDown = ({ button, target }) => {
@@ -56,9 +67,12 @@ export class ScrollWatch {
 		bar.onChange = update;
 		box.content.onSizeChange = update;
 		box.viewport.onSizeChange = update;
-		untrack(update);
+		untrack(position);
 
-		return () => navigator?.detach();
+		return () => {
+			detach?.();
+			navigator?.detach();
+		};
 	}
 
 	async show_notice(content: NoticeContent) {
@@ -76,13 +90,20 @@ export class ScrollWatch {
 	}
 
 	bottom() {
+		this.#history?.cancelJump();
 		this.#box?.scrollAcceleration.reset();
 		this.#box?.scrollTo(Infinity);
 	}
 
 	glide(edge: 'top' | 'bottom') {
-		if (this.#box)
-			glide(this.#box, () => (edge === 'top' ? 0 : Infinity));
+		const box = this.#box;
+
+		if (!box) return;
+		this.#history?.cancelJump();
+
+		if (edge === 'top' && this.#history?.start) {
+			this.#history.reveal(box, 0, () => glide(box, () => 0));
+		} else glide(box, () => (edge === 'top' ? 0 : Infinity));
 	}
 
 	key(key: { ctrl: boolean; name: string }) {
@@ -90,6 +111,7 @@ export class ScrollWatch {
 			const box = this.#box;
 
 			if (!box) return false;
+			this.#history?.cancelJump();
 			// Repeated keys count from the last requested page, not an animation frame.
 			const start = this.#page_target ?? box.scrollTop;
 			const page = box.viewport.height;
@@ -107,6 +129,7 @@ export class ScrollWatch {
 				() => target,
 				() => {
 					this.#page_target = undefined;
+					this.#history?.update(box);
 				},
 			);
 		} else if (key.ctrl && key.name === 'end') this.glide('bottom');

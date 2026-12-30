@@ -23,6 +23,7 @@
 
 	let {
 		messages,
+		start = 0,
 		replying,
 		theme,
 		width,
@@ -35,6 +36,7 @@
 		empty,
 	}: {
 		messages: readonly ChatMessage[];
+		start?: number;
 		replying: boolean;
 		theme: CodeColors;
 		width: number;
@@ -68,14 +70,16 @@
 	<UserText {text} {theme} {max_lines} width={width - 3} />
 {/snippet}
 
-{#each messages as message, i (message)}
+{#each
+	start ? messages.slice(start) : messages as message, i (message)
+}
 	{const streaming = $derived(message === active)}
 	{#if message.compaction}
 		<CompactionCard compaction={message.compaction} {theme} {width} />
 	{/if}
 	{#if message.role === 'user' && !composer_command(message)}
 		<Box
-			id={prompt_id(i)}
+			id={prompt_id(start + i)}
 			marginTop={1}
 			{...bordered_frame(theme.user, theme)}
 		>

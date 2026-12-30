@@ -1,6 +1,6 @@
 {
 	"name": "@svarness/ai",
-	"version": "0.1.0",
+	"version": "0.1.1",
 	"description": "Model catalog, authentication and streaming adapters for Node.js",
 	"homepage": "https://github.com/svarness/svarness/tree/main/packages/ai#readme",
 	"bugs": {

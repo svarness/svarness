@@ -15,7 +15,7 @@ export function create_usage_source(
 	return {
 		name: 'usage',
 		description:
-			'Token, request, tool-call and cost totals, refreshed after each turn.',
+			'Token, request, tool-call and cost totals. Session usage includes completed requests in the running turn.',
 		args: {
 			scope: {
 				type: 'string',
@@ -31,11 +31,11 @@ export function create_usage_source(
 
 			const read = () => {
 				try {
-					const { totals } = services.usage(scope, 'totals');
+					const { totals, active } = services.usage(scope, 'totals');
 					emit({
 						status: 'ok',
-						text: `${scope_label(scope)}: ${usage_totals_text(totals)}`,
-						data: { scope, totals },
+						text: `${scope_label(scope)}: ${usage_totals_text(totals, active)}`,
+						data: { scope, totals, active },
 					});
 				} catch {
 					emit({ status: 'error', text: usage_unavailable });
@@ -43,14 +43,25 @@ export function create_usage_source(
 			};
 
 			const stop = $effect.root(() => {
-				if (chat.phase !== 'idle') read();
+				const latest = () =>
+					scope === 'session' && chat.phase === 'replying'
+						? chat.messages.at(-1)?.telemetry?.requests.at(-1)
+						: undefined;
+
+				let previous = latest();
+
+				if (chat.phase !== 'idle') untrack(read);
 
 				const idle_count = $derived(
 					chat.phase === 'idle' ? chat.messages.length : undefined,
 				);
 
 				$effect(() => {
-					if (idle_count !== undefined) untrack(read);
+					const current = latest();
+
+					if (idle_count !== undefined || current !== previous)
+						untrack(read);
+					previous = current;
 				});
 			});
 

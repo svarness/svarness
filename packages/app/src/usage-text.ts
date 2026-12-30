@@ -43,6 +43,7 @@ export function usage_notice(
 ): NoticeLine[] {
 	const {
 		totals,
+		active,
 		tools,
 		side,
 		agents,
@@ -56,7 +57,7 @@ export function usage_notice(
 	const lines: NoticeLine[] = [
 		[
 			{ text: scope_label('session'), role: 'heading' },
-			{ text: `: ${usage_totals_text(totals)}` },
+			{ text: `: ${usage_totals_text(totals, active)}` },
 		],
 	];
 

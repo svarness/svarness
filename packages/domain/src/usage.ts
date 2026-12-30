@@ -42,6 +42,7 @@ export type AgentUsage = Omit<UsageTotals, 'tool_errors'> & {
 
 export type UsageSummary = {
 	totals: UsageTotals;
+	active?: RequestUsage & { rounds: number };
 	tools: ToolUsage[];
 	side?: SideUsage[];
 	agents?: AgentUsage[];

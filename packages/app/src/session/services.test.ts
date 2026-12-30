@@ -9,10 +9,12 @@ import { memory_writer } from '@svarness/core/testing';
 import type {
 	ChatMessage,
 	ChatModel,
+	ReplyInput,
 	WidgetSource,
 } from '@svarness/domain';
 import type { SavedModel } from '@svarness/history';
 import type { CodemodeEnvironment } from '@svarness/local';
+import { request_event } from '@svarness/observability/testing';
 import { notice_text } from '@svarness/presentation';
 import { context_meter } from '@svarness/rules';
 import { open_settings } from '@svarness/settings';
@@ -549,6 +551,74 @@ test('saves telemetry with the turn and usage() reads it back for the session an
 			{ name: 'read', calls: 1, errors: 0, avg_ms: 1 },
 		]);
 	}
+});
+
+test('resumed usage shows completed requests during a reply, then counts them once when saved', async () => {
+	const file = session_file();
+
+	const usage = {
+		input_tokens: 10,
+		output_tokens: 5,
+		cost_usd: 0.25,
+	};
+
+	const first = launch(file, {
+		async reply({ on_event }) {
+			on_event({ type: 'text', delta: 'first answer' });
+			on_event(request_event(1, 2, usage));
+		},
+	});
+
+	await first.chat.send('hello');
+	const id = first.services.current_session();
+	first.shutdown();
+
+	const streaming = Promise.withResolvers<ReplyInput['on_event']>();
+	const finish = Promise.withResolvers<void>();
+
+	const resumed = launch(file, {
+		async reply({ on_event }) {
+			streaming.resolve(on_event);
+			await finish.promise;
+		},
+	});
+
+	const { chat, services } = resumed;
+	services.resume_session(id);
+
+	const notice = () =>
+		notice_text(usage_notice(services, chat.messages));
+
+	const turn = chat.send('follow-up');
+	const emit = await streaming.promise;
+	emit(request_event(3, 4, usage));
+	emit({ type: 'text', delta: 'still streaming' });
+	expect(notice()).toMatch(
+		/^This session: 2 requests total.*1 this turn/,
+	);
+	emit(request_event(5, 6, usage));
+	const active = notice();
+	expect(active).toMatch(
+		/^This session: 3 requests total.*2 this turn.*↑20.*↓10.*\$0\.50/,
+	);
+	expect(active).toMatch(/\nSaved: 1 turn\s+1 request\b.*\$0\.25/);
+	expect(services.usage('session').totals).toMatchObject({
+		requests: 1,
+		cost_usd: 0.25,
+	});
+
+	finish.resolve();
+	await turn;
+	expect(services.usage('session').totals).toMatchObject({
+		requests: 3,
+		input_tokens: 30,
+		output_tokens: 15,
+		cost_usd: 0.75,
+	});
+	const settled = notice();
+	expect(settled).toMatch(/^This session: .*3 requests\b/);
+	expect(settled).not.toContain('requests total');
+	resumed.shutdown();
 });
 
 test('rewriting earlier messages drops the telemetry of the discarded turns', async () => {

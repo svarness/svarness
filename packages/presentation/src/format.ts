@@ -6,6 +6,7 @@ import type {
 	SideUsage,
 	Telemetry,
 	UsageScope,
+	UsageSummary,
 	UsageTotals,
 } from '@svarness/domain';
 
@@ -123,8 +124,11 @@ export function stats_text(...groups: (string | undefined)[][]) {
 		.join('  │  ');
 }
 
-export function usage_totals_text(t: ShownTotals) {
-	return stats_text(
+export function usage_totals_text(
+	t: ShownTotals,
+	active?: UsageSummary['active'],
+) {
+	const saved = stats_text(
 		[
 			`${t.turns} ${t.turns === 1 ? 'turn' : 'turns'}`,
 			requests_text(t.requests),
@@ -137,6 +141,19 @@ export function usage_totals_text(t: ShownTotals) {
 			seconds(t.duration_ms),
 		],
 	);
+
+	if (!active) return saved;
+
+	const running = stats_text(
+		[`${requests_text(t.requests + active.rounds)} total`],
+		[
+			`${active.rounds} this turn`,
+			tokens_text(active.input_tokens, active.output_tokens),
+		],
+		[active.cost_usd ? money(active.cost_usd) : undefined],
+	);
+
+	return `${running}\nSaved: ${saved}`;
 }
 
 export const side_usage_text = (side: readonly SideUsage[]) =>

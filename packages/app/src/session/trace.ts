@@ -1,3 +1,4 @@
+import type { UsageSummary } from '@svarness/domain';
 import { createSubscriber } from 'svelte/reactivity';
 import type { AppServices } from '../services.ts';
 import type { SessionStores } from './services.svelte.ts';
@@ -6,16 +7,20 @@ export function session_reports(
 	{ history, telemetry, observability }: SessionStores,
 	workspace: string,
 	current: () => string,
-	flush: () => void,
+	writer: { flush(): void; active_usage(): UsageSummary['active'] },
 ) {
 	const usage: AppServices['usage'] = (scope, detail) => {
-		flush();
+		writer.flush();
 		const id = scope === 'session' ? current() : undefined;
 
 		const agents =
 			id === undefined ? [] : history.agents(workspace, id);
 
-		return telemetry.usage(workspace, id, agents, detail);
+		const report = telemetry.usage(workspace, id, agents, detail);
+
+		if (id !== undefined) report.active = writer.active_usage();
+
+		return report;
 	};
 
 	if (!observability) return { usage };

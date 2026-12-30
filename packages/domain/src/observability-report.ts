@@ -97,7 +97,19 @@ export type ObservabilitySessions = {
 	workspaces: string[];
 };
 
+export type ObservabilityScripts = {
+	/** Completed scripts with recorded metrics, not all direct codemode calls. */
+	runs: number;
+	succeeded_with_failures: number;
+	queue_ms: number;
+	startup_ms: number;
+	reused: number;
+	input_bytes: number;
+	output_bytes: number;
+};
+
 export type ObservabilityTools = {
+	scripts?: ObservabilityScripts;
 	tools: ObservabilityTool[];
 	nested_tools: ObservabilityTool[];
 	failures: ObservabilityFailure[];

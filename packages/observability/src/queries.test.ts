@@ -7,7 +7,12 @@ import {
 	percentile,
 	type ModelHistory,
 } from './index.ts';
-import { request_event, tool } from './test/tool.ts';
+import {
+	request_event,
+	tool,
+	tool_end,
+	tool_start,
+} from './test/tool.ts';
 
 const hour = 3_600_000;
 const day = 24 * hour;
@@ -158,6 +163,84 @@ test('direct and nested calls to the same tool keep separate errors, timing and 
 			)
 			.values(),
 	).toEqual([[2, 0, 1, 1]]);
+});
+
+test('Code Mode totals use only measured completions in the range', () => {
+	using db = open_database(':memory:');
+
+	const store = open_observability(db, {
+		redact: (s) => s,
+		now: () => base,
+	});
+
+	const where = { workspace: '/w', session_id: 's' };
+	const name = 'codemode';
+
+	const cold = {
+		calls: 3,
+		failures: 2,
+		queueMs: 0,
+		startupMs: 15,
+		elapsedMs: 25,
+		toolMs: 7,
+		reused: false,
+		inputBytes: 480,
+		outputBytes: 30,
+	};
+
+	const warm = {
+		...cold,
+		reused: true,
+		startupMs: 0,
+		queueMs: 4,
+		inputBytes: 16,
+		outputBytes: 0,
+	};
+
+	store.record(where, 0, tool(name, base, 10));
+	store.record(
+		where,
+		0,
+		tool_end({
+			name,
+			call_id: 'cold',
+			started_at: base - 24,
+			ended_at: base + 1,
+			metrics: cold,
+		}),
+	);
+	store.record(
+		where,
+		0,
+		tool_end({
+			name,
+			call_id: 'warm',
+			started_at: base - 23,
+			ended_at: base + 2,
+			metrics: warm,
+			is_error: true,
+		}),
+	);
+	store.record(where, 0, tool_start('aborted', name));
+	store.end_turn();
+
+	expect(
+		store.tools({ from: base, to: base + 1 }).scripts,
+	).toBeUndefined();
+	expect(
+		store.tools({ from: base + 1, to: base + 2 }).scripts,
+	).toMatchObject({ runs: 1, queue_ms: 0, reused: 0 });
+	const report = store.tools(everything);
+	expect(report.tools).toMatchObject([{ name, calls: 3, errors: 1 }]);
+	expect(report.scripts).toEqual({
+		runs: 2,
+		succeeded_with_failures: 1,
+		queue_ms: 4,
+		startup_ms: 15,
+		reused: 1,
+		input_bytes: 496,
+		output_bytes: 30,
+	});
 });
 
 test('session totals distinguish the same ID in different workspaces', () => {

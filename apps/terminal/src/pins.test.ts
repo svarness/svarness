@@ -5,6 +5,7 @@ import type { ChatModel, WidgetSource } from '@svarness/domain';
 import { open_settings } from '@svarness/settings';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { render_app } from './test/app.ts';
+import { click_on } from './transcript/test-transcript.ts';
 
 const note: WidgetSource = {
 	name: 'note',
@@ -81,8 +82,8 @@ function check_width(frame: string, width: number) {
 	}
 }
 
-test('F2 sets a shared width for pins and trace that survives a narrow resize', async () => {
-	const { chat, ui, store } = await mount(200);
+async function pin_note_and_trace(model: ChatModel = answer) {
+	const { chat, ui, store } = await mount(200, model);
 	await chat.send('hello');
 	chat.watch('note', { text: 'alpha' });
 
@@ -95,7 +96,14 @@ test('F2 sets a shared width for pins and trace that survives a narrow resize', 
 	keys.pressEnter();
 	await see('Session trace: Live');
 	keys.pressKey('p', { ctrl: true });
-	check_width(await see('Ctrl+X ×'), 60);
+	const frame = await see('Ctrl+X ×');
+
+	return { ui, store, keys, frame, see };
+}
+
+test('F2 sets a shared width for pins and trace that survives a narrow resize', async () => {
+	const { ui, store, keys, frame, see } = await pin_note_and_trace();
+	check_width(frame, 60);
 	keys.pressKey('F2');
 	await see('Settings');
 	await keys.typeText('widget');
@@ -125,6 +133,28 @@ test('F2 sets a shared width for pins and trace that survives a narrow resize', 
 	await ui.renderOnce();
 	check_width(ui.captureCharFrame(), 72);
 	expect(new Settings(store).widget_width).toBe('72');
+});
+
+test('a wider diff leaves the trace and widget at their preferred width', async () => {
+	const { ui, keys, frame, see } = await pin_note_and_trace({
+		async reply({ on_event }) {
+			on_event({
+				type: 'text',
+				delta:
+					'```diff\n--- a/file\n+++ b/file\n@@ -1 +1 @@\n-old\n+new\n```',
+			});
+		},
+	});
+
+	await click_on(ui, frame, 'Review diff');
+	const review = await see('Reply text • patch');
+	expect(review.match(/╭─+ Review diff .*?╮/)?.[0]).toHaveLength(110);
+	check_width(review, 60);
+	keys.pressEscape();
+	check_width(
+		await ui.waitForFrame((s) => !s.includes('Reply text • patch')),
+		60,
+	);
 });
 
 test('a reply table wraps instead of losing its right edge behind a pin', async () => {

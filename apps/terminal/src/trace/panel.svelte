@@ -77,7 +77,7 @@
 			return true;
 		}
 
-		if (key.ctrl) return false;
+		if (key.ctrl || key.name === 'escape') return false;
 
 		if (key.text === '?')
 			list.show(name === 'help' ? 'browse' : 'help');

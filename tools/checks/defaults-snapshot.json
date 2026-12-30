@@ -27,6 +27,7 @@
 		"scroll": "on",
 		"badge_style": "solid",
 		"diff_lines": "12",
+		"panel_width": "55",
 		"widget_width": "60",
 		"reduce_motion": "off",
 		"splash": "on",

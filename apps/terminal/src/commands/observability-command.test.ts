@@ -441,6 +441,10 @@ for (const width of [40, 120]) {
 			expect(await see('File missing')).not.toContain('[33m');
 			keys.pressEscape();
 			await see('Session trace: Live');
+			await keys.typeText('?');
+			await see('Trace controls');
+			keys.pressEscape();
+			await see('f all');
 			await keys.typeText('f');
 			await see('request');
 			keys.pressArrow('left');

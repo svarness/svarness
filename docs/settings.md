@@ -156,6 +156,7 @@ caching.
 | Scroll                | On, Off, Navigator                 | On        | Off hides the transcript scrollbar without disabling scrolling. Navigator marks your prompts.                                       |
 | Status badges         | Solid, Padded, Soft, Quiet         | Solid     | Preview the style on the selected value. Applies to [inline statuses](components.md#inline-directives) in all replies.              |
 | Inline diff           | 6, 12, 24 lines, Full              | 12 lines  | Lines per edit, lines of command output shown from the end, and lines of your own message shown before it folds                     |
+| Panel width           | 40%, 45%, 50%, 55%, 60%            | 55%       | File preview and [Diff Review](diff-review.md), pinned or floating. Below 110 columns they use the available width.                 |
 | Widget width          | 42, 60, 72, 90 cols                | 60 cols   | Preferred width of the terminal column for [pinned widgets](widgets.md#pinned-widgets) and the live trace.                          |
 | Reduce motion         | Off, On                            | Off       | Skip animations without changing the saved Splash or Title spinner choices.                                                         |
 | Splash                | On, No animation, Off              | On        | The svarness sign and start-up facts in an empty conversation; while On, the mouse over the sign pushes its characters aside        |

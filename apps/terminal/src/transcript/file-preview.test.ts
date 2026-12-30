@@ -12,11 +12,14 @@ import { frame_with } from '../test/frames.ts';
 import { image_files, real_png } from '../test/image.ts';
 import { click_on } from './test-transcript.ts';
 
-async function previews(width: number) {
+async function previews(
+	width: number,
+	guide = '![Diagram](chart.png)',
+) {
 	const { dir, write } = image_files();
 	mkdirSync(join(dir, 'docs'));
 	write('docs/chart.png', real_png());
-	write('docs/guide.md', '![Diagram](chart.png)');
+	write('docs/guide.md', guide);
 	set_link_root(dir);
 	onTestFinished(() => set_link_root(''));
 	const tools = await create_workspace_tools(dir);
@@ -62,6 +65,79 @@ test.each([48, 132])(
 		await frame_with(ui, '[image: docs/chart.png]');
 	},
 );
+
+test.each([60, 200])(
+	'pin and unpin a file without losing source mode or the draft at %i columns',
+	async (width) => {
+		const { ui, settings } = await previews(width);
+		settings.panel_width = '40';
+		const keys = ui.mockInput;
+		await keys.typeText('draft');
+		await click_on(ui, await frame_with(ui, 'guide'), 'guide');
+		const overlay = await frame_with(ui, 'Ctrl+P pin');
+		expect(overlay.match(/╭─+ File preview ─+╮/)?.[0]).toHaveLength(
+			width === 200 ? 80 : 60,
+		);
+		keys.pressTab();
+		await frame_with(ui, '![Diagram](chart.png)');
+		await click_on(
+			ui,
+			await frame_with(ui, 'Ctrl+P pin'),
+			'Ctrl+P pin',
+		);
+		await frame_with(ui, 'Alt+S focus');
+		await keys.typeText('!');
+		const pinned = await frame_with(ui, 'draft!');
+		expect(pinned).toContain('![Diagram](chart.png)');
+		expect(pinned.match(/╭─+ File preview ─+╮/)?.[0]).toHaveLength(
+			width === 200 ? 80 : 58,
+		);
+		keys.pressKey('s', { meta: true });
+		await frame_with(ui, 'Ctrl+P unpin');
+		keys.pressKey('p', { ctrl: true });
+		await frame_with(ui, 'Ctrl+P pin');
+		await frame_with(ui, '![Diagram](chart.png)');
+		keys.pressEscape();
+
+		const closed = await ui.waitForFrame(
+			(s) => !s.includes('File preview'),
+		);
+
+		expect(closed).toContain('draft!');
+	},
+);
+
+test('a scrolled file keeps its place when pinned and unpinned', async () => {
+	const { ui } = await previews(
+		160,
+		Array.from(
+			{ length: 100 },
+			(_, i) => `source row ${100 + i} ${'x'.repeat(68)}`,
+		).join('\n'),
+	);
+
+	const keys = ui.mockInput;
+	await click_on(ui, await frame_with(ui, 'guide'), 'guide');
+	await frame_with(ui, 'Tab source');
+	keys.pressTab();
+	await frame_with(ui, 'source row 100');
+	keys.pressKey('\x1b[6~');
+	const first = (s: string) => s.match(/source row \d+/)?.[0];
+
+	const scrolled = await ui.waitForFrame(
+		(s) => !!first(s) && first(s) !== 'source row 100',
+	);
+
+	keys.pressKey('p', { ctrl: true });
+	expect(first(await frame_with(ui, 'Alt+S focus'))).toBe(
+		first(scrolled),
+	);
+	keys.pressKey('s', { meta: true });
+	keys.pressKey('p', { ctrl: true });
+	expect(first(await frame_with(ui, 'Ctrl+P pin'))).toBe(
+		first(scrolled),
+	);
+});
 
 test('Markdown previews resolve images beside the file and keep Tab source', async () => {
 	const { ui, settings } = await previews(120);

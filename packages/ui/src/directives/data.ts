@@ -1,8 +1,10 @@
-import type { UsageScope } from '@svarness/domain';
+import type { UsageScope, UsageSummary } from '@svarness/domain';
 import type { ShownTotals } from '@svarness/presentation';
 import { getContext, setContext } from 'svelte';
 
-export type UsageData = { totals: ShownTotals };
+export type UsageData = Pick<UsageSummary, 'active'> & {
+	totals: ShownTotals;
+};
 
 export type DirectiveData = {
 	badge_style?(): string;

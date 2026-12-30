@@ -44,7 +44,7 @@ body between `:::name(key=value)` and `:::`. Quote values with spaces.
 | `:::tree(title?)`                             | body: nested list, folders end in `/`             |
 | `::progress(value, max=100, label?)`          | `::progress(value=3, max=5, label="Steps")`       |
 | `:::details(summary)`                         | starts collapsed, left click opens                |
-| `::usage(scope=session\|workspace)`           | live totals, re-read after each turn              |
+| `::usage(scope=session\|workspace)`           | [Live usage totals](usage.md)                     |
 
 - If the model opens a container with two colons instead of three, the
   renderer recovers it when a `:::` line arrives before the next

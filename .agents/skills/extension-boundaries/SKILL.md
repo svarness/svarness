@@ -47,5 +47,7 @@ description: Use when adding, changing or locally linking an extension, changing
 
 3. Verify the link and each entry resolve to the checkout. Check that
    `extension_files` discovers the entries and each imports with a
-   default function. Ask the user to run `/reload` and check
-   `/extensions`. Later builds need no copying or relinking.
+   default function. For extension-only changes, run `/reload`. If the
+   extension needs a change to the host, restart the updated CLI:
+   [reload reuses the running process](../../../apps/terminal/src/main.ts).
+   Check `/extensions`. Later builds need no copying or relinking.

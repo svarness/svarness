@@ -34,7 +34,7 @@
 {#if usage}
 	<Text pre wrap fg={theme.text}>
 		<Span fg={theme.muted}>{scope_label(scope)}:</Span>
-		{usage_totals_text(usage.totals)}
+		{usage_totals_text(usage.totals, usage.active)}
 	</Text>
 {:else}
 	<Text fg={theme.muted} content={usage_unavailable} />

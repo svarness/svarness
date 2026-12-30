@@ -39,6 +39,12 @@ Side requests add tokens and cost to `/usage` but do not increase the
 turn count, main request count or duration. The usage line after a
 reply and the context meter exclude side requests and agent activity.
 
+During a reply, session usage shows the total request count, the
+[running turn’s completed requests](../packages/app/src/session/services.svelte.ts)
+with their tokens and cost, and saved totals separately. A request
+still streaming is not counted. Charts and workspace usage show saved
+figures.
+
 See it:
 
 - `/usage` shows a [snapshot](../packages/app/src/usage-text.ts) in

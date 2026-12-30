@@ -1,6 +1,7 @@
 import type { open_context } from '@svarness/context';
 import {
 	error_text,
+	request_totals,
 	snapshot_text,
 	user_turn_index,
 	type Conversation,
@@ -330,6 +331,14 @@ function session_writer(
 	}
 
 	return {
+		active_usage() {
+			// Steering can append several replies before the next save.
+			const requests = chat.messages
+				.slice(saved_messages.length)
+				.flatMap((message) => message.telemetry?.requests ?? []);
+
+			return requests.length ? request_totals(requests) : undefined;
+		},
 		flush: (closing = false) => {
 			if (
 				!closing &&
@@ -497,7 +506,7 @@ export function bind_session_services(
 			return draft;
 		},
 		...tool_services(tools, controller.signal),
-		...session_reports(stores, workspace, current, flush),
+		...session_reports(stores, workspace, current, autosave.writer),
 	};
 
 	return {

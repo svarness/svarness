@@ -39,11 +39,11 @@ from their source and arguments. Source:
 
 ## Sources and limits
 
-| Source       | Arguments | Shows                                                   |
-| ------------ | --------- | ------------------------------------------------------- |
-| `file`       | `path`    | The file, re-read on change (100 ms debounce)           |
-| `git_status` | none      | Branch and changed files (300 ms)                       |
-| `usage`      | `scope`   | `session` or `workspace` totals, refreshed after a turn |
+| Source       | Arguments | Shows                                         |
+| ------------ | --------- | --------------------------------------------- |
+| `file`       | `path`    | The file, re-read on change (100 ms debounce) |
+| `git_status` | none      | Branch and changed files (300 ms)             |
+| `usage`      | `scope`   | [Session or workspace usage](usage.md)        |
 
 File paths can be relative to the workspace (including `../`),
 absolute or start with `~/`. For example, `/watch file ../notes.txt`

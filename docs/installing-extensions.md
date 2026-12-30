@@ -139,7 +139,9 @@ any load error.
 - _Changes aren't showing:_ edit the file or ask the model to amend
   it. After a file-tool edit, svarness tries loading the enabled
   extension to report errors. The running version stays active until
-  `/reload`.
+  `/reload`. If the extension needs a newer CLI, restart with that
+  version. [Reload](../apps/terminal/src/main.ts) reopens the session
+  in the same process.
 - _Setup failed:_ tool, command and theme names must each be unique,
   including built-ins. A failed file registers nothing. Other files
   still load. See

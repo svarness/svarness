@@ -19,7 +19,9 @@ svarness install npm:@svarness/sandbox
 
 To start agents, also install
 [Agents](https://github.com/svarness/svarness/tree/main/extensions/agents#install).
-Run `/reload` in an open session.
+
+In an open session, run `/reload`, then `/extensions` to check the
+installation.
 
 ## Provider keys
 

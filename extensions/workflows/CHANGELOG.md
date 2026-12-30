@@ -1,5 +1,12 @@
 # @svarness/workflows
 
+## 0.3.4
+
+### Patch Changes
+
+- acf1b8f: Shorten the setup and usage guides for desktop sharing,
+  sandboxed work and replaying tasks.
+
 ## 0.3.3
 
 ### Patch Changes

@@ -1,5 +1,14 @@
 # @svarness/sandbox
 
+## 0.4.1
+
+### Patch Changes
+
+- 05608c0: Show how to verify the Sandbox installation with
+  `/extensions` after `/reload`.
+- acf1b8f: Shorten the setup and usage guides for desktop sharing,
+  sandboxed work and replaying tasks.
+
 ## 0.4.0
 
 ### Minor Changes

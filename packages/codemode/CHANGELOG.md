@@ -1,5 +1,13 @@
 # @svarness/codemode
 
+## 0.1.2
+
+### Patch Changes
+
+- 26b9fe7: Make installation instructions easier to find with
+  consistent badges, links and Install headings in the package
+  READMEs.
+
 ## 0.1.1
 
 ### Patch Changes

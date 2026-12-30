@@ -1,6 +1,8 @@
 import {
 	default_observability_range,
 	observability_ranges,
+	type EvalReport,
+	type ObservabilityRange,
 	type ObservabilityReports,
 } from '@svarness/domain';
 import {
@@ -11,8 +13,12 @@ import { json, text } from '../server-http.ts';
 
 export const observability_api_prefix = '/api/observability/';
 
-export function observability_route(
-	reports: ObservabilityReports,
+export type DashboardReports = ObservabilityReports & {
+	evals(range: ObservabilityRange): Promise<EvalReport[]>;
+};
+
+export async function observability_route(
+	reports: DashboardReports,
 	url: URL,
 	now = Date.now(),
 ) {
@@ -40,6 +46,8 @@ export function observability_route(
 						workspace: url.searchParams.get('workspace') ?? undefined,
 					}),
 				);
+			case 'evals':
+				return json(await reports.evals(range));
 			case 'tools':
 				return json(reports.tools(range));
 			default:

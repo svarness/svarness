@@ -1,54 +1,17 @@
-import { has_control, read_bytes } from '@svarness/local';
-import { constants, open, readdir, realpath } from 'node:fs/promises';
-import { join } from 'node:path';
-import * as v from 'valibot';
+import { read_bytes } from '@svarness/local';
+import { realpath } from 'node:fs/promises';
 import {
 	observed_pick,
 	per_pass,
-	results_schema,
 	summarize_runs,
 	type ModelSummary,
 	type Results,
 	type RunRecord,
 } from '../results.ts';
+import { label, project_results, saved_reports } from '../saved.ts';
 import { skill_label } from '../skill.ts';
 
-export const project_results = (workspace: string) =>
-	join(workspace, '.svarness', 'eval-results');
-
-const saved_results = v.pipe(
-	v.string(),
-	v.parseJson(),
-	results_schema,
-);
-
-const timestamp = v.pipe(v.string(), v.isoTimestamp());
-
-async function read_comparison(path: string) {
-	await using file = await open(
-		path,
-		constants.O_RDONLY | constants.O_NOFOLLOW | constants.O_NONBLOCK,
-	);
-
-	const stat = await file.stat();
-
-	if (!stat.isFile() || stat.size > read_bytes) return;
-
-	const bytes = Buffer.alloc(stat.size + 1);
-	const { bytesRead: size } = await file.read(bytes);
-
-	if (size !== stat.size) return;
-
-	const parsed = v.safeParse(
-		saved_results,
-		bytes.toString('utf8', 0, size),
-	);
-
-	if (parsed.success) return parsed.output;
-}
-
-const label = (value: string) =>
-	value.trim() !== '' && !has_control(value);
+export { project_results };
 
 const valid_fingerprint = (item: Results['skill']) =>
 	!item || (label(item.name) && label(item.sha256));
@@ -127,7 +90,7 @@ function setup_line(row: ModelSummary, results: Results) {
 		? `Strategy ${skill_label(strategy)} • ${skill_label(strategy.skill)}`
 		: `Model ${row.model}`;
 
-	const passed = Math.round(row.runs * row.all_pass_rate);
+	const passed = row.passes;
 	const errors = row.errors ? `, errors: ${row.errors}` : '';
 	const time = (row.mean_duration_ms / 1000).toFixed(1);
 
@@ -199,27 +162,13 @@ export async function project_advice(
 	const missing = `Project evals: no matching comparison${scope}.`;
 	const dir = project_results(await realpath(workspace));
 
-	if ((await realpath(dir).catch(() => undefined)) !== dir)
-		return missing;
-
-	const entries = await readdir(dir, { withFileTypes: true });
 	let latest: SavedComparison | undefined;
 	const available = new Set<string>();
 
-	for (const entry of entries) {
-		const file = entry.name;
-
-		if (!entry.isFile() || !file.endsWith('.json') || !label(file))
-			continue;
-
-		const results = await read_comparison(join(dir, file)).catch(
-			() => undefined,
-		);
-
-		if (!results || !v.is(timestamp, results.started_at)) continue;
-		const time = Date.parse(results.started_at);
-
-		if (!Number.isFinite(time)) continue;
+	for await (const { file, results, time } of saved_reports(
+		dir,
+		read_bytes,
+	)) {
 		const cases = matched_cases(results);
 
 		if (!cases) continue;

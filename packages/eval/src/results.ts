@@ -72,6 +72,8 @@ export async function read_results(path: string): Promise<Results> {
 export type ModelSummary = {
 	model: string;
 	runs: number;
+	passes: number;
+	cost_usd: number;
 	errors: number;
 	all_pass_rate: number;
 	check_pass_rate: number;
@@ -100,6 +102,8 @@ function summarize_model(
 	return {
 		model,
 		runs: runs.length,
+		passes,
+		cost_usd: cost,
 		errors: runs.filter((run) => run.error !== undefined).length,
 		all_pass_rate: passes / runs.length,
 		check_pass_rate: mean(checks.map((c) => Number(c.passed))),

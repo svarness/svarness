@@ -351,6 +351,6 @@ contents.
 
 ## Trace a run
 
-Search the [dashboard](observability.md#eval-runs) for the attempt's
-`session_id` from the results JSON. Use `--db file` to keep a run in a
-separate database.
+In [Observability → Evals](observability.md#eval-runs), expand a case
+and choose _View trace_ beside an attempt. Use `--db file` to keep a
+run in a separate database.

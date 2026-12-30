@@ -14,6 +14,8 @@ import { run_eval } from '../eval/command.ts';
 import { project_advice } from '../replay/advice.ts';
 import type { Evaluation } from './api.ts';
 
+export { eval_reports } from '../reports.ts';
+
 export const evaluation: Evaluation = {
 	case_name_pattern: case_name_pattern.source,
 	cases_folder,

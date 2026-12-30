@@ -6,6 +6,7 @@ import { read_bytes } from '@svarness/local';
 import { mkdir, mkdtemp, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
+import { eval_reports } from '../reports.ts';
 import type { Results, RunRecord } from '../results.ts';
 import { project_advice, project_results } from './advice.ts';
 
@@ -49,6 +50,61 @@ function saved(changes: Partial<Results> = {}) {
 
 	return JSON.stringify(results);
 }
+
+test('the dashboard reads single-model reports from both folders and only links retained traces', async () => {
+	const root = await workspace();
+	const from = Date.parse(earlier);
+	const to = Date.parse('2026-01-03T00:00:00.000Z');
+
+	const runs = [
+		trial(cheap, { session_id: 'gone' }),
+		trial(cheap, {
+			attempt: 2,
+			session_id: 'live',
+			passed: false,
+			error: 'failed secret',
+			checks: [{ name: 'secret check', passed: false, exit_code: 1 }],
+		}),
+	];
+
+	await write_files(project_results(root), {
+		'single.json': saved({ models: [cheap], attempts: 2, runs }),
+		'broken.json': '{',
+		'outside.json': saved({ started_at: new Date(to).toISOString() }),
+	});
+	await write_files(root, {
+		'eval-results/old.json': saved({ started_at: earlier }),
+	});
+	await symlink(
+		join(root, 'eval-results', 'old.json'),
+		join(project_results(root), 'link.json'),
+	);
+
+	const reports = await eval_reports(
+		root,
+		{ from, to },
+		{
+			eval_sessions: () => new Set(['live']),
+			redact: (text) => text.replaceAll('secret', '***'),
+		},
+	);
+
+	expect(reports.map((r) => r.started_at)).toEqual([
+		Date.parse('2026-01-02T11:30:00Z'),
+		from,
+	]);
+	expect(reports[0].models[0]).toMatchObject({
+		passes: 1,
+		runs: 2,
+		cost_usd: 0.1,
+		cost_per_pass_usd: 0.1,
+	});
+	expect(reports[0].runs.map((r) => r.session_id)).toEqual([
+		undefined,
+		'live',
+	]);
+	expect(JSON.stringify(reports)).not.toContain('secret');
+});
 
 test('uses only the latest matched comparison, by start time rather than filename', async () => {
 	const root = await workspace();

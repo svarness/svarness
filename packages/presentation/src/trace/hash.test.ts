@@ -31,6 +31,7 @@ test('observability hashes leave defaults out and carry the sessions filters', (
 test('parse_observability_route reads back what observability_hash builds', () => {
 	for (const where of [
 		{ view: 'overview', range: '7d', search: '', workspace: '' },
+		{ view: 'evals', range: 'all', search: '', workspace: '' },
 		{ view: 'tools', range: '30d', search: '', workspace: '' },
 		{
 			view: 'sessions',

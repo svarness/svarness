@@ -8,6 +8,7 @@ export const observability_views = [
 	{ id: 'overview', label: 'Overview' },
 	{ id: 'sessions', label: 'Sessions' },
 	{ id: 'tools', label: 'Tools' },
+	{ id: 'evals', label: 'Evals' },
 ] as const;
 
 export type ObservabilityViewId =

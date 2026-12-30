@@ -1,4 +1,5 @@
 <script lang="ts">
+	import Button from '#lib/components/ui/button/button.svelte';
 	import { observability_ranges } from '@svarness/domain';
 	import {
 		observability_hash,
@@ -11,6 +12,7 @@
 	import { getAbortSignal } from 'svelte';
 	import NavLink from '../primitives/nav-link.svelte';
 	import Tooltips from '../primitives/tooltips.svelte';
+	import Evals from './evals.svelte';
 	import Overview from './overview.svelte';
 	import { load_report, type ObservabilityData } from './report.ts';
 	import Sessions from './sessions.svelte';
@@ -23,6 +25,7 @@
 
 	let report = $state.raw<ObservabilityData>();
 	let failed = $state(false);
+	let reload = $state(0);
 
 	$effect(() => {
 		const target = where;
@@ -61,6 +64,7 @@
 
 		$effect(() => {
 			void revision;
+			void reload;
 			void refresh();
 		});
 	});
@@ -78,6 +82,9 @@
 			</NavLink>
 		{/each}
 		<span class="spacer"></span>
+		{#if where.view === 'evals'}
+			<Button onclick={() => reload++}>Refresh evals</Button>
+		{/if}
 		<Tooltips>
 			{#snippet children(Trigger)}
 				{#each observability_ranges as r (r)}
@@ -109,6 +116,8 @@
 				(location.hash = observability_hash({ ...where, ...filter }))
 			}
 		/>
+	{:else if report?.view === 'evals'}
+		<Evals reports={report.data} {where} />
 	{:else if report?.view === 'tools'}
 		<Tools data={report.data} />
 	{:else if !failed}

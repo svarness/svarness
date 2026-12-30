@@ -1,4 +1,5 @@
 import {
+	type EvalReport,
 	type ObservabilityDay,
 	type ObservabilityOverview,
 	type ObservabilityRangeName,
@@ -14,7 +15,8 @@ import { observability_range } from '@svarness/rules';
 export type ObservabilityData =
 	| { view: 'overview'; data: ObservabilityOverview }
 	| { view: 'sessions'; data: ObservabilitySessions }
-	| { view: 'tools'; data: ObservabilityTools };
+	| { view: 'tools'; data: ObservabilityTools }
+	| { view: 'evals'; data: EvalReport[] };
 
 export async function load_report(
 	where: ObservabilityLocation,

@@ -1,6 +1,5 @@
 import type {
 	ContextBreakdown,
-	ObservabilityReports,
 	TraceRawEvent,
 } from '@svarness/domain';
 import type { ThemeData } from '@svarness/presentation';
@@ -11,6 +10,7 @@ import { listen } from '../node-http.ts';
 import {
 	observability_api_prefix,
 	observability_route,
+	type DashboardReports,
 } from '../routes/observability.ts';
 import {
 	max_session_id,
@@ -24,7 +24,7 @@ export type DashboardReaders = TraceServices & {
 	current(): string;
 	name(): string;
 	revision(): number;
-	observability: ObservabilityReports;
+	observability: DashboardReports;
 	event(session: string, id: number): TraceRawEvent | undefined;
 	search_events(session: string, query: string): number[];
 	context(): ContextBreakdown | undefined;

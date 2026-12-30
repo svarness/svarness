@@ -1,6 +1,7 @@
 import type {
 	ContextBreakdown,
 	DashboardContext,
+	EvalReport,
 	ObservabilityOverview,
 	ObservabilitySessions,
 	ObservabilityTools,
@@ -36,6 +37,7 @@ export const text = (message: string, status: number) =>
 type DashboardData =
 	| ContextBreakdown
 	| DashboardContext
+	| EvalReport[]
 	| ObservabilityOverview
 	| ObservabilitySessions
 	| ObservabilityTools

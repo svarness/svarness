@@ -4,7 +4,17 @@ import { Settings } from '@svarness/app/settings/settings.svelte';
 import { open_test_session } from '@svarness/app/test/session';
 import { start_dashboard } from '@svarness/web/dashboard';
 import assert from 'node:assert/strict';
+import {
+	mkdirSync,
+	mkdtempDisposableSync,
+	writeFileSync,
+} from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
 import { chromium, type Page } from 'playwright';
+import { eval_reports } from '../eval.ts';
+
+using project = mkdtempDisposableSync(join(tmpdir(), 'dashboard-'));
 
 const finish = Promise.withResolvers<void>();
 
@@ -28,7 +38,17 @@ services.open_url = async (url) => {
 };
 
 const stop = bind_dashboard(chat, services, stores, (readers) =>
-	start_dashboard(readers, settings),
+	start_dashboard(
+		{
+			...readers,
+			observability: {
+				...readers.observability,
+				evals: (range) =>
+					eval_reports(project.path, range, stores.observability),
+			},
+		},
+		settings,
+	),
 );
 
 const command = () =>
@@ -99,6 +119,103 @@ async function verify_palette(page: Page) {
 	await palette.getByText('No matching views or commands.').waitFor();
 	await search.press('Escape');
 	await palette.waitFor({ state: 'hidden' });
+}
+
+async function verify_evals(page: Page) {
+	await page
+		.getByRole('link', { name: 'Evals', exact: true })
+		.click();
+	await page.getByText(/No saved evals/).waitFor();
+	const dir = join(project.path, '.svarness', 'eval-results');
+	mkdirSync(dir, { recursive: true });
+
+	const saved = (
+		name: string,
+		age: number,
+		passed: boolean,
+		check: string,
+	) => {
+		const row = {
+			case: 'write-report',
+			model: 'test/model',
+			rounds: 1,
+			input_tokens: 10,
+			output_tokens: 5,
+			cache_read_tokens: 0,
+			cache_write_tokens: 0,
+			cost_usd: 0.01,
+			duration_ms: 1500,
+		};
+
+		writeFileSync(
+			join(dir, name + '.json'),
+			JSON.stringify({
+				version: 1,
+				started_at: new Date(Date.now() - age).toISOString(),
+				attempts: 2,
+				models: [row.model],
+				suite_hash: check,
+				runs: [
+					{
+						...row,
+						attempt: 1,
+						passed: true,
+						checks: [{ name: check, passed: true, exit_code: 0 }],
+					},
+					{
+						...row,
+						attempt: 2,
+						session_id: where.session_id,
+						passed,
+						checks: [
+							{ name: check, passed, exit_code: passed ? 0 : 1 },
+						],
+					},
+				],
+			}),
+		);
+	};
+
+	saved('current', 1000, false, 'report exists');
+	saved('baseline', 2000, true, 'report exists');
+	saved('other', 3000, true, 'different check');
+	stores.observability.label_eval_run({
+		session_id: where.session_id,
+		eval_run_id: 'trial',
+		suite: 'sample',
+		case_name: 'write-report',
+		attempt: 2,
+		model: 'test/model',
+	});
+	await page.getByRole('button', { name: 'Refresh evals' }).click();
+	const models = page.getByRole('table', { name: 'Eval models' });
+	await models.getByText('1 / 2').waitFor();
+	await page
+		.getByText('✗ report exists · exit 1', { exact: true })
+		.waitFor();
+
+	const compare = page.getByRole('combobox', {
+		name: 'Compare with',
+	});
+
+	await compare.selectOption('.svarness/eval-results/baseline.json');
+	await page.getByText('Regression').waitFor();
+	await compare.selectOption('.svarness/eval-results/other.json');
+	await page.getByText(/No like-for-like comparison/).waitFor();
+	assert.equal(await page.getByText('Regression').count(), 0);
+	await page
+		.getByRole('button', { name: 'Failures only' })
+		.press('Enter');
+	await page.getByText('Trace unavailable').waitFor();
+	await page.setViewportSize({ width: 390, height: 844 });
+	assert.ok(
+		await page
+			.locator('main')
+			.evaluate((el) => el.scrollWidth <= el.clientWidth),
+	);
+	await page.getByRole('link', { name: 'View trace' }).click();
+	await page.waitForURL('**/#/session/' + where.session_id);
+	await page.setViewportSize({ width: 1440, height: 900 });
 }
 
 async function verify_live_trace(page: Page) {
@@ -344,6 +461,11 @@ try {
 	await page.waitForURL(/q=sample/);
 	await page.getByRole('link', { name: 'Sample run' }).click();
 	await page.getByRole('heading', { name: /Sample run/ }).waitFor();
+	await page
+		.getByRole('link', { name: 'Observability', exact: true })
+		.first()
+		.click();
+	await verify_evals(page);
 	assert.deepEqual(errors, []);
 } finally {
 	finish.resolve();

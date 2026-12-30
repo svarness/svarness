@@ -120,6 +120,59 @@ async function mount(
 }
 
 test.each([48, 120])(
+	'the pointer follows file and web links in a reply at %i columns',
+	async (width) => {
+		set_link_root(process.cwd());
+		onTestFinished(() => set_link_root(''));
+		const chat = new Conversation({ model: answer });
+		chat.restore([
+			{
+				role: 'assistant',
+				text: ':file[README.md](path="README.md") plain [GitHub](https://github.com)',
+			},
+		]);
+		const ui = await mount(chat, { width, services: services() });
+		const rows = (await frame_with(ui, 'GitHub')).split('\n');
+		const y = rows.findIndex((row) => row.includes('GitHub'));
+		const pointer = vi.spyOn(ui.renderer, 'setMousePointer');
+
+		await ui.mockMouse.moveTo(rows[y].indexOf('README.md'), y);
+		expect(pointer).toHaveBeenLastCalledWith('pointer');
+		await ui.mockMouse.moveTo(rows[y].indexOf('plain'), y);
+		expect(pointer).toHaveBeenLastCalledWith('default');
+		await ui.mockMouse.moveTo(rows[y].indexOf('GitHub'), y);
+		expect(pointer).toHaveBeenLastCalledWith('pointer');
+		await ui.mockMouse.moveTo(0, 0);
+		expect(pointer).toHaveBeenLastCalledWith('default');
+	},
+);
+
+test('scrolling a link away from a stationary mouse restores the pointer', async () => {
+	const chat = new Conversation({ model: answer });
+	chat.restore([
+		{
+			role: 'assistant',
+			text:
+				'plain  \n'.repeat(40) +
+				'[GitHub](https://github.com)  \nend',
+		},
+	]);
+	const ui = await mount(chat, { services: services() });
+	const rows = (await frame_with(ui, 'GitHub')).split('\n');
+	const y = rows.findIndex((row) => row.includes('GitHub'));
+	const x = rows[y].indexOf('GitHub');
+	const pointer = vi.spyOn(ui.renderer, 'setMousePointer');
+
+	await ui.mockMouse.moveTo(x, y);
+	expect(pointer).toHaveBeenLastCalledWith('pointer');
+	await ui.mockMouse.scroll(x, y, 'up');
+	await ui.waitForFrame((frame) =>
+		frame.split('\n')[y].includes('plain'),
+	);
+	expect(pointer).toHaveBeenLastCalledWith('default');
+});
+
+test.each([48, 120])(
 	'reply links open on click, not drag, at %i columns',
 	async (width) => {
 		const chat = new Conversation({ model: answer });

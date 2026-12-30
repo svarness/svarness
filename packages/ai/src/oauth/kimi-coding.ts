@@ -68,11 +68,12 @@ function token_from_body(
 }
 
 async function start_device_authorization(
+	client_id: string,
 	signal: AbortSignal,
 ): Promise<DeviceAuthorization> {
 	const response = await post_form(
 		`${OAUTH_HOST}/api/oauth/device_authorization`,
-		{ client_id: CLIENT_ID },
+		{ client_id },
 		{ signal },
 	);
 
@@ -115,6 +116,7 @@ async function start_device_authorization(
 }
 
 async function poll_token(
+	client_id: string,
 	device: DeviceAuthorization,
 	signal: AbortSignal,
 ): Promise<OAuthCredential> {
@@ -127,7 +129,7 @@ async function poll_token(
 			const response = await post_form(
 				`${OAUTH_HOST}/api/oauth/token`,
 				{
-					client_id: CLIENT_ID,
+					client_id,
 					device_code: device.device_code,
 					grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
 				},
@@ -196,6 +198,7 @@ function retryable_refresh_status(status: number): boolean {
 }
 
 async function refresh(
+	client_id: string,
 	refresh_token: string,
 	signal: AbortSignal,
 ): Promise<OAuthCredential> {
@@ -217,7 +220,7 @@ async function refresh(
 			response = await post_form(
 				`${OAUTH_HOST}/api/oauth/token`,
 				{
-					client_id: CLIENT_ID,
+					client_id,
 					grant_type: 'refresh_token',
 					refresh_token,
 				},
@@ -260,9 +263,13 @@ async function refresh(
 }
 
 async function login(
+	client_id: string,
 	interaction: OAuthFlowInteraction,
 ): Promise<OAuthCredential> {
-	const device = await start_device_authorization(interaction.signal);
+	const device = await start_device_authorization(
+		client_id,
+		interaction.signal,
+	);
 
 	interaction.notify({
 		type: 'device_code',
@@ -272,13 +279,18 @@ async function login(
 		expiresInSeconds: device.expires_in_seconds,
 	});
 
-	return poll_token(device, interaction.signal);
+	return poll_token(client_id, device, interaction.signal);
 }
 
 export const kimi_coding_oauth: OAuthFlow = {
-	login,
+	login: (interaction, options) =>
+		login(options.client_id ?? CLIENT_ID, interaction),
 	refresh: (credential, signal) =>
-		refresh(credential.refresh, signal),
+		refresh(
+			credential.client_id ?? CLIENT_ID,
+			credential.refresh,
+			signal,
+		),
 
 	authorize(credential) {
 		return {

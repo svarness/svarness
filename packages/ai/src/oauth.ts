@@ -27,6 +27,16 @@ import type {
 
 export type { OAuthFlow, OAuthLoginOptions } from './oauth/flow.ts';
 
+export type {
+	AuthEvent,
+	AuthInteraction,
+	AuthPrompt,
+	ModelAuth,
+	OAuthCredential,
+} from './types.ts';
+
+export { credential_needs_refresh } from './oauth/expiry.ts';
+
 const supported_ids = Object.keys(oauth_flows);
 
 function flow_for(id: string): OAuthFlow {
@@ -77,7 +87,15 @@ export async function oauth_login(
 	const flow = flow_for(id);
 	const signal = abort_signal(interaction.signal);
 
-	return flow.login({ ...interaction, signal }, options);
+	const client_id = options.client_id?.trim() || undefined;
+
+	const credential = await flow.login(
+		{ ...interaction, signal },
+		{ ...options, client_id },
+	);
+
+	// Keep the override with the grant, even across process restarts.
+	return client_id ? { ...credential, client_id } : credential;
 }
 
 /** Exchange the stored refresh token for a new credential. */
@@ -88,10 +106,14 @@ export async function oauth_refresh(
 ): Promise<OAuthCredential> {
 	const flow = flow_for(id);
 
-	return flow.refresh(
+	const refreshed = await flow.refresh(
 		stored_credential(id, credential),
 		abort_signal(signal),
 	);
+
+	return credential.client_id
+		? { ...refreshed, client_id: credential.client_id }
+		: refreshed;
 }
 
 /**

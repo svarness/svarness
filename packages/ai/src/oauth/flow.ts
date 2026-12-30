@@ -28,7 +28,7 @@ export type OAuthLoginOptions = LoginOptions & {
 	get_device_id?: () => string;
 	/** Radius gateway base URL. */
 	gateway?: string;
-	/** Radius OAuth client id registered with that gateway. */
+	/** Override the provider’s built-in public OAuth client ID. */
 	client_id?: string;
 	/**
 	 * Override a flow's fixed loopback port (0 binds a free one). Tests use this;

@@ -380,6 +380,7 @@ type DeviceFlow = {
 };
 
 async function start_device_flow(
+	client_id: string,
 	domain: string,
 	signal: AbortSignal,
 ): Promise<DeviceFlow> {
@@ -395,7 +396,7 @@ async function start_device_flow(
 				'User-Agent': COPILOT_HEADERS['User-Agent'],
 			},
 			body: new URLSearchParams({
-				client_id: CLIENT_ID,
+				client_id,
 				scope: 'read:user',
 			}).toString(),
 		},
@@ -434,6 +435,7 @@ async function start_device_flow(
 }
 
 async function poll_access_token(
+	client_id: string,
 	domain: string,
 	device: DeviceFlow,
 	signal: AbortSignal,
@@ -456,7 +458,7 @@ async function poll_access_token(
 						'User-Agent': COPILOT_HEADERS['User-Agent'],
 					},
 					body: new URLSearchParams({
-						client_id: CLIENT_ID,
+						client_id,
 						device_code: device.device_code,
 						grant_type:
 							'urn:ietf:params:oauth:grant-type:device_code',
@@ -534,6 +536,7 @@ async function copilot_token(
 }
 
 async function login(
+	client_id: string,
 	interaction: OAuthFlowInteraction,
 ): Promise<OAuthCredential> {
 	const input = await interaction.prompt({
@@ -551,7 +554,12 @@ async function login(
 		throw new Error('Invalid GitHub Enterprise URL/domain');
 
 	const domain = enterprise_domain ?? DEFAULT_DOMAIN;
-	const device = await start_device_flow(domain, interaction.signal);
+
+	const device = await start_device_flow(
+		client_id,
+		domain,
+		interaction.signal,
+	);
 
 	interaction.notify({
 		type: 'device_code',
@@ -562,6 +570,7 @@ async function login(
 	});
 
 	const github_token = await poll_access_token(
+		client_id,
 		domain,
 		device,
 		interaction.signal,
@@ -605,9 +614,9 @@ async function login(
 }
 
 export const github_copilot_oauth: OAuthFlow = {
-	async login(interaction) {
+	async login(interaction, options) {
 		try {
-			return await login(interaction);
+			return await login(options.client_id ?? CLIENT_ID, interaction);
 		} catch (error) {
 			if (interaction.signal.aborted)
 				throw new Error(LOGIN_CANCELLED);

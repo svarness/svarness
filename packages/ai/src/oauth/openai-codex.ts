@@ -172,6 +172,7 @@ function credential_from_token(token: Token): OAuthCredential {
 }
 
 async function exchange_code(
+	client_id: string,
 	code: string,
 	verifier: string,
 	redirect_uri: string,
@@ -181,7 +182,7 @@ async function exchange_code(
 		TOKEN_URL,
 		{
 			grant_type: 'authorization_code',
-			client_id: CLIENT_ID,
+			client_id,
 			code,
 			code_verifier: verifier,
 			redirect_uri,
@@ -195,6 +196,7 @@ async function exchange_code(
 }
 
 async function refresh_token(
+	client_id: string,
 	refresh: string,
 	signal: AbortSignal,
 ): Promise<OAuthCredential> {
@@ -206,7 +208,7 @@ async function refresh_token(
 			{
 				grant_type: 'refresh_token',
 				refresh_token: refresh,
-				client_id: CLIENT_ID,
+				client_id,
 			},
 			{ signal },
 		);
@@ -226,11 +228,12 @@ type DeviceAuthorization = {
 };
 
 async function start_device_authorization(
+	client_id: string,
 	signal: AbortSignal,
 ): Promise<DeviceAuthorization> {
 	const response = await post_json(
 		DEVICE_USER_CODE_URL,
-		{ client_id: CLIENT_ID },
+		{ client_id },
 		{ signal },
 	);
 
@@ -335,6 +338,7 @@ async function poll_device_authorization(
 }
 
 function authorization_url(
+	client_id: string,
 	challenge: string,
 	state: string,
 	originator: string,
@@ -343,7 +347,7 @@ function authorization_url(
 	const url = new URL(AUTHORIZE_URL);
 
 	url.searchParams.set('response_type', 'code');
-	url.searchParams.set('client_id', CLIENT_ID);
+	url.searchParams.set('client_id', client_id);
 	url.searchParams.set('redirect_uri', redirect_uri);
 	url.searchParams.set('scope', SCOPE);
 	url.searchParams.set('code_challenge', challenge);
@@ -357,9 +361,13 @@ function authorization_url(
 }
 
 async function login_device_code(
+	client_id: string,
 	interaction: OAuthFlowInteraction,
 ): Promise<OAuthCredential> {
-	const device = await start_device_authorization(interaction.signal);
+	const device = await start_device_authorization(
+		client_id,
+		interaction.signal,
+	);
 
 	const verification_uri =
 		trusted_http_url(DEVICE_VERIFICATION_URI) ??
@@ -379,6 +387,7 @@ async function login_device_code(
 	);
 
 	return exchange_code(
+		client_id,
 		code.authorization_code,
 		code.code_verifier,
 		DEVICE_REDIRECT_URI,
@@ -387,6 +396,7 @@ async function login_device_code(
 }
 
 async function login_browser(
+	client_id: string,
 	interaction: OAuthFlowInteraction,
 	originator: string,
 	callback_port: number | undefined,
@@ -414,6 +424,7 @@ async function login_browser(
 	interaction.notify({
 		type: 'auth_url',
 		url: authorization_url(
+			client_id,
 			challenge,
 			state,
 			originator,
@@ -450,6 +461,7 @@ async function login_browser(
 		if (!code) throw new Error('Missing authorization code');
 
 		return await exchange_code(
+			client_id,
 			code,
 			verifier,
 			redirect_uri,
@@ -466,6 +478,8 @@ async function login_browser(
 
 export const openai_codex_oauth: OAuthFlow = {
 	async login(interaction, options) {
+		const client_id = options.client_id ?? CLIENT_ID;
+
 		const method = await interaction.prompt({
 			type: 'select',
 			message: 'Select OpenAI Codex login method:',
@@ -482,12 +496,13 @@ export const openai_codex_oauth: OAuthFlow = {
 		});
 
 		if (method === LOGIN_METHOD_DEVICE_CODE)
-			return login_device_code(interaction);
+			return login_device_code(client_id, interaction);
 
 		if (method !== LOGIN_METHOD_BROWSER)
 			throw new Error(`Unknown OpenAI Codex login method: ${method}`);
 
 		return login_browser(
+			client_id,
 			interaction,
 			options.agentName ?? 'svarness',
 			options.callback_port,
@@ -495,7 +510,11 @@ export const openai_codex_oauth: OAuthFlow = {
 	},
 
 	refresh: (credential, signal) =>
-		refresh_token(credential.refresh, signal),
+		refresh_token(
+			credential.client_id ?? CLIENT_ID,
+			credential.refresh,
+			signal,
+		),
 
 	authorize(credential) {
 		return { apiKey: credential.access };

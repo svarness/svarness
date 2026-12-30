@@ -286,13 +286,24 @@ export type AuthFlows = {
 };
 
 /** Load sign-in code only for a provider that needs OAuth. */
-export async function default_auth_flows(): Promise<AuthFlows> {
+export async function default_auth_flows(
+	clients?: ReadonlyMap<string, string>,
+): Promise<AuthFlows> {
 	const { oauth_login, oauth_refresh, oauth_authorize } =
 		await import('./oauth.ts');
 
 	return {
-		login: oauth_login,
-		refresh: oauth_refresh,
+		login: (id, interaction, options) =>
+			oauth_login(id, interaction, {
+				...options,
+				client_id: options?.client_id ?? clients?.get(id),
+			}),
+		refresh(id, credential, signal) {
+			// Credentials saved before the app recorded client IDs use its registration.
+			const client_id = credential.client_id ?? clients?.get(id);
+
+			return oauth_refresh(id, { ...credential, client_id }, signal);
+		},
 		authorize: async (id, credential) =>
 			oauth_authorize(id, credential),
 	};
@@ -405,7 +416,9 @@ function index_entries(
 }
 
 export type AuthOptions = {
-	/** Built-in OAuth flows. Defaults to `oauth.ts`; tests inject synthetic ones. */
+	/** Application registrations by provider ID for the built-in flows. */
+	oauth_clients?: ReadonlyMap<string, string>;
+	/** Override the built-in OAuth flows. */
 	flows?: AuthFlows;
 	/** Ambient environment reader. Defaults to `process.env`. */
 	env?: (name: string) => string | undefined;
@@ -440,7 +453,7 @@ export function create_auth(
 	const require_flows = () =>
 		(flows ??= options.flows
 			? Promise.resolve(options.flows)
-			: default_auth_flows());
+			: default_auth_flows(options.oauth_clients));
 
 	const cloud_context: CloudAuthContext = {
 		env: read_env,

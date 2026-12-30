@@ -31,17 +31,14 @@ export type ModelType = 'chat' | 'classifier' | 'all';
  * this app introduces itself with; `get_device_id` lets a host pin the device
  * identifier a provider's OAuth flow reports.
  */
-export type RuntimeLoginOptions = AuthLoginOptions & {
-	get_device_id?: () => string;
-};
+export type RuntimeLoginOptions = AuthLoginOptions;
 
-export type ModelsOptions = {
+export type ModelsOptions = Pick<
+	AuthOptions,
+	'env' | 'oauth_clients' | 'flows'
+> & {
 	/** Credential storage; defaults to an empty in-memory store. */
 	credentials?: CredentialStore;
-	/** Ambient environment reader, for offline tests; defaults to `process.env`. */
-	env?: (name: string) => string | undefined;
-	/** Injected OAuth flows, for offline tests; defaults to `oauth.ts`. */
-	flows?: AuthOptions['flows'];
 };
 
 /** Options as they may come back from authorization, before they are trimmed. */
@@ -84,17 +81,9 @@ export class Models {
 	#auth_options: AuthOptions;
 	#auth_object?: ReturnType<typeof create_auth>;
 
-	constructor(options: ModelsOptions = {}) {
-		this.#credentials =
-			options.credentials ?? new InMemoryCredentialStore();
-
-		const auth_options: AuthOptions = {};
-
-		if (options.env) auth_options.env = options.env;
-
-		if (options.flows) auth_options.flows = options.flows;
-
-		this.#auth_options = auth_options;
+	constructor({ credentials, ...options }: ModelsOptions = {}) {
+		this.#credentials = credentials ?? new InMemoryCredentialStore();
+		this.#auth_options = options;
 		this.#entries = catalog();
 
 		// The catalog is read once: it is a static inventory, and every lookup

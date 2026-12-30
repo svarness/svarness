@@ -584,6 +584,8 @@ export interface ApiKeyCredential {
 /** Stored OAuth credential. Provider-specific extras are allowed. */
 export interface OAuthCredential extends WireObject {
 	type: 'oauth';
+	/** The application registration used for this grant, when supplied. */
+	client_id?: string;
 	refresh: string;
 	access: string;
 	/** Unix timestamp in milliseconds when `access` expires. */

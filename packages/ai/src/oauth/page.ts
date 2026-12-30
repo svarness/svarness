@@ -43,7 +43,7 @@ function page(
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${title} · Svarness</title>
+<title>${title}</title>
 <link rel="icon" href="${icon}">
 <style>
   body {
@@ -117,7 +117,7 @@ export function success_page(provider_name: string): string {
 	return page(
 		'success',
 		`Authorization received from ${provider_name}.`,
-		'Return to Svarness to confirm sign-in.\nYou can close this tab.',
+		'Return to your app to confirm sign-in.\nYou can close this tab.',
 	);
 }
 

@@ -1,5 +1,13 @@
 # @svarness/ai
 
+## 0.1.1
+
+### Patch Changes
+
+- 6caf7e7: Publish with npm provenance so you can verify which GitHub
+  Actions workflow and source commit built the package. No runtime
+  changes.
+
 ## 0.1.0
 
 ### Minor Changes

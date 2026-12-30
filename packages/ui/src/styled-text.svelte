@@ -1,6 +1,6 @@
 <script lang="ts">
 	import {
-		styled_text,
+		create_styled_text,
 		type ThemedText,
 	} from '@svarness/presentation';
 	import type { Snippet } from 'svelte';
@@ -15,7 +15,8 @@
 	} = $props();
 
 	const { Box, Text, Span, text_width } = get_primitives();
-	const shown = $derived(styled_text(props, text_width));
+	const render = create_styled_text(text_width);
+	const shown = $derived(render(props));
 </script>
 
 {#snippet content()}

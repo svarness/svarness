@@ -98,10 +98,10 @@ test('a slash command reads frozen session totals, including agents and side cos
 		requests: 2,
 		tools: 1,
 		tool_errors: 1,
-		input_tokens: 48,
-		output_tokens: 20,
-		cache_read_tokens: 12,
-		cost_usd: 1,
+		input_tokens: 60,
+		output_tokens: 25,
+		cache_read_tokens: 15,
+		cost_usd: 1.25,
 		duration_ms: 70,
 	});
 	expect(initial.cost_usd).toBe(0.25);
@@ -115,6 +115,7 @@ test('a slash command reads frozen session totals, including agents and side cos
 	]);
 	expect(summary.side).toMatchObject([
 		{ kind: 'naming', requests: 2, cost_usd: 0.5 },
+		{ kind: 'suggestion', requests: 1, cost_usd: 0.25 },
 	]);
 	expect(summary.agents).toMatchObject([
 		{
@@ -123,9 +124,23 @@ test('a slash command reads frozen session totals, including agents and side cos
 			cost_usd: 0.5,
 			detail: 'external 25ms',
 		},
+		{ id: 'worker', name: 'tester', requests: 0, cost_usd: 0.25 },
 	]);
-	expect(summary.models).toMatchObject([{ cost_usd: 1 }]);
+	expect(summary.models).toMatchObject([{ cost_usd: 1.25 }]);
 	expect(services.usage('workspace').totals.cost_usd).toBe(1.25);
+
+	stores.history.save_agent(workspace, id, 'other', 'reviewer', [
+		{ role: 'user', text: 'another task' },
+	]);
+
+	const repeated = services
+		.usage('session')
+		.agents!.filter((a) => a.name === 'reviewer');
+
+	expect(repeated.map((a) => a.detail)).toEqual([
+		undefined,
+		undefined,
+	]);
 });
 
 test('usage never follows a session switch or revives when the session resumes', async () => {

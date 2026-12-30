@@ -165,9 +165,12 @@ export const side_usage_text = (side: readonly SideUsage[]) =>
 		)
 		.join(', ');
 
-export const agent_usage_text = (agent: AgentUsage) =>
+export const agent_usage_text = (
+	agent: AgentUsage,
+	label = agent.name,
+) =>
 	stats_text(
-		[agent.name + ':', requests_text(agent.requests)],
+		[label + ':', requests_text(agent.requests)],
 		[tokens_text(agent.input_tokens, agent.output_tokens)],
 		[
 			agent.cost_usd ? money(agent.cost_usd) : undefined,

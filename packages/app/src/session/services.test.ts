@@ -553,6 +553,81 @@ test('saves telemetry with the turn and usage() reads it back for the session an
 	}
 });
 
+test('resumed usage counts every saved descendant once and lists each agent’s own work', () => {
+	const { history, telemetry, services } = recording_session({
+		model: answered,
+	});
+
+	const w = '/project';
+	const messages = [{ role: 'user', text: 'review' }] as const;
+
+	const agents = [
+		['root', 'api', 'API', 200],
+		['root', 'web', 'Web', 300],
+		['api', 'a', 'Reviewer', 400],
+		['web', 'b', 'Reviewer', 500],
+	] as const;
+
+	function record(id: string, input_tokens: number, model = 'lead') {
+		telemetry.record(w, id, 0, {
+			requests: [
+				request_event(1, 2, {
+					model,
+					input_tokens,
+					cost_usd: input_tokens / 10_000,
+					...(id === 'b' && { error: 'Request failed.' }),
+				}),
+			],
+			tools: [],
+		});
+	}
+
+	history.save(w, 'root', messages);
+	record('root', 100);
+	history.save(w, 'unrelated', messages);
+	record('unrelated', 600);
+
+	for (const [parent, id, name, input] of agents) {
+		history.save_agent(w, parent, id, name, messages, `spawn-${id}`);
+		record(id, input, parent === 'root' ? 'lead' : 'worker');
+	}
+
+	services.resume_session('root');
+	const report = services.usage('session', 'by_model');
+	expect(report.totals).toMatchObject({
+		requests: 5,
+		input_tokens: 1500,
+		cost_usd: 0.15,
+	});
+	expect(report.models).toContainEqual(
+		expect.objectContaining({ model: 'worker', cost_usd: 0.09 }),
+	);
+	const notice = notice_text(usage_notice(services));
+	expect(notice).toContain('Agent API › Reviewer:');
+	expect(notice).toContain('Agent Web › Reviewer:');
+	expect(report.agents).toHaveLength(4);
+
+	for (const [, id, name, input_tokens] of agents)
+		expect(report.agents).toContainEqual(
+			expect.objectContaining({
+				id,
+				name,
+				requests: 1,
+				input_tokens,
+			}),
+		);
+	expect(services.usage('workspace').totals.requests).toBe(6);
+
+	telemetry.record_side(w, 'a', {
+		...request_event(3, 4, { input_tokens: 10, cost_usd: 0.01 }),
+		kind: 'compaction',
+	});
+	expect(services.usage('session')).toMatchObject({
+		totals: { requests: 5, input_tokens: 1510, cost_usd: 0.16 },
+		side: [{ kind: 'compaction', requests: 1 }],
+	});
+});
+
 test('resumed usage shows completed requests during a reply, then counts them once when saved', async () => {
 	const file = session_file();
 

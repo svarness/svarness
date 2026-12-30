@@ -140,6 +140,7 @@ test('a share reads as a percent and a short duration as ms or seconds', () => {
 
 test('an agent line includes optional usage details', () => {
 	const agent = {
+		id: 'a',
 		name: 'ada',
 		turns: 1,
 		requests: 4,

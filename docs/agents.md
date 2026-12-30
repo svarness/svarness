@@ -132,8 +132,9 @@ retained sandbox can [cost money](sandboxes.md#cost).
 ## Sessions and usage
 
 [Resume an ended agent](sessions.md#resume-an-agent) from `/history`.
-The coordinator's `/usage` includes direct agents. Use workspace
-[usage](usage.md) for the whole team.
+The coordinator’s [session usage](usage.md) includes all saved agents
+and their workers. Resume a lead and run `/usage` to see its team
+alone.
 
 ## Rooms
 

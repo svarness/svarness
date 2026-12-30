@@ -18,6 +18,7 @@ import {
 	last_request,
 	request_context,
 } from '@svarness/rules';
+import { agent_labels } from './agent/labels.ts';
 import type { AppServices } from './services.ts';
 
 const tool_parts = (tools: ToolUsage[]): NoticePart[] =>
@@ -118,14 +119,17 @@ export function usage_notice(
 			},
 		]);
 
-	if (agents?.length)
+	if (agents?.length) {
+		const label = agent_labels(agents);
 		lines.push({
 			directive: 'details',
 			args: { summary: `Agents (${agents.length})` },
 			body: agents
-				.map((a) => `Agent ${agent_usage_text(a)}`)
+				.map((a) => `Agent ${agent_usage_text(a, label(a))}`)
 				.join('\n'),
 		});
+	}
+
 	lines.push(workspace_details(services.usage('workspace')));
 
 	return lines;

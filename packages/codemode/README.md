@@ -1,13 +1,24 @@
 # @svarness/codemode
 
+[![built with TypeScript](https://img.shields.io/badge/built%20with-TypeScript-3178C6?logo=typescript&logoColor=white)](https://www.typescriptlang.org)
+[![tested with Node.js](https://img.shields.io/badge/tested%20with-Node.js-5FA04E?logo=nodedotjs&logoColor=white)](https://nodejs.org/api/test.html)
+[![npm version](https://img.shields.io/npm/v/@svarness/codemode?color=CB3837&logo=npm&logoColor=white)](https://www.npmjs.com/package/@svarness/codemode)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/svarness/svarness/blob/main/LICENSE)
+
+[![svarness: a terminal coding agent built with Svelte and OpenTUI](https://raw.githubusercontent.com/svarness/svarness/main/assets/readme-hero.png)](https://svarness.com)
+
 Run model-written JavaScript against tools you provide on Node.js
 22.19 or later. Each script gets a fresh QuickJS WebAssembly instance.
 You can reuse worker threads between runs. The package does not
 require the Svarness CLI.
 
+## Install
+
 ```sh
 npm install @svarness/codemode
 ```
+
+## Run a script
 
 Save this example as `issues.mjs` and run `node issues.mjs`:
 

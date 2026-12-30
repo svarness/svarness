@@ -1,20 +1,18 @@
-# svarness — Svelte + Harness
+# svarness
 
-![svarness: a terminal coding agent built with Svelte and OpenTUI](assets/readme-hero.png)
+[![built with Vite+](https://img.shields.io/badge/built%20with-Vite+-646CFF?logo=vite&logoColor=white)](https://viteplus.dev)
+[![tested with Vitest](https://img.shields.io/badge/tested%20with-Vitest-6E9F18?logo=vitest&logoColor=white)](https://vitest.dev)
+[![npm version](https://img.shields.io/npm/v/svarness?color=CB3837&logo=npm&logoColor=white)](https://www.npmjs.com/package/svarness)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/svarness/svarness/blob/main/LICENSE)
 
-[![CI](https://img.shields.io/github/actions/workflow/status/svarness/svarness/ci.yml?branch=main&label=CI)](https://github.com/svarness/svarness/actions/workflows/ci.yml)
-[![npm](https://img.shields.io/npm/v/svarness)](https://www.npmjs.com/package/svarness)
-[![npm downloads](https://img.shields.io/npm/dm/svarness)](https://www.npmjs.com/package/svarness)
-[![license: MIT](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
-[![Node 26.4+](https://img.shields.io/badge/node-26.4%2B-5fa04e?logo=nodedotjs&logoColor=white)](https://nodejs.org)
-[![Svelte 5](https://img.shields.io/badge/Svelte-5-ff3e00?logo=svelte&logoColor=white)](https://svelte.dev)
+[![svarness: a terminal coding agent built with Svelte and OpenTUI](assets/readme-hero.png)](https://svarness.com)
 
 svarness is an open-source terminal coding agent built with Svelte and
 OpenTUI. Ask it to fix a bug, inspect the diff and run your tests.
 Then [replay the task](https://svarness.com/docs/workflows) to find
 out whether a cheaper model or a second reviewer could do it better.
 
-## Install and run
+## Install
 
 With [Node.js](https://nodejs.org) 26.4 or later, open a terminal in
 your project and run:

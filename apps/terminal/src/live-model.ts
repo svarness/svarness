@@ -203,7 +203,13 @@ export function bind_live_services(
 	services.usage = (...args) => {
 		const summary = usage(...args);
 
-		for (const row of summary.agents ?? []) {
+		// Extension details are keyed by name, not saved session ID.
+		for (const matches of Map.groupBy(
+			summary.agents ?? [],
+			(row) => row.name,
+		).values()) {
+			if (matches.length !== 1) continue;
+			const [row] = matches;
 			const detail = registry.found.usage_detail(row.name);
 
 			if (detail) row.detail = detail;

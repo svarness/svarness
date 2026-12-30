@@ -36,7 +36,9 @@ export type ToolUsage = {
 };
 
 export type AgentUsage = Omit<UsageTotals, 'tool_errors'> & {
+	id: string;
 	name: string;
+	parent?: string;
 	detail?: string;
 };
 

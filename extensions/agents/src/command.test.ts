@@ -145,6 +145,19 @@ test('/agents resumes the saved ID after the command finishes', () => {
 	expect(run('nobody')).toThrow('no agent named nobody');
 });
 
+test('/agents opens the picker for ambiguous saved names unless a live agent matches', () => {
+	const { run, ui, view, picker, agent } = setup();
+	const saved = ui.saved_conversations();
+	saved.push({ ...saved[0], id: 'a2' });
+	run('Docs')();
+	expect(ui.resume_conversation).not.toHaveBeenCalled();
+	expect(picker().title).toBe('Agents');
+
+	for (const entry of saved) entry.name = 'fixer';
+	run('fixer')();
+	expect(view()?.child).toBe(agent.child);
+});
+
 test('the footer opens the picker, and Escape from a live view retraces to the agent above the saved rows', () => {
 	const { run, agent, view, team, picker, footer } = setup();
 	expect(footer()?.text).toBe('Agents: 1 running  1 ended');

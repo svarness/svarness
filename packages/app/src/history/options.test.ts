@@ -34,6 +34,19 @@ test('history nests saved agents under their parents and resumes a descendant by
 		close() {},
 	});
 
+	history.save_agent(
+		workspace,
+		'fork',
+		'second',
+		'scout',
+		prompt('Other'),
+	);
+	expect(
+		history_options(services)
+			.slice(-2)
+			.map((row) => row.label),
+	).toEqual(['    ↳ Agent scout (c)', '    ↳ Agent scout (second)']);
+
 	flow.open(rows[3]);
 	expect(services.current_session()).toBe('b');
 	expect(chat.messages.map((m) => m.text)).toEqual(['Inspect']);

@@ -20,7 +20,10 @@ paths and decisions. Use [rooms](#rooms) for shared discussions or
 ## The agents panel
 
 Open `/agents` for status, current work and branches, or
-`/agents reviewer` to open that conversation directly.
+`/agents reviewer` to open that conversation directly. If several
+saved agents match and none is live, choose one by its session ID in
+the
+[agents panel](https://github.com/svarness/svarness/blob/main/extensions/agents/src/agent-ui.ts).
 
 ### Keys
 
@@ -132,8 +135,9 @@ retained sandbox can [cost money](sandboxes.md#cost).
 ## Sessions and usage
 
 [Resume an ended agent](sessions.md#resume-an-agent) from `/history`.
-The coordinator's `/usage` includes direct agents. Use workspace
-[usage](usage.md) for the whole team.
+The coordinator’s [session usage](usage.md) includes all saved agents
+and their workers. Resume a lead and run `/usage` to see its team
+alone.
 
 ## Rooms
 

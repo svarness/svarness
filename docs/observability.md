@@ -89,10 +89,11 @@ model usage data. Missing cost counts as zero, so the report isn't a
 bill. Check your provider's billing records for actual charges.
 
 A trace covers one session. Each agent has its own session.
-[Session usage](usage.md) includes direct agents and side requests
-such as suggestions, session names and summaries. Side requests don't
-appear in traces, and rewound turns drop out of `/usage` but stay in
-the log until [retention](#retention) removes them.
+[Session usage](usage.md) includes all saved descendants and side
+requests such as suggestions, session names and summaries. Side
+requests don't appear in traces, and rewound turns drop out of
+`/usage` but stay in the log until [retention](#retention) removes
+them.
 
 ## Redaction and size
 

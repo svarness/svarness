@@ -1,4 +1,5 @@
 import type {
+	AgentUsage,
 	SideUsage,
 	ToolUsage,
 	UsageDetail,
@@ -84,7 +85,10 @@ export function usage_reader(db: Database) {
 	return function usage(
 		workspace: string,
 		session?: string,
-		agents: readonly { id: string; name: string }[] = [],
+		agents: readonly Pick<
+			AgentUsage,
+			'id' | 'name' | 'parent'
+		>[] = [],
 		detail?: UsageDetail,
 	) {
 		const scope: UsageBindings = [
@@ -108,7 +112,7 @@ export function usage_reader(db: Database) {
 			summary.agents = rows.map((row) => {
 				const { position, tool_errors: _, ...usage } = row;
 
-				return { name: agents[position - 1].name, ...usage };
+				return { ...agents[position - 1], ...usage };
 			});
 		const side = by_kind.all(...scope);
 

@@ -27,12 +27,16 @@ calls appear separately in
 [reply telemetry](../packages/core/src/reply/telemetry.ts).
 
 The [session report](../packages/app/src/session/trace.ts) includes
-the current session and its [direct agents](agents.md) in the totals,
-cost by model, top tools and side requests by kind.
+the current session and every
+[saved descendant](../packages/history/src/agents.ts) once in the
+totals, cost by model, top tools and side requests by kind.
 [Telemetry](../packages/telemetry/src/usage.ts) ranks tools by total
 calls and averages the duration of all calls to each tool. Each agent
-also has its own line, including [sandbox time](sandboxes.md#cost)
-when available. Workspace totals count each session once, without
+line shows only that agent’s work, already included in the total.
+[Labels](../packages/app/src/agent/labels.ts) show the path to a
+worker and distinguish same-named siblings by session ID. Name-based
+details such as [sandbox time](sandboxes.md#cost) appear only for
+unique names. Workspace totals count each session once, without
 separate agent lines.
 
 Side requests add tokens and cost to `/usage` but do not increase the

@@ -50,6 +50,19 @@ export function agent_rows(
 				Number(a.status === 'needs input'),
 		);
 
+	const by_name = Map.groupBy(saved, (entry) => entry.name);
+
+	function saved_detail(name: string, id: string) {
+		const matches = by_name.get(name)!;
+
+		if (matches.length === 1) return '';
+		const short = id.slice(0, 8);
+
+		return matches.some((m) => m.id !== id && m.id.startsWith(short))
+			? id
+			: short;
+	}
+
 	return [
 		...live,
 		...saved
@@ -60,7 +73,7 @@ export function agent_rows(
 				saved_id: id,
 				name,
 				status: 'ended',
-				detail: '',
+				detail: saved_detail(name, id),
 				finished: true,
 			})),
 	];

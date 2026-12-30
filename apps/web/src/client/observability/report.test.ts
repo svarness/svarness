@@ -109,7 +109,10 @@ test('a successful codemode call can contain a failed nested read', () => {
 	expect(body).toContain('No failed direct calls');
 	expect(body).toContain('Direct error rate');
 	expect(body).toContain('0 of 1 call');
-	expect(body).toContain('Nested codemode calls: 1 (1 failed)');
+	expect(body).toContain('Nested calls: 1 (1 failed)');
+	expect(body).toContain(
+		'Script metrics unavailable for this range.',
+	);
 	expect(body).toContain('>Nested<');
 	expect(body).toContain('#/session/s?span=2');
 	expect(body).toContain('missing');
@@ -160,7 +163,7 @@ test('tool totals count calls, not failure samples; each failed call links direc
 	});
 
 	expect(body).toContain('2 of 4 calls');
-	expect(body).toContain('Nested codemode calls: 10 (1 failed)');
+	expect(body).toContain('Nested calls: 10 (1 failed)');
 	expect(body).toContain('#/session/abc?span=17');
 	expect(body).toContain('exit 2');
 	expect(body).toContain('bad &lt;input');

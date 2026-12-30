@@ -33,6 +33,20 @@ Press Ctrl+K (Cmd+K on macOS) to find a report or session. Use
 _Overview_ for cost and latency, _Sessions_ to find a trace by name,
 ID, workspace or model, and _Tools_ for recent failures.
 
+### Code Mode on the Tools page
+
+The
+[Code Mode report](../apps/web/src/client/observability/tools.svelte)
+counts completed scripts separately from their nested calls. A script
+can succeed even when a nested call fails. This doesn't show whether
+the script retried the call or the task succeeded.
+
+[Metrics](../packages/observability/src/queries.ts) cover only scripts
+with recorded measurements. A cancelled script without an end event
+can appear in session usage but not in the completed count. Queue and
+startup times are totals. Bytes measure tool results sent to the
+script and what the script returned, not billed tokens.
+
 ### Live trace in the terminal
 
 Run `/observability tui` to inspect the

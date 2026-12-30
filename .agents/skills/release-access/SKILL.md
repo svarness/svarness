@@ -37,9 +37,9 @@ provider.
 
 - Inventory npm collaborators, teams, tokens and trusted publishers
   separately. Derive names from `apps/terminal/package.json`,
-  `packages/codemode/package.json` and `extensions/*/package.json`.
-  Include the unscoped CLI. Review Cloudflare deploy access separately
-  from GitHub and npm.
+  `packages/ai/package.json`, `packages/codemode/package.json` and
+  `extensions/*/package.json`. Include the unscoped CLI. Review
+  Cloudflare deploy access separately from GitHub and npm.
 - For an approved setup, compare the protected GitHub environment,
   allowed branch and package settings with
   [the workflow](../../../.github/workflows/stage.yml) and

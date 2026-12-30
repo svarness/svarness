@@ -4,7 +4,7 @@ export class MissingProviderSdk extends Error {
 	readonly sdk: ProviderSdk;
 
 	constructor(sdk: ProviderSdk) {
-		super(`Install ${sdk} alongside svarness to use this provider.`);
+		super(`Install ${sdk} to use this provider.`);
 		this.sdk = sdk;
 	}
 }

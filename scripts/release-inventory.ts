@@ -264,7 +264,7 @@ async function inventory(directory: string, destination: string) {
 	assert.equal(pkg.name, name);
 	assert.equal(pkg.version, version);
 
-	// Code Mode ships tsc output, with no dependencies bundled into it.
+	// The standalone libraries ship tsc output without bundled dependencies.
 	let inputs: Iterable<string> = [];
 
 	if (cli) inputs = JSON.parse(readFileSync(graph, 'utf8'));
@@ -366,6 +366,7 @@ export async function build_inventories(
 
 	for (const directory of [
 		'apps/terminal',
+		'packages/ai',
 		'packages/codemode',
 		...extension_directories(root),
 	]) {

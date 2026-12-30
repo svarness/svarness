@@ -6,10 +6,7 @@
  * sign-in methods are offered, a discovered browser authorization endpoint and
  * the gateway's device-code endpoint.
  *
- * Limitation: the default client id is the one registered with the default
- * gateway. An installation with its own gateway registration passes `gateway`
- * and `client_id` at login; they are stored on the credential so later
- * refreshes use the same endpoints.
+ * The client registration and gateway selected at login travel with the grant.
  */
 
 import type { OAuthCredential } from '../types.ts';
@@ -75,11 +72,10 @@ function config_from_credential(
 	credential: OAuthCredential,
 ): GatewayConfig {
 	const stored_gateway = text_of(credential.gateway);
-	const stored_client_id = text_of(credential.client_id);
 
 	return {
 		gateway: normalize_gateway(stored_gateway ?? DEFAULT_GATEWAY),
-		client_id: stored_client_id ?? DEFAULT_CLIENT_ID,
+		client_id: credential.client_id ?? DEFAULT_CLIENT_ID,
 	};
 }
 
@@ -154,9 +150,6 @@ async function request_token(
 
 	if (config.gateway !== DEFAULT_GATEWAY)
 		credential.gateway = config.gateway;
-
-	if (config.client_id !== DEFAULT_CLIENT_ID)
-		credential.client_id = config.client_id;
 
 	return credential;
 }

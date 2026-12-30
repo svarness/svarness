@@ -121,14 +121,16 @@ function failure(action: string, response: OAuthResponse): Error {
 }
 
 async function request_device_code(
+	client_id: string,
+	agent_name: string,
 	signal: AbortSignal,
 ): Promise<DeviceCode> {
 	const response = await post_form(
 		DEVICE_CODE_URL,
 		{
-			client_id: CLIENT_ID,
+			client_id,
 			scope: SCOPE,
-			referrer: 'svarness',
+			referrer: agent_name,
 		},
 		{ signal },
 	);
@@ -139,6 +141,7 @@ async function request_device_code(
 }
 
 async function poll_for_tokens(
+	client_id: string,
 	device: DeviceCode,
 	signal: AbortSignal,
 ): Promise<OAuthCredential> {
@@ -152,7 +155,7 @@ async function poll_for_tokens(
 				TOKEN_URL,
 				{
 					grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
-					client_id: CLIENT_ID,
+					client_id,
 					device_code: device.device_code,
 				},
 				{ signal },
@@ -205,6 +208,7 @@ async function poll_for_tokens(
 }
 
 async function refresh(
+	client_id: string,
 	refresh_token: string,
 	signal: AbortSignal,
 ): Promise<OAuthCredential> {
@@ -212,7 +216,7 @@ async function refresh(
 		TOKEN_URL,
 		{
 			grant_type: 'refresh_token',
-			client_id: CLIENT_ID,
+			client_id,
 			refresh_token,
 		},
 		{ signal },
@@ -224,9 +228,15 @@ async function refresh(
 }
 
 async function login(
+	client_id: string,
+	agent_name: string,
 	interaction: OAuthFlowInteraction,
 ): Promise<OAuthCredential> {
-	const device = await request_device_code(interaction.signal);
+	const device = await request_device_code(
+		client_id,
+		agent_name,
+		interaction.signal,
+	);
 
 	interaction.notify({
 		type: 'device_code',
@@ -237,13 +247,22 @@ async function login(
 		expiresInSeconds: device.expires_in_seconds,
 	});
 
-	return poll_for_tokens(device, interaction.signal);
+	return poll_for_tokens(client_id, device, interaction.signal);
 }
 
 export const xai_oauth: OAuthFlow = {
-	login,
+	login: (interaction, options) =>
+		login(
+			options.client_id ?? CLIENT_ID,
+			options.agentName ?? 'svarness',
+			interaction,
+		),
 	refresh: (credential, signal) =>
-		refresh(credential.refresh, signal),
+		refresh(
+			credential.client_id ?? CLIENT_ID,
+			credential.refresh,
+			signal,
+		),
 
 	authorize(credential) {
 		return { apiKey: credential.access };

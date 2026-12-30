@@ -508,6 +508,7 @@ void test(
 		const session = make_interaction(t, { answers: ['browser'] });
 
 		const login = oauth_login('openai-codex', session.interaction, {
+			client_id: 'test-client',
 			agentName: 'svarness',
 			callback_port: 0,
 		});
@@ -523,6 +524,7 @@ void test(
 			'https://auth.openai.com/oauth/authorize',
 		);
 		assert.equal(url.searchParams.get('originator'), 'svarness');
+		assert.equal(url.searchParams.get('client_id'), 'test-client');
 		assert.equal(
 			url.searchParams.get('codex_cli_simplified_flow'),
 			'true',
@@ -546,6 +548,7 @@ void test(
 
 		assert.equal(credential.accountId, 'account-1');
 		assert.equal(credential.refresh, 'codex-refresh');
+		assert.equal(credential.client_id, 'test-client');
 	},
 );
 

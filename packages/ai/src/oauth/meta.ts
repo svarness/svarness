@@ -50,11 +50,12 @@ function error_message(body: WireObject | undefined): string {
 }
 
 async function start_device_authorization(
+	client_id: string,
 	signal: AbortSignal,
 ): Promise<DeviceAuthorization> {
 	const response = await post_form(
 		DEVICE_AUTHORIZATION_URL,
-		{ client_id: CLIENT_ID },
+		{ client_id },
 		{ signal },
 	);
 
@@ -89,6 +90,7 @@ async function start_device_authorization(
 }
 
 async function poll_identity_token(
+	client_id: string,
 	device: DeviceAuthorization,
 	signal: AbortSignal,
 ): Promise<string> {
@@ -103,7 +105,7 @@ async function poll_identity_token(
 				{
 					grant_type: 'urn:ietf:params:oauth:grant-type:device_code',
 					device_code: device.device_code,
-					client_id: CLIENT_ID,
+					client_id,
 				},
 				{ signal },
 			);
@@ -197,10 +199,12 @@ async function mint_api_key(
 }
 
 async function login(
+	client_id: string,
 	interaction: OAuthFlowInteraction,
 ): Promise<OAuthCredential> {
 	try {
 		const device = await start_device_authorization(
+			client_id,
 			interaction.signal,
 		);
 
@@ -213,6 +217,7 @@ async function login(
 		});
 
 		const identity_token = await poll_identity_token(
+			client_id,
 			device,
 			interaction.signal,
 		);
@@ -231,7 +236,8 @@ async function login(
 }
 
 export const meta_oauth: OAuthFlow = {
-	login,
+	login: (interaction, options) =>
+		login(options.client_id ?? CLIENT_ID, interaction),
 	refresh: (credential, signal) =>
 		mint_api_key(credential.refresh, signal),
 

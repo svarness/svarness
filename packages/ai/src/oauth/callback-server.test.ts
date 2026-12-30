@@ -53,6 +53,7 @@ void test(
 			response.text,
 			/Authorization received from Fixture/,
 		);
+		assert.match(response.text, /Return to your app/);
 		assert.doesNotMatch(response.text, /Signed in/);
 		assert.equal(await server.result, 'abc');
 

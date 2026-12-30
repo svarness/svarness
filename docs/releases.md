@@ -7,12 +7,13 @@ aliases: [Publishing svarness]
 # Package releases
 
 The [CLI](../apps/terminal/package.json),
+[AI](../packages/ai/README.md),
 [Code Mode](../packages/codemode/README.md) and each package under
 `extensions/` release independently from the
 [root workspace](../pnpm-workspace.yaml). The
-[CLI build](../apps/terminal/build.ts) bundles Code Mode and its
+[CLI build](../apps/terminal/build.ts) bundles AI, Code Mode and its
 worker. Installing the CLI does not install extensions or require a
-separate Code Mode release. The repository uses
+separate library release. The repository uses
 [Changesets](https://github.com/changesets/changesets): the
 [root scripts](../package.json) apply versions and publish, and the
 [Changesets configuration](../.changeset/config.json) sets public
@@ -31,10 +32,10 @@ when handing over or removing access:
   are required on `main`. A second reviewer is not required.
 - Publish: run `npm whoami`, then
   `npm access list collaborators PACKAGE` and `npm trust list PACKAGE`
-  for `svarness`, `@svarness/codemode` and each published package
-  named in `extensions/*/package.json`. Review npm teams, tokens and
-  two-factor settings separately. Checking the `@svarness`
-  organisation alone misses the unscoped CLI.
+  for `svarness`, `@svarness/ai`, `@svarness/codemode` and each
+  published package named in `extensions/*/package.json`. Review npm
+  teams, tokens and two-factor settings separately. Checking the
+  `@svarness` organisation alone misses the unscoped CLI.
 - Deploy: a merge to `main` can deploy the
   [site and catalogue](../apps/site/README.md#deploy) without an npm
   release. Check Cloudflare members, Worker permissions, the build
@@ -105,10 +106,11 @@ pnpm exec changeset publish-plan
 pnpm exec changeset pack --out-dir "$(mktemp -d)"
 ```
 
-Code Mode uses `pnpm pack` to replace its workspace TypeScript entry
-with compiled ESM and declarations. Its worker ships beside the entry
-point. The [inventory](../scripts/release-inventory.ts) counts
-`quickjs-wasi` as an installed dependency, not a bundled one.
+AI and Code Mode use `pnpm pack` to replace workspace TypeScript
+entries with compiled ESM and declarations. Code Mode ships its worker
+beside the entry point. The
+[inventory](../scripts/release-inventory.ts) counts `quickjs-wasi` as
+an installed dependency, not a bundled one.
 
 Each extension builds its JavaScript entry during `prepack`. See the
 [extension checks](https://github.com/svarness/svarness/blob/main/extensions/README.md)

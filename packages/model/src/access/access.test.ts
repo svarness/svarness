@@ -200,6 +200,28 @@ test('an environment API key is used when nothing is stored; a provider must be 
 	).toMatch(/No credentials for Anthropic/);
 });
 
+test('the CLI uses the default Codex registration for browser sign-in', async () => {
+	const access = await open_model_access({ auth_path: auth_path() });
+	const controller = new AbortController();
+	let authorization: URL | undefined;
+
+	await failure(
+		access.login('openai-codex', 'oauth', {
+			...typing('browser'),
+			signal: controller.signal,
+			notify(event) {
+				if (event.type !== 'auth_url') return;
+				authorization = new URL(event.url);
+				controller.abort();
+			},
+		}),
+	);
+	expect(authorization?.searchParams.get('client_id')).toBeTruthy();
+	expect(authorization?.searchParams.get('originator')).toBe(
+		'svarness',
+	);
+});
+
 test('an API key login is stored 0600 in svarness’s file and removed by logout', async () => {
 	const path = auth_path();
 	const access = await open_model_access({ auth_path: path });

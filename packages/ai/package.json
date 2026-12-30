@@ -1,15 +1,29 @@
 {
 	"name": "@svarness/ai",
 	"version": "0.0.0",
-	"private": true,
-	"description": "Model catalog, authentication and streaming adapters for Svarness",
+	"description": "Model catalog, authentication and streaming adapters for Node.js",
+	"homepage": "https://github.com/svarness/svarness/tree/main/packages/ai#readme",
+	"bugs": {
+		"url": "https://github.com/svarness/svarness/issues"
+	},
+	"license": "MIT",
+	"author": "Scott Spence",
+	"repository": {
+		"type": "git",
+		"url": "git+https://github.com/svarness/svarness.git",
+		"directory": "packages/ai"
+	},
 	"files": [
 		"dist",
+		"README.md",
+		"CHANGELOG.md",
+		"LICENSE",
 		"THIRD_PARTY_NOTICES.txt"
 	],
 	"type": "module",
 	"exports": {
 		".": "./src/index.ts",
+		"./oauth": "./src/oauth.ts",
 		"./testing": "./src/testing.ts",
 		"./package.json": "./package.json"
 	},
@@ -17,11 +31,14 @@
 		"types": "./dist/index.d.ts",
 		"exports": {
 			".": "./dist/index.js",
+			"./oauth": "./dist/oauth.js",
 			"./package.json": "./package.json"
-		}
+		},
+		"access": "public"
 	},
 	"scripts": {
 		"build": "tsc -p tsconfig.json",
+		"prepack": "pnpm run build",
 		"test": "node --test \"src/**/*.test.ts\" \"catalog/*.test.ts\""
 	},
 	"dependencies": {
@@ -46,5 +63,8 @@
 		"google-auth-library": {
 			"optional": true
 		}
+	},
+	"engines": {
+		"node": ">=22.19"
 	}
 }

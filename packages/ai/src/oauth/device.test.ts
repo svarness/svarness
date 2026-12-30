@@ -1,5 +1,7 @@
 import assert from 'node:assert/strict';
 import { test } from 'node:test';
+import { default_auth_flows } from '../auth.ts';
+import { Models, InMemoryCredentialStore } from '../index.ts';
 import { oauth_login, oauth_refresh } from '../oauth.ts';
 import {
 	chatgpt_access_token,
@@ -618,7 +620,18 @@ void test(
 		});
 
 		const session = make_interaction(t);
-		const credential = await oauth_login('xai', session.interaction);
+		const credentials = new InMemoryCredentialStore();
+
+		const models = new Models({
+			credentials,
+			oauth_clients: new Map([['xai', 'test-client']]),
+		});
+
+		await models.login('xai', 'oauth', session.interaction, {
+			agentName: 'test-app',
+		});
+		const credential = await credentials.read('xai');
+		assert.ok(credential?.type === 'oauth');
 
 		assert.equal(credential.access, 'xai-access');
 		assert.equal(credential.refresh, 'xai-refresh');
@@ -642,7 +655,9 @@ void test(
 
 		const device_request = form_body(transport.requests[0]!);
 
-		assert.equal(device_request.referrer, 'svarness');
+		assert.equal(device_request.referrer, 'test-app');
+		assert.equal(device_request.client_id, 'test-client');
+		assert.equal(credential.client_id, 'test-client');
 		assert.equal(
 			device_request.scope,
 			'openid profile email offline_access grok-cli:access api:access',
@@ -654,7 +669,7 @@ void test(
 	'xai refuses a verification uri that is not https',
 	{ timeout: 20_000 },
 	async (t) => {
-		transport_for(t, {
+		const transport = transport_for(t, {
 			[`POST ${XAI_DEVICE_URL}`]: json_response({
 				device_code: 'xai-device',
 				user_code: 'XAI-CODE',
@@ -669,8 +684,44 @@ void test(
 				message: /Untrusted verification URI/,
 			},
 		);
+
+		const request = form_body(transport.requests[0]!);
+		assert.ok(request.client_id);
+		assert.equal(request.referrer, 'svarness');
 	},
 );
+
+void test('a saved client ID wins over the default used for legacy credentials', async (t) => {
+	const transport = transport_for(t, {
+		[`POST ${XAI_TOKEN_URL}`]: () =>
+			json_response({ access_token: 'new' }),
+	});
+
+	const flows = await default_auth_flows(
+		new Map([['xai', 'app-client']]),
+	);
+
+	for (const client_id of [undefined, 'saved-client']) {
+		const updated = await flows.refresh(
+			'xai',
+			{
+				type: 'oauth',
+				access: 'expired',
+				refresh: 'refresh',
+				expires: 0,
+				client_id,
+			},
+			new AbortController().signal,
+		);
+
+		assert.equal(updated.client_id, client_id ?? 'app-client');
+	}
+
+	assert.deepEqual(
+		transport.requests.map((request) => form_body(request).client_id),
+		['app-client', 'saved-client'],
+	);
+});
 
 void test(
 	'xai refresh keeps the stored refresh token when the response omits one',

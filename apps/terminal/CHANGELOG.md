@@ -1,5 +1,51 @@
 # svarness
 
+## 0.29.0
+
+### Minor Changes
+
+- 81b0b49: Open Evals in the Observability dashboard to compare saved
+  runs, see pass rates and cost per pass, and follow a failed check to
+  its session trace when available. Reading reports makes no model
+  calls.
+
+### Patch Changes
+
+- 2db5798: Help the agent find extension tools by their registered
+  Code Mode paths. Describe shell commands only when the session can
+  run them.
+- a590d9f: Clarify that watching a file starts a live widget in the
+  reply and pinning keeps it visible beside the conversation.
+- bedcd93: Desktop alerts show elapsed time and how many files
+  changed. In F2, use Show in notifications to include project and
+  session names or preview the reply or question.
+- 1e34f13: OAuth callbacks now direct users back to the app that
+  started sign-in. Existing CLI logins continue using the same
+  provider registrations.
+- 26b9fe7: Make installation instructions easier to find with
+  consistent badges, links and Install headings in the package
+  READMEs.
+- a996a2e: Guide the agent to search earlier conversations when a
+  request depends on past work, rather than before routine fixes and
+  explanations.
+- 3a7f5f4: Distinguish same-named saved agents by session ID in
+  history, usage and the agents panel. When several saved agents match
+  `/agents name`, let the user choose which to resume.
+- 53f5dea: Clarify when an extension needs a CLI restart rather than
+  `/reload`.
+- 944fefc: Show completed requests from the running turn alongside
+  saved totals in `/usage`, session usage widgets and the usage
+  directive.
+- c9be413: Count each saved agent and its workers once in session
+  usage. Show each agent’s own usage alongside its delegation path.
+- aacfd19: Find session, sign-out and sandbox instructions by task in
+  offline search. Shorter guides clarify agent messaging, room
+  recovery, replay checks and operational limits.
+- 8ba11fc: Keep session and workspace usage visible in replies after
+  the turn ends.
+- 2d477a1: Show a hand pointer over file and web links in the
+  transcript on terminals that support it.
+
 ## 0.28.0
 
 ### Minor Changes

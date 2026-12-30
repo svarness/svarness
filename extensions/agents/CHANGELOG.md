@@ -1,5 +1,16 @@
 # @svarness/agents
 
+## 0.3.7
+
+### Patch Changes
+
+- 40bd7dc: Clarify what `agent_wait` returns when there is no mail and
+  how to message agents, follow room discussions and recover
+  interrupted work.
+- 3a7f5f4: Distinguish same-named saved agents by session ID in
+  history, usage and the agents panel. When several saved agents match
+  `/agents name`, let the user choose which to resume.
+
 ## 0.3.6
 
 ### Patch Changes

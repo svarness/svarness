@@ -1,6 +1,6 @@
 {
 	"name": "@svarness/codemode",
-	"version": "0.1.1",
+	"version": "0.1.2",
 	"description": "Run JavaScript tool workflows in disposable QuickJS VMs on Node worker threads.",
 	"keywords": [
 		"codemode",

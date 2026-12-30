@@ -1,5 +1,12 @@
 # @svarness/desktop
 
+## 0.1.2
+
+### Patch Changes
+
+- acf1b8f: Shorten the setup and usage guides for desktop sharing,
+  sandboxed work and replaying tasks.
+
 ## 0.1.1
 
 ### Patch Changes

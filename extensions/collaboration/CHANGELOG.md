@@ -1,5 +1,13 @@
 # @svarness/collaboration
 
+## 0.4.7
+
+### Patch Changes
+
+- 40bd7dc: Clarify what `agent_wait` returns when there is no mail and
+  how to message agents, follow room discussions and recover
+  interrupted work.
+
 ## 0.4.6
 
 ### Patch Changes

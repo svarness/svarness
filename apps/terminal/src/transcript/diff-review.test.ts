@@ -39,6 +39,8 @@ test.each([60, 140])(
 		const rows = (await frame(badge)).split('\n');
 		const y = rows.findIndex((row) => row.includes(badge));
 		const x = rows[y].indexOf(badge);
+		expect(rows[y - 2]).toContain('file-7.ts');
+		expect(rows[y - 1].trim()).toBe('');
 
 		const background = () =>
 			ui

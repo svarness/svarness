@@ -3,6 +3,7 @@
 	import type { ChatMessage } from '@svarness/domain';
 	import {
 		newest_run,
+		status_badge,
 		usage_line,
 		user_message_parts,
 		worked_text,
@@ -128,16 +129,28 @@
 		{#if !streaming && reply_actions && message.role === 'assistant'}
 			{const actions = $derived(reply_actions(message))}
 			{#if actions.length}
-				<Box flexDirection="row" gap={2} flexShrink={0}>
+				<Box
+					flexDirection="row"
+					marginTop={actions.some((action) => action.badge) ? 1 : 0}
+					gap={2}
+					flexShrink={0}
+				>
 					{#each actions as action, index (index)}
 						{#if action.badge}
 							{let hovered = $state(false)}
+							{const badge = $derived(
+								status_badge(
+									action.label,
+									'info',
+									theme,
+									hovered ? 'padded' : 'soft',
+								),
+							)}
 							<Text
 								pre
+								{...badge.style}
 								bold
-								fg={hovered ? theme.surface : theme.accent}
-								bg={hovered ? theme.accent : theme.surface}
-								content={` ${action.label} `}
+								content={badge.text}
 								onhover={(over) => (hovered = over)}
 								onclick={action.click}
 							/>

@@ -1,21 +1,23 @@
-import type {
-	FileChange,
-	ViewNode,
-} from '@svarness/domain/harness-api';
+import type { FileChange } from '@svarness/domain/harness-api';
 import {
 	parsePatch,
 	structuredPatch,
 	type StructuredPatch,
 } from 'diff';
 
+type ReviewLine = {
+	tone: 'accent' | 'muted' | 'success' | 'danger' | 'warning';
+	content: string;
+};
+
 export type Entry = {
 	path: string;
 	source: string;
-	rows(): readonly ViewNode[];
+	rows(): readonly ReviewLine[];
 };
 
-function lines(patch: StructuredPatch): ViewNode[] {
-	const rows: ViewNode[] = [];
+function lines(patch: StructuredPatch): ReviewLine[] {
+	const rows: ReviewLine[] = [];
 
 	for (const hunk of patch.hunks) {
 		const { oldStart, oldLines, newStart, newLines } = hunk;
@@ -27,14 +29,13 @@ function lines(patch: StructuredPatch): ViewNode[] {
 		let before = oldStart;
 		let after = newStart;
 		rows.push({
-			type: 'text',
 			tone: 'accent',
 			content: `@@ -${oldLines ? oldStart : oldStart - 1},${oldLines} +${newLines ? newStart : newStart - 1},${newLines} @@`,
 		});
 
 		for (const line of hunk.lines) {
 			if (line.startsWith('\\')) {
-				rows.push({ type: 'text', tone: 'muted', content: line });
+				rows.push({ tone: 'muted', content: line });
 				continue;
 			}
 
@@ -43,7 +44,6 @@ function lines(patch: StructuredPatch): ViewNode[] {
 			const left = (added ? '' : String(before++)).padStart(width);
 			const right = (removed ? '' : String(after++)).padStart(width);
 			rows.push({
-				type: 'text',
 				tone: added ? 'success' : removed ? 'danger' : 'muted',
 				content: `${left} ${right} ${line[0]} ${line.slice(1)}`,
 			});
@@ -54,7 +54,6 @@ function lines(patch: StructuredPatch): ViewNode[] {
 		? rows
 		: [
 				{
-					type: 'text',
 					content: 'No content changes recorded.',
 					tone: 'muted',
 				},
@@ -68,14 +67,12 @@ export function recorded(change: Readonly<FileChange>): Entry {
 		path,
 		source: `Reply snapshot • ${status}`,
 		rows() {
-			const rows: ViewNode[] = [];
+			const rows: ReviewLine[] = [];
 
-			if (error)
-				rows.push({ type: 'text', content: error, tone: 'danger' });
+			if (error) rows.push({ content: error, tone: 'danger' });
 
 			if (omitted) {
 				rows.push({
-					type: 'text',
 					tone: 'warning',
 					content: 'File contents omitted from history.',
 				});
@@ -87,7 +84,6 @@ export function recorded(change: Readonly<FileChange>): Entry {
 
 			if (before === null)
 				rows.push({
-					type: 'text',
 					tone: 'accent',
 					content: 'New file',
 				});

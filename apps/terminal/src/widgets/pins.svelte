@@ -16,6 +16,7 @@
 	let {
 		children,
 		side,
+		panel_width,
 		widgets,
 		preferred,
 		theme,
@@ -26,6 +27,7 @@
 	}: {
 		children: Snippet;
 		side?: Snippet;
+		panel_width?: number;
 		widgets: readonly Widget[];
 		preferred: number;
 		theme: Theme;
@@ -42,9 +44,17 @@
 		pin_column_width(dimensions.width, preferred),
 	);
 
-	const reserved = $derived(
-		column && (side || trace || widgets.length) ? column + 1 : 0,
+	const dock = $derived.by(() => {
+		if (!column || !side) return 0;
+
+		return panel_width ?? column + 1;
+	});
+
+	const pinned = $derived(
+		column && (trace || widgets.length) ? column + 1 : 0,
 	);
+
+	const reserved = $derived(Math.max(dock, pinned));
 
 	reserve_pin_space(() => reserved);
 </script>
@@ -82,8 +92,20 @@
 			height={column ? '100%' : '50%'}
 			flexShrink={0}
 		>
-			{@render side?.()}
-			{#if column}{@render pins()}{/if}
+			{#if side}
+				<Box flexGrow={1} flexBasis={0} marginLeft={reserved - dock}>
+					{@render side()}
+				</Box>
+			{/if}
+			{#if pinned}
+				<Box
+					flexGrow={widgets.length ? 1 : 0}
+					flexBasis={widgets.length ? 0 : 'auto'}
+					marginLeft={reserved - pinned}
+				>
+					{@render pins()}
+				</Box>
+			{/if}
 		</Box>
 	{/if}
 </Box>

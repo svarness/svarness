@@ -159,6 +159,7 @@ export class Settings {
 	scroll = $state('on');
 	badge_style = $state<string>(default_badge_style);
 	diff_lines = $state('12');
+	panel_width = $state('55');
 	widget_width = $state('60');
 	steering_mode = $state<string>(default_queue_modes.steering);
 	follow_up_mode = $state<string>(default_queue_modes.follow_up);

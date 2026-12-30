@@ -1,8 +1,13 @@
 <script lang="ts">
 	import { scroll_options } from '@svarness/app/scroll-bar';
-	import { pin_layout } from '@svarness/app/widgets/pins';
-	import type { KeyHints, Theme } from '@svarness/presentation';
+	import {
+		hint_text,
+		shortcuts,
+		type KeyHints,
+		type Theme,
+	} from '@svarness/presentation';
 	import { get_primitives } from '@svarness/ui';
+	import Hints from '@svarness/ui/key-hints.svelte';
 	import PickerFrame from '@svarness/ui/picker-frame.svelte';
 	import { onKeyPress } from 'opentui-svelte';
 	import type {
@@ -10,10 +15,10 @@
 		ScrollBoxRenderable,
 		TextRenderable,
 	} from 'opentui-svelte/core';
-	import { onMount, type Snippet } from 'svelte';
+	import { onMount, untrack, type Snippet } from 'svelte';
 	import { cubicIn, cubicOut } from 'svelte/easing';
 	import { Tween } from 'svelte/motion';
-	import { use_dimensions } from '../dimensions.ts';
+	import { side_panel_width, use_dimensions } from '../dimensions.ts';
 	import { smooth_scroll, vertical_tick } from './smooth-scroll.ts';
 
 	let {
@@ -23,6 +28,8 @@
 		footer,
 		onmove,
 		onback,
+		ontab,
+		pin,
 		children,
 	}: {
 		theme: Theme;
@@ -31,6 +38,14 @@
 		footer?: KeyHints | string;
 		onmove?: (delta: number) => void;
 		onback?: () => boolean;
+		ontab?: (shift: boolean) => void;
+		pin?: {
+			width: number;
+			active: boolean;
+			activate?: () => void;
+			top?: number;
+			toggle: (top: number) => void;
+		};
 		children: Snippet<
 			[number, (target: TextRenderable, line: number) => void]
 		>;
@@ -39,12 +54,29 @@
 	const dimensions = use_dimensions();
 
 	const width = $derived(
-		pin_layout(dimensions.width) === 'column'
-			? Math.round(dimensions.width * 0.55)
-			: dimensions.width,
+		pin?.width ?? side_panel_width(dimensions.width),
 	);
 
-	const { reduced_motion } = get_primitives();
+	const docked = $derived(!!pin?.activate);
+	const { Box, reduced_motion, text_width } = get_primitives();
+	const inner = $derived(width - (pin ? 4 : 6));
+
+	const pin_hint = $derived(
+		shortcuts(['Ctrl+P', docked ? 'unpin' : 'pin']),
+	);
+
+	const other_hints = $derived(
+		shortcuts(docked && ['Alt+S', 'chat'], ['Esc', 'close']),
+	);
+
+	const gap = 2;
+
+	const available = $derived(
+		inner -
+			text_width(hint_text(pin_hint)) -
+			text_width(hint_text(other_hints)) -
+			2 * gap,
+	);
 
 	const offset = new Tween(reduced_motion() ? 0 : 1, {
 		duration: 180,
@@ -53,6 +85,14 @@
 
 	let closing = false;
 	let scroll: ScrollBoxRenderable | undefined;
+	let restore = untrack(() => pin?.top);
+	let height = $state(0);
+
+	const stacked = $derived(
+		height >= 10 &&
+			Array.isArray(footer) &&
+			text_width(hint_text(footer)) > available,
+	);
 
 	onMount(() => {
 		if (reduced_motion()) return;
@@ -73,8 +113,18 @@
 		onclose();
 	}
 
+	function toggle() {
+		if (closing || !pin) return;
+		const change = pin.toggle;
+		const top = scroll?.scrollTop ?? 0;
+		onclose();
+		change(top);
+	}
+
 	function center_line(target: TextRenderable, line: number) {
 		const box = scroll;
+
+		if (restore !== undefined) return;
 		box?.afterLayout(() => {
 			if (target.isDestroyed) return;
 			const row = target.lineInfo.lineSources.indexOf(line - 1);
@@ -98,13 +148,27 @@
 	}
 
 	onKeyPress((key) => {
+		if (key.defaultPrevented || (pin && !pin.active)) return;
+
 		if (key.name === 'escape') {
 			if (!onback?.()) void close();
+		} else if (pin && key.ctrl && key.name === 'p') {
+			key.preventDefault();
+			toggle();
+
+			return;
+		} else if (key.name === 'tab' && ontab) {
+			restore = undefined;
+			scroll?.scrollTo(0);
+			ontab(key.shift);
 		} else if (onmove) return;
 		else if (key.name === 'pageup') scroll?.scrollBy(-1, 'viewport');
 		else if (key.name === 'pagedown') scroll?.scrollBy(1, 'viewport');
 		else if (key.name === 'up') scroll?.scrollBy(-1);
 		else if (key.name === 'down') scroll?.scrollBy(1);
+		else if (key.name === 'home') scroll?.scrollTo(0);
+		else if (key.name === 'end')
+			scroll?.scrollTo(scroll.scrollHeight);
 		else return;
 		scroll?.scrollAcceleration.reset();
 		key.preventDefault();
@@ -113,15 +177,26 @@
 
 <box
 	position="absolute"
+	onMouseDown={pin?.activate}
+	onSizeChange={function () {
+		height = this.height;
+	}}
 	right={-Math.round(width * offset.current)}
 	top={0}
 	{width}
 	height="100%"
 >
-	<PickerFrame {title} {theme} {width} height="100%" {footer}>
+	<PickerFrame
+		{title}
+		{theme}
+		{width}
+		compact={!!pin}
+		height="100%"
+		footer={pin ? undefined : footer}
+	>
 		{#if onmove}
 			<box flexGrow={1} minHeight={1} onMouseScroll={move_selection}>
-				{@render children(Math.max(1, width - 6), center_line)}
+				{@render children(Math.max(1, inner), center_line)}
 			</box>
 		{:else}
 			<scrollbox
@@ -130,14 +205,44 @@
 				scrollX={false}
 				scrollbarOptions={scroll_options(theme)}
 				{@attach (el) => {
-					scroll = el.renderable;
-					smooth_scroll(scroll, reduced_motion);
+					const box = el.renderable;
+					scroll = box;
+					smooth_scroll(box, reduced_motion);
+					if (restore !== undefined)
+						box.afterLayout(() => box.scrollTo(restore ?? 0));
 				}}
 			>
 				<box flexShrink={0}>
-					{@render children(Math.max(1, width - 7), center_line)}
+					{@render children(Math.max(1, inner - 1), center_line)}
 				</box>
 			</scrollbox>
+		{/if}
+		{#if pin}
+			<Box
+				flexShrink={0}
+				flexDirection={stacked ? 'column' : 'row'}
+				gap={stacked ? 0 : gap}
+			>
+				{#if pin.active}
+					{#if footer && (stacked || available > 0)}
+						<Hints
+							{theme}
+							hints={footer}
+							width={stacked ? inner : available}
+						/>
+					{/if}
+					<Box flexDirection="row" {gap}>
+						<Hints {theme} hints={pin_hint} onclick={toggle} />
+						<Hints {theme} hints={other_hints} />
+					</Box>
+				{:else}
+					<Hints
+						{theme}
+						hints={shortcuts(['Alt+S', 'focus'])}
+						onclick={pin.activate}
+					/>
+				{/if}
+			</Box>
 		{/if}
 	</PickerFrame>
 </box>

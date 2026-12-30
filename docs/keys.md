@@ -45,7 +45,8 @@ Alt+Enter to redirect the current task.
 | Ctrl+T                      | Toggle activity, thinking, reply usage, compaction summaries, team messages and long prompts |
 | Ctrl+O                      | Open or close the newest shell or codemode output                                            |
 | Tab / Shift+Tab in a diff   | Next or previous change in the [reply snapshot](diff-review.md)                              |
-| Alt+S with a side view open | Switch focus between chat and the extension side view                                        |
+| Alt+S with a side view open | Switch focus between chat and the docked view                                                |
+| Ctrl+P in a preview         | Pin or unpin File preview or [Diff Review](diff-review.md)                                   |
 | Ctrl+P                      | Pin the newest live widget still in its reply                                                |
 | Ctrl+X                      | Unpin the trace if pinned, otherwise the newest pinned widget                                |
 | In `/observability tui`     | ↑/↓ select, Enter expand/inspect, `/` search, `s` sort, `t` type, `?` all keys               |

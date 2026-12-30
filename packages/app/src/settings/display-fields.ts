@@ -82,6 +82,16 @@ export const display_fields = [
 		],
 	},
 	{
+		key: 'panel_width',
+		label: 'Panel width',
+		hint: 'Width of File preview and Diff Review, whether pinned or floating. Narrow terminals use the full width.',
+		kind: 'choice',
+		options: [40, 45, 50, 55, 60].map((width) => ({
+			value: String(width),
+			label: width + '%',
+		})),
+	},
+	{
 		key: 'widget_width',
 		label: 'Widget width',
 		hint: 'Preferred width of the terminal column for pinned widgets and the live trace. It shrinks to leave room for chat.',

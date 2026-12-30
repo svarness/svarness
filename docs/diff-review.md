@@ -9,8 +9,16 @@ description:
 
 Diff Review is built in. Choose _Review diff_ on an assistant reply
 with recorded edits or a fenced unified patch to see its changes
-beside the conversation. On narrow terminals the view opens below the
-transcript. To find an earlier change, ask “Open the latest diff for
+beside the conversation. Below 110 columns the dock sits under the
+transcript.
+
+Diff Review opens pinned. File preview opens over chat. In either
+panel, press Ctrl+P or click the pin or unpin label to switch modes.
+Pinning returns focus to chat and replaces any other docked view.
+Change both panels’ width under
+[F2 → Appearance → Panel width](settings.md#appearance).
+
+To find an earlier change, ask “Open the latest diff for
 `src/app.ts`.” The `open_diff_review` tool looks for the most recent
 assistant reply with that recorded path.
 

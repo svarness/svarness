@@ -1,19 +1,25 @@
 import type { ExtensionView } from '@svarness/domain/harness-api';
+import type { Preview } from '../transcript/preview.svelte.ts';
 import { validate_view, type ExtensionHost } from './extension.ts';
 
-export type SideView = {
-	spec: ExtensionView;
-	signal: AbortSignal;
-	close(): void;
-};
+type Lifetime = { signal: AbortSignal; close(): void };
+
+export type SideView = Lifetime & { spec: ExtensionView };
+
+type Content = { spec: ExtensionView } | { preview: Preview };
 
 export class SideViews {
-	current = $state.raw<SideView>();
+	current = $state.raw<Content & Lifetime>();
 	focused = $state(false);
 
 	open: NonNullable<ExtensionHost['side_view']> = (spec, signal) => {
 		if (signal.aborted) return;
 		validate_view(spec);
+		this.show({ spec }, signal);
+	};
+
+	show(content: Content, signal: AbortSignal, focus = true) {
+		if (signal.aborted) return;
 		this.current?.close();
 
 		const close = () => {
@@ -25,7 +31,7 @@ export class SideViews {
 		};
 
 		signal.addEventListener('abort', close, { once: true });
-		this.current = { spec, signal, close };
-		this.focused = true;
-	};
+		this.current = { ...content, signal, close };
+		this.focused = focus;
+	}
 }

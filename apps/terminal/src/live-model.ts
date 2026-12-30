@@ -62,7 +62,10 @@ function start_session(
 
 	if (!flags?.print) {
 		void extensions.user.found.register(
-			(api) => api.register_tool(review_tool(api)),
+			(api) =>
+				api.register_tool(
+					review_tool(api, () => extensions.user.host?.review),
+				),
 			'open_diff_review',
 		);
 	}

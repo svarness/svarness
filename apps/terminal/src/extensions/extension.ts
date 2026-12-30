@@ -9,6 +9,7 @@ import type { Theme } from '@svarness/presentation';
 import type { Component } from 'svelte';
 import * as v from 'valibot';
 import { ViewTab } from '../tab-title.svelte.ts';
+import type { DiffReview } from '../transcript/preview.svelte.ts';
 import Feed from './feed.svelte';
 import Prompt from './prompt.svelte';
 import View from './view.svelte';
@@ -24,6 +25,7 @@ export type ExtensionHost = Partial<
 > & {
 	theme?(): Theme;
 	side_view?(view: ExtensionView, signal: AbortSignal): void;
+	review?(preview: DiffReview, signal: AbortSignal): void;
 	view_conversation?(
 		view?: Parameters<ExtensionContext['ui']['view_conversation']>[0],
 		signal?: AbortSignal,

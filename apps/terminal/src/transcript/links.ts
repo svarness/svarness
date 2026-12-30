@@ -2,16 +2,11 @@ import type { AppServices } from '@svarness/app/services';
 import { getRenderer } from 'opentui-svelte';
 import type { MouseEvent } from 'opentui-svelte/core';
 import { onDestroy } from 'svelte';
-import {
-	extension_panel,
-	type ExtensionHost,
-} from '../extensions/extension.ts';
 import { on_text_click } from '../primitives/text-click.ts';
-import FilePreview from './file-preview.svelte';
 
 export function use_links(
 	services: () => AppServices | undefined,
-	open_panel: ExtensionHost['open_panel'],
+	preview: (href: string, app: AppServices) => void,
 	report: (message: string) => void,
 ) {
 	const renderer = getRenderer();
@@ -24,12 +19,7 @@ export function use_links(
 			renderer.clearSelection();
 
 			if (href.startsWith('file:')) {
-				open_panel(
-					extension_panel(FilePreview, {
-						href,
-						read: (path: string) => app.read_file(path),
-					}),
-				);
+				preview(href, app);
 
 				return;
 			}

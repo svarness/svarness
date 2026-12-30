@@ -48,9 +48,14 @@
 	import ComposerPanes from './composer/panes.svelte';
 	import { composer_tools } from './composer/tools.svelte.ts';
 	import { use_notifications } from './desktop-notifications.ts';
-	import { composer_gap, use_dimensions } from './dimensions.ts';
+	import {
+		composer_gap,
+		side_panel_width,
+		use_dimensions,
+	} from './dimensions.ts';
 	import { provide_ui_contexts } from './directive-data.ts';
 	import { use_composer } from './extensions/composer.ts';
+	import { extension_panel } from './extensions/extension.ts';
 	import { offline_extensions } from './extensions/index.ts';
 	import { PanelQueue } from './extensions/panel-queue.svelte.ts';
 	import { SideViews } from './extensions/side-view.svelte.ts';
@@ -68,6 +73,11 @@
 	import { use_links } from './transcript/links.ts';
 	import { PromptNavigator } from './transcript/navigator.svelte.ts';
 	import NoticeBox from './transcript/notice-box.svelte';
+	import PreviewPanel from './transcript/preview-panel.svelte';
+	import {
+		FilePreview,
+		type Preview,
+	} from './transcript/preview.svelte.ts';
 	import Transcript from './transcript/transcript.svelte';
 	import Pins from './widgets/pins.svelte';
 
@@ -119,7 +129,47 @@
 		run,
 	);
 
-	const links = use_links(get_services, queued.open, report);
+	const dimensions = use_dimensions();
+	const padding = $derived(dimensions.width >= 64 ? 2 : 1);
+	const side = new SideViews();
+
+	const preview_width = $derived(
+		side_panel_width(dimensions.width, Number(settings.panel_width)),
+	);
+
+	function preview_signal(cancel?: AbortSignal) {
+		const session = services?.session_signal?.();
+
+		return AbortSignal.any([
+			extensions.user.found.signal,
+			...(session ? [session] : []),
+			...(cancel ? [cancel] : []),
+		]);
+	}
+
+	function review(preview: Preview, signal?: AbortSignal) {
+		side.show({ preview }, preview_signal(signal));
+	}
+
+	function overlay(spec: Preview, signal: AbortSignal) {
+		queued.open(
+			extension_panel(PreviewPanel, {
+				spec,
+				signal,
+				get panel_width() {
+					return preview_width;
+				},
+				toggle: () => side.show({ preview: spec }, signal, false),
+			}),
+		);
+	}
+
+	const links = use_links(
+		get_services,
+		(href, app) =>
+			overlay(new FilePreview(href, app), preview_signal()),
+		report,
+	);
 
 	const nav = new ConversationNav(() => {
 		composer.switch_recipient();
@@ -162,17 +212,10 @@
 			user.context(undefined, source),
 		);
 
-		const review = review_action(reply, (view) =>
-			side.open(
-				view,
-				services?.session_signal?.() ?? user.found.signal,
-			),
-		);
+		const action = review_action(reply, review);
 
-		return review ? [review, ...actions] : actions;
+		return action ? [action, ...actions] : actions;
 	};
-
-	const side = new SideViews();
 
 	const clipboard = use_clipboard(get_services, () => ({
 		panel: panel ?? side.focused,
@@ -193,6 +236,7 @@
 			copy_text: clipboard.copy_text,
 			open_panel: queued.open,
 			side_view: side.open,
+			review,
 			view_conversation: (view, signal) => nav.show(view, signal),
 			saved_conversations,
 			parent_conversation: () => services?.agent_parent?.(),
@@ -240,7 +284,6 @@
 		view: panel instanceof Object ? panel.view : undefined,
 	}));
 
-	const dimensions = use_dimensions();
 	const pinned = $derived(chat.pinned);
 
 	let trace_pinned = $state(false);
@@ -439,13 +482,34 @@
 {#snippet side_view()}
 	{#if side.current}
 		{#key side.current}
-			<DockedView
-				item={side.current}
-				active={!panel && side.focused}
-				activate={() => (side.focused = true)}
-				open_panel={queued.open}
-				theme={framed}
-			/>
+			{const item = side.current}
+			{const active = $derived(!panel && side.focused)}
+			{const activate = () => {
+				if (side.current === item) side.focused = true;
+			}}
+			{#if 'preview' in item}
+				<PreviewPanel
+					spec={item.preview}
+					signal={item.signal}
+					onclose={item.close}
+					panel_width={Math.min(
+						preview_width,
+						dimensions.width - 2 * padding,
+					)}
+					toggle={() => overlay(item.preview, item.signal)}
+					{active}
+					{activate}
+					theme={framed}
+				/>
+			{:else}
+				<DockedView
+					{item}
+					{active}
+					{activate}
+					open_panel={queued.open}
+					theme={framed}
+				/>
+			{/if}
 		{/key}
 	{/if}
 {/snippet}
@@ -455,14 +519,15 @@
 	backgroundColor={theme.background}
 	onMouseDown={clipboard.paste}
 >
-	<Box
-		width="100%"
-		height="100%"
-		paddingX={dimensions.width >= 64 ? 2 : 1}
-	>
+	<Box width="100%" height="100%" paddingX={padding}>
 		<Header {theme} label={header_label(models, settings, mode)} />
 		<Pins
 			side={side.current ? side_view : undefined}
+			panel_width={
+				side.current && 'preview' in side.current
+					? preview_width
+					: undefined
+			}
 			widgets={pinned}
 			preferred={Number(settings.widget_width)}
 			{theme}

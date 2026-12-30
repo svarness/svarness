@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Settings } from '@svarness/app/settings/settings.svelte';
 	import type { Theme } from '@svarness/presentation';
+	import { untrack } from 'svelte';
 	import type { AppProps } from '../app-props.ts';
 	import CommandPicker from '../composer/command-picker.svelte';
 	import HistoryPanel from '../history-panel.svelte';
@@ -44,7 +45,9 @@
 	/>
 {:else if typeof panel === 'object'}
 	{#key panel}
-		<panel.component {...panel.props} {theme} onclose={close} />
+		<!-- A pin action closes the overlay before the event finishes bubbling. -->
+		{const current = untrack(() => panel)}
+		<current.component {...current.props} {theme} onclose={close} />
 	{/key}
 {:else if panel === 'pick' && pick.list}
 	<CommandPicker

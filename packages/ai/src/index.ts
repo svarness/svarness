@@ -12,7 +12,13 @@ export { provider_failure } from './provider-error.ts';
 
 export { InMemoryCredentialStore } from './auth.ts';
 
-export { builtin_models, Models } from './runtime.ts';
+export {
+	builtin_models,
+	Models,
+	type ModelsOptions,
+	type ModelType,
+	type RuntimeLoginOptions,
+} from './runtime.ts';
 
 export {
 	clamp_thinking_level,

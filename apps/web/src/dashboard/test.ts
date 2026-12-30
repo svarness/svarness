@@ -18,6 +18,7 @@ export async function open_dashboard(
 				overview: unavailable,
 				sessions: unavailable,
 				tools: unavailable,
+				evals: unavailable,
 			},
 			trace: unavailable,
 			trace_span: unavailable,

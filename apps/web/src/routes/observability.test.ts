@@ -1,12 +1,14 @@
 import type {
 	ObservabilityRange,
-	ObservabilityReports,
 	SessionsFilter,
 } from '@svarness/domain';
 import { empty_totals } from '@svarness/domain/testing';
 import { expect, test } from 'vite-plus/test';
 import { open_dashboard } from '../dashboard/test.ts';
-import { observability_route } from './observability.ts';
+import {
+	observability_route,
+	type DashboardReports,
+} from './observability.ts';
 
 function reports() {
 	const asked: {
@@ -15,7 +17,7 @@ function reports() {
 		filter?: SessionsFilter;
 	}[] = [];
 
-	const given: ObservabilityReports = {
+	const given: DashboardReports = {
 		overview(range) {
 			asked.push({ view: 'overview', range });
 
@@ -31,6 +33,11 @@ function reports() {
 
 			return { sessions: [], workspaces: ['/w'] };
 		},
+		async evals(range) {
+			asked.push({ view: 'evals', range });
+
+			return [];
+		},
 		tools(range) {
 			asked.push({ view: 'tools', range });
 
@@ -44,17 +51,21 @@ function reports() {
 const now = Date.UTC(2026, 0, 10, 12);
 const url = (path: string) => new URL('http://localhost' + path);
 
-test('the route reads the range from the URL, defaulting to 7 days', () => {
+test('the route reads the range from the URL, defaulting to 7 days', async () => {
 	const { given, asked } = reports();
 
-	observability_route(given, url('/api/observability/overview'), now);
-	observability_route(
+	await observability_route(
+		given,
+		url('/api/observability/overview'),
+		now,
+	);
+	await observability_route(
 		given,
 		url('/api/observability/overview?range=24h'),
 		now,
 	);
 
-	observability_route(
+	await observability_route(
 		given,
 		url('/api/observability/tools?range=all'),
 		now,
@@ -71,7 +82,7 @@ test('the route reads the range from the URL, defaulting to 7 days', () => {
 test('sessions takes a search and a workspace filter', async () => {
 	const { given, asked } = reports();
 
-	const routed = observability_route(
+	const routed = await observability_route(
 		given,
 		url('/api/observability/sessions?q=abc&workspace=%2Fw'),
 		now,
@@ -85,14 +96,16 @@ test('sessions takes a search and a workspace filter', async () => {
 	});
 });
 
-test('a bad range is 400', () => {
+test('a bad range is 400', async () => {
 	const { given } = reports();
 
 	expect(
-		observability_route(
-			given,
-			url('/api/observability/overview?range=1y'),
-			now,
+		(
+			await observability_route(
+				given,
+				url('/api/observability/overview?range=1y'),
+				now,
+			)
 		).status,
 	).toBe(400);
 });
@@ -100,7 +113,7 @@ test('a bad range is 400', () => {
 test('the server needs the token for every observability path', async () => {
 	const s = await open_dashboard({ observability: reports().given });
 
-	for (const view of ['overview', 'sessions', 'tools']) {
+	for (const view of ['overview', 'sessions', 'tools', 'evals']) {
 		const path = `/api/observability/${view}`;
 
 		expect((await fetch(s.origin + path)).status).toBe(401);
@@ -132,5 +145,6 @@ test('failed reads are 503 and unknown reports are 404', async () => {
 	);
 
 	expect((await s.get('/api/observability/tools')).status).toBe(503);
+	expect((await s.get('/api/observability/evals')).status).toBe(503);
 	expect((await s.get('/api/observability/other')).status).toBe(404);
 });

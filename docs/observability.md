@@ -142,9 +142,25 @@ notification. `unconfirmed` means the outcome is unknown.
 
 ## Eval runs
 
-[Eval attempts](evals.md#trace-a-run) appear alongside other sessions
-by default. Search _Sessions_ for the attempt's `session_id` from the
-results file. Strategy steps appear as separate prompts in that trace.
-Use `--db file` on the
-[eval command](../packages/eval/src/eval/command.ts) to keep a run
-separate.
+Open _Evals_ to inspect saved runs in this project. The dashboard
+reads JSON reports in `.svarness/eval-results/` and `eval-results/`,
+filtered by run start time. Choose _all_ for older results or _Refresh
+evals_ after saving a report. Neither action runs a model.
+
+Choose a run to see
+[pass rates and cost per pass](evals.md#read-the-results). Expand a
+case to see its checks, time and token counts. _Mixed results_ means
+the same model or strategy both passed and failed that case. _Failures
+only_ starts on when any attempt failed.
+
+_Compare with_ selects a baseline. The dashboard flags different
+cases, checks and attempt counts. It shows gains and losses for shared
+models only when both reports have matching
+[suite fingerprints](evals.md#compare-a-harness-change). _Run history_
+shows pass rates and costs across the selected dates.
+
+_View trace_ opens the recorded session for an attempt. A report
+remains readable if its trace expired or the run used a different
+`--db`. For reports saved elsewhere with `--out`, search _Sessions_
+for the attempt's `session_id`. Strategy steps appear as separate
+prompts in that trace.

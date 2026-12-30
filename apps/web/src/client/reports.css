@@ -34,7 +34,11 @@
 .report-grid.recent {
 	grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
 }
-.observability .stat-tiles[aria-label='Tool totals'] {
+.observability
+	.stat-tiles:is(
+		[aria-label='Tool totals'],
+		[aria-label='Eval totals']
+	) {
 	grid-template-columns: repeat(4, minmax(0, 1fr));
 }
 .observability .stat-tiles dd {
@@ -67,6 +71,63 @@
 .observability .project:hover,
 .observability .failures a:hover strong {
 	text-decoration: underline;
+}
+.observability .stat-tiles[aria-label='Eval totals'] small {
+	white-space: normal;
+}
+.observability button[aria-pressed='true'] {
+	color: var(--accent);
+	border-color: currentColor;
+}
+.eval-filters label {
+	display: flex;
+	align-items: center;
+	gap: 0.6rem;
+	max-width: 100%;
+	min-width: 0;
+	white-space: nowrap;
+}
+.observability .eval-name,
+.eval-case {
+	overflow-wrap: anywhere;
+	white-space: normal;
+}
+.observability table .eval-name {
+	min-width: 12rem;
+}
+.eval-case summary,
+.eval-details summary {
+	cursor: pointer;
+	padding: 0.6rem 0;
+}
+.eval-case summary:hover,
+.eval-details summary:hover {
+	color: var(--link);
+}
+.eval-case,
+.eval-attempt {
+	border-top: 1px solid var(--line);
+}
+.eval-attempt {
+	display: grid;
+	grid-template-columns: 10rem 1fr auto;
+	gap: 1rem;
+	padding: 0.75rem 0;
+}
+.eval-attempt :is(small, a) {
+	display: block;
+}
+.eval-attempt > :last-child {
+	text-align: right;
+}
+@media (max-width: 800px) {
+	.eval-attempt {
+		grid-template-columns: minmax(0, 1fr);
+		gap: 0.4rem;
+	}
+	.eval-attempt > :last-child {
+		text-align: left;
+	}
 }
 .daily-chart {
 	height: 14rem;
@@ -130,7 +191,11 @@
 	}
 }
 @media (max-width: 800px) {
-	.observability .stat-tiles[aria-label='Tool totals'] {
+	.observability
+		.stat-tiles:is(
+			[aria-label='Tool totals'],
+			[aria-label='Eval totals']
+		) {
 		grid-template-columns: repeat(2, minmax(0, 1fr));
 	}
 }

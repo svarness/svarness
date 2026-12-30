@@ -192,7 +192,24 @@ function bind_services(
 			const { start_dashboard } =
 				await import('@svarness/web/dashboard');
 
-			return start_dashboard(readers, settings);
+			return start_dashboard(
+				{
+					...readers,
+					observability: {
+						...readers.observability,
+						async evals(range) {
+							const { eval_reports } = await import('./eval.ts');
+
+							return eval_reports(
+								workspace,
+								range,
+								stores.observability,
+							);
+						},
+					},
+				},
+				settings,
+			);
 		},
 	);
 

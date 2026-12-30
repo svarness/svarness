@@ -1,5 +1,6 @@
 #!/usr/bin/env node
 import { spawn } from 'node:child_process';
+import Module from 'node:module';
 import { fileURLToPath } from 'node:url';
 
 const minimum = [26, 4];
@@ -27,11 +28,17 @@ const flags = [
 const main = new URL('./main.js', import.meta.url);
 
 if (flags.every((flag) => process.execArgv.includes(flag))) {
+	// Enable caching in the process loading main, without changing its environment.
+	Module.enableCompileCache();
 	await import(main.href);
 } else {
 	const child = spawn(
 		process.execPath,
-		[...flags, fileURLToPath(main), ...process.argv.slice(2)],
+		[
+			...flags,
+			fileURLToPath(import.meta.url),
+			...process.argv.slice(2),
+		],
 		{ stdio: 'inherit' },
 	);
 

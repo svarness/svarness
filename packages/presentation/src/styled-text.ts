@@ -27,7 +27,25 @@ type Output = { theme: ThemeColors; wrap?: boolean; fg?: string } & (
 
 export type ThemedText = (Source & { theme: CodeColors }) | Output;
 
-export function styled_text(props: ThemedText, measure: TextWidth) {
+// Each text component keeps just its open fence's last frame. Re-tokenize the
+// whole input: an edit, a closing delimiter or a theme change can restyle it.
+export function create_styled_text(measure: TextWidth) {
+	let previous: readonly AnsiSpan[] | undefined;
+
+	return (props: ThemedText) => {
+		const shown = styled_text(props, measure, previous);
+		previous =
+			'code' in props && props.streaming ? shown.spans : undefined;
+
+		return shown;
+	};
+}
+
+function styled_text(
+	props: ThemedText,
+	measure: TextWidth,
+	previous?: readonly AnsiSpan[],
+) {
 	if ('spans' in props)
 		return { fg: props.fg ?? props.theme.text, spans: props.spans };
 
@@ -70,8 +88,22 @@ export function styled_text(props: ThemedText, measure: TextWidth) {
 		}
 	}
 
-	for (const { text, token } of segments)
-		spans.push({ text, style: token_style(token, theme) });
+	for (const { text, token } of segments) {
+		const style: AnsiSpan['style'] = token_style(token, theme);
+		const prior = previous?.[spans.length];
+
+		// The keyed Svelte row only needs updating when its visible data changes.
+		if (
+			prior?.text === text &&
+			prior.style?.fg === style.fg &&
+			prior.style?.bg === style.bg &&
+			prior.style?.bold === style.bold &&
+			prior.style?.italic === style.italic &&
+			prior.style?.strike === style.strike
+		)
+			spans.push(prior);
+		else spans.push({ text, style });
+	}
 
 	return { label, fg: theme.text, spans };
 }

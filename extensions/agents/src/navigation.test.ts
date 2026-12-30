@@ -150,6 +150,33 @@ test('saved conversations can be hidden or resumed by ID, not stopped; errors le
 	expect(view.ctx.close).toHaveBeenCalledOnce();
 });
 
+test('the picker distinguishes repeated names and resumes the selected full ID', () => {
+	const rows = agent_rows(undefined, [
+		{ name: 'Docs', id: '12345678-a' },
+		{ name: 'Docs', id: '12345678-b' },
+		{ name: 'Docs', id: '87654321-c' },
+		{ name: 'API', id: '87654321-d' },
+	]);
+
+	const view = menu(rows);
+	expect(
+		view
+			.render()
+			.flatMap((node) =>
+				node.type === 'button' ? [node.label] : [],
+			),
+	).toEqual([
+		'Docs: ended │ 12345678-a',
+		'Docs: ended │ 12345678-b',
+		'Docs: ended │ 87654321',
+		'API: ended',
+	]);
+	view.key('down');
+	view.key('down');
+	view.key('return');
+	expect(view.resume).toHaveBeenCalledWith('87654321-c');
+});
+
 test('the parent is reachable without any children and cannot be hidden or stopped', () => {
 	const parent = vi.fn();
 	const view = menu([], parent);

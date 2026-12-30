@@ -25,7 +25,8 @@ installation.
 > files. Send me the findings while I work on the tests.
 
 - Open `/agents` to inspect, message or stop an agent. Use
-  `/agents reviewer` to open its conversation directly.
+  `/agents reviewer` to open its conversation. If several saved agents
+  match and none is live, choose one by session ID.
 - Open `/agent-tree` to follow the
   [live team](https://github.com/svarness/svarness/blob/main/extensions/agents/src/delegation-feed.ts).
   Select a worker to inspect its task and spawn call.

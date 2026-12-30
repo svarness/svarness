@@ -66,12 +66,15 @@ export function register_agent_ui(
 		const agent = team?.agent(name);
 
 		if (!agent || !team) {
-			const saved = ui
+			const matches = ui
 				.saved_conversations()
-				.find((entry) => entry.name === name);
+				.filter((entry) => entry.name === name);
 
-			if (!saved) throw new Error(`There is no agent named ${name}.`);
-			ui.resume_conversation(saved.id);
+			if (!matches.length)
+				throw new Error(`There is no agent named ${name}.`);
+
+			if (matches.length > 1) return browse(ui);
+			ui.resume_conversation(matches[0].id);
 
 			return;
 		}

@@ -1,3 +1,4 @@
+import { agent_labels } from '../agent/labels.ts';
 import type { Choice } from '../commands/commands.ts';
 import type { AppServices } from '../services.ts';
 
@@ -43,10 +44,13 @@ export function history_options(
 	const out: Choice[] = [];
 
 	function add_agents(parent: string, depth: number) {
-		for (const agent of services?.agent_archive?.list(parent) ?? []) {
+		const agents = services?.agent_archive?.list(parent) ?? [];
+		const label = agent_labels(agents);
+
+		for (const agent of agents) {
 			out.push({
 				id: agent.id,
-				label: `${'  '.repeat(depth)}↳ Agent ${agent.name}`,
+				label: `${'  '.repeat(depth)}↳ Agent ${label(agent)}`,
 				description:
 					agent.status + (agent.id === current ? ' • current' : ''),
 			});

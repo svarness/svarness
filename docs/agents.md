@@ -20,7 +20,10 @@ paths and decisions. Use [rooms](#rooms) for shared discussions or
 ## The agents panel
 
 Open `/agents` for status, current work and branches, or
-`/agents reviewer` to open that conversation directly.
+`/agents reviewer` to open that conversation directly. If several
+saved agents match and none is live, choose one by its session ID in
+the
+[agents panel](https://github.com/svarness/svarness/blob/main/extensions/agents/src/agent-ui.ts).
 
 ### Keys
 

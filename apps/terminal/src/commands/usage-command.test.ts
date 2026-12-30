@@ -42,7 +42,8 @@ for (const width of [44, 110]) {
 				on_event(request_event(3, 4));
 				on_event({
 					type: 'text',
-					delta: '\n::usage(scope=session)\n',
+					delta:
+						'\n::usage(scope=session)\n\n::usage(scope=workspace)\n',
 				});
 				await finish.promise;
 			},
@@ -78,6 +79,10 @@ for (const width of [44, 110]) {
 			'This session: 1 turn  2 requests',
 		);
 		expect(widget.value.text).not.toContain('this turn');
+		await ui.renderOnce();
+		const frame = ui.captureCharFrame();
+		expect(frame).toMatch(/^\s*This session: 1 turn  2 requests/m);
+		expect(frame).toContain('This workspace: 1 turn  2 requests');
 	});
 }
 

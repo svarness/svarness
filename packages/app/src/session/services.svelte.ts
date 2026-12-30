@@ -10,6 +10,7 @@ import type {
 	ChatMessage,
 	PinnedWidget,
 	Telemetry,
+	UsageScope,
 } from '@svarness/domain';
 import type {
 	ExtensionSession,
@@ -280,15 +281,16 @@ function session_writer(
 	current: () => string,
 ) {
 	let saved = '';
-	let saved_messages: ChatMessage[] = [];
+	let saved_messages = $state.raw<ChatMessage[]>([]);
 	let saved_pins = '[]';
 	let error = $state<string>();
 	const hooks: (() => void)[] = [];
 
 	function write(closing: boolean) {
 		const messages = snapshot_messages(chat, closing);
+		const before = untrack(() => saved_messages);
 
-		if (!messages.length && !saved_messages.length) return;
+		if (!messages.length && !before.length) return;
 		const id = current();
 		const key = JSON.stringify(messages);
 		const pinned = chat.pins();
@@ -305,13 +307,7 @@ function session_writer(
 			if (changed) {
 				history.save(workspace, id, messages);
 				mark_saved = session_model?.write_pending();
-				save_telemetry(
-					telemetry,
-					workspace,
-					id,
-					saved_messages,
-					messages,
-				);
+				save_telemetry(telemetry, workspace, id, before, messages);
 			}
 
 			if (pins !== saved_pins)
@@ -330,31 +326,40 @@ function session_writer(
 		}
 	}
 
+	function flush(closing = false) {
+		if (
+			!closing &&
+			chat.phase !== 'idle' &&
+			chat.phase !== 'checking'
+		)
+			return;
+
+		try {
+			write(closing);
+			error = undefined;
+		} catch (cause) {
+			const message = `Session save failed: ${error_text(cause)}`;
+			error = message;
+			throw new Error(message, { cause });
+		}
+	}
+
 	return {
-		active_usage() {
+		flush,
+		// Commands need an immediate save. Reactive readers follow autosave
+		// instead of writing session state while rendering a usage directive.
+		prepare_usage: (scope: UsageScope) => {
+			if (!$effect.tracking()) flush();
+			const saved_count = saved_messages.length;
+
+			if (scope === 'workspace') return;
+
 			// Steering can append several replies before the next save.
 			const requests = chat.messages
-				.slice(saved_messages.length)
+				.slice(saved_count)
 				.flatMap((message) => message.telemetry?.requests ?? []);
 
 			return requests.length ? request_totals(requests) : undefined;
-		},
-		flush: (closing = false) => {
-			if (
-				!closing &&
-				chat.phase !== 'idle' &&
-				chat.phase !== 'checking'
-			)
-				return;
-
-			try {
-				write(closing);
-				error = undefined;
-			} catch (cause) {
-				const message = `Session save failed: ${error_text(cause)}`;
-				error = message;
-				throw new Error(message, { cause });
-			}
 		},
 		restored: () => {
 			saved_messages = snapshot_messages(chat);
@@ -435,7 +440,10 @@ export function bind_session_services(
 		codemode.environment(current()),
 	);
 	const autosave = bind_autosave(chat, stores, workspace, current);
-	const { flush, restored, save_error, on_saved } = autosave.writer;
+
+	const { flush, restored, save_error, on_saved, prepare_usage } =
+		autosave.writer;
+
 	const { namer, show_name, session_name } = autosave;
 
 	function switch_to(
@@ -506,7 +514,7 @@ export function bind_session_services(
 			return draft;
 		},
 		...tool_services(tools, controller.signal),
-		...session_reports(stores, workspace, current, autosave.writer),
+		...session_reports(stores, workspace, current, prepare_usage),
 	};
 
 	return {

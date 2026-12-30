@@ -47,7 +47,7 @@
 		onpin?: (id: number) => void;
 		reply_actions?: (
 			message: ChatMessage,
-		) => readonly { label: string; click(): void }[];
+		) => readonly { label: string; badge?: boolean; click(): void }[];
 		empty?: Snippet;
 	} = $props();
 
@@ -130,11 +130,24 @@
 			{#if actions.length}
 				<Box flexDirection="row" gap={2} flexShrink={0}>
 					{#each actions as action, index (index)}
-						<Text
-							fg={theme.accent}
-							content={action.label}
-							onclick={action.click}
-						/>
+						{#if action.badge}
+							{let hovered = $state(false)}
+							<Text
+								pre
+								bold
+								fg={hovered ? theme.surface : theme.accent}
+								bg={hovered ? theme.accent : theme.surface}
+								content={` ${action.label} `}
+								onhover={(over) => (hovered = over)}
+								onclick={action.click}
+							/>
+						{:else}
+							<Text
+								fg={theme.accent}
+								content={action.label}
+								onclick={action.click}
+							/>
+						{/if}
 					{/each}
 				</Box>
 			{/if}

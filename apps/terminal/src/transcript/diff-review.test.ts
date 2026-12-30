@@ -1,5 +1,5 @@
 import { Conversation } from '@svarness/core';
-import { expect, test } from 'vite-plus/test';
+import { expect, test, vi } from 'vite-plus/test';
 import { render_app } from '../test/app.ts';
 import { live_extension_session } from '../test/extensions.ts';
 import { click_on } from './test-transcript.ts';
@@ -35,7 +35,28 @@ test.each([60, 140])(
 			ui.waitForFrame((s) => s.includes(text));
 
 		await keys.typeText('draft');
-		await click_on(ui, await frame('Review diff'), 'Review diff');
+		const badge = ' Review diff ';
+		const rows = (await frame(badge)).split('\n');
+		const y = rows.findIndex((row) => row.includes(badge));
+		const x = rows[y].indexOf(badge);
+
+		const background = () =>
+			ui
+				.captureSpans()
+				.lines[y].spans.find((s) => s.text === badge)!
+				.bg.toInts();
+
+		const pointer = vi.spyOn(ui.renderer, 'setMousePointer');
+		const idle = background();
+		await ui.mockMouse.moveTo(x, y);
+		await ui.renderOnce();
+		expect(background()).not.toEqual(idle);
+		expect(pointer).toHaveBeenLastCalledWith('pointer');
+		await ui.mockMouse.moveTo(0, 0);
+		await ui.renderOnce();
+		expect(background()).toEqual(idle);
+		expect(pointer).toHaveBeenLastCalledWith('default');
+		await ui.mockMouse.click(x, y);
 
 		const first = await ui.waitForFrame(
 			(s) => !!dock_width(s) && s.includes('1 of 7 • file-1.ts'),

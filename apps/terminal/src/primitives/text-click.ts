@@ -1,4 +1,20 @@
-import { MouseButton, type MouseEvent } from 'opentui-svelte/core';
+import {
+	MouseButton,
+	type MouseEvent,
+	type Renderable,
+} from 'opentui-svelte/core';
+
+export const pointer_targets = new WeakSet<Renderable>();
+
+export function pointer_target({
+	renderable,
+}: {
+	renderable: Renderable;
+}) {
+	pointer_targets.add(renderable);
+
+	return () => pointer_targets.delete(renderable);
+}
 
 export function on_text_click(
 	click: (target: string) => void,

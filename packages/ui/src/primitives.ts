@@ -80,6 +80,7 @@ export type TextProps = {
 	pre?: boolean;
 	wrap?: boolean;
 	selectable?: boolean;
+	onhover?: (hovered: boolean) => void;
 	onclick?: () => void;
 	content?: string;
 	children?: Snippet;

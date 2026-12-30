@@ -5,6 +5,7 @@ import type {
 	ScrollBoxRenderable,
 } from 'opentui-svelte/core';
 import { glide } from '../primitives/smooth-scroll.ts';
+import type { TranscriptHistory } from './history.svelte.ts';
 import { navigator_turns } from './navigator-turns.ts';
 
 const following = (box: ScrollBoxRenderable) =>
@@ -35,8 +36,11 @@ export class PromptNavigator {
 	#origin?: { node?: Renderable; offset: number };
 	#motion: Motion = { name: 'still' };
 
-	constructor(chat: Conversation) {
+	#history?: TranscriptHistory;
+
+	constructor(chat: Conversation, history?: TranscriptHistory) {
 		this.chat = chat;
+		this.#history = history;
 	}
 
 	detach() {
@@ -93,7 +97,7 @@ export class PromptNavigator {
 			const mid = Math.ceil((lo + hi) / 2);
 			const prompt = this.#prompt(mid);
 
-			if (prompt && prompt.screenY <= viewport.screenY) lo = mid;
+			if (!prompt || prompt.screenY <= viewport.screenY) lo = mid;
 			else hi = mid - 1;
 		}
 
@@ -116,7 +120,22 @@ export class PromptNavigator {
 		const box = this.#box;
 		const prompt = this.#prompt(index);
 
-		if (!box || !prompt) return;
+		if (!box) return;
+		this.#history?.cancelJump();
+
+		if (!prompt) {
+			const turn = this.turns[index];
+
+			if (!turn || !this.#history) return;
+
+			if (turn.index >= this.#history.start && !this.#history.loading)
+				return;
+			this.#origin ??= this.#bookmark(box);
+			this.current = index;
+			this.#history.reveal(box, turn.index, () => this.jump(index));
+
+			return;
+		}
 
 		this.#origin ??= this.#bookmark(box);
 		this.#glide(
@@ -141,6 +160,7 @@ export class PromptNavigator {
 		const origin = this.#origin;
 
 		if (!box || !origin) return;
+		this.#history?.cancelJump();
 		this.#origin = undefined;
 		const { node, offset } = origin;
 

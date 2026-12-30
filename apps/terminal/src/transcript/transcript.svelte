@@ -10,6 +10,7 @@
 
 	let {
 		chat,
+		start,
 		theme,
 		welcome,
 		folds_open,
@@ -17,6 +18,7 @@
 		reply_actions,
 	}: {
 		chat: Conversation;
+		start: number;
 		theme: Theme;
 		welcome?: string;
 		folds_open: boolean | undefined;
@@ -42,6 +44,7 @@
 
 <Messages
 	messages={chat.display_messages}
+	{start}
 	replying={chat.phase === 'replying'}
 	{theme}
 	{width}

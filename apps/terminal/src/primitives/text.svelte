@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { TextProps } from '@svarness/ui';
 	import { MouseButton } from 'opentui-svelte/core';
+	import { pointer_target } from './text-click.ts';
 
 	let {
 		fg,
@@ -10,6 +11,7 @@
 		pre,
 		wrap,
 		selectable,
+		onhover,
 		onclick,
 		content,
 		children,
@@ -23,6 +25,9 @@
 	whiteSpace={pre ? 'pre' : 'normal'}
 	wrapMode={wrap ? 'word' : undefined}
 	selectable={onclick ? false : selectable}
+	{@attach onclick && onhover ? pointer_target : undefined}
+	onMouseOver={onhover ? () => onhover(true) : undefined}
+	onMouseOut={onhover ? () => onhover(false) : undefined}
 	onMouseDown={
 		onclick
 			? (e) => {

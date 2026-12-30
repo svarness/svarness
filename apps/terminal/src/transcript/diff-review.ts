@@ -24,6 +24,7 @@ export function review_action(
 
 	return {
 		label: 'Review diff',
+		badge: true,
 		click: () => open(new DiffReview(entries)),
 	};
 }

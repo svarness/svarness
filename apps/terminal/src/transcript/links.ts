@@ -2,7 +2,10 @@ import type { AppServices } from '@svarness/app/services';
 import { getRenderer } from 'opentui-svelte';
 import type { MouseEvent } from 'opentui-svelte/core';
 import { onDestroy } from 'svelte';
-import { on_text_click } from '../primitives/text-click.ts';
+import {
+	on_text_click,
+	pointer_targets,
+} from '../primitives/text-click.ts';
 
 export function use_links(
 	services: () => AppServices | undefined,
@@ -31,18 +34,19 @@ export function use_links(
 		(x, y) => renderer.getLinkAt(x, y),
 	);
 
-	let cell: { x: number; y: number } | undefined;
+	let cell: Pick<MouseEvent, 'x' | 'y' | 'target'> | undefined;
 	let pointing = false;
 
 	function update_pointer() {
-		const link =
+		const clickable =
 			cell !== undefined &&
-			renderer.getLinkIdAt(cell.x, cell.y) !== 0;
+			((cell.target !== null && pointer_targets.has(cell.target)) ||
+				renderer.getLinkIdAt(cell.x, cell.y) !== 0);
 
-		if (link === pointing) return;
+		if (clickable === pointing) return;
 
-		pointing = link;
-		renderer.setMousePointer(link ? 'pointer' : 'default');
+		pointing = clickable;
+		renderer.setMousePointer(clickable ? 'pointer' : 'default');
 		renderer.requestRender();
 	}
 
@@ -56,8 +60,11 @@ export function use_links(
 	});
 
 	return (event: MouseEvent) => {
-		const { type, x, y } = event;
-		cell = type === 'out' || type === 'drag' ? undefined : { x, y };
+		const { type, x, y, target } = event;
+		cell =
+			type === 'out' || type === 'drag'
+				? undefined
+				: { x, y, target };
 		update_pointer();
 		click(event);
 	};

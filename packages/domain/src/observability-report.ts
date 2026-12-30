@@ -103,6 +103,44 @@ export type ObservabilityTools = {
 	failures: ObservabilityFailure[];
 };
 
+export type EvalAttempt = {
+	case: string;
+	model: string;
+	attempt: number;
+	passed: boolean;
+	checks: {
+		name: string;
+		passed: boolean;
+		exit_code: number | null;
+	}[];
+	cost_usd: number;
+	duration_ms: number;
+	input_tokens: number;
+	output_tokens: number;
+	rounds: number;
+	error?: string;
+	session_id?: string;
+};
+
+export type EvalReport = {
+	file: string;
+	started_at: number;
+	suite_hash?: string;
+	skill?: string;
+	thinking?: string;
+	models: {
+		model: string;
+		runs: number;
+		passes: number;
+		all_pass_rate: number;
+		check_pass_rate: number;
+		cost_usd: number;
+		cost_per_pass_usd?: number;
+		mean_duration_ms: number;
+	}[];
+	runs: EvalAttempt[];
+};
+
 export type ObservabilityReports = {
 	overview(range: ObservabilityRange): ObservabilityOverview;
 	sessions(

@@ -56,6 +56,26 @@ test('a version 1 database upgrades with its events kept, and can label eval run
 	).toEqual([[6]]);
 });
 
+test('only link eval sessions with events still in the log', () => {
+	using db = open_database(':memory:');
+	const log = open_observability(db, { redact });
+
+	for (const session_id of ['recorded', 'missing'])
+		log.label_eval_run({
+			...label,
+			eval_run_id: 'trial',
+			session_id,
+		});
+
+	for (const session_id of ['recorded', 'ordinary'])
+		log.record({ workspace: '/w', session_id }, 0, {
+			type: 'tool_start',
+			name: 'read',
+			call_id: 'a',
+		});
+	expect([...log.eval_sessions()]).toEqual(['recorded']);
+});
+
 test('a new database and an upgraded one have the same eval_runs columns', () => {
 	const fresh = open_database(':memory:');
 	open_observability(fresh, { redact });

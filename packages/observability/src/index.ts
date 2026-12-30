@@ -261,6 +261,17 @@ export function open_observability(
 			changed(args[0].session_id);
 		},
 		label_eval_run: log_writer(label_writer(db, now), on_error),
+		eval_sessions() {
+			flush();
+
+			const rows = db
+				.prepare<{ session_id: string }>(
+					'SELECT DISTINCT session_id FROM events JOIN eval_runs USING (session_id)',
+				)
+				.all();
+
+			return new Set(rows.map((row) => row.session_id));
+		},
 		end_turn(where?: Where) {
 			flush();
 

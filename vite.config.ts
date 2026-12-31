@@ -1,11 +1,7 @@
 import { defineConfig } from 'vite-plus';
 import { projects } from './tools/vitest/projects.ts';
 
-const not_owned = [
-	'.claude/**',
-	'**/.svelte-kit/**',
-	'tools/benchmarks/cases/**/fixture/**',
-];
+const not_owned = ['.claude/**', '**/.svelte-kit/**'];
 
 export default defineConfig({
 	test: { projects },

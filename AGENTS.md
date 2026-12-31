@@ -3,6 +3,14 @@
 Prefer removing the cause of complexity over adding mechanisms to
 manage it.
 
+- Implement only what was asked. Do not add speculative edge-case
+  handlers, worker threads, caches, migrations, compat shims or new
+  packages without asking first.
+- If you spot a plausible edge case, mention it in your reply instead
+  of silently building for it.
+- Test real user-visible behavior; do not multiply tests across
+  widths/permutations or mock synthetic OS/binary failure modes.
+
 ## Harness policy
 
 Do not add, restore or tighten a built-in restriction without explicit

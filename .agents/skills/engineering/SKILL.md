@@ -14,8 +14,8 @@ mistaken assumption solves the problem.
 
 - Reuse the existing decision and keep it with its owner. Equal values
   alone do not mean two rules are the same. Use `packages/domain` for
-  shared contracts/limits and `packages/rules` for shared pure
-  decisions. Share facts between the terminal and dashboard, not
+  shared contracts/limits and `packages/domain/src/rules` for shared
+  pure decisions. Share facts between the terminal and dashboard, not
   necessarily wording or controls.
 - When exposing an existing tool, preserve the actions users can
   combine in one request. Follow the

@@ -16,12 +16,11 @@ widths (`apps/terminal/src/demo-tour.test.ts`).
 
 - Follow the [style guide](../../../docs/style-guide.md) for colour,
   frames, separators and folding.
-- Build terminal UI with `Box`, `Text` and `Span` from
-  `get_primitives()`. Import them from `apps/terminal/src/primitives/`
-  in components rendered without that context, such as
-  `header.svelte`. Raw OpenTUI tags remain only where a component
-  needs an event, handle or option the primitives do not expose.
-- [`packages/ui/src/folds.ts`](../../../packages/ui/src/folds.ts)
+- Build terminal UI with `Box`, `Text` and `Span` imported from
+  `apps/terminal/src/primitives/`. Raw OpenTUI tags remain only where
+  a component needs an event, handle or option the primitives do not
+  expose.
+- [`apps/terminal/src/ui/folds.ts`](../../../apps/terminal/src/ui/folds.ts)
   lists how each transcript item folds. `ActivityRow` applies it.
 - Chevrons expand, pin controls act, links open and paths resolve.
 - Markdown renders without stray markers in headers, thinking or tool

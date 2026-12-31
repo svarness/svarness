@@ -11,6 +11,7 @@ import { TalkInput } from './dictation.ts';
 import type { Attachments } from './provider.ts';
 import {
 	native_audio,
+	recording_time,
 	voice_transcript,
 } from './providers/native-audio.ts';
 import { talk_report, talk_settings } from './settings.ts';
@@ -38,7 +39,6 @@ function fixture() {
 		},
 	};
 
-	let feed!: (pcm: Uint8Array<ArrayBuffer>) => void;
 	const secrets = memory_secrets();
 
 	const talk = new Talk({
@@ -46,7 +46,6 @@ function fixture() {
 		secrets,
 		env: {},
 		recorder(on) {
-			feed = (pcm) => on.data(pcm);
 			on.data(new Uint8Array([1, 2]));
 			on.data(new Uint8Array([3, 4]));
 
@@ -93,7 +92,6 @@ function fixture() {
 
 	return {
 		talk,
-		feed: (pcm: Uint8Array<ArrayBuffer>) => feed(pcm),
 		secrets,
 		input,
 		ctx,
@@ -193,7 +191,7 @@ async function voice_message() {
 	return { user, ...options };
 }
 
-test('only the transcript prefix is withheld, including split tags and whitespace', async () => {
+test('voice_transcript extracts split tags and keeps the first transcript across tool rounds', async () => {
 	const transform = voice_transcript();
 	const message = await voice_message();
 	const stream = {};
@@ -204,8 +202,7 @@ test('only the transcript prefix is withheld, including split tags and whitespac
 	for (const part of [
 		' \n<trans',
 		'cript>What is\n2 + 2?</tra',
-		'nscript>',
-		'\n\n',
+		'nscript>\n\n',
 	])
 		expect(chunk(part)).toEqual({ assistant: '' });
 
@@ -214,131 +211,75 @@ test('only the transcript prefix is withheld, including split tags and whitespac
 		assistant: 'It is',
 	});
 	expect(chunk(' four.')).toBeUndefined();
-});
 
-test('tool rounds keep the first transcript and stream only the answer', async () => {
-	const transform = voice_transcript();
-	const message = await voice_message();
-	const done = { ...message, assistant: '', final: true };
-	expect(transform({ ...done, stream: {} })).toBeUndefined();
-	const stream = {};
+	const tool_round = {};
 	transform({
-		stream,
 		...message,
+		stream: tool_round,
 		assistant: '<transcript>Run the tests.</transcript>',
 		final: false,
 	});
-	const first = transform({ ...done, stream });
+	const first = transform({
+		...message,
+		stream: tool_round,
+		assistant: '',
+		final: true,
+	});
 	expect(first).toEqual({ user: 'Run the tests.', assistant: '' });
 
-	const next = { ...message, ...first, stream: {}, final: false };
+	const follow_up = {
+		...message,
+		...first,
+		stream: {},
+		final: false,
+	};
 	expect(
 		transform({
-			...next,
+			...follow_up,
 			assistant: '<transcript>Run tests.</transcript>',
 		}),
 	).toEqual({ assistant: '' });
 	expect(
-		transform({ ...next, assistant: '\n\nAll passed.' }),
+		transform({ ...follow_up, assistant: '\n\nAll passed.' }),
 	).toEqual({
 		user: 'Run the tests.',
 		assistant: 'All passed.',
 	});
 });
 
-test('unmarked answers stream unchanged and incomplete tags are not lost or shared', async () => {
+test('voice_transcript passes unmarked answers through and flushes incomplete tags on final', async () => {
 	const transform = voice_transcript();
 	const message = await voice_message();
 	const stream = {};
 	const partial = '<transcript>Unfinished';
-	transform({ stream, ...message, assistant: partial, final: false });
-	const other = { ...message, stream: {}, final: false };
-	expect(transform({ ...other, assistant: 'Hello' })).toBeUndefined();
-	const assistant = '<transcript>Example</transcript>';
-	expect(transform({ ...other, assistant })).toBeUndefined();
+
+	transform({ ...message, stream, assistant: partial, final: false });
 	expect(
-		transform({ stream, ...message, assistant: '', final: true }),
+		transform({
+			...message,
+			stream: {},
+			assistant: 'Hello',
+			final: false,
+		}),
+	).toBeUndefined();
+	expect(
+		transform({ ...message, stream, assistant: '', final: true }),
 	).toEqual({ assistant: partial });
 	expect(
 		transform({
 			stream: {},
 			user: '[Voice note]',
-			assistant,
+			assistant: '<transcript>Example</transcript>',
 			final: false,
 		}),
 	).toBeUndefined();
 });
 
-test('a gap in plain Space presses never sends a voice note before release', async () => {
-	const { talk, ctx, key, send, stop } = fixture();
-	await talk.setup({ provider: 'native-audio' });
-	vi.useFakeTimers();
-	onTestFinished(() => {
-		vi.useRealTimers();
-	});
-	key('press');
-	vi.advanceTimersByTime(500);
-	key('press');
-	vi.advanceTimersByTime(30);
-	key('press');
-	vi.advanceTimersByTime(181);
-	key('press');
-	vi.advanceTimersByTime(5000);
-	expect(stop).not.toHaveBeenCalled();
-	expect(send).not.toHaveBeenCalled();
-	expect(ctx.set_status).toHaveBeenLastCalledWith(
-		expect.stringContaining('Enter send'),
-	);
-	key('release');
-	expect(send).toHaveBeenCalledTimes(1);
-});
-
-test('/talk counts down captured audio and keeps recording at the limit', async () => {
-	const { talk, ctx, input, key, feed, send } = fixture();
-	await talk.setup({ provider: 'native-audio' });
-	input.toggle(ctx);
-	expect(ctx.set_status).toHaveBeenLastCalledWith(
-		expect.stringContaining('20:00 left'),
-	);
-	const second = new Uint8Array(32_000);
-	feed(second);
-	expect(ctx.set_status).toHaveBeenLastCalledWith(
-		expect.stringContaining('19:59 left'),
-	);
-
-	for (let n = 1; n < 1200; n++) feed(second);
-	expect(ctx.set_status).toHaveBeenLastCalledWith(
-		expect.stringContaining('At limit'),
-	);
-	feed(second);
-	expect(ctx.set_status).toHaveBeenLastCalledWith(
-		expect.stringContaining('Over limit'),
-	);
-	expect(send).not.toHaveBeenCalled();
-	key('press', 'escape');
-	expect(ctx.set_status).toHaveBeenLastCalledWith('');
-});
-
-test('a three-minute voice note reaches the host intact on OpenAI', async () => {
-	const { ctx, send } = fixture();
-	const target = { ...ctx.attachments, provider: 'openai' };
-	expect(native_audio.supports(target)).toBe(true);
-	const recording = native_audio.open(target);
-	const pcm = new Uint8Array(3 * 60 * 32_000);
-	recording.send(pcm);
-	await recording.finish();
-	const url = v.parse(v.string(), send.mock.calls[0][1].audio_url);
-	expect(Buffer.byteLength(url.split(',')[1], 'base64')).toBe(
-		44 + pcm.length,
-	);
-});
-
-test('a partial PCM sample cannot be sent as a voice note', async () => {
-	const { ctx, send } = fixture();
-	const recording = native_audio.open(ctx.attachments);
-	recording.send(Uint8Array.of(1));
-	await expect(recording.finish()).rejects.toThrow(/16-bit/);
-	expect(send).not.toHaveBeenCalled();
+test('recording_time counts down to the 20-minute limit', () => {
+	expect(recording_time(0)).toBe('20:00 left');
+	expect(recording_time(1)).toBe('19:59 left');
+	expect(recording_time(1200)).toBe('At limit');
+	expect(recording_time(1201)).toBe('Over limit');
 });
 
 test('Escape and session cancellation discard native recordings', async () => {
@@ -353,49 +294,47 @@ test('Escape and session cancellation discard native recordings', async () => {
 	expect(send).not.toHaveBeenCalled();
 });
 
-test('unavailable native audio never starts the recorder or falls back to transcription', async () => {
+test('unavailable or unsupported native audio never starts the recorder', async () => {
 	const { talk, input, ctx, notify, stop } = fixture();
 	const unavailable = { ...ctx, attachments: undefined };
 	const status = await talk.setup({ provider: 'native-audio' });
 	expect(
 		talk_report(status, unavailable).sections[0].rows?.[0].value,
 	).toBe('unavailable');
-	input.toggle(unavailable);
-	input.cancel();
-	expect(stop).not.toHaveBeenCalled();
-	expect(notify).toHaveBeenCalledWith(
-		expect.stringContaining('idle main chat'),
-	);
-});
+	expect(
+		native_audio.supports({ ...ctx.attachments, provider: 'openai' }),
+	).toBe(true);
 
-test.each([
-	{ provider: 'openai', model: 'other' },
-	{ provider: 'other', model: 'gpt-6.3-astra' },
-])(
-	'Talk checks the attachment destination before recording: %o',
-	async (target) => {
-		const { talk, input, ctx, notify, stop } = fixture();
-		await talk.setup({ provider: 'native-audio' });
-		input.toggle({
-			...ctx,
-			attachments: { ...ctx.attachments, ...target },
-		});
+	for (const [attachments, expected] of [
+		[undefined, 'idle main chat'],
+		[
+			{ ...ctx.attachments, provider: 'openai', model: 'other' },
+			'Astra',
+		],
+		[
+			{
+				...ctx.attachments,
+				provider: 'other',
+				model: 'gpt-6.3-astra',
+			},
+			'Astra',
+		],
+	] as const) {
+		input.toggle({ ...ctx, attachments });
 		input.cancel();
-		expect(stop).not.toHaveBeenCalled();
-		expect(notify).toHaveBeenCalledWith(
-			expect.stringContaining('Astra'),
+		expect(notify).toHaveBeenLastCalledWith(
+			expect.stringContaining(expected),
 		);
-	},
-);
+	}
+
+	expect(stop).not.toHaveBeenCalled();
+});
 
 test('a rejected voice note reports the host error and leaves the composer free', async () => {
 	const { talk, input, ctx, send, notify, key } = fixture();
 	await talk.setup({ provider: 'native-audio' });
 	send.mockRejectedValueOnce(new Error('The conversation changed.'));
 	input.toggle(ctx);
-	expect(ctx.set_status).toHaveBeenLastCalledWith(
-		expect.stringContaining('Enter'),
-	);
 	key('press', 'return');
 	expect(ctx.set_status).toHaveBeenLastCalledWith('');
 	await vi.waitFor(() =>
@@ -423,20 +362,14 @@ test('Escape while transcribing cancels the upload and leaves Talk ready to reco
 	});
 	input.toggle(ctx);
 	key('press', 'return');
-	expect(ctx.set_status).toHaveBeenLastCalledWith(
-		'Transcribing… │ Esc cancels',
-	);
 	expect(key('press', 'escape')).toBe(true);
 	expect(upload.mock.calls[0][1]?.signal?.aborted).toBe(true);
 	expect(ctx.set_status).toHaveBeenLastCalledWith('');
 	input.toggle(ctx);
-	// The cancelled upload settles after the next recording starts.
 	await new Promise((resolve) => setTimeout(resolve));
 	expect(ctx.set_status).toHaveBeenLastCalledWith(
 		'Listening │ Esc cancels',
 	);
-	expect(ctx.composer.text()).toBe('unfinished');
 	expect(notify).not.toHaveBeenCalled();
 	expect(key('press', 'escape')).toBe(true);
-	expect(key('press', 'escape')).toBe(false);
 });

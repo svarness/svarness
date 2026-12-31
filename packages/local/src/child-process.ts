@@ -1,5 +1,5 @@
 import { has_code } from '@svarness/core';
-import { process_env } from '@svarness/rules';
+import { process_env } from '@svarness/domain';
 import { spawn, type ChildProcessEventMap } from 'node:child_process';
 
 export function workspace_env(

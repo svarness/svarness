@@ -308,10 +308,10 @@ const child = spawn('git', ['status', '--short'], {
 Choose `inherit` for a copy of the current environment, `empty` to
 start with no variables, or `workspace` to remove inherited Git
 checkout and index selectors from the copy. The
-[environment builder](../packages/rules/src/paths.ts) preserves other
-variables, including credentials and prompt settings. It removes the
-exact names in `unset`, then applies `set`. For example, an explicit
-`GIT_INDEX_FILE` in `set` selects your temporary index.
+[environment builder](../packages/domain/src/rules/paths.ts) preserves
+other variables, including credentials and prompt settings. It removes
+the exact names in `unset`, then applies `set`. For example, an
+explicit `GIT_INDEX_FILE` in `set` selects your temporary index.
 
 ## Editor types outside a project
 

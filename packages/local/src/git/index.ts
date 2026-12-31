@@ -1,4 +1,4 @@
-import { git_env } from '@svarness/rules';
+import { git_env } from '@svarness/domain';
 import { execFile } from 'node:child_process';
 
 export type Git = (...args: string[]) => Promise<string>;

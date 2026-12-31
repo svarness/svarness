@@ -1,6 +1,6 @@
 import { doc_path, with_absolute_links } from '#lib/docs/links.ts';
 import { absolute_url } from '#lib/site.ts';
-import { parse_doc } from '@svarness/rules';
+import { parse_doc } from '@svarness/domain';
 import { doc_source, find_doc, published_slugs } from './docs.ts';
 
 export function strip_front_matter(source: string) {

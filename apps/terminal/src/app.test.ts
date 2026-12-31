@@ -14,13 +14,13 @@ import type {
 	ReplyInput,
 	WidgetSource,
 } from '@svarness/domain';
+import { until } from '@svarness/domain/testing';
 import { create_local_sources } from '@svarness/local';
 import { themes } from '@svarness/presentation';
 import {
 	open_context,
 	open_observability_database,
 } from '@svarness/store';
-import { until } from '@svarness/test-support';
 import { writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';

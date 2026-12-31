@@ -13,7 +13,7 @@ import type {
 	WidgetRecord,
 	WidgetSource,
 } from '@svarness/domain';
-import { last_request, task_wakes } from '@svarness/rules';
+import { last_request, task_wakes } from '@svarness/domain';
 import { revert_all, type RevertSummary } from './change/run.ts';
 import {
 	apply_compaction,

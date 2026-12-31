@@ -1,13 +1,10 @@
-import {
-	eval_workspace,
-	write_files,
-} from '@svarness/eval-case/testing';
 import { read_bytes } from '@svarness/local';
 import { mkdir, mkdtemp, symlink } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
 import { eval_reports } from '../reports.ts';
 import type { Results, RunRecord } from '../results.ts';
+import { eval_workspace, write_files } from '../test/repo.ts';
 import { project_advice, project_results } from './advice.ts';
 
 const { scratch } = await eval_workspace();

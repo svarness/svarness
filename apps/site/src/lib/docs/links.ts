@@ -1,5 +1,5 @@
 import { site } from '#lib/site.ts';
-import { parse_doc } from '@svarness/rules';
+import { parse_doc } from '@svarness/domain';
 
 export const docs_folder = 'docs';
 

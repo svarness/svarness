@@ -1,6 +1,7 @@
 import { has_code } from '@svarness/core';
 import {
 	image_header_bytes,
+	is_home_path,
 	type WorkspaceTools,
 } from '@svarness/domain';
 import type {
@@ -22,7 +23,6 @@ import {
 	utf8_text,
 	writable_bytes,
 } from '@svarness/local';
-import { is_home_path } from '@svarness/rules';
 import { relative } from 'node:path';
 
 export function workspace(

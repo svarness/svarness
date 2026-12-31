@@ -1,5 +1,5 @@
-import { read_page_bytes } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
+import { read_page_bytes } from '../index.ts';
 import { command_text } from './index.ts';
 
 const lines = (count: number) =>

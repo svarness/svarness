@@ -2,7 +2,7 @@ import { Settings } from '@svarness/app/settings/settings.svelte';
 import { clip_label } from '@svarness/app/status';
 import { Conversation } from '@svarness/core';
 import type { ChatModel } from '@svarness/domain';
-import { until } from '@svarness/test-support';
+import { until } from '@svarness/domain/testing';
 import { render } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import App from './app.svelte';

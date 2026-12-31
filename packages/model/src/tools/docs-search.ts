@@ -1,5 +1,5 @@
+import { doc_phrase_match, doc_search_terms } from '@svarness/domain';
 import { markdown_sections } from '@svarness/markdown/sections';
-import { doc_phrase_match, doc_search_terms } from '@svarness/rules';
 import { DatabaseSync } from 'node:sqlite';
 
 type Guide = {

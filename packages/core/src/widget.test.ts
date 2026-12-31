@@ -3,7 +3,7 @@ import type {
 	WidgetSource,
 	WidgetValue,
 } from '@svarness/domain';
-import { tick } from '@svarness/test-support';
+import { tick } from '@svarness/domain/testing';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import {
 	bound_text,

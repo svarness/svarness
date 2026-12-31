@@ -5,8 +5,8 @@ import {
 	restore_image_chips,
 } from '@svarness/core';
 import type { ImageAttachment } from '@svarness/domain';
+import { expand_home, image_mime } from '@svarness/domain';
 import { size_text } from '@svarness/presentation';
-import { expand_home, image_mime } from '@svarness/rules';
 import { readFile, stat } from 'node:fs/promises';
 import { homedir } from 'node:os';
 import { basename, isAbsolute, resolve } from 'node:path';

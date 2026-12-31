@@ -3,7 +3,7 @@ import { run_command } from '@svarness/app/commands/run';
 import { Questions } from '@svarness/app/questions';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { Conversation } from '@svarness/core';
-import { temp_folder } from '@svarness/test-support';
+import { temp_folder } from '@svarness/domain/testing';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { render_app } from '../test/app.ts';

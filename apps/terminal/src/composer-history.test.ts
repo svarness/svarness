@@ -1,6 +1,6 @@
 import { test_services } from '@svarness/app/test/services';
 import { Conversation } from '@svarness/core';
-import { until } from '@svarness/test-support';
+import { until } from '@svarness/domain/testing';
 import { TextareaRenderable } from 'opentui-svelte/core';
 import { expect, test, vi } from 'vite-plus/test';
 import { offline_extensions } from './extensions/index.ts';

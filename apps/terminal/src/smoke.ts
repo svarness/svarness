@@ -8,7 +8,6 @@ import {
 	open_observability_database,
 	open_settings,
 } from '@svarness/store';
-import { until } from '@svarness/test-support';
 import { build_dashboard } from '@svarness/web/build';
 import { readFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -17,11 +16,14 @@ import { VERSION } from 'svelte/compiler';
 import App from './app.svelte';
 import { view_cache } from './views.ts';
 
-const wait = (ready: () => boolean, what: string) =>
-	until(ready, 30_000, {
-		interval_ms: 20,
-		message: `Timed out: ${what}`,
-	});
+async function wait(ready: () => boolean, what: string) {
+	const end = Date.now() + 30_000;
+
+	while (!ready()) {
+		if (Date.now() > end) throw new Error(`Timed out: ${what}`);
+		await sleep(20);
+	}
+}
 
 async function pins_and_thinking(
 	chat: Conversation,

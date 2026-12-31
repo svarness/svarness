@@ -1,9 +1,9 @@
 import { results_schema } from '@svarness/eval';
 import {
 	eval_workspace,
+	scripted_source,
 	write_files,
-} from '@svarness/eval-case/testing';
-import { scripted_source } from '@svarness/eval/testing';
+} from '@svarness/eval/testing';
 import {
 	open_observability,
 	open_observability_database,

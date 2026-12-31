@@ -1,5 +1,5 @@
 import type { CommandResult, CommandRunner } from '@svarness/domain';
-import { command_text } from '@svarness/rules';
+import { command_text } from '@svarness/domain';
 import { randomUUID } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
 import { rm } from 'node:fs/promises';

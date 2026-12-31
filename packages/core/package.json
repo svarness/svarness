@@ -9,11 +9,7 @@
 	"scripts": {},
 	"dependencies": {
 		"@svarness/domain": "workspace:*",
-		"@svarness/rules": "workspace:*",
 		"@svarness/views": "workspace:*",
 		"svelte": "catalog:"
-	},
-	"devDependencies": {
-		"@svarness/test-support": "workspace:*"
 	}
 }

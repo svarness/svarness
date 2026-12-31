@@ -6,7 +6,7 @@ import {
 	read_page_lines,
 	type ExtraTool,
 } from '@svarness/domain';
-import { path_exists, temp_folder } from '@svarness/test-support';
+import { path_exists, temp_folder } from '@svarness/domain/testing';
 import { rejects } from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {

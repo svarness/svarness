@@ -9,7 +9,7 @@ import type {
 	ContextBreakdown,
 	ContextPart,
 } from '@svarness/domain';
-import { locate_request, request_context } from '@svarness/rules';
+import { locate_request, request_context } from '@svarness/domain';
 import {
 	prompt_sections,
 	type PromptParts,

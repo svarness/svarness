@@ -6,7 +6,7 @@ import type {
 	DocHeading,
 	DocLink,
 } from '#lib/docs/types.ts';
-import { published_description } from '@svarness/rules';
+import { published_description } from '@svarness/domain';
 import type { DocumentText } from 'mdsvex';
 import * as v from 'valibot';
 

@@ -1,4 +1,4 @@
-import { match_registry_spec } from '@svarness/rules';
+import { match_registry_spec } from '@svarness/domain';
 
 const semver =
 	/^(\d+\.\d+\.\d+)(?:-([a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*))?(?:\+[a-zA-Z0-9-]+(?:\.[a-zA-Z0-9-]+)*)?$/;

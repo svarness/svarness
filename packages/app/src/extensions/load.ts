@@ -1,7 +1,7 @@
 import { error_text } from '@svarness/core';
 import type { HookedCall, ToolHooks } from '@svarness/domain';
+import { expand_home } from '@svarness/domain';
 import type { ExtensionsInfo } from '@svarness/model';
-import { expand_home } from '@svarness/rules';
 import { homedir } from 'node:os';
 import { dirname, join, relative, resolve, sep } from 'node:path';
 import * as v from 'valibot';

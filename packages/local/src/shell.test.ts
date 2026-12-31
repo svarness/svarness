@@ -1,4 +1,4 @@
-import { temp_folder, until } from '@svarness/test-support';
+import { temp_folder, until } from '@svarness/domain/testing';
 import { readFile, rm, stat } from 'node:fs/promises';
 import { beforeEach, expect, test } from 'vite-plus/test';
 import {

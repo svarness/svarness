@@ -5,7 +5,7 @@ import type {
 	ExtensionTool,
 	Mail,
 } from '@svarness/domain/harness-api';
-import { temp_folder, until } from '@svarness/test-support';
+import { temp_folder, until } from '@svarness/domain/testing';
 import { existsSync, readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vite-plus/test';

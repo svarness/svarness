@@ -1,5 +1,4 @@
 import type { ReplyInput } from '@svarness/domain';
-import { eval_workspace } from '@svarness/eval-case/testing';
 import {
 	open_observability,
 	open_observability_database,
@@ -18,6 +17,7 @@ import {
 	writes,
 	type ScriptStep,
 } from '../scripted.ts';
+import { eval_workspace } from '../test/repo.ts';
 import type { ActiveStep } from './turn.ts';
 
 const { scratch } = await eval_workspace();

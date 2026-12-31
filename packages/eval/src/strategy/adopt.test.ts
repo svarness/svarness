@@ -1,4 +1,3 @@
-import { eval_workspace } from '@svarness/eval-case/testing';
 import { load_agent_context } from '@svarness/model';
 import {
 	mkdir,
@@ -9,6 +8,7 @@ import {
 } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
+import { eval_workspace } from '../test/repo.ts';
 import { adopt_strategy, check_skill_name } from './adopt.ts';
 import type { Strategy } from './schema.ts';
 

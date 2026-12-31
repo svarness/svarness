@@ -5,6 +5,6 @@
 	"exports": {
 		".": "./src/index.ts",
 		"./harness-api": "./src/harness-api/index.ts",
-		"./testing": "./src/test/observability.ts"
+		"./testing": "./src/test/index.ts"
 	}
 }

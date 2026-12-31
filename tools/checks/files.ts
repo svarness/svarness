@@ -7,7 +7,7 @@ export type BoundaryIssue = {
 	message: string;
 };
 
-export const test_file = /\.(test|spec)\.[jt]sx?$/;
+export const test_file = /\.(test|spec)\.[jt]sx?$|\/src\/test\//;
 
 export const eval_fixture =
 	/^tools\/benchmarks\/cases\/.+\/fixture\//;

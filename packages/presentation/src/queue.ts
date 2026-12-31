@@ -1,5 +1,5 @@
 import type { QueuedItem } from '@svarness/domain';
-import { is_prompt } from '@svarness/rules';
+import { is_prompt } from '@svarness/domain';
 import { message_display } from './team-message.ts';
 
 export const queue_rows = (items: readonly QueuedItem[]) =>

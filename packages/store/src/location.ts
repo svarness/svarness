@@ -1,4 +1,4 @@
-import { config_dir_parts, expand_home } from '@svarness/rules';
+import { config_dir_parts, expand_home } from '@svarness/domain';
 import {
 	chmodSync,
 	mkdirSync,

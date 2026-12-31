@@ -1,4 +1,5 @@
 import {
+	observability_range,
 	type EvalReport,
 	type ObservabilityDay,
 	type ObservabilityOverview,
@@ -10,7 +11,6 @@ import {
 	observability_params,
 	type ObservabilityLocation,
 } from '@svarness/presentation';
-import { observability_range } from '@svarness/rules';
 
 export type ObservabilityData =
 	| { view: 'overview'; data: ObservabilityOverview }

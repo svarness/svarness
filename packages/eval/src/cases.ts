@@ -1,7 +1,7 @@
-import { argv_schema, case_schema } from '@svarness/eval-case';
 import { readdir, readFile, stat } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as v from 'valibot';
+import { argv_schema, case_schema } from './case/index.ts';
 
 export type EvalCheck = { name: string; argv: readonly string[] };
 

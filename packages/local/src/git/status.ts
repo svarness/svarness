@@ -1,4 +1,4 @@
-import { git_env } from '@svarness/rules';
+import { git_env } from '@svarness/domain';
 import { execFile } from 'node:child_process';
 import { debounced, watch_loader, watch_path } from '../watch.ts';
 

@@ -26,10 +26,6 @@ function fixture(
 	const manifests = {
 		'': { name: 'svarness-monorepo' },
 		'packages/domain': { name: '@svarness/domain' },
-		'packages/rules': {
-			name: '@svarness/rules',
-			dependencies: { '@svarness/domain': 'workspace:*' },
-		},
 		'packages/directives': { name: '@svarness/directives' },
 		'packages/markdown': { name: '@svarness/markdown' },
 		'packages/core': { name: '@svarness/core' },
@@ -221,90 +217,82 @@ test('accepts the dependency direction of the policy', () => {
 	expect(inspect_boundaries(root).issues).toEqual([]);
 });
 
-test('rules can use domain contracts and both layers can use test tools', () => {
+test('domain test files and test helpers can use Node and test tools', () => {
 	const root = fixture({
-		'packages/rules/src/index.ts':
-			"import type {} from '@svarness/domain';",
 		'packages/domain/src/index.ts': "export * from './limits.ts';",
 		'packages/domain/src/limits.test.ts':
 			"import { test } from 'vite-plus/test';",
-		'packages/rules/src/check.spec.ts':
+		'packages/domain/src/test/helpers.ts':
 			"import 'node:assert'; import 'vite-plus/test';",
 	});
 
 	expect(inspect_boundaries(root).issues).toEqual([]);
 });
 
-test.each([
-	['domain', 'rules'],
-	['rules', 'core'],
-])('%s cannot declare or import %s', (layer, other) => {
+test('domain cannot declare or import core', () => {
 	const root = fixture(
 		{
-			[`packages/${layer}/src/index.ts`]: `export * from '@svarness/${other}';`,
+			'packages/domain/src/index.ts':
+				"export * from '@svarness/core';",
 		},
 		{
-			[`packages/${layer}`]: {
-				dependencies: { [`@svarness/${other}`]: 'workspace:*' },
+			'packages/domain': {
+				dependencies: { '@svarness/core': 'workspace:*' },
 			},
 		},
 	);
 
 	expect(messages(root)).toEqual([
-		`@svarness/${layer} must not depend on @svarness/${other}.`,
-		`@svarness/${layer} must not import @svarness/${other}.`,
+		'@svarness/domain must not depend on @svarness/core.',
+		'@svarness/domain must not import @svarness/core.',
 	]);
 });
 
-test.each(['domain', 'rules'])(
-	'%s rejects runtime built-ins and external imports even without a runtime dependency declaration',
-	(layer) => {
-		const path = `packages/${layer}`;
-
-		const root = fixture(
-			{
-				[`${path}/src/index.ts`]: [
-					"import 'path';",
-					"import '@vendor/library/subpath';",
-					"import 'vite-plus/test';",
-				].join('\n'),
-				[`${path}/svelte-preload.ts`]: "import 'node:fs';",
+test('domain rejects runtime built-ins and external imports even without a runtime dependency declaration', () => {
+	const root = fixture(
+		{
+			'packages/domain/src/index.ts': [
+				"import 'path';",
+				"import '@vendor/library/subpath';",
+				"import 'vite-plus/test';",
+			].join('\n'),
+			'packages/domain/svelte-preload.ts': "import 'node:fs';",
+		},
+		{
+			'packages/domain': {
+				devDependencies: { 'vite-plus': 'catalog:' },
 			},
-			{ [path]: { devDependencies: { 'vite-plus': 'catalog:' } } },
-		);
+		},
+	);
 
-		expect(messages(root).sort()).toEqual([
-			expect.stringMatching(/runtime-agnostic.*node:fs/),
-			expect.stringMatching(/runtime-agnostic.*path/),
-			`@svarness/${layer} must not use external package @vendor/library in production.`,
-			`@svarness/${layer} must not use external package vite-plus in production.`,
-		]);
-	},
-);
+	expect(messages(root).sort()).toEqual([
+		expect.stringMatching(/runtime-agnostic.*node:fs/),
+		expect.stringMatching(/runtime-agnostic.*path/),
+		'@svarness/domain must not use external package @vendor/library in production.',
+		'@svarness/domain must not use external package vite-plus in production.',
+	]);
+});
 
-test.each(['domain', 'rules'])(
-	'%s rejects external runtime dependencies even when unused',
-	(layer) => {
-		const root = fixture(
-			{},
-			{
-				[`packages/${layer}`]: {
-					dependencies: { direct: '*' },
-					peerDependencies: { peer: '*' },
-					optionalDependencies: { optional: '*' },
-					devDependencies: { 'vite-plus': 'catalog:' },
-				},
+test('domain rejects external runtime dependencies even when unused', () => {
+	const root = fixture(
+		{},
+		{
+			'packages/domain': {
+				dependencies: { direct: '*' },
+				peerDependencies: { peer: '*' },
+				optionalDependencies: { optional: '*' },
+				devDependencies: { 'vite-plus': 'catalog:' },
 			},
-		);
+		},
+	);
 
-		expect(messages(root).sort()).toEqual(
-			['direct', 'optional', 'peer'].map(
-				(name) =>
-					`@svarness/${layer} must not use external package ${name} in production.`,
-			),
-		);
-	},
-);
+	expect(messages(root).sort()).toEqual(
+		['direct', 'optional', 'peer'].map(
+			(name) =>
+				`@svarness/domain must not use external package ${name} in production.`,
+		),
+	);
+});
 
 test('rejects forbidden dependencies even before they are imported', () => {
 	const root = fixture(

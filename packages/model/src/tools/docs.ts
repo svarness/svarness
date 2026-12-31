@@ -1,6 +1,6 @@
 import type { ToolCall } from '@svarness/ai';
+import { parse_doc } from '@svarness/domain';
 import { markdown_sections } from '@svarness/markdown/sections';
-import { parse_doc } from '@svarness/rules';
 import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { basename, dirname, join } from 'node:path';
 import * as v from 'valibot';

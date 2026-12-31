@@ -3,8 +3,7 @@ import type {
 	ChatModel,
 	SideRequest,
 } from '@svarness/domain';
-import { request_record } from '@svarness/domain/testing';
-import { until } from '@svarness/test-support';
+import { request_record, until } from '@svarness/domain/testing';
 import { describe, expect, test } from 'vite-plus/test';
 import { Conversation } from './conversation.svelte.ts';
 import { SideRequests } from './side-requests.ts';

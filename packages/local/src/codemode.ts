@@ -12,12 +12,12 @@ import {
 	max_output_chars,
 	max_script_chars,
 	max_view_data_bytes,
+	workspace_page,
 	type ExtraTool,
 	type JsonObject,
 	type ScriptMetrics,
 	type WorkspaceTools,
 } from '@svarness/domain';
-import { workspace_page } from '@svarness/rules';
 
 type ScriptTrace = Parameters<WorkspaceTools['codemode']>[3];
 

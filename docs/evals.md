@@ -209,7 +209,7 @@ appear in full. Run `svarness eval verify --case fix` to check that
 the original failure still occurs.
 
 The case uses the selected message and
-[reconstructs the starting files](../packages/eval-case/src/start-patch.ts)
+[reconstructs the starting files](../packages/eval/src/case/start-patch.ts)
 by reversing recorded edits against the current checkout. Shell writes
 and later commits can change the result. Earlier chat and attachments
 aren't included.

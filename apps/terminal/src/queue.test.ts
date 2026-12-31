@@ -1,7 +1,7 @@
 import { open_test_session } from '@svarness/app/test/session';
 import type { ChatModel } from '@svarness/domain';
+import { temp_folder, until } from '@svarness/domain/testing';
 import { create_agent_source } from '@svarness/model';
-import { temp_folder, until } from '@svarness/test-support';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';

@@ -22,12 +22,12 @@
 	} from '@svarness/app/status';
 	import { newest_in_reply } from '@svarness/app/widgets/pins';
 	import type { ChatMessage } from '@svarness/domain';
+	import { task_wakes } from '@svarness/domain';
 	import {
 		output_key,
 		panel_theme,
 		shortcuts,
 	} from '@svarness/presentation';
-	import { task_wakes } from '@svarness/rules';
 	import MentionPicker from '@svarness/ui/mention-picker.svelte';
 	import { getRenderer, onKeyPress, onPaste } from 'opentui-svelte';
 	import {

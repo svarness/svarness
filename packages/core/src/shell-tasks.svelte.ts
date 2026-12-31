@@ -1,4 +1,5 @@
 import {
+	command_text,
 	max_output_chars,
 	type ChatMessage,
 	type CommandOutcome,
@@ -8,7 +9,6 @@ import {
 	type ShellTask,
 	type ShellTaskRequest,
 } from '@svarness/domain';
-import { command_text } from '@svarness/rules';
 import {
 	append_command,
 	output_note,

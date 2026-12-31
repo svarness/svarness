@@ -1,4 +1,4 @@
-import { temp_folder } from '@svarness/test-support';
+import { temp_folder } from '@svarness/domain/testing';
 import { execFileSync } from 'node:child_process';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import { git_identity, placeholder_note } from '../index.ts';

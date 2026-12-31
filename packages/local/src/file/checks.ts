@@ -1,5 +1,5 @@
 import { ToolFailure } from '@svarness/core';
-import { expand_home, outside_root } from '@svarness/rules';
+import { expand_home, outside_root } from '@svarness/domain';
 import { homedir } from 'node:os';
 import { posix, relative, resolve } from 'node:path';
 

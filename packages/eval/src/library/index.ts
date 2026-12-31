@@ -1,14 +1,14 @@
 import { turn_data } from '@svarness/core';
+import { parse_model_id } from '@svarness/model';
+import { relative } from 'node:path';
+import * as v from 'valibot';
 import {
 	argv_schema,
 	case_name_pattern,
 	cases_folder,
 	start_patch,
 	write_case,
-} from '@svarness/eval-case';
-import { parse_model_id } from '@svarness/model';
-import { relative } from 'node:path';
-import * as v from 'valibot';
+} from '../case/index.ts';
 import { project_defaults } from '../command.ts';
 import { run_eval } from '../eval/command.ts';
 import { project_advice } from '../replay/advice.ts';

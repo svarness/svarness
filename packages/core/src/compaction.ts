@@ -8,7 +8,7 @@ import type {
 	RequestMessage,
 	TurnAttachment,
 } from '@svarness/domain';
-import { context_meter, last_request } from '@svarness/rules';
+import { context_meter, last_request } from '@svarness/domain';
 import { loaded_skills } from './markers.ts';
 import type { SideRequests } from './side-requests.ts';
 import { transcript_text, widget_label } from './transcript.ts';

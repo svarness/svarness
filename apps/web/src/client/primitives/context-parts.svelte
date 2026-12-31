@@ -1,8 +1,8 @@
 <script lang="ts">
 	import * as Card from '#lib/components/ui/card/index.ts';
 	import type { ContextBreakdown } from '@svarness/domain';
+	import { context_gauge } from '@svarness/domain';
 	import { compact, meter_text } from '@svarness/presentation';
-	import { context_gauge } from '@svarness/rules';
 
 	let { context }: { context: ContextBreakdown } = $props();
 </script>

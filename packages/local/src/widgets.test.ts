@@ -1,6 +1,6 @@
 import { Widget } from '@svarness/core';
 import type { WidgetSource, WidgetValue } from '@svarness/domain';
-import { temp_folder, until } from '@svarness/test-support';
+import { temp_folder, until } from '@svarness/domain/testing';
 import { execFileSync } from 'node:child_process';
 import { mkdir, symlink, unlink, writeFile } from 'node:fs/promises';
 import { homedir } from 'node:os';

@@ -1,4 +1,3 @@
-import { eval_workspace } from '@svarness/eval-case/testing';
 import { create_workspace_tools } from '@svarness/local';
 import {
 	ConfigurationError,
@@ -7,6 +6,7 @@ import {
 } from '@svarness/model';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { live_sources } from './live.ts';
+import { eval_workspace } from './test/repo.ts';
 
 const { scratch } = await eval_workspace();
 

@@ -5,7 +5,7 @@ import type {
 	ToolOutcome,
 	WorkspaceWriter,
 } from '@svarness/domain';
-import { apply_edits } from '@svarness/rules';
+import { apply_edits } from '@svarness/domain';
 import { change_marker } from '../markers.ts';
 import { error_text, failed_tool } from '../tool-failure.ts';
 

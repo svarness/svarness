@@ -1,5 +1,5 @@
 import type { ChatMessage, RecallHit } from '@svarness/domain';
-import { prompt_texts } from '@svarness/rules';
+import { prompt_texts } from '@svarness/domain';
 import type { Database } from '../db.ts';
 
 export type SessionSummary = {

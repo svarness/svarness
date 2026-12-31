@@ -6,7 +6,7 @@ import {
 	type CommandRunner,
 	type ReplyInput,
 } from '@svarness/domain';
-import { until } from '@svarness/test-support';
+import { until } from '@svarness/domain/testing';
 import { expect, test, vi } from 'vite-plus/test';
 import {
 	commands_summary,

@@ -1,9 +1,0 @@
-{
-	"name": "@svarness/rules",
-	"private": true,
-	"type": "module",
-	"exports": "./src/index.ts",
-	"dependencies": {
-		"@svarness/domain": "workspace:*"
-	}
-}

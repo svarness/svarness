@@ -1,6 +1,6 @@
 import { Conversation } from '@svarness/core';
 import type { ViewContext } from '@svarness/domain/harness-api';
-import { until } from '@svarness/test-support';
+import { until } from '@svarness/domain/testing';
 import { expect, test, vi } from 'vite-plus/test';
 import { render_app } from '../test/app.ts';
 import { host_clipboard } from '../test/env.ts';

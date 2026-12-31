@@ -1,4 +1,4 @@
-import { git_env } from '@svarness/rules';
+import { git_env } from '@svarness/domain';
 import { spawn } from 'node:child_process';
 
 export function git_output(

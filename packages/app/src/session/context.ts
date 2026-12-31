@@ -4,12 +4,12 @@ import type {
 	RequestRecord,
 	Thinking,
 } from '@svarness/domain';
+import { locate_request, message_request } from '@svarness/domain';
 import { keep_opaque, redact_text } from '@svarness/local';
 import {
 	restore_tool_rounds,
 	stored_tool_rounds,
 } from '@svarness/model';
-import { locate_request, message_request } from '@svarness/rules';
 import { redaction_snapshot, type Redact } from '@svarness/store';
 
 const masked = new WeakMap<unknown[], unknown[]>();

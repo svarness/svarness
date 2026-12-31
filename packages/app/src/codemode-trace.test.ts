@@ -1,5 +1,6 @@
 import { Conversation, loaded_skills } from '@svarness/core';
 import type { ReplyEvent, WorkspaceTools } from '@svarness/domain';
+import { temp_folder } from '@svarness/domain/testing';
 import {
 	codemode_sessions,
 	create_workspace_ports,
@@ -21,7 +22,6 @@ import {
 	open_observability,
 	open_observability_database,
 } from '@svarness/store';
-import { temp_folder } from '@svarness/test-support';
 import {
 	existsSync,
 	mkdirSync,

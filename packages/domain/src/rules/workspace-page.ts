@@ -1,4 +1,4 @@
-import type { JsonObject, ReadOptions } from '@svarness/domain';
+import type { JsonObject, ReadOptions } from '../index.ts';
 
 export function workspace_page(
 	name: 'read' | 'list',

@@ -13,7 +13,6 @@
 		"@svarness/directives": "workspace:*",
 		"@svarness/domain": "workspace:*",
 		"@svarness/markdown": "workspace:*",
-		"@svarness/rules": "workspace:*",
 		"@twinkleplop/bash": "catalog:",
 		"@twinkleplop/core": "catalog:",
 		"@twinkleplop/css": "catalog:",

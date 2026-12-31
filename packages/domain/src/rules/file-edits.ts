@@ -1,4 +1,4 @@
-import type { TextEdit } from '@svarness/domain';
+import type { TextEdit } from '../index.ts';
 
 function lf(text: string) {
 	return text.replace(/\r\n?/g, '\n');

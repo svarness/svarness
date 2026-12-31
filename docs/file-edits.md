@@ -12,10 +12,10 @@ non-overlapping part of the same original file. If any edit fails,
 nothing is written. A batch produces one diff and one change to undo.
 
 Matching treats line endings alike. If exact matching fails,
-[the matcher](../packages/rules/src/file-edits.ts) normalizes Unicode,
-quotes and dashes and trims trailing whitespace for comparison. Text
-outside the matches is preserved. Duplicate matches after
-normalization are rejected even for exact edits.
+[the matcher](../packages/domain/src/rules/file-edits.ts) normalizes
+Unicode, quotes and dashes and trims trailing whitespace for
+comparison. Text outside the matches is preserved. Duplicate matches
+after normalization are rejected even for exact edits.
 
 `write_file` creates or rewrites a file, including missing parent
 folders. Each write applies at once.

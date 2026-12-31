@@ -1,7 +1,6 @@
 import type { ChatModel } from '@svarness/domain';
-import { request_record } from '@svarness/domain/testing';
+import { request_record, until } from '@svarness/domain/testing';
 import { notice_text } from '@svarness/presentation';
-import { until } from '@svarness/test-support';
 import { setImmediate } from 'node:timers/promises';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { open_test_session } from './test/session.ts';

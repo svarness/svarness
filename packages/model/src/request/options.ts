@@ -1,6 +1,6 @@
 import type { Api, Model, SimpleStreamOptions } from '@svarness/ai';
-import { proxied_fetch } from '@svarness/http';
 import type { ModelAccess } from '../access/index.ts';
+import { proxied_fetch } from '../http.ts';
 import { fast_mode, fast_payload } from './speed.ts';
 
 export type RequestSettings = {

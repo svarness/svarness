@@ -4,7 +4,6 @@
 		type MouseEvent,
 		type OptimizedBuffer,
 	} from '@opentui/core';
-	import type { PixelSource, PixelsProps } from '@svarness/ui';
 	import {
 		art_cell,
 		halve_rows,
@@ -12,6 +11,7 @@
 	} from '@svarness/presentation';
 	import { getRenderer, onAnimationTick } from 'opentui-svelte';
 	import { onDestroy } from 'svelte';
+	import type { PixelSource, PixelsProps } from './types.ts';
 
 	let { source, animate, more, ontick }: PixelsProps = $props();
 

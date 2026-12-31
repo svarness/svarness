@@ -5,7 +5,6 @@ import {
 	plain_notice,
 	type NoticeContent,
 } from '@svarness/presentation';
-import { get_primitives } from '@svarness/ui';
 import {
 	MouseButton,
 	type ScrollBoxRenderable,
@@ -14,13 +13,14 @@ import { tick, untrack } from 'svelte';
 import { glide, smooth_scroll } from './primitives/smooth-scroll.ts';
 import type { TranscriptHistory } from './transcript/history.svelte.ts';
 import type { PromptNavigator } from './transcript/navigator.svelte.ts';
+import { ui_preferences } from './ui/context.ts';
 
 export class ScrollWatch {
 	behind = $state(false);
 	#box: ScrollBoxRenderable | undefined;
 	#page_target?: number;
 	#history?: TranscriptHistory;
-	#primitives = get_primitives();
+	#reduced_motion = ui_preferences().reduced_motion;
 
 	attach(
 		box: ScrollBoxRenderable,
@@ -31,7 +31,7 @@ export class ScrollWatch {
 	) {
 		if (this.#box !== box) {
 			this.#box = box;
-			smooth_scroll(box, () => this.#primitives.reduced_motion());
+			smooth_scroll(box, this.#reduced_motion);
 		}
 
 		this.#history = history;

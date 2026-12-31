@@ -10,12 +10,17 @@
 		shortcuts,
 		step_picker,
 	} from '@svarness/presentation';
-	import { get_primitives } from '@svarness/ui';
-	import ListRow from '@svarness/ui/list-row.svelte';
 	import { onMount } from 'svelte';
 	import * as v from 'valibot';
 	import { use_dimensions } from '../dimensions.ts';
+	import {
+		Box,
+		on_key,
+		Text,
+		text_width,
+	} from '../primitives/index.ts';
 	import SidePanel from '../primitives/side-panel.svelte';
+	import ListRow from '../ui/list-row.svelte';
 	import type { PanelProps } from './extension.ts';
 
 	let {
@@ -27,7 +32,6 @@
 		answer: (id?: string) => void;
 	} & PanelProps = $props();
 
-	const { Box, Text, on_key, text_width } = get_primitives();
 	const dimensions = use_dimensions();
 
 	const schema = v.array(

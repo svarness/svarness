@@ -6,9 +6,6 @@
 		type KeyHints,
 		type Theme,
 	} from '@svarness/presentation';
-	import { get_primitives } from '@svarness/ui';
-	import Hints from '@svarness/ui/key-hints.svelte';
-	import PickerFrame from '@svarness/ui/picker-frame.svelte';
 	import { onKeyPress } from 'opentui-svelte';
 	import type {
 		MouseEvent,
@@ -19,6 +16,11 @@
 	import { cubicIn, cubicOut } from 'svelte/easing';
 	import { Tween } from 'svelte/motion';
 	import { side_panel_width, use_dimensions } from '../dimensions.ts';
+	import { ui_preferences } from '../ui/context.ts';
+	import Hints from '../ui/key-hints.svelte';
+	import PickerFrame from '../ui/picker-frame.svelte';
+	import Box from './box.svelte';
+	import { text_width } from './index.ts';
 	import { smooth_scroll, vertical_tick } from './smooth-scroll.ts';
 
 	let {
@@ -58,7 +60,7 @@
 	);
 
 	const docked = $derived(!!pin?.activate);
-	const { Box, reduced_motion, text_width } = get_primitives();
+	const { reduced_motion } = ui_preferences();
 	const inner = $derived(width - (pin ? 4 : 6));
 
 	const pin_hint = $derived(

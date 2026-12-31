@@ -7,7 +7,7 @@
 		time_bar,
 		type Theme,
 	} from '@svarness/presentation';
-	import { get_primitives } from '@svarness/ui';
+	import { Span, Text, text_width } from '../primitives/index.ts';
 
 	let {
 		span,
@@ -30,8 +30,6 @@
 		onclick: () => void;
 		cost?: boolean;
 	} = $props();
-
-	const { Text, Span, text_width } = get_primitives();
 
 	const tone = $derived.by(() => {
 		if (span.failed) return theme.danger;

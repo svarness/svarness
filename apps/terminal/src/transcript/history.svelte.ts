@@ -1,7 +1,7 @@
 import { composer_command, type Conversation } from '@svarness/core';
-import { prompt_id } from '@svarness/ui';
 import type { ScrollBoxRenderable } from 'opentui-svelte/core';
 import { tick, untrack } from 'svelte';
+import { prompt_id } from '../ui/context.ts';
 
 // Only the leading edge moves. Existing Svelte rows keep their local state.
 export class TranscriptHistory {

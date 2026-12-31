@@ -20,10 +20,10 @@ after normalization are rejected even for exact edits.
 `write_file` creates or rewrites a file, including missing parent
 folders. Each write applies at once.
 [Compact activity](settings.md#appearance) lists the files changed.
-Click a file's [activity row](../packages/ui/src/activity-row.svelte)
-to see its diff. Click the heading or the diff to close it. The file
-tools read and write any path the operating system lets the svarness
-process use.
+Click a file's
+[activity row](../apps/terminal/src/ui/activity-row.svelte) to see its
+diff. Click the heading or the diff to close it. The file tools read
+and write any path the operating system lets the svarness process use.
 
 [Diff Review](diff-review.md) keeps a reply’s edits beside chat. To
 inspect the current working tree or stage changes, open [Git](git.md).

@@ -14,10 +14,16 @@
 		trace_unavailable_text,
 		type Theme,
 	} from '@svarness/presentation';
-	import { get_primitives } from '@svarness/ui';
-	import Hints from '@svarness/ui/key-hints.svelte';
 	import { use_dimensions } from '../dimensions.ts';
+	import {
+		Box,
+		Input,
+		on_key,
+		Span,
+		Text,
+	} from '../primitives/index.ts';
 	import SidePanel from '../primitives/side-panel.svelte';
+	import Hints from '../ui/key-hints.svelte';
 	import Detail from './detail.svelte';
 	import RunHeading from './run-heading.svelte';
 	import Waterfall from './waterfall.svelte';
@@ -37,7 +43,6 @@
 	} = $props();
 
 	const dimensions = use_dimensions();
-	const { Text, Box, Span, Input, on_key } = get_primitives();
 	const list = new TraceList(() => services);
 	const view = list.explorer;
 	const trace = $derived(list.trace);

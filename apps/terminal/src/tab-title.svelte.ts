@@ -2,9 +2,9 @@ import type { AppServices } from '@svarness/app/services';
 import type { Settings } from '@svarness/app/settings/settings.svelte';
 import type { Conversation } from '@svarness/core';
 import { tab_state, tab_title } from '@svarness/presentation';
-import { get_primitives, ticker } from '@svarness/ui';
 import { getRenderer } from 'opentui-svelte';
 import type { MountedExtensions } from './extensions/index.ts';
+import { ticker, ui_preferences } from './ui/context.ts';
 
 type Chat = Pick<Conversation, 'phase'>;
 
@@ -38,7 +38,7 @@ type App = {
 
 export function sync_tab_title(app: () => App) {
 	const renderer = getRenderer();
-	const primitives = get_primitives();
+	const { reduced_motion } = ui_preferences();
 
 	const set = (title: string) => {
 		try {
@@ -63,7 +63,7 @@ export function sync_tab_title(app: () => App) {
 			tab_title({
 				state,
 				tick,
-				reduced_motion: primitives.reduced_motion(),
+				reduced_motion: reduced_motion(),
 				spinner: settings.title_spinner,
 				name: view?.title ?? services?.session_name?.() ?? '',
 				project: settings.project,

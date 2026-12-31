@@ -15,10 +15,10 @@
 		tokens_text,
 		type Theme,
 	} from '@svarness/presentation';
-	import { get_primitives } from '@svarness/ui';
-	import StyledText from '@svarness/ui/styled-text.svelte';
+	import { Text } from '../primitives/index.ts';
 	import SidePanel from '../primitives/side-panel.svelte';
 	import SourceText from '../primitives/source-text.svelte';
+	import StyledText from '../ui/styled-text.svelte';
 
 	let {
 		theme,
@@ -33,8 +33,6 @@
 		span?: TraceSpan;
 		onclose: () => void;
 	} = $props();
-
-	const { Text } = get_primitives();
 
 	const ended = $derived(span?.ended_at);
 

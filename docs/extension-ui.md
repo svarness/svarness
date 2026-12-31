@@ -95,8 +95,9 @@ export default function (api: HarnessApi) {
 Return a [CommandReport](../packages/domain/src/command/report.ts) to
 show grouped results above the composer. Numbers align in columns.
 Click a collapsed section title to show its rows. Actions are hints,
-not buttons. The [terminal renderer](../packages/ui/src/report.svelte)
-uses the current theme.
+not buttons. The
+[terminal renderer](../apps/terminal/src/ui/report.svelte) uses the
+current theme.
 
 ```ts
 api.register_command({

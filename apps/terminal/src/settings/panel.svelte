@@ -26,14 +26,23 @@
 		wrap_pieces,
 		type Theme,
 	} from '@svarness/presentation';
-	import { set_primitives } from '@svarness/ui';
-	import PickerFrame from '@svarness/ui/picker-frame.svelte';
-	import { reveal_selection } from '@svarness/ui/reveal-rows';
 	import { onKeyPress } from 'opentui-svelte';
 	import { onDestroy, untrack } from 'svelte';
 	import { use_dimensions } from '../dimensions.ts';
-	import { terminal_primitives } from '../primitives/index.ts';
+	import {
+		Box,
+		Input,
+		Span,
+		Text,
+		text_width,
+	} from '../primitives/index.ts';
 	import RoleEditor from '../role-editor.svelte';
+	import {
+		set_ui_preferences,
+		ui_preferences,
+	} from '../ui/context.ts';
+	import PickerFrame from '../ui/picker-frame.svelte';
+	import { reveal_selection } from '../ui/reveal-rows.svelte.ts';
 	import Row from './row.svelte';
 
 	let {
@@ -76,9 +85,12 @@
 			shown.findIndex((f) => f.key === focus),
 		);
 
-	const { Box, Input, Text, Span, text_width } = set_primitives(
-		terminal_primitives(() => settings.reduce_motion === 'on'),
-	);
+	const parent_prefs = ui_preferences();
+
+	set_ui_preferences({
+		...parent_prefs,
+		reduced_motion: () => settings.reduce_motion === 'on',
+	});
 
 	const dimensions = use_dimensions();
 	let selected = $state(start());

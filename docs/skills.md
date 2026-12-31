@@ -128,8 +128,8 @@ With Project context off, only the first location is skipped.
   list.
 - Reading a listed skill with `read` or `tools.workspace.read` in
   Codemode shows the
-  [Skill loaded receipt](../packages/ui/src/skill-view.svelte) even in
-  [compact activity](settings.md#appearance).
+  [Skill loaded receipt](../apps/terminal/src/ui/skill-view.svelte)
+  even in [compact activity](settings.md#appearance).
 - [Sandbox paths](../packages/model/src/context/workspace-context.ts)
   point inside the sandbox. If an external file was not copied,
   instructions keep their text without a path and the skill list omits

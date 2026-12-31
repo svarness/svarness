@@ -9,9 +9,7 @@
 		widget_tone,
 		type Theme,
 	} from '@svarness/presentation';
-	import { get_primitives } from '@svarness/ui';
-
-	const { Box, Text, Span } = get_primitives();
+	import { Box, Span, Text } from '../../primitives/index.ts';
 
 	let {
 		widgets,

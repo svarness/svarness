@@ -27,5 +27,5 @@ description:
 Source: [packages/app/src/status.ts](../packages/app/src/status.ts),
 [packages/model/src/protocol.ts](../packages/model/src/protocol.ts),
 [packages/model/src/reasoning-summary.ts](../packages/model/src/reasoning-summary.ts),
-[packages/ui/src/messages.svelte](../packages/ui/src/messages.svelte),
-[packages/ui/src/thinking.svelte](../packages/ui/src/thinking.svelte).
+[apps/terminal/src/ui/messages.svelte](../apps/terminal/src/ui/messages.svelte),
+[apps/terminal/src/ui/thinking.svelte](../apps/terminal/src/ui/thinking.svelte).

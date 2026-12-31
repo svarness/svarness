@@ -14,14 +14,14 @@
 		task_heading,
 		type Theme,
 	} from '@svarness/presentation';
-	import { get_primitives } from '@svarness/ui';
-	import Hints from '@svarness/ui/key-hints.svelte';
-	import ListRow from '@svarness/ui/list-row.svelte';
-	import PickerFrame from '@svarness/ui/picker-frame.svelte';
-	import StyledText from '@svarness/ui/styled-text.svelte';
 	import { untrack } from 'svelte';
 	import { use_dimensions } from '../dimensions.ts';
+	import { on_key, Text } from '../primitives/index.ts';
 	import { ScrollWatch } from '../scroll-watch.svelte.ts';
+	import Hints from '../ui/key-hints.svelte';
+	import ListRow from '../ui/list-row.svelte';
+	import PickerFrame from '../ui/picker-frame.svelte';
+	import StyledText from '../ui/styled-text.svelte';
 
 	let {
 		tasks,
@@ -33,7 +33,6 @@
 		onclose: () => void;
 	} = $props();
 
-	const { Text, on_key } = get_primitives();
 	const dimensions = use_dimensions();
 	const width = $derived(Math.min(96, dimensions.width));
 	const scroll = new ScrollWatch();

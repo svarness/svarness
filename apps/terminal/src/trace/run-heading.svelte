@@ -8,7 +8,7 @@
 		type Theme,
 		type VisiblePrompt,
 	} from '@svarness/presentation';
-	import { get_primitives } from '@svarness/ui';
+	import { Span, Text, text_width } from '../primitives/index.ts';
 
 	let {
 		prompt,
@@ -27,8 +27,6 @@
 		theme: Theme;
 		onclick: () => void;
 	} = $props();
-
-	const { Text, Span, text_width } = get_primitives();
 
 	const title = $derived(
 		`Prompt ${prompt.ordinal + 1}` +

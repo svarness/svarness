@@ -16,7 +16,6 @@
 		mention_at,
 		type Theme,
 	} from '@svarness/presentation';
-	import MentionPicker from '@svarness/ui/mention-picker.svelte';
 	import type { TextareaRenderable } from 'opentui-svelte/core';
 	import { flushSync, onMount } from 'svelte';
 	import CommandPicker from '../composer/command-picker.svelte';
@@ -27,6 +26,7 @@
 		editor_host,
 		view_editors,
 	} from '../extensions/view/editors.ts';
+	import MentionPicker from '../ui/mentions/picker.svelte';
 	import { should_indent } from './composer-edit.ts';
 	import ComposerField from './composer-field.svelte';
 

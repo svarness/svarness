@@ -1,6 +1,6 @@
 <script lang="ts">
-	import type { PixelsProps } from '@svarness/ui';
 	import Pixels from '../primitives/pixels.svelte';
+	import type { PixelsProps } from '../primitives/types.ts';
 
 	let props: PixelsProps = $props();
 </script>

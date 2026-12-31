@@ -1,10 +1,10 @@
 import type { Conversation } from '@svarness/core';
-import { prompt_id } from '@svarness/ui';
 import type {
 	Renderable,
 	ScrollBoxRenderable,
 } from 'opentui-svelte/core';
 import { glide } from '../primitives/smooth-scroll.ts';
+import { prompt_id } from '../ui/context.ts';
 import type { TranscriptHistory } from './history.svelte.ts';
 import { navigator_turns } from './navigator-turns.ts';
 

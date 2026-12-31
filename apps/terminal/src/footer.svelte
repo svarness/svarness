@@ -9,12 +9,10 @@
 		type KeyHints,
 		type Theme,
 	} from '@svarness/presentation';
-	import { get_primitives } from '@svarness/ui';
-	import Hints from '@svarness/ui/key-hints.svelte';
 	import { use_dimensions } from './dimensions.ts';
 	import Box from './primitives/box.svelte';
-	import { terminal_primitives } from './primitives/index.ts';
 	import Text from './primitives/text.svelte';
+	import Hints from './ui/key-hints.svelte';
 
 	let {
 		theme,
@@ -31,8 +29,6 @@
 		tasks?: { label: string; open: () => void };
 		notice?: string;
 	} = $props();
-
-	get_primitives(terminal_primitives);
 
 	const dimensions = use_dimensions();
 	const meter = $derived(context_meter(messages));

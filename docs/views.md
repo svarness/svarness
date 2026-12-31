@@ -44,5 +44,5 @@ Limits and safety:
 
 Source:
 [packages/domain/src/views.ts](../packages/domain/src/views.ts),
-[packages/ui/src/view/render.svelte](../packages/ui/src/view/render.svelte),
+[apps/terminal/src/ui/view/render.svelte](../apps/terminal/src/ui/view/render.svelte),
 [packages/model/src/tools/view.ts](../packages/model/src/tools/view.ts).

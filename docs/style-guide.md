@@ -31,11 +31,11 @@ terminal: supply plain titles, labels, values and shortcuts.
   does not open has no marker, and no row has two.
 - Commands, edits, checks, thinking, summaries, code and tables all
   use this row
-  ([`ActivityRow`](../packages/ui/src/activity-row.svelte)). For
+  ([`ActivityRow`](../apps/terminal/src/ui/activity-row.svelte)). For
   built-in reply items,
   [`reply_items`](../packages/core/src/transcript.ts) pairs each fold
   rule with what the model receives. Other rows and the shared fold
-  controls live in [`folds.ts`](../packages/ui/src/folds.ts).
+  controls live in [`folds.ts`](../apps/terminal/src/ui/folds.ts).
 - The marker has the colour of the result. The heading is plain text,
   except for a failure, which is `danger` throughout.
 - The line has the colour of the marker. Beside code and tables it is
@@ -84,12 +84,12 @@ Colours come from the [theme](settings.md), by role:
 ## Frames
 
 - _Message or callout_: a coloured left line on `surface`, from
-  [`bordered_frame`](../packages/ui/src/primitives.ts).
+  [`bordered_frame`](../apps/terminal/src/primitives/index.ts).
 - _Panel, picker or editor_ `╭─ Model ─╮`: rounded corners with the
   title in the border. Pass
   [`Box`](../apps/terminal/src/primitives/box.svelte) a plain title;
   it adds the spaces. Use
-  [`PickerFrame`](../packages/ui/src/picker-frame.svelte) for a
+  [`PickerFrame`](../apps/terminal/src/ui/picker-frame.svelte) for a
   picker.
 - _Floating box_: the turn preview has an `accent` frame on
   `background`. It covers only its own width and never moves the text.
@@ -100,14 +100,14 @@ Colours come from the [theme](settings.md), by role:
 
 ## Text
 
-| Between               | Use          | Example                      | From                                                                                                |
-| --------------------- | ------------ | ---------------------------- | --------------------------------------------------------------------------------------------------- |
-| Shortcuts             | Three spaces | `Enter save   Esc close`     | [`Hints`](../packages/ui/src/key-hints.svelte), [`hint_text`](../packages/presentation/src/keys.ts) |
-| Counts                | Two spaces   | `12 turns  34 requests`      | [`stats_text`](../packages/presentation/src/format.ts)                                              |
-| Groups of counts      | `│`          | `34 requests  │  ↑42k  ↓8k`  | `stats_text`                                                                                        |
-| Items, or a detail    | `•`          | `ts • 24 lines`              |                                                                                                     |
-| Screens on a path     | `›`          | `Settings › Personal role`   |                                                                                                     |
-| A label and its value | `:`          | `Build failed: missing file` |                                                                                                     |
+| Between               | Use          | Example                      | From                                                                                                     |
+| --------------------- | ------------ | ---------------------------- | -------------------------------------------------------------------------------------------------------- |
+| Shortcuts             | Three spaces | `Enter save   Esc close`     | [`Hints`](../apps/terminal/src/ui/key-hints.svelte), [`hint_text`](../packages/presentation/src/keys.ts) |
+| Counts                | Two spaces   | `12 turns  34 requests`      | [`stats_text`](../packages/presentation/src/format.ts)                                                   |
+| Groups of counts      | `│`          | `34 requests  │  ↑42k  ↓8k`  | `stats_text`                                                                                             |
+| Items, or a detail    | `•`          | `ts • 24 lines`              |                                                                                                          |
+| Screens on a path     | `›`          | `Settings › Personal role`   |                                                                                                          |
+| A label and its value | `:`          | `Build failed: missing file` |                                                                                                          |
 
 - A shortcut is a bold key and a muted action. Put the most useful one
   first.
@@ -123,7 +123,7 @@ Colours come from the [theme](settings.md), by role:
 ## Movement
 
 - Folding and scrolling ease over whole rows
-  ([reveal-rows](../packages/ui/src/reveal-rows.svelte.ts),
+  ([reveal-rows](../apps/terminal/src/ui/reveal-rows.svelte.ts),
   [smooth-scroll](../apps/terminal/src/primitives/smooth-scroll.ts)).
   F2 → Reduce motion makes them immediate.
 - Nothing moves or changes while you are reading it. A thinking

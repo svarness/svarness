@@ -11,11 +11,11 @@
 		type StartupNotice,
 		type Theme,
 	} from '@svarness/presentation';
-	import { get_primitives, set_block_theme } from '@svarness/ui';
-	import { Callout } from '@svarness/ui/blocks';
-	import Notice from '@svarness/ui/extension-notice.svelte';
-	import NoticeLines from '@svarness/ui/notice-box.svelte';
-	import { terminal_primitives } from '../primitives/index.ts';
+	import { Box, Text, text_room } from '../primitives/index.ts';
+	import { Callout } from '../ui/blocks.ts';
+	import { set_block_theme } from '../ui/context.ts';
+	import Notice from '../ui/extension-notice.svelte';
+	import NoticeLines from '../ui/notice/box.svelte';
 
 	let {
 		notice,
@@ -32,10 +32,6 @@
 		startup_notice?: StartupNotice;
 		theme: Theme;
 	} = $props();
-
-	const { Box, Text, text_room } = get_primitives(
-		terminal_primitives,
-	);
 
 	const room = text_room();
 

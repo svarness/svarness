@@ -4,8 +4,8 @@
 		paste_secret,
 	} from '@svarness/app/secret-entry';
 	import { mask } from '@svarness/model/secrets';
-	import type { InputProps } from '@svarness/ui';
 	import { onKeyPress, onPaste } from 'opentui-svelte';
+	import type { InputProps } from './types.ts';
 
 	let {
 		value,

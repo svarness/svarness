@@ -35,16 +35,6 @@ export const package_policy = {
 		],
 		runtime_agnostic: true,
 	},
-	'@svarness/ui': {
-		packages: [
-			'@svarness/core',
-			'@svarness/directives',
-			'@svarness/domain',
-			'@svarness/markdown',
-			'@svarness/presentation',
-		],
-		runtime_agnostic: true,
-	},
 	'@svarness/store': {
 		packages: ['@svarness/core', '@svarness/domain'],
 	},
@@ -113,7 +103,6 @@ export const package_policy = {
 			'@svarness/markdown',
 			'@svarness/model',
 			'@svarness/store',
-			'@svarness/ui',
 			'@svarness/presentation',
 			'@svarness/web',
 		],

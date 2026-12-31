@@ -2,10 +2,10 @@
 	import type { Settings } from '@svarness/app/settings/settings.svelte';
 	import type { Conversation } from '@svarness/core';
 	import { splash_facts, type Theme } from '@svarness/presentation';
-	import Messages from '@svarness/ui/messages.svelte';
-	import Splash from '@svarness/ui/splash.svelte';
 	import type { ComponentProps } from 'svelte';
 	import { use_chat_width } from '../dimensions.ts';
+	import Messages from '../ui/messages.svelte';
+	import Splash from '../ui/splash.svelte';
 	import { version } from '../version.ts';
 
 	let {

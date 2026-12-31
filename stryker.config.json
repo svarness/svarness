@@ -17,7 +17,7 @@
 		"!apps/web/src/client/observability/{day-bars,session-table}.svelte",
 		"!apps/web/src/client/primitives/{activity-table,event-json,stat-tiles,tool-chart,turn-chart}.svelte",
 		"!apps/web/src/client/trace/{detail,page}.svelte",
-		"!packages/ui/src/{markdown,messages,widgets/pinned-column}.svelte"
+		"!apps/terminal/src/ui/{markdown,messages,widgets/pinned-column}.svelte"
 	],
 	"testRunner": "vitest",
 	"plugins": ["@stryker-mutator/vitest-runner"],

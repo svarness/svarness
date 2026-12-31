@@ -7,9 +7,7 @@
 	import type { Settings } from '@svarness/app/settings/settings.svelte';
 	import { clip_label } from '@svarness/app/status';
 	import { status_badge, type Theme } from '@svarness/presentation';
-	import { get_primitives } from '@svarness/ui';
-
-	const { Box, Text } = get_primitives();
+	import { Box, Text } from '../primitives/index.ts';
 
 	let {
 		f,

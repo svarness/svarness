@@ -14,7 +14,6 @@ import {
 } from 'node:zlib';
 
 export type NodeFetchOptions = {
-	socket_path?: string;
 	agents?: { http?: HttpAgent; https?: HttpsAgent };
 };
 
@@ -85,9 +84,6 @@ export async function node_fetch(
 				method: request.method,
 				headers: Object.fromEntries(headers),
 				signal: request.signal,
-				...(options.socket_path && {
-					socketPath: options.socket_path,
-				}),
 				...(agent && { agent }),
 			},
 			(res) => {

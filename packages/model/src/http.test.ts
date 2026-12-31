@@ -1,13 +1,10 @@
 import { once } from 'node:events';
-import { mkdtemp, rm } from 'node:fs/promises';
 import {
 	createServer,
 	type IncomingMessage,
 	type Server,
 	type ServerResponse,
 } from 'node:http';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { node_fetch, proxied_fetch } from './http.ts';
@@ -34,70 +31,6 @@ function port(server: Server) {
 
 	return address.port;
 }
-
-test('a request over a Unix socket reaches the server and its reply comes back', async () => {
-	const dir = await mkdtemp(join(tmpdir(), 'svarness-http-'));
-	const path = join(dir, 'peer.sock');
-	const seen: string[] = [];
-
-	const server = createServer((req, res) => {
-		const chunks: Buffer[] = [];
-		req.on('data', (chunk: Buffer) => chunks.push(chunk));
-
-		req.on('end', () => {
-			seen.push(
-				`${req.method} ${req.url} ${Buffer.concat(chunks).toString()} ${req.headers.connection}`,
-			);
-
-			res
-				.writeHead(201, { 'x-reply': 'yes' })
-				.end(JSON.stringify({ ok: true }));
-		});
-	});
-
-	server.listen(path);
-	await once(server, 'listening');
-
-	try {
-		const reply = await node_fetch(
-			'http://localhost/hello?x=1',
-			{
-				method: 'POST',
-				body: 'ping',
-				headers: { connection: 'close' },
-			},
-			{ socket_path: path },
-		);
-
-		expect(reply.status).toBe(201);
-		expect(reply.headers.get('x-reply')).toBe('yes');
-		expect(await reply.json()).toEqual({ ok: true });
-		expect(seen).toEqual(['POST /hello?x=1 ping close']);
-	} finally {
-		server.close();
-		await rm(dir, { recursive: true, force: true });
-	}
-});
-
-test('a Unix socket nobody listens on fails with ECONNREFUSED', async () => {
-	const dir = await mkdtemp(join(tmpdir(), 'svarness-http-'));
-
-	try {
-		await expect(
-			node_fetch(
-				'http://localhost/',
-				{},
-				{
-					socket_path: join(dir, 'gone.sock'),
-				},
-			),
-		).rejects.toMatchObject({
-			code: expect.stringMatching(/ENOENT|ECONNREFUSED/),
-		});
-	} finally {
-		await rm(dir, { recursive: true, force: true });
-	}
-});
 
 test('an abort ends a request that is waiting for its reply', async () => {
 	const server = await serve(() => {});

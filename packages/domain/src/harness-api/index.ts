@@ -474,9 +474,5 @@ export type HarnessApi = {
 		/** Whether a thrown value is an Error with this `code`, such as ENOENT. */
 		has_code(cause: unknown, code: string): boolean;
 		redact(text: string): string;
-		destructive(
-			command: string,
-			cwd: string,
-		): Promise<string | undefined>;
 	};
 };

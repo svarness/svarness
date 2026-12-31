@@ -30,7 +30,7 @@ function present(
 	if (mail.agent) return mail;
 
 	for (const format of formats) {
-		if (!v.is(v.function(), format)) continue;
+		if (typeof format !== 'function') continue;
 
 		try {
 			const result = v.safeParse(

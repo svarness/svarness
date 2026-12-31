@@ -9,9 +9,7 @@ import {
 	redaction_snapshot,
 	type Redact,
 } from '@svarness/observability';
-import * as v from 'valibot';
 
-const string = v.string();
 const default_redact = (text: string) => redact_text(text).text;
 
 function view_part(
@@ -26,7 +24,7 @@ function view_part(
 	try {
 		const data = JSON.parse(
 			mask(JSON.stringify(view.data)),
-			(_, value) => (v.is(string, value) ? mask(value) : value),
+			(_, value) => (typeof value === 'string' ? mask(value) : value),
 		);
 
 		return {

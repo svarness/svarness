@@ -367,13 +367,13 @@ function server_of(
 		);
 
 	const http =
-		v.is(v.string(), url) &&
+		typeof url === 'string' &&
 		(type === undefined ||
 			type === 'http' ||
 			type === 'streamable-http');
 
 	const stdio =
-		v.is(v.string(), command) &&
+		typeof command === 'string' &&
 		(type === undefined || type === 'stdio');
 
 	if (!http && !stdio)

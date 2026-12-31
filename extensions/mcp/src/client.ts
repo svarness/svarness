@@ -121,7 +121,7 @@ function cursor_of(page: Fields) {
 	if (cursor === undefined || cursor === null || cursor === '')
 		return;
 
-	if (!v.is(v.string(), cursor))
+	if (typeof cursor !== 'string')
 		throw new Error('Invalid MCP page cursor');
 
 	return cursor;
@@ -193,7 +193,7 @@ export class McpConnection {
 			throw new Error('Invalid MCP capabilities');
 		live.resources = Boolean(hello.capabilities.resources);
 
-		if (v.is(v.string(), hello.instructions))
+		if (typeof hello.instructions === 'string')
 			live.instructions = hello.instructions;
 
 		if (hello.capabilities.tools) await this.#reload(rpc, live);

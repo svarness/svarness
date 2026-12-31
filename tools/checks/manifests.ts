@@ -41,7 +41,7 @@ export type Manifest = v.InferOutput<typeof manifest_schema>;
 function string_values(value?: Targets): string[] {
 	if (value == null) return [];
 
-	if (v.is(v.string(), value)) return [value];
+	if (typeof value === 'string') return [value];
 
 	return Object.values(value).flatMap(string_values);
 }

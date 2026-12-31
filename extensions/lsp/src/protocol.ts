@@ -38,7 +38,9 @@ const diagnostics_schema = v.array(diagnostic_schema);
 
 const marked_string_schema = v.pipe(
 	v.union([v.string(), v.object({ value: v.string() })]),
-	v.transform((item) => (v.is(v.string(), item) ? item : item.value)),
+	v.transform((item) =>
+		typeof item === 'string' ? item : item.value,
+	),
 );
 
 export const hover_schema = v.nullish(

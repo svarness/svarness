@@ -129,7 +129,7 @@ function values_at(data: ExtensionJson, path: readonly string[]) {
 		});
 	}
 
-	return nodes.filter((node) => v.is(v.string(), node));
+	return nodes.filter((node) => typeof node === 'string');
 }
 
 export function stored_private_redactions(auth_path: string) {

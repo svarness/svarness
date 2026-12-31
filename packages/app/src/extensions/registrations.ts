@@ -173,7 +173,7 @@ export class FileRegistrations {
 				during_setup('skills');
 
 				if (
-					!v.is(v.string(), path) ||
+					typeof path !== 'string' ||
 					!path.trim() ||
 					path.includes('\0')
 				)

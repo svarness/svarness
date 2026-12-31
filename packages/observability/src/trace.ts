@@ -96,7 +96,9 @@ function span_from_rows(
 		...shared,
 		kind: 'request',
 		name:
-			v.is(v.string(), response) && response && response !== row.model
+			typeof response === 'string' &&
+			response &&
+			response !== row.model
 				? `${model} → ${response}`
 				: model,
 		provider: row.provider,
@@ -104,7 +106,7 @@ function span_from_rows(
 		...(row.error_text === 'Request stopped.' && {
 			interrupted: true,
 		}),
-		...(v.is(v.number(), row.context_window) && {
+		...(typeof row.context_window === 'number' && {
 			context_window: row.context_window,
 		}),
 		input_tokens: row.input_tokens,
@@ -250,7 +252,7 @@ const payload_schema = v.object({
 		v.pipe(
 			v.unknown(),
 			v.transform((value) =>
-				v.is(v.string(), value)
+				typeof value === 'string'
 					? value
 					: JSON.stringify(value, null, 2),
 			),

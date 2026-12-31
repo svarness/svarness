@@ -9,7 +9,7 @@ export type Desktop = {
 
 const provider = v.object({
 	acquire: v.custom<(signal: AbortSignal) => Promise<Desktop>>(
-		(value) => v.is(v.function(), value),
+		(value) => typeof value === 'function',
 	),
 });
 

@@ -54,7 +54,6 @@ export function extension_panel<P extends object>(
 	component: Component<P & PanelProps>,
 	props: P,
 ): ExtensionPanel {
-	// SAFETY: panels.svelte spreads the paired P props before supplying theme and onclose.
 	return { component: component as Component<PanelProps>, props };
 }
 
@@ -74,8 +73,8 @@ const prompt_spec = v.variant('kind', [
 		kind: v.literal('feed'),
 		selectable: v.optional(v.boolean()),
 		empty: optional_text,
-		subscribe: v.custom<ExtensionFeed['subscribe']>((value) =>
-			v.is(v.function(), value),
+		subscribe: v.custom<ExtensionFeed['subscribe']>(
+			(value) => typeof value === 'function',
 		),
 	}),
 	v.object({ ...panel_text, kind: v.literal('busy') }),

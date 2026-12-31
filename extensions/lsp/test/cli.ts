@@ -2,13 +2,13 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import {
 	copyFileSync,
+	mkdirSync,
 	mkdtempDisposableSync,
 	readFileSync,
 	writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
-import { join, resolve } from 'node:path';
-import { DatabaseSync } from 'node:sqlite';
+import { dirname, join, resolve } from 'node:path';
 import { test } from 'node:test';
 
 function turn(cwd: string, ...args: string[]) {
@@ -31,8 +31,9 @@ function turn(cwd: string, ...args: string[]) {
 			encoding: 'utf8',
 			env: {
 				HOME: cwd,
+				XDG_CONFIG_HOME: join(cwd, '.config'),
 				PATH: `${cwd}:${process.env.PATH}`,
-				SVARNESS_DB_PATH: join(cwd, 'state.db'),
+				SVARNESS_DB_PATH: cwd,
 				DEEPSEEK_API_KEY: 'offline',
 				NODE_OPTIONS: `--import=${import.meta.resolve('./provider.ts')}`,
 			},
@@ -102,12 +103,17 @@ await test('LSP tools and changed-file diagnostics follow the extension switch',
 
 	without();
 	check();
-	using db = new DatabaseSync(join(cwd, 'state.db'));
+	const settings_file = join(
+		cwd,
+		'.config',
+		'svarness',
+		'settings.json',
+	);
+
+	mkdirSync(dirname(settings_file), { recursive: true });
 	const key = 'extension:' + entry;
-	db.prepare(
-		"INSERT INTO settings(key, value) VALUES (?, 'off')",
-	).run(key);
+	writeFileSync(settings_file, JSON.stringify({ [key]: 'off' }));
 	without('-e', entry);
-	db.prepare('DELETE FROM settings WHERE key = ?').run(key);
+	writeFileSync(settings_file, '{}');
 	check();
 });

@@ -622,7 +622,6 @@ function prelude(
 		)
 			throw new TypeErrorValue(image_expects);
 
-		// SAFETY: the checks above rule out strings, null, arrays and primitives.
 		const candidate = value as {
 			image_url?: unknown;
 			type?: unknown;

@@ -1153,9 +1153,7 @@ function apply_function_call(
 		type: 'toolCall',
 		id,
 		name,
-		// SAFETY: a stream frame is parsed JSON, so `call.args` holds JSON
-		// values only once it is a non-array object.
-		arguments: args as JsonObject,
+		arguments: args,
 	};
 
 	if (signature !== undefined) tool_call.signature = signature;

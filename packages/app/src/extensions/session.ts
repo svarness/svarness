@@ -132,8 +132,6 @@ function command_calls(
 		const name = task_tool_names[action];
 		const { data } = await invoke({ name, input }, 'task', true);
 
-		// SAFETY: Only task tools run here. They return a ShellTask, and
-		// invoke rejects if a hook removes the structured result.
 		return Object.freeze({ ...(data as ShellTask) });
 	}
 

@@ -379,7 +379,6 @@ test.each<JsonObject>([{}, { word: 42 }])(
 
 		const [[failed, text]] = results;
 
-		// SAFETY: the codemode stub above serialises exactly these fields.
 		const seen = JSON.parse(text) as {
 			text: string;
 			has_data: boolean;

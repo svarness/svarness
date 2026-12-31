@@ -113,7 +113,7 @@ test('a change that passes the gate is kept and opened as a pull request', async
 	const result = await improve(fake.ports, options);
 
 	expect(result.rounds).toHaveLength(1);
-	expect(result.rounds[0]!.kept).toBe(true);
+	expect(result.rounds[0].kept).toBe(true);
 	expect(result.kept?.pull_request).toContain('improve/test-1');
 	expect(fake.prs[0]).toContain('fix round 1');
 	expect(fake.prs[0]).toContain('read: Not found: x.ts');
@@ -131,7 +131,7 @@ test('a change that trades one check for another is discarded with its branch', 
 		false,
 		true,
 	]);
-	expect(result.rounds[0]!.steps.at(-1)!.detail).toContain(
+	expect(result.rounds[0].steps.at(-1)!.detail).toContain(
 		'b/check 0',
 	);
 	expect(fake.removed).toContainEqual({
@@ -153,7 +153,7 @@ test('a proposer that changes nothing fails the gate before any eval runs', asyn
 	const fake = fake_ports([fixed], false);
 	const result = await improve(fake.ports, { ...options, rounds: 1 });
 
-	expect(result.rounds[0]!.steps).toEqual([
+	expect(result.rounds[0].steps).toEqual([
 		{
 			name: 'a change was made',
 			passed: false,

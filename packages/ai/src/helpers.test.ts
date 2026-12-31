@@ -95,7 +95,6 @@ function thrown(run: () => void): Error {
 	try {
 		run();
 	} catch (error) {
-		// SAFETY: the code under test only throws Error instances.
 		return error as Error;
 	}
 
@@ -181,7 +180,6 @@ void test('clamp at off stays off, and an unknown level becomes off', () => {
 
 	assert.equal(clamp_thinking_level(model, 'off'), 'off');
 
-	// SAFETY: a stored session can name a level this version dropped.
 	const unknown_level = 'enormous' as ModelThinkingLevel;
 
 	assert.equal(clamp_thinking_level(model, unknown_level), 'off');

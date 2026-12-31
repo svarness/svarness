@@ -66,7 +66,6 @@ function harness(consent: 'allow' | 'wait' | 'deny' = 'allow') {
 	const provider: DesktopControl = provide.mock.calls[0][1];
 	const signal = new AbortController().signal;
 
-	// SAFETY: /desktop only reads the abort signal from the command context.
 	const run = (args: string) =>
 		command.run(args, { signal } as ExtensionContext);
 

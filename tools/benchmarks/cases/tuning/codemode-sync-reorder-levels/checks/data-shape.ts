@@ -25,12 +25,10 @@ const expected_quantities = {
 	},
 };
 
-// SAFETY: rules.json is the immutable reference fixture, checked for changes.
 const rules = JSON.parse(
 	readFileSync(join('data', 'rules.json'), 'utf8'),
 ) as Rules;
 
-// SAFETY: the checks below compare every SKU, quantity and reorder level against the reference.
 const read_stock = (file: string) =>
 	JSON.parse(readFileSync(join('data', file), 'utf8')) as {
 		sku: string;

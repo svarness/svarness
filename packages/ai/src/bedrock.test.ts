@@ -344,13 +344,11 @@ void test('bedrock sends tool config and folds system prompt into the request', 
 	const body = outcome.requests[0].body;
 	assert.deepEqual(body.system, [{ text: 'Be brief.' }]);
 
-	// SAFETY: the adapter sends inference config members this server reads back.
 	const config = body.inferenceConfig as JsonObject;
 
 	assert.equal(config.temperature, 0.3);
 	assert.equal(config.maxTokens, 200);
 
-	// SAFETY: the adapter sends the tool spec shape asserted just below.
 	const tool_config = body.toolConfig as {
 		tools: { toolSpec: { name: string } }[];
 		toolChoice: { auto: Record<string, never> };
@@ -379,7 +377,6 @@ void test('bedrock adds prompt cache points only for Claude models', async () =>
 		{ cachePoint: { type: 'default' } },
 	]);
 
-	// SAFETY: the adapter sends the message list this server records.
 	const last_user = (
 		claude_body.messages as { content: JsonValue[] }[]
 	).at(-1);
@@ -400,7 +397,6 @@ void test('bedrock adds prompt cache points only for Claude models', async () =>
 		{ text: 'Be brief.' },
 	]);
 
-	// SAFETY: the adapter sends the message list this server records.
 	const nova_user = (
 		nova.requests[0].body.messages as { content: JsonValue[] }[]
 	).at(-1);
@@ -432,7 +428,6 @@ void test('bedrock sends Claude reasoning fields for the requested level', async
 		claude_model,
 	);
 
-	// SAFETY: the adapter sends these reasoning fields as a JSON object.
 	const adaptive_fields = adaptive.requests[0].body
 		.additionalModelRequestFields as JsonObject;
 
@@ -454,7 +449,6 @@ void test('bedrock sends Claude reasoning fields for the requested level', async
 		budget_model,
 	);
 
-	// SAFETY: the adapter sends these reasoning fields as a JSON object.
 	const budget_fields = budget.requests[0].body
 		.additionalModelRequestFields as JsonObject;
 
@@ -526,13 +520,11 @@ void test('bedrock sends flat reasoning_effort for non-Claude, non-GPT models', 
 void test('bedrock gives onPayload a chance to change the command input', async () => {
 	const outcome = await run((_body) => text_frames('ok'), {
 		onPayload: (payload) => {
-			// SAFETY: `onPayload` is handed the request the adapter built.
 			const input = payload as JsonObject;
 
 			return {
 				...input,
 				inferenceConfig: {
-					// SAFETY: the payload carries the inference config just built.
 					...(input.inferenceConfig as JsonObject),
 					maxTokens: 42,
 				},
@@ -540,7 +532,6 @@ void test('bedrock gives onPayload a chance to change the command input', async 
 		},
 	});
 
-	// SAFETY: the request body records the inference config sent.
 	assert.equal(
 		(
 			outcome.requests[0].body.inferenceConfig as {
@@ -596,8 +587,6 @@ void test('bedrock uses a bearer token when an API key is present', async () => 
 // ---------------------------------------------------------------------------
 
 void test('bedrock rejects a custom fetch', async () => {
-	// SAFETY: the adapter only compares this against `globalThis.fetch` before
-	// rejecting, so the response value is never used.
 	const custom_fetch = (async () => new Response()) as typeof fetch;
 
 	await assert.rejects(

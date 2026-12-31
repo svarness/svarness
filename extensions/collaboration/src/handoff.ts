@@ -14,10 +14,7 @@ function destination(config_dir: string) {
 		const sql = db.createTagStore();
 		const saved = sql.get`SELECT id FROM destination`;
 
-		if (saved) {
-			// SAFETY: this table stores only the UUID string inserted below.
-			return saved.id as string;
-		}
+		if (saved) return saved.id as string;
 
 		const id = crypto.randomUUID();
 		sql.run`INSERT INTO destination VALUES (${id})`;

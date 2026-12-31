@@ -134,10 +134,10 @@ void test(
 		]);
 
 		const [exchange] = transport.requests;
-		const body = form_body(exchange!);
+		const body = form_body(exchange);
 
 		assert.equal(
-			exchange!.headers['content-type'],
+			exchange.headers['content-type'],
 			'application/x-www-form-urlencoded',
 		);
 		assert.equal(body.client_id, 'issued-client-id');
@@ -225,7 +225,7 @@ void test(
 			'chatgpt.tokens.use.direct',
 		]);
 
-		const body = form_body(transport.requests[0]!);
+		const body = form_body(transport.requests[0]);
 
 		assert.equal(body.client_id, 'issued-client-id');
 		assert.equal(body.grant_type, 'refresh_token');
@@ -278,7 +278,7 @@ void test(
 
 		const [exchange] = transport.requests;
 
-		const exchange_body = json_body(exchange!);
+		const exchange_body = json_body(exchange);
 
 		assert.equal(exchange_body.code, 'or-code');
 		assert.ok(
@@ -456,8 +456,8 @@ void test(
 
 		const [request] = transport.requests;
 
-		assert.equal(request!.url, RADIUS_TOKEN_URL);
-		assert.deepEqual(form_body(request!), {
+		assert.equal(request.url, RADIUS_TOKEN_URL);
+		assert.deepEqual(form_body(request), {
 			grant_type: 'refresh_token',
 			client_id: 'pi-gateway',
 			refresh_token: 'radius-refresh',

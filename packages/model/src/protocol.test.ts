@@ -149,7 +149,7 @@ test('each turn replaces only the role, falling back when missing or blank', asy
 		expect(prompts[0]).toStartWith(default_role);
 		expect(prompts[1]).toContain('Project instructions here.');
 		expect(prompts[1]).toBe(
-			prompts[0]!.replace(
+			prompts[0].replace(
 				default_role,
 				'Review changes.\nBe concise.',
 			),

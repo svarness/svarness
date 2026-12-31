@@ -324,8 +324,6 @@ void test('authorize derives only the request auth each provider needs', () => {
 });
 
 void test('a non-oauth credential is rejected instead of being coerced', async () => {
-	// SAFETY: the stored credential has the wrong type on purpose; the flow must
-	// reject it at runtime instead of coercing an api_key credential.
 	await assert.rejects(
 		oauth_refresh('xai', {
 			type: 'api_key',

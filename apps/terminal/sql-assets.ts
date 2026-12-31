@@ -12,7 +12,7 @@ export function sql_assets(root: string) {
 		name: 'sql-assets',
 		enforce: 'pre',
 		transform(this: void, code, id) {
-			const path = id.split('?')[0]!;
+			const path = id.split('?')[0];
 
 			if (path.includes('node_modules') || !code.includes('.sql'))
 				return;

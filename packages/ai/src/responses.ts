@@ -1106,7 +1106,6 @@ function partial_object(text: string): JsonObject | undefined {
 	try {
 		const value: unknown = JSON.parse(closed);
 
-		// SAFETY: JSON.parse only yields JSON values, and this one is an object.
 		return is_object(value) ? (value as JsonObject) : undefined;
 	} catch {
 		return undefined;

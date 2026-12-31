@@ -59,7 +59,7 @@ test('a case saved from a turn on a dirty tree, in a workspace below the reposit
 	};
 
 	const good = await run_attempt(
-		eval_case!,
+		eval_case,
 		1,
 		scripted_source('script/write', [
 			writes(['answer.txt', 'new\n']),
@@ -69,7 +69,7 @@ test('a case saved from a turn on a dirty tree, in a workspace below the reposit
 	);
 
 	const bare = await run_attempt(
-		eval_case!,
+		eval_case,
 		1,
 		scripted_source('script/bare', [done]),
 		options,

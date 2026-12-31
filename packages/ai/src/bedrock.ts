@@ -477,8 +477,6 @@ function assistant_blocks(
 		}
 
 		if (block.type === 'toolCall') {
-			// SAFETY: sanitized tool-call arguments are a JSON object, so the
-			// document member holds them; only readonly variance differs.
 			const input = sanitize_document(
 				block.arguments,
 			) as DocumentValue;
@@ -731,8 +729,6 @@ function convert_tools(
 
 	const converted: BedrockTool.ToolSpecMember[] = tools.map(
 		(tool) => {
-			// SAFETY: tool parameters are the JSON schema the model reads, so the
-			// document member holds them unchanged; only readonly variance differs.
 			const schema = tool.parameters as DocumentValue;
 
 			const spec: ToolSpecification = {
@@ -949,8 +945,6 @@ function add_headers_middleware(
 			return next(args);
 		};
 
-	// SAFETY: the Smithy middleware signature is generic and unexported; this
-	// shape is the documented build-step contract (`next(args)` plus request).
 	client.middlewareStack.add(middleware as never, {
 		step: 'build',
 		name: 'svarness_custom_headers',
@@ -988,9 +982,7 @@ function add_response_middleware(
 			return result;
 		};
 
-	// SAFETY: the Smithy middleware signature is generic and unexported; this
-	// shape is the documented deserialize-step contract.
-	client.middlewareStack.add(middleware as never, {
+	client.middlewareStack.add(middleware, {
 		step: 'deserialize',
 		name: 'svarness_response_headers',
 	});
@@ -1368,8 +1360,6 @@ function unmodeled_error(
  * the same reference, with members read as unknown.
  */
 function wire_view<TInput extends object>(input: TInput): WireObject {
-	// SAFETY: a Converse request is a JSON object, so every member is an unknown
-	// value; TypeScript only withholds the implicit index signature.
 	return input as WireObject;
 }
 
@@ -1387,8 +1377,6 @@ async function payload_override<TInput extends object>(
 	if (replacement === undefined || !is_object(replacement))
 		return command_input;
 
-	// SAFETY: `onPayload` is handed this request and may only replace it with a
-	// Converse request of the same shape; its wire type cannot state that.
 	return replacement as TInput;
 }
 

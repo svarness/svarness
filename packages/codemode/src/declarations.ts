@@ -165,8 +165,6 @@ export function resolve_schema_ref(
 
 		if (typeof node !== 'object' || node === null) return undefined;
 
-		// SAFETY: a JSON Schema is a JSON object, so a pointer segment names one
-		// of its own keys.
 		node = (node as Record<string, unknown>)[key];
 	}
 

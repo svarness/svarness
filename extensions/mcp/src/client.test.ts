@@ -122,7 +122,7 @@ test('a change during a refresh causes a fresh list, not a stale publication', a
 	const client = new McpConnection({
 		...info,
 		transport: () => server,
-		on_catalog: ({ tools }) => published.push(tools[0]!.name),
+		on_catalog: ({ tools }) => published.push(tools[0].name),
 	});
 
 	try {

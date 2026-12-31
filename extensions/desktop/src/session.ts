@@ -5,7 +5,6 @@ import { createInterface } from 'node:readline';
 import type { ExtensionJson, ExtensionJsonObject } from 'svarness';
 
 function supports_linux_binary() {
-	// SAFETY: Node reports glibcVersionRuntime in the diagnostic header on glibc builds.
 	const { header } = process.report.getReport() as {
 		header: { glibcVersionRuntime?: string };
 	};

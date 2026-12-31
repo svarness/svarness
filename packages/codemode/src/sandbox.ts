@@ -141,7 +141,6 @@ function output_bytes(value: unknown, output: readonly Output[]) {
 function is_output(item: unknown): item is Output {
 	if (!item || typeof item !== 'object') return false;
 
-	// SAFETY: the check above rules out null and every non-object message.
 	const output = item as Output;
 
 	if (output.type === 'text') return typeof output.text === 'string';
@@ -156,7 +155,6 @@ function is_output(item: unknown): item is Output {
 function is_outcome(value: unknown): value is Outcome {
 	if (!value || typeof value !== 'object') return false;
 
-	// SAFETY: the check above rules out null and every non-object message.
 	const outcome = value as Outcome;
 
 	if (outcome.ok === true) {
@@ -732,8 +730,6 @@ export class Sandbox {
 
 			run.startedAt = performance.now();
 
-			// SAFETY: the interrupt array is a view over a SharedArrayBuffer, so
-			// the worker's Atomics reads see the host's stores in shared memory.
 			const message: Start = {
 				type: 'start',
 				run: run.id,

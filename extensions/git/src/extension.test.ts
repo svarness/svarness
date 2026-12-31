@@ -93,7 +93,6 @@ function harness(repo: string, width = 120, height = 40) {
 		close: () => resolve_view?.(),
 	};
 
-	// SAFETY: Git only needs registration, the workspace, the view and these process helpers.
 	const api = {
 		interactive: true,
 		cwd: repo,
@@ -120,7 +119,6 @@ function harness(repo: string, width = 120, height = 40) {
 
 	register(api);
 
-	// SAFETY: The command only opens a view; the tool also needs its signal.
 	const ctx = {
 		signal: view_context.signal,
 		ui: {

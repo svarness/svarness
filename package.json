@@ -34,7 +34,6 @@
 	},
 	"devDependencies": {
 		"@changesets/cli": "catalog:",
-		"@oxlint/plugins": "catalog:",
 		"@resvg/resvg-js": "catalog:",
 		"@svarness/core": "workspace:*",
 		"@svarness/eval": "workspace:*",

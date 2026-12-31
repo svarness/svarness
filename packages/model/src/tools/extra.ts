@@ -60,8 +60,6 @@ function checked_data(
 				type: 'toolCall',
 				id: tool.name,
 				name: tool.name,
-				// SAFETY: the schema decides what is valid; the call only
-				// carries the value, which may be any JSON.
 				arguments: data as JsonObject,
 			},
 		);

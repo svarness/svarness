@@ -92,7 +92,7 @@ export async function improve_command(args: string[], help: string) {
 		live_ports({
 			repo: repo_root,
 			store,
-			proposer: proposer!,
+			proposer: proposer,
 			eval_run_id: crypto.randomUUID(),
 			base: values.base,
 			log: (line) => console.error(line),

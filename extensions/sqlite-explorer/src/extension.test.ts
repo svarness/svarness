@@ -85,7 +85,6 @@ test('open_sqlite shows a database picker without running SQL and table clicks r
 		let view!: ExtensionView;
 		let command_name: string | undefined;
 
-		// SAFETY: Registration and opening the picker only use these hooks and the workspace.
 		register({
 			interactive: true,
 			cwd: temp.folder,

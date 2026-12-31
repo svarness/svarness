@@ -212,8 +212,6 @@ export function read_activity(message: ChatMessage, index: number) {
 
 	if (!activity || !('result' in activity)) return activity;
 
-	// SAFETY: protocol.ts records the index of the matching tool result
-	// in the same round. History keeps its content blocks in order.
 	const result = message.tool_context?.messages[activity.result] as
 		| { content: ResultBlock[] }
 		| undefined;

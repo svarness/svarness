@@ -104,7 +104,7 @@ function task_request(
 	}
 
 	try {
-		const { id }: { id: string } = validate_tool_arguments(
+		const { id } = validate_tool_arguments<{ id: string }>(
 			tool,
 			call,
 		);

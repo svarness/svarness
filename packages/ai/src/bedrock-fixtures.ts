@@ -76,8 +76,6 @@ export async function with_server(
 	});
 
 	server.on('stream', (stream, headers) => {
-		// SAFETY: the server's `stream` event hands out a ServerHttp2Stream, while
-		// the listener parameter is typed as its base `Http2Stream`.
 		const request_stream = stream as http2.ServerHttp2Stream;
 		const respond = request_stream.respond.bind(request_stream);
 		let text = '';
@@ -88,14 +86,12 @@ export async function with_server(
 			let body: JsonObject = {};
 
 			if (text !== '') {
-				// SAFETY: this server wrote the request body as JSON.
 				body = JSON.parse(text) as JsonObject;
 			}
 
 			requests.push({
 				path: String(headers[':path']),
-				// SAFETY: http2 request headers are exactly this incoming bag.
-				headers: headers as CapturedRequest['headers'],
+				headers: headers,
 				body,
 			});
 			respond({

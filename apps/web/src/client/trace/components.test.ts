@@ -46,7 +46,7 @@ function timeline(
 
 	return html(TraceTimeline, {
 		view,
-		prompt: view.prompts[0]!,
+		prompt: view.prompts[0],
 		session,
 		selected,
 	});

@@ -151,7 +151,7 @@ test.each(['caller', 'session'])(
 		const started = Promise.withResolvers<AbortSignal>();
 		const finish = Promise.withResolvers<typeof result>();
 		classify.mockImplementationOnce((_model, _context, options) => {
-			started.resolve(options!.signal!);
+			started.resolve(options.signal!);
 
 			return finish.promise;
 		});

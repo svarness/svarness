@@ -240,7 +240,6 @@ export function make_stream(
 		else
 			stream.push({
 				type: 'done',
-				// SAFETY: without_pending converts pending to error; aborts and errors use the branch above.
 				reason: settled.stopReason as Extract<
 					StopReason,
 					'stop' | 'length' | 'toolUse' | 'deferred'

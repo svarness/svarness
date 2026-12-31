@@ -25,7 +25,6 @@ vi.mock(import('opentui-svelte'), async (original) => {
 	const real = await original();
 	const { show_selection } = await import('./selection.ts');
 
-	// SAFETY: the wrapper passes its arguments and result through.
 	return {
 		...real,
 		testRender: async (...args: Parameters<typeof real.testRender>) =>

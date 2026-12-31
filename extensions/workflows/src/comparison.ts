@@ -30,10 +30,7 @@ type Comparison = {
 	) => Fixture | Promise<Fixture>;
 };
 
-// SAFETY: CaseName is keyof the cases literal, which has only string keys.
 const workloads = Object.keys(cases) as CaseName[];
-
-// SAFETY: Pattern is keyof the patterns literal, which has only string keys.
 const setups = Object.keys(patterns) as Pattern[];
 
 function attempt_count(attempts: number) {

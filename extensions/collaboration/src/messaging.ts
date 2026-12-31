@@ -64,8 +64,6 @@ export function room_messaging(
 	return {
 		// Hosts predating classification still support full listening turns.
 		classify: session.classify?.bind(session),
-		// SAFETY: the collaboration key selects the host's channel snapshot.
-		// open_store checks its format before importing it.
 		handoff: (destination) =>
 			session.legacy('collaboration', destination) as RoomSnapshot,
 		redact: (text) => session.redact(text),

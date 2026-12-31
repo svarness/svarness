@@ -223,7 +223,7 @@ void test('a conversation becomes input items and a developer instruction', asyn
 	};
 
 	const { requests } = await run(context, text_frame(['ok']));
-	const body = requests[0]!.body;
+	const body = requests[0].body;
 
 	assert.equal(body.model, 'gpt-5.2');
 	assert.equal(body.stream, true);
@@ -254,7 +254,7 @@ void test('a model without reasoning takes a system instruction and no reasoning
 		reasoning: 'high',
 	});
 
-	const body = requests[0]!.body;
+	const body = requests[0].body;
 
 	assert.deepEqual(body.input, [
 		{ role: 'user', content: [{ type: 'input_text', text: 'hi' }] },
@@ -282,7 +282,7 @@ void test('an image on a text-only model becomes a placeholder', async () => {
 		model,
 	});
 
-	assert.deepEqual(requests[0]!.body.input, [
+	assert.deepEqual(requests[0].body.input, [
 		{
 			role: 'user',
 			content: [
@@ -300,17 +300,17 @@ void test('a session id becomes the prompt cache key, with retention for the lon
 		sessionId: 'session-1',
 	});
 
-	assert.equal(short.requests[0]!.body.prompt_cache_key, 'session-1');
+	assert.equal(short.requests[0].body.prompt_cache_key, 'session-1');
 	assert.equal(
-		'prompt_cache_retention' in short.requests[0]!.body,
+		'prompt_cache_retention' in short.requests[0].body,
 		false,
 	);
 	assert.equal(
-		short.requests[0]!.headers.get('session-id'),
+		short.requests[0].headers.get('session-id'),
 		'session-1',
 	);
 	assert.equal(
-		short.requests[0]!.headers.get('x-client-request-id'),
+		short.requests[0].headers.get('x-client-request-id'),
 		'session-1',
 	);
 
@@ -319,15 +319,15 @@ void test('a session id becomes the prompt cache key, with retention for the lon
 		cacheRetention: 'long',
 	});
 
-	assert.equal(long.requests[0]!.body.prompt_cache_retention, '24h');
+	assert.equal(long.requests[0].body.prompt_cache_retention, '24h');
 
 	const none = await run(user('hi'), text_frame(['ok']), {
 		sessionId: 'session-1',
 		cacheRetention: 'none',
 	});
 
-	assert.equal('prompt_cache_key' in none.requests[0]!.body, false);
-	assert.equal(none.requests[0]!.headers.get('session-id'), null);
+	assert.equal('prompt_cache_key' in none.requests[0].body, false);
+	assert.equal(none.requests[0].headers.get('session-id'), null);
 });
 
 void test('the environment can ask for the long cache tier', async () => {
@@ -336,7 +336,7 @@ void test('the environment can ask for the long cache tier', async () => {
 		env: { PI_CACHE_RETENTION: 'long' },
 	});
 
-	assert.equal(requests[0]!.body.prompt_cache_retention, '24h');
+	assert.equal(requests[0].body.prompt_cache_retention, '24h');
 });
 
 void test('an explicit-cache host gets cache options instead of a retention field', async () => {
@@ -354,11 +354,11 @@ void test('an explicit-cache host gets cache options instead of a retention fiel
 		cacheRetention: 'long',
 	});
 
-	assert.deepEqual(long.requests[0]!.body.prompt_cache_options, {
+	assert.deepEqual(long.requests[0].body.prompt_cache_options, {
 		ttl: '30m',
 	});
 	assert.equal(
-		'prompt_cache_retention' in long.requests[0]!.body,
+		'prompt_cache_retention' in long.requests[0].body,
 		false,
 	);
 
@@ -367,7 +367,7 @@ void test('an explicit-cache host gets cache options instead of a retention fiel
 		cacheRetention: 'none',
 	});
 
-	assert.deepEqual(explicit.requests[0]!.body.prompt_cache_options, {
+	assert.deepEqual(explicit.requests[0].body.prompt_cache_options, {
 		mode: 'explicit',
 	});
 });
@@ -380,13 +380,10 @@ void test('a long session id is cut to 64 characters', async () => {
 	});
 
 	assert.equal(
-		wire_text(requests[0]!.body.prompt_cache_key)?.length,
+		wire_text(requests[0].body.prompt_cache_key)?.length,
 		64,
 	);
-	assert.equal(
-		requests[0]!.headers.get('session-id'),
-		'x'.repeat(64),
-	);
+	assert.equal(requests[0].headers.get('session-id'), 'x'.repeat(64));
 });
 
 void test('tools are function items and carry strict only where the route takes it', async () => {
@@ -397,7 +394,7 @@ void test('tools are function items and carry strict only where the route takes 
 	};
 
 	const strict = await run(context, text_frame(['ok']));
-	assert.deepEqual(strict.requests[0]!.body.tools, [
+	assert.deepEqual(strict.requests[0].body.tools, [
 		{
 			type: 'function',
 			name: 'lookup',
@@ -412,8 +409,7 @@ void test('tools are function items and carry strict only where the route takes 
 	});
 
 	assert.equal(
-		'strict' in
-			wire_list(lenient.requests[0]!.body.tools, 'tools')[0]!,
+		'strict' in wire_list(lenient.requests[0].body.tools, 'tools')[0],
 		false,
 	);
 });
@@ -445,24 +441,24 @@ void test('preserves dictionary keys for preferred and required strict tools', a
 		text_frame(['ok']),
 	);
 
-	const tools = wire_list(requests[0]!.body.tools, 'tools');
+	const tools = wire_list(requests[0].body.tools, 'tools');
 	assert.deepEqual(
 		tools.map((tool) => tool.strict),
 		[false, true, true],
 	);
-	assert.deepEqual(tools[0]!.parameters, parameters);
-	assert.deepEqual(tools[1]!.parameters, parameters);
+	assert.deepEqual(tools[0].parameters, parameters);
+	assert.deepEqual(tools[1].parameters, parameters);
 });
 
 void test('tool choice is sent only when asked for', async () => {
 	const implicit = await run(user('hi'), text_frame(['ok']));
-	assert.equal('tool_choice' in implicit.requests[0]!.body, false);
+	assert.equal('tool_choice' in implicit.requests[0].body, false);
 
 	const explicit = await run(user('hi'), text_frame(['ok']), {
 		toolChoice: 'none',
 	});
 
-	assert.equal(explicit.requests[0]!.body.tool_choice, 'none');
+	assert.equal(explicit.requests[0].body.tool_choice, 'none');
 });
 
 void test('a thinking level maps to reasoning effort with the summary and encrypted reasoning', async () => {
@@ -470,7 +466,7 @@ void test('a thinking level maps to reasoning effort with the summary and encryp
 		reasoning: 'high',
 	});
 
-	const body = requests[0]!.body;
+	const body = requests[0].body;
 
 	assert.deepEqual(body.reasoning, {
 		effort: 'high',
@@ -496,7 +492,7 @@ void test('a level the model does not offer is clamped before mapping', async ()
 		reasoning: 'xhigh',
 	});
 
-	assert.deepEqual(requests[0]!.body.reasoning, {
+	assert.deepEqual(requests[0].body.reasoning, {
 		effort: 'low',
 		summary: 'auto',
 	});
@@ -506,7 +502,7 @@ void test('a level the model does not offer is clamped before mapping', async ()
 		reasoning: 'low',
 	});
 
-	assert.deepEqual(mapped.requests[0]!.body.reasoning, {
+	assert.deepEqual(mapped.requests[0].body.reasoning, {
 		effort: 'low',
 		summary: 'auto',
 	});
@@ -514,7 +510,7 @@ void test('a level the model does not offer is clamped before mapping', async ()
 
 void test('no requested level sends the off mapping, and a null off mapping sends nothing', async () => {
 	const off = await run(user('hi'), text_frame(['ok']));
-	assert.deepEqual(off.requests[0]!.body.reasoning, {
+	assert.deepEqual(off.requests[0].body.reasoning, {
 		effort: 'none',
 	});
 
@@ -527,7 +523,7 @@ void test('no requested level sends the off mapping, and a null off mapping send
 		model: always,
 	});
 
-	assert.equal('reasoning' in nothing.requests[0]!.body, false);
+	assert.equal('reasoning' in nothing.requests[0].body, false);
 });
 
 void test('an output limit is raised to the API minimum and sampling parameters land last', async () => {
@@ -537,7 +533,7 @@ void test('an output limit is raised to the API minimum and sampling parameters 
 		samplingParams: { top_p: 0.9, store: true },
 	});
 
-	const body = requests[0]!.body;
+	const body = requests[0].body;
 
 	assert.equal(body.max_output_tokens, 16);
 	assert.equal(body.temperature, 0.2);
@@ -553,7 +549,7 @@ void test('a Sign in with ChatGPT request carries no output limit', async () => 
 		apiKey: 'chatgpt-access-token',
 	});
 
-	assert.equal(requests[0]!.body.max_output_tokens, undefined);
+	assert.equal(requests[0].body.max_output_tokens, undefined);
 });
 
 void test('an API key request carries the output limit it is given', async () => {
@@ -562,7 +558,7 @@ void test('an API key request carries the output limit it is given', async () =>
 		apiKey: 'sk-test',
 	});
 
-	assert.equal(requests[0]!.body.max_output_tokens, 4096);
+	assert.equal(requests[0].body.max_output_tokens, 4096);
 });
 
 void test('assistant history replays reasoning, message ids and tool calls', async () => {
@@ -627,7 +623,7 @@ void test('assistant history replays reasoning, message ids and tool calls', asy
 	};
 
 	const { requests } = await run(context, text_frame(['ok']));
-	const input = wire_list(requests[0]!.body.input, 'input');
+	const input = wire_list(requests[0].body.input, 'input');
 
 	assert.deepEqual(input[1], {
 		type: 'reasoning',
@@ -715,12 +711,12 @@ void test('history from another model drops the item id and encrypted reasoning'
 	};
 
 	const { requests } = await run(context, text_frame(['ok']));
-	const input = wire_list(requests[0]!.body.input, 'input');
+	const input = wire_list(requests[0].body.input, 'input');
 
 	assert.equal(input.length, 3);
-	assert.equal(input[1]!.type, 'function_call');
-	assert.equal('id' in input[1]!, false);
-	assert.equal(input[2]!.call_id, 'call_b');
+	assert.equal(input[1].type, 'function_call');
+	assert.equal('id' in input[1], false);
+	assert.equal(input[2].call_id, 'call_b');
 });
 
 void test('tool output keeps images only for a model that reads them', async () => {
@@ -748,7 +744,7 @@ void test('tool output keeps images only for a model that reads them', async () 
 	const with_images = await run(context, text_frame(['ok']));
 
 	const with_images_input = wire_list(
-		with_images.requests[0]!.body.input,
+		with_images.requests[0].body.input,
 		'input',
 	);
 
@@ -766,7 +762,7 @@ void test('tool output keeps images only for a model that reads them', async () 
 	});
 
 	const text_only_input = wire_list(
-		text_only.requests[0]!.body.input,
+		text_only.requests[0].body.input,
 		'input',
 	);
 
@@ -1164,15 +1160,15 @@ void test('the OpenAI route sends a bearer token and appends the endpoint path',
 	const { requests } = await run(user('hi'), text_frame(['ok']));
 
 	assert.equal(
-		requests[0]!.url,
+		requests[0].url,
 		'https://api.openai.com/v1/responses',
 	);
 	assert.equal(
-		requests[0]!.headers.get('authorization'),
+		requests[0].headers.get('authorization'),
 		'Bearer sk-test',
 	);
 	assert.equal(
-		requests[0]!.headers.get('content-type'),
+		requests[0].headers.get('content-type'),
 		'application/json',
 	);
 });
@@ -1184,7 +1180,7 @@ void test('a supplied authorization header stands in for the API key', async () 
 	});
 
 	assert.equal(
-		requests[0]!.headers.get('authorization'),
+		requests[0].headers.get('authorization'),
 		'Bearer from-host',
 	);
 });
@@ -1208,7 +1204,7 @@ void test('the Azure route sends api-key, the v1 path and the deployment name', 
 		env,
 	});
 
-	const request = requests[0]!;
+	const request = requests[0];
 
 	assert.equal(
 		request.url,
@@ -1232,10 +1228,10 @@ void test('the Azure route names a resource and honours an api version', async (
 	});
 
 	assert.equal(
-		requests[0]!.url,
+		requests[0].url,
 		'https://contoso.openai.azure.com/openai/v1/responses?api-version=2025-04-01-preview',
 	);
-	assert.equal(requests[0]!.body.model, 'gpt-5.2');
+	assert.equal(requests[0].body.model, 'gpt-5.2');
 });
 
 void test('Azure reasoning withheld until the terminal response is backfilled', async () => {
@@ -1283,7 +1279,7 @@ void test('the Codex route sends its own endpoint, token, account and stream fla
 		sessionId: 'session-9',
 	});
 
-	const request = requests[0]!;
+	const request = requests[0];
 
 	assert.equal(
 		request.url,
@@ -1360,7 +1356,7 @@ void test('Codex declares strict tools once, with nullable placeholders for opti
 		},
 	);
 
-	const body = requests[0]!.body;
+	const body = requests[0].body;
 	assert.equal(body.tools, undefined);
 	assert.ok(Array.isArray(body.input));
 
@@ -1454,8 +1450,6 @@ function loopback(
 		});
 
 		server.listen(0, '127.0.0.1', () => {
-			// SAFETY: the listener is bound to an IPv4 port, so `address()`
-			// returns a socket address rather than a pipe path.
 			const address = server.address() as AddressInfo;
 			resolve({
 				url: `http://127.0.0.1:${address.port}`,
@@ -1592,9 +1586,9 @@ void test('tools declared mid-conversation become additional_tools items where t
 		model,
 	});
 
-	const input = wire_list(requests[0]!.body.input, 'input');
+	const input = wire_list(requests[0].body.input, 'input');
 
-	assert.equal(input[2]!.role, 'developer');
+	assert.equal(input[2].role, 'developer');
 	assert.equal(input[3]?.type, 'additional_tools');
 	assert.deepEqual(
 		wire_list(input[3]?.tools, 'additional tools').map(
@@ -1626,7 +1620,7 @@ void test('a host without additional_tools keeps the top-level tool list only', 
 	};
 
 	const { requests } = await run(context, text_frame(['ok']));
-	const input = wire_list(requests[0]!.body.input, 'input');
+	const input = wire_list(requests[0].body.input, 'input');
 
 	assert.equal(
 		input.some((item) => item.type === 'additional_tools'),
@@ -1666,7 +1660,7 @@ void test('a removed tool is announced where the host takes additional_tools', a
 		model,
 	});
 
-	const input = wire_list(requests[0]!.body.input, 'input');
+	const input = wire_list(requests[0].body.input, 'input');
 
 	assert.equal(input.length, 3);
 	assert.match(
@@ -1694,9 +1688,9 @@ void test('a text block replays with the same message id', async () => {
 	const second = await run(context, text_frame(['again']));
 
 	const replayed = wire_list(
-		second.requests[0]!.body.input,
+		second.requests[0].body.input,
 		'input',
-	)[1]!;
+	)[1];
 
 	assert.equal(replayed.id, 'msg_1');
 	assert.equal(replayed.type, 'message');

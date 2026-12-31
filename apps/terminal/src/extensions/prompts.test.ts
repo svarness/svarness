@@ -132,7 +132,6 @@ test('a live picker cannot choose a removed row and clicks return the current ro
 	const { spec, update } = live_picker();
 	const result = prompts.panel(spec);
 	await frame('› Alpha');
-	// SAFETY: simulate a JavaScript extension publishing a row without an ID.
 	update([{ label: 'Broken', detail: '' } as ExtensionFeedRow]);
 	await frame('Invalid feed data');
 	keys.pressEnter();
@@ -232,7 +231,6 @@ test('invalid or mutated panel data cannot break the picker or unmask a field', 
 	const { prompts, frame, keys } = await screen(64);
 	const broken = { kind: 'pick', title: 'Broken' } as const;
 
-	// SAFETY: simulate a JS extension omitting options; prompt_user validates before opening the panel.
 	await expect(
 		prompts.panel(broken as ExtensionPrompt),
 	).rejects.toThrow('Invalid extension panel');

@@ -235,15 +235,17 @@ export function wrap_pieces(
 
 	for (let rest of words) {
 		while (wide(rest) > width) {
-			let take = 0;
+			let lo = 1;
+			let hi = rest.length;
 
-			while (
-				take < rest.length &&
-				wide(rest.slice(0, take + 1)) <= width
-			)
-				take++;
+			while (lo < hi) {
+				const mid = (lo + hi + 1) >> 1;
 
-			take ||= 1;
+				if (wide(rest.slice(0, mid)) <= width) lo = mid;
+				else hi = mid - 1;
+			}
+
+			const take = wide(rest.slice(0, lo)) <= width ? lo : 1;
 
 			if (line.length) flush();
 			lines.push(rest.slice(0, take));

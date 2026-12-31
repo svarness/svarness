@@ -75,7 +75,6 @@ test('structured history preserves view positions, masks snapshots and leaves th
 
 	const record = {
 		name: 'secret',
-		template: '<Text>secret {data.label}</Text>',
 		data: { label: 'secret' },
 		script: 'private script',
 	};
@@ -86,15 +85,14 @@ test('structured history preserves view positions, masks snapshots and leaves th
 			role: 'assistant',
 			text: [
 				quoted,
-				'_View "secret" (template + data recorded)_',
+				'_View "secret" (data recorded)_',
 				'secret text',
-				'_View "Missing" (template + data recorded)_',
+				'_View "Missing" (data recorded)_',
 			].join('\n\n'),
 			views: [
 				record,
 				{
 					name: 'Missing',
-					template: '',
 					data: null,
 					error: 'secret error',
 				},
@@ -127,14 +125,12 @@ test('structured history preserves view positions, masks snapshots and leaves th
 		{
 			type: 'view',
 			name: 'masked',
-			template: '<Text>masked {data.label}</Text>',
 			data: { label: 'masked' },
 		},
 		{ type: 'markdown', content: 'masked text' },
 		{
 			type: 'view',
 			name: 'Missing',
-			template: '',
 			data: null,
 			error: 'masked error',
 		},

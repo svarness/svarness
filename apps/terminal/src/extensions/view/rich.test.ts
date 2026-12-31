@@ -1,6 +1,9 @@
 import { conversation_scope } from '@svarness/app/agent/host.svelte';
 import { Conversation } from '@svarness/core';
-import { max_view_data_bytes } from '@svarness/domain';
+import {
+	max_view_data_bytes,
+	type JsonValue,
+} from '@svarness/domain';
 import type { ViewContext } from '@svarness/domain/harness-api';
 import { RGBA } from 'opentui-svelte/core';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
@@ -8,14 +11,29 @@ import { render_app } from '../../test/app.ts';
 import { render_extension } from '../../test/extensions.ts';
 import { offline_extensions } from '../index.ts';
 
-const pixels =
-	'<Text pre>{#each data as p}<Span fg={p.sky} bg={p.lake}>▀</Span>{/each}</Text>';
-
 test.each([38, 108])(
 	'a child reply renders in order with both pixel colours at %i columns without replaying the script',
 	async (width) => {
 		const palette = { sky: '#ff973e', lake: '#014ab8' };
-		const run = vi.fn(async () => [palette, palette]);
+
+		const run = vi.fn(async () => ({
+			type: 'text',
+			pre: true,
+			children: [
+				{
+					type: 'span',
+					fg: palette.sky,
+					bg: palette.lake,
+					text: '▀',
+				},
+				{
+					type: 'span',
+					fg: palette.sky,
+					bg: palette.lake,
+					text: '▀',
+				},
+			],
+		}));
 
 		const scope = conversation_scope({
 			parent: {
@@ -23,11 +41,7 @@ test.each([38, 108])(
 				model: {
 					async reply({ views, on_event }) {
 						on_event({ type: 'text', delta: 'Before sunset' });
-						await views!.create(
-							'Lake',
-							pixels,
-							'return private_source',
-						);
+						await views!.create('Lake', 'return private_source');
 						on_event({ type: 'text', delta: 'After sunset' });
 					},
 				},
@@ -42,7 +56,7 @@ test.each([38, 108])(
 		onTestFinished(() => child.dispose());
 		await child.run();
 		const { text, parts } = child.report;
-		expect(text).toContain('template + data recorded');
+		expect(text).toContain('data recorded');
 		expect(parts).toEqual(child.transcript.at(-1)?.parts);
 		expect(parts).toHaveLength(3);
 		expect(JSON.stringify(parts)).not.toContain('private_source');
@@ -62,7 +76,7 @@ test.each([38, 108])(
 
 		const frame = await ui.waitForFrame((s) => s.includes('▀▀'));
 		expect(frame).toMatch(/Before sunset.*Lake.*▀▀.*After sunset/s);
-		expect(frame).not.toContain('template + data recorded');
+		expect(frame).not.toContain('data recorded');
 
 		const pixel = ui
 			.captureSpans()
@@ -81,15 +95,14 @@ test.each([38, 108])(
 	},
 );
 
-test('extension templates use chat validation and bad records do not break the surrounding view', async () => {
+test('extension views use chat validation and bad records do not break the surrounding view', async () => {
 	const extensions = offline_extensions();
 
 	const { frame, keys } = await render_extension(extensions, 84);
 
 	const { view } = extensions.user.context(undefined, 'test').ui;
 	let context!: ViewContext;
-	let template = '<Text>{globalThis}</Text>';
-	let data = 'Recovered';
+	let data: JsonValue = { type: 'script', text: 'bad' };
 
 	const done = view!({
 		title: 'Preview',
@@ -99,21 +112,20 @@ test('extension templates use chat validation and bad records do not break the s
 		render: () => ({
 			type: 'column',
 			children: [
-				{ type: 'view', name: 'Example', template, data },
+				{ type: 'view', name: 'Example', data },
 				{ type: 'button', label: 'Close', on_press: context.close },
 			],
 		}),
 	});
 
-	expect(await frame('Invalid view template')).toContain('› Close');
-	template = '<Text>{data}</Text>';
-	data = 'x'.repeat(max_view_data_bytes);
+	expect(await frame('unsupported node type')).toContain('› Close');
+	data = { type: 'text', text: 'x'.repeat(max_view_data_bytes) };
 	context.refresh();
 	await frame('View data is');
-	data = 'Recovered';
+	data = { type: 'text', text: 'Recovered' };
 	context.refresh();
 	await frame('Recovered');
-	data = 'Updated';
+	data = { type: 'text', text: 'Updated' };
 	context.refresh();
 	expect(await frame('Updated')).not.toContain('Recovered');
 	keys.pressEnter();

@@ -65,7 +65,7 @@ test('replay leaves out notes its tool calls repeat, but keeps later news and un
 		text: `${saved}\n\nStopping here.\n\n::command(index=1)`,
 		commands: [run, { ...run, command: 'pwd', status: 'stopped' }],
 		changes: [change, { ...change, path: 'y', status: 'reverted' }],
-		views: [{ name: 'example', template: 'test', data: null }],
+		views: [{ name: 'example', data: null }],
 		widgets: [
 			{
 				id: 1,

@@ -1,9 +1,9 @@
-import type { ViewData } from '@svarness/views';
+import type { JsonValue } from '@svarness/domain';
 
 export class ShownData {
-	data = $state<ViewData>(null);
+	data = $state<JsonValue>(null);
 
-	constructor(data: ViewData) {
+	constructor(data: JsonValue) {
 		this.data = data;
 	}
 }

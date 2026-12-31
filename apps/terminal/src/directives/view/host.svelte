@@ -1,6 +1,10 @@
 <script lang="ts">
 	import { error_text, view_data } from '@svarness/core';
-	import type { ViewRecord } from '@svarness/domain';
+	import {
+		prepare_view,
+		view_name_problem,
+		type ViewRecord,
+	} from '@svarness/domain';
 	import {
 		view_not_available_text,
 		type CodeColors,
@@ -10,8 +14,7 @@
 		reply_parts,
 		set_block_theme,
 	} from '@svarness/ui';
-	import { view_name_problem } from '@svarness/views';
-	import { load_view } from '../../views.ts';
+	import ViewRender from '@svarness/ui/view-render.svelte';
 
 	let props: { theme: CodeColors } & (
 		| { index: number }
@@ -46,18 +49,14 @@
 			: parts?.view(props.index),
 	);
 
-	const data = $derived(
-		view &&
-			('record' in props ? view.data : $state.snapshot(view.data)),
-	);
+	const prepared = $derived.by(() => {
+		if (!view || view.error) return undefined;
 
-	const template = $derived(
-		view && !view.error ? view.template : undefined,
-	);
+		const raw =
+			'record' in props ? view.data : $state.snapshot(view.data);
 
-	const loading = $derived(
-		template !== undefined ? load_view(template) : undefined,
-	);
+		return prepare_view(raw);
+	});
 
 	const one_line = (error: unknown) =>
 		error_text(error).split('\n')[0].slice(0, 200);
@@ -72,26 +71,24 @@
 {/snippet}
 
 {#if view}
-	{#if view.error || !loading}
+	{#if view.error || !prepared}
 		{@render warning(view.error ?? view_not_available_text)}
+	{:else if !prepared.ok}
+		{@render warning(prepared.errors[0] ?? view_not_available_text)}
 	{:else}
-		{#await loading then View}
-			<svelte:boundary>
-				<Box
-					flexShrink={0}
-					border={['left']}
-					borderColor={theme.border}
-					paddingX={1}
-				>
-					<Text fg={theme.muted} content={view.name} />
-					<View {data} />
-				</Box>
-				{#snippet failed(error)}
-					{@render warning(one_line(error))}
-				{/snippet}
-			</svelte:boundary>
-		{:catch error}
-			{@render warning(one_line(error))}
-		{/await}
+		<svelte:boundary>
+			<Box
+				flexShrink={0}
+				border={['left']}
+				borderColor={theme.border}
+				paddingX={1}
+			>
+				<Text fg={theme.muted} content={view.name} />
+				<ViewRender node={prepared.node} cut={prepared.cut} />
+			</Box>
+			{#snippet failed(error)}
+				{@render warning(one_line(error))}
+			{/snippet}
+		</svelte:boundary>
 	{/if}
 {/if}

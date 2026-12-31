@@ -136,8 +136,7 @@ test('sharing picks one saved view even when titles repeat and never follows a r
 	const view = {
 		type: 'view',
 		name: 'Ticket',
-		template: '<Text>{data}</Text>',
-		data: 'A7',
+		data: { type: 'text', text: 'A7' },
 	} as const;
 
 	const share = () =>

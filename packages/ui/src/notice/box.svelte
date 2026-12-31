@@ -1,17 +1,24 @@
 <script lang="ts">
 	import {
+		chart_bars,
+		split_list_row,
+		validate,
+	} from '@svarness/directives';
+	import {
 		notice_parts,
 		plain_notice,
 		themed_log,
 		type CodeColors,
 		type NoticeContent,
+		type NoticeDirective,
 	} from '@svarness/presentation';
+	import ActivityRow from '../activity-row.svelte';
 	import { notice_column, set_bar_column } from '../bar-labels.ts';
-	import Directive from '../directives/directive.svelte';
-	import { get_primitives } from '../primitives.ts';
+	import { Callout, Chart, Progress } from '../blocks.ts';
+	import Usage from '../directives/usage.svelte';
+	import { get_primitives, set_block_theme } from '../primitives.ts';
 	import Report from '../report.svelte';
 	import StyledText from '../styled-text.svelte';
-	import { notice_node } from './node.ts';
 
 	let {
 		notice,
@@ -39,8 +46,55 @@
 		notice_column(lines, room() - 3, text_width),
 	);
 
+	set_block_theme(() => theme);
 	set_bar_column(() => column);
+
+	function notice_body(body: NoticeDirective['body']) {
+		return Array.isArray(body) ? body.join('\n') : (body ?? '');
+	}
+
+	function notice_chart_rows(body: NoticeDirective['body']) {
+		const items = Array.isArray(body)
+			? body
+			: body
+				? body.split('\n')
+				: [];
+
+		return items.map((line) => split_list_row(line.trim()));
+	}
 </script>
+
+{#snippet notice_directive(item: NoticeDirective)}
+	{const checked = $derived(validate(item.directive, item.args))}
+	{#if checked.ok}
+		{const args = $derived(checked.args)}
+		{#if item.directive === 'progress'}
+			<Progress {...args} />
+		{:else if item.directive === 'chart'}
+			<Chart
+				{...args}
+				parsed={chart_bars(notice_chart_rows(item.body), false)}
+			/>
+		{:else if item.directive === 'details'}
+			<ActivityRow
+				item="details"
+				summary={String(args.summary)}
+				{theme}
+			>
+				<Text
+					fg={theme.text}
+					pre
+					wrap
+					content={notice_body(item.body)}
+				/>
+			</ActivityRow>
+		{:else if item.directive === 'callout'}
+			<Callout {...args} text={notice_body(item.body)} />
+		{:else if item.directive === 'usage'}
+			<Usage {args} {theme} />
+		{/if}
+	{/if}
+{/snippet}
 
 {#snippet body()}
 	{#each lines as parts, l (l)}
@@ -74,10 +128,7 @@
 				{/each}
 			</Text>
 		{:else}
-			{const node = $derived(notice_node(parts))}
-			{#if node}
-				{#key node}<Directive {node} {theme} />{/key}
-			{/if}
+			{@render notice_directive(parts)}
 		{/if}
 	{/each}
 {/snippet}

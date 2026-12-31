@@ -1,73 +1,31 @@
-const max_cells = 4_000_000;
+import { diffArrays } from 'diff';
 
 type Change = [0 | 1 | -1, string];
+
+const max_edit_length = 4000;
 
 export function diff(
 	a: readonly string[],
 	b: readonly string[],
 ): Change[] {
-	let start = 0;
+	const parts = diffArrays([...a], [...b], {
+		maxEditLength: max_edit_length,
+	});
 
-	while (
-		start < a.length &&
-		start < b.length &&
-		a[start] === b[start]
-	)
-		start++;
-
-	let end_a = a.length,
-		end_b = b.length;
-
-	while (
-		end_a > start &&
-		end_b > start &&
-		a[end_a - 1] === b[end_b - 1]
-	) {
-		end_a--;
-		end_b--;
+	if (!parts) {
+		return [
+			...a.map((line): Change => [1, line]),
+			...b.map((line): Change => [-1, line]),
+		];
 	}
 
-	const out: Change[] = a.slice(0, start).map((line) => [0, line]);
+	const out: Change[] = [];
 
-	const x = a.slice(start, end_a),
-		y = b.slice(start, end_b);
+	for (const part of parts) {
+		const op: 0 | 1 | -1 = part.removed ? 1 : part.added ? -1 : 0;
 
-	if (x.length * y.length > max_cells) {
-		for (const line of x) out.push([1, line]);
-
-		for (const line of y) out.push([-1, line]);
-	} else {
-		const width = y.length + 1;
-		const lcs = new Uint32Array((x.length + 1) * width);
-
-		for (let i = x.length - 1; i >= 0; i--)
-			for (let j = y.length - 1; j >= 0; j--)
-				lcs[i * width + j] =
-					x[i] === y[j]
-						? lcs[(i + 1) * width + j + 1] + 1
-						: Math.max(
-								lcs[(i + 1) * width + j],
-								lcs[i * width + j + 1],
-							);
-
-		let i = 0,
-			j = 0;
-
-		while (i < x.length || j < y.length) {
-			if (i < x.length && j < y.length && x[i] === y[j]) {
-				out.push([0, x[i++]]);
-				j++;
-			} else if (
-				j >= y.length ||
-				(i < x.length &&
-					lcs[(i + 1) * width + j] >= lcs[i * width + j + 1])
-			)
-				out.push([1, x[i++]]);
-			else out.push([-1, y[j++]]);
-		}
+		for (const line of part.value) out.push([op, line]);
 	}
-
-	for (const line of a.slice(end_a)) out.push([0, line]);
 
 	return out;
 }

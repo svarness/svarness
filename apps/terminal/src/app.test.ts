@@ -504,29 +504,25 @@ async function with_demo(
 }
 
 test('a view that fails to render shows a one-line warning, not the app error', async () => {
-	const model: ChatModel = {
-		async reply({ on_event, views }) {
-			on_event({ type: 'text', delta: 'Bad.' });
-			await views!.create(
-				'bad',
-				'<Text>{data.n.toFixed(2)}</Text>',
-				'return 1',
-			);
-		},
-	};
-
 	const chat = new Conversation({
-		model,
-		views: { run: async () => ({ n: 'not a number' }) },
+		model: { async reply() {} },
 	});
 
-	const ui = await mount(chat);
+	chat.restore([
+		{ role: 'user', text: 'go' },
+		{
+			role: 'assistant',
+			text: 'Bad.\n\n::view(index=0)',
+			views: [
+				{ name: 'bad', data: { type: 'script', text: 'nope' } },
+			],
+		},
+	]);
 
-	await ui.mockInput.typeText('go');
-	ui.mockInput.pressEnter();
+	const ui = await mount(chat);
 	const frame = await frame_with(ui, '⚠ view');
 	expect(frame).toContain('⚠ view "bad":');
-	expect(frame).toContain('toFixed');
+	expect(frame).toContain('unsupported node type');
 });
 
 test('a demo edit applies at once and shows the inline diff', () =>

@@ -14,7 +14,6 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { testRender } from 'opentui-svelte';
 import { VERSION } from 'svelte/compiler';
 import App from './app.svelte';
-import { view_cache } from './views.ts';
 
 async function wait(ready: () => boolean, what: string) {
 	const end = Date.now() + 30_000;
@@ -129,7 +128,7 @@ export async function smoke() {
 
 			await ask('9');
 			await shows('workspace-files', 'files under 100 lines');
-			console.log(`OK step 9: view compiled into ${view_cache()}`);
+			console.log('OK step 9: view rendered');
 		} finally {
 			ui.renderer.destroy();
 			chat.dispose();

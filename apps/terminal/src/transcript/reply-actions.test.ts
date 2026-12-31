@@ -31,16 +31,12 @@ test('mounted reply actions receive a reply snapshot and live context', async ()
 		{
 			role: 'assistant',
 			text: 'older reply',
-			views: [
-				{ name: 'Older', template: 'text', data: { value: 'x' } },
-			],
+			views: [{ name: 'Older', data: { type: 'text', text: 'x' } }],
 		},
 		{
 			role: 'assistant',
 			text: 'newer reply',
-			views: [
-				{ name: 'Newer', template: 'text', data: { value: 'y' } },
-			],
+			views: [{ name: 'Newer', data: { type: 'text', text: 'y' } }],
 		},
 	]);
 
@@ -60,14 +56,13 @@ test('mounted reply actions receive a reply snapshot and live context', async ()
 
 	const [reply, ctx] = run.mock.calls[0];
 	expect(reply).toEqual({
-		text: 'older reply\n\n_View "Older" (template + data recorded)_',
+		text: 'older reply\n\n_View "Older" (data recorded)_',
 		parts: [
 			{ type: 'markdown', content: 'older reply' },
 			{
 				type: 'view',
 				name: 'Older',
-				template: 'text',
-				data: { value: 'x' },
+				data: { type: 'text', text: 'x' },
 			},
 		],
 	});

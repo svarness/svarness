@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { MarkdownNode } from '@svarness/markdown';
 	import {
+		cell_padding,
 		cell_pieces,
 		table_rule,
 		wrap_pieces,
@@ -13,6 +14,8 @@
 		head,
 		body,
 		widths,
+		alignments = [],
+		wrapped = true,
 		border,
 		text,
 		colors,
@@ -20,6 +23,8 @@
 		head: MarkdownNode[][];
 		body: MarkdownNode[][];
 		widths: number[];
+		alignments?: unknown[];
+		wrapped?: boolean;
 		border: string;
 		text: string;
 		colors: CellColors;
@@ -28,39 +33,53 @@
 	const { Box, Text, Span, Link, text_width, link_href } =
 		get_primitives();
 
+	type CellLine = { pieces: Piece[]; left: string; right: string };
+
 	type Line =
 		| { kind: 'rule'; text: string }
-		| {
-				kind: 'text';
-				cells: { pieces: Piece[]; used: number }[];
-				bold: boolean;
-		  };
+		| { kind: 'text'; cells: CellLine[]; bold: boolean };
 
 	const rule = (left: string, mid: string, right: string) =>
 		table_rule(left, mid, right, widths);
 
 	function row_lines(cells: MarkdownNode[], bold: boolean): Line[] {
-		const wrapped = widths.map((w, c) =>
-			cells[c]
-				? wrap_pieces(
-						cell_pieces(
-							cells[c].children,
-							cells[c],
-							colors,
-							link_href,
-						),
-						w,
-						text_width,
-					)
-				: [{ pieces: [], used: 0 }],
-		);
+		const split = widths.map((w, c) => {
+			const cell = cells[c];
 
-		const height = Math.max(...wrapped.map((w) => w.length));
+			if (!cell) return [{ pieces: [] as Piece[], used: 0 }];
+			const pieces = cell_pieces(
+				cell.children,
+				cell,
+				colors,
+				link_href,
+			);
+
+			if (!wrapped) {
+				const used = pieces.reduce(
+					(sum, p) => sum + text_width(p.text),
+					0,
+				);
+
+				return [{ pieces, used }];
+			}
+
+			return wrap_pieces(pieces, w, text_width);
+		});
+
+		const height = Math.max(...split.map((w) => w.length));
 
 		return Array.from({ length: height }, (_, i) => ({
 			kind: 'text' as const,
 			bold,
-			cells: wrapped.map((w) => w[i] ?? { pieces: [], used: 0 }),
+			cells: split.map((cell_lines, c) => {
+				const item = cell_lines[i] ?? { pieces: [], used: 0 };
+
+				const [left, right] = wrapped
+					? [' ', ' '.repeat(Math.max(0, widths[c] - item.used) + 1)]
+					: cell_padding(item.used, widths[c], alignments[c]);
+
+				return { pieces: item.pieces, left, right };
+			}),
 		}));
 	}
 
@@ -75,7 +94,7 @@
 		body.forEach((cells, r) => {
 			out.push(...row_lines(cells, false));
 
-			if (r < body.length - 1)
+			if (wrapped && r < body.length - 1)
 				out.push({ kind: 'rule', text: rule('├', '┼', '┤') });
 		});
 
@@ -93,7 +112,7 @@
 			{const bold = $derived(line.bold)}
 			<Text fg={text} pre>
 				<Span fg={border}>│</Span>{#each line.cells as cell, c (c)}
-					{' '}{#each cell.pieces as piece, p (p)}
+					{cell.left}{#each cell.pieces as piece, p (p)}
 						<Span
 							fg={piece.style.href ? undefined : piece.style.fg}
 							bg={piece.style.bg}
@@ -109,11 +128,7 @@
 								{piece.text}
 							{/if}
 						</Span>
-					{/each}{' '.repeat(widths[c] - cell.used + 1)}<Span
-						fg={border}
-					>
-						│
-					</Span>
+					{/each}{cell.right}<Span fg={border}>│</Span>
 				{/each}
 			</Text>
 		{/if}

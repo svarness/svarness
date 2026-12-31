@@ -263,8 +263,7 @@ test('a named view crosses connections with its caption, not the other views or 
 	const ticket = {
 		type: 'view',
 		name: 'Ticket',
-		template: '<Text>{data.seat}</Text>',
-		data: { seat: '7A', note: 'secret' },
+		data: { type: 'text', text: '7A', note: 'secret' },
 	} as const;
 
 	const parts = vi.fn(
@@ -301,7 +300,10 @@ test('a named view crosses connections with its caption, not the other views or 
 	expect(content()).toContain('Boarding');
 	expect(content()).not.toContain('private text');
 	expect(nodes().filter((node) => node.type === 'view')).toEqual([
-		{ ...ticket, data: { seat: '7A', note: '[masked]' } },
+		{
+			...ticket,
+			data: { type: 'text', text: '7A', note: '[masked]' },
+		},
 	]);
 	await field().on_input!('unsent');
 	await click('expand:' + first.history(room.id)[1].id);

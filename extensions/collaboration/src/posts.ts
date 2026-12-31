@@ -80,12 +80,11 @@ function encode_parts(
 	const saved = parts.map((part) => {
 		if (part.type === 'markdown')
 			return { type: part.type, content: mask(part.content) };
-		const { type, name, template, data, error } = part;
+		const { type, name, data, error } = part;
 
 		return {
 			type,
 			name: mask(name),
-			template: mask(template),
 			data,
 			error: error && mask(error),
 		};
@@ -100,7 +99,6 @@ const reply_parts = v.array(
 		v.object({
 			type: v.literal('view'),
 			name: v.string(),
-			template: v.string(),
 			data: v.unknown(),
 			error: v.optional(v.string()),
 		}),

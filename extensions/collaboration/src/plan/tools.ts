@@ -445,7 +445,7 @@ const plan_definitions: RoomToolDefinition[] = [
 			properties: {
 				post: text_field('Full post ID from the room message.'),
 				view: text_field(
-					'Exact name of a create_view result from this turn. Shares its template and JSON data alongside text.',
+					'Exact name of a create_view result from this turn. Shares its JSON view tree alongside text.',
 				),
 				notify: field(
 					'Optional member ID from room_plan. A human receives a terminal notice, not a model request.',

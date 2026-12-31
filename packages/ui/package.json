@@ -28,7 +28,6 @@
 		"@svarness/domain": "workspace:*",
 		"@svarness/markdown": "workspace:*",
 		"@svarness/presentation": "workspace:*",
-		"@svarness/views": "workspace:*",
 		"svelte": "catalog:"
 	},
 	"devDependencies": {

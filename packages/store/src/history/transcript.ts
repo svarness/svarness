@@ -1,6 +1,5 @@
 import {
 	max_output_chars,
-	max_template_bytes,
 	max_view_data_bytes,
 	type ChangeStatus,
 	type ChatMessage,
@@ -73,21 +72,16 @@ function stored_image({
 		: { name, mime, data: '', bytes, omitted: true };
 }
 
-function stored_view({ name, template, data, error }: ViewRecord) {
+function stored_view({ name, data, error }: ViewRecord) {
 	const json = JSON.stringify(data ?? null);
 
-	if (
-		typeof template !== 'string' ||
-		Buffer.byteLength(template) > max_template_bytes ||
-		Buffer.byteLength(json) > max_view_data_bytes
-	)
+	if (Buffer.byteLength(json) > max_view_data_bytes)
 		return {
 			name,
-			template: '',
 			data: null,
 			error: 'View too large to keep.',
 		};
-	const view: ViewRecord = { name, template, data: JSON.parse(json) };
+	const view: ViewRecord = { name, data: JSON.parse(json) };
 
 	if (error !== undefined) view.error = error;
 

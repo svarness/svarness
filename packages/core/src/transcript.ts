@@ -75,7 +75,7 @@ const note = (text: string) => markdown(`_${text}_`);
 const note_text = (piece: Piece) =>
 	piece.type === 'markdown'
 		? piece.content
-		: `_View "${piece.name}" (template + data recorded)_`;
+		: `_View "${piece.name}" (data recorded)_`;
 
 const widget_note = (widget: WidgetRecord, for_model: boolean) =>
 	// A live value would change an earlier message and lose the prompt cache.

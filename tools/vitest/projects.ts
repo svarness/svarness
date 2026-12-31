@@ -21,7 +21,6 @@ const packages = [
 	'packages/model',
 	'packages/store',
 	'packages/presentation',
-	'packages/views',
 	'apps/reels',
 ];
 

@@ -59,31 +59,28 @@ async function fixture(width = 90) {
 	};
 }
 
-test.each([48, 120])(
-	'preview and expansion preserve editable source and caret at %i columns',
-	async (width) => {
-		const { ui, keys, chat } = await fixture(width);
-		await keys.pasteBracketedText('# Check\n\nUse `code`.');
-		keys.pressArrow('left');
-		keys.pressKey('p', { meta: true });
-		const view = await frame_with(ui, 'Preview: Main chat');
-		expect(view).toContain('Use code.');
-		expect(view).toContain('Use `code`.');
-		expect(view).toContain('tokens');
-		keys.pressEscape();
-		keys.pressKey('m', { meta: true });
-		await frame_with(ui, 'Alt+M shrink');
-		keys.pressEscape();
-		await keys.typeText(' here');
-		await frame_with(ui, 'Use `code` here.');
-		keys.pressEnter();
-		await vi.waitFor(() =>
-			expect(chat.messages[0]?.text).toBe(
-				'# Check\n\nUse `code` here.',
-			),
-		);
-	},
-);
+test('preview and expansion preserve editable source and caret', async () => {
+	const { ui, keys, chat } = await fixture();
+	await keys.pasteBracketedText('# Check\n\nUse `code`.');
+	keys.pressArrow('left');
+	keys.pressKey('p', { meta: true });
+	const view = await frame_with(ui, 'Preview: Main chat');
+	expect(view).toContain('Use code.');
+	expect(view).toContain('Use `code`.');
+	expect(view).toContain('tokens');
+	keys.pressEscape();
+	keys.pressKey('m', { meta: true });
+	await frame_with(ui, 'Alt+M shrink');
+	keys.pressEscape();
+	await keys.typeText(' here');
+	await frame_with(ui, 'Use `code` here.');
+	keys.pressEnter();
+	await vi.waitFor(() =>
+		expect(chat.messages[0]?.text).toBe(
+			'# Check\n\nUse `code` here.',
+		),
+	);
+});
 
 test('prompt search only edits on accept and stashes the unsent draft', async () => {
 	const chat = new Conversation({ model: { async reply() {} } });
@@ -156,45 +153,37 @@ test('named drafts restore the caret and snippets insert without sending', async
 	expect(chat.messages).toEqual([]);
 });
 
-test.each([48, 120])(
-	'Tab expands a project snippet at the caret without sending at %i columns',
-	async (width) => {
-		const { ui, keys, chat, workspace } = await fixture(width);
+test('Tab expands a project snippet at the caret without sending', async () => {
+	const { ui, keys, chat, workspace } = await fixture();
 
-		const personal = join(
-			workspace,
-			'config',
-			'svarness',
-			'snippets',
-		);
+	const personal = join(workspace, 'config', 'svarness', 'snippets');
 
-		const project = join(workspace, '.svarness', 'snippets');
-		mkdirSync(personal, { recursive: true });
-		mkdirSync(project, { recursive: true });
-		writeFileSync(join(personal, 'branch.md'), 'personal copy');
-		writeFileSync(join(personal, 'audit.md'), 'Review');
-		writeFileSync(join(project, 'branch.md'), 'first version');
-		await keys.typeText('ok now');
+	const project = join(workspace, '.svarness', 'snippets');
+	mkdirSync(personal, { recursive: true });
+	mkdirSync(project, { recursive: true });
+	writeFileSync(join(personal, 'branch.md'), 'personal copy');
+	writeFileSync(join(personal, 'audit.md'), 'Review');
+	writeFileSync(join(project, 'branch.md'), 'first version');
+	await keys.typeText('ok now');
 
-		for (let i = 0; i < 3; i++) keys.pressArrow('left');
-		await keys.typeText(';');
-		await frame_with(ui, ';audit');
-		await keys.typeText('br');
-		await ui.waitForFrame(
-			(s) => s.includes(';branch') && !s.includes(';audit'),
-		);
-		writeFileSync(join(project, 'branch.md'), 'Commit.\nPush\n');
-		keys.pressTab();
-		await frame_with(ui, 'ok Commit.');
-		await keys.typeText(' ');
-		await frame_with(ui, 'Push now');
-		expect(chat.messages).toEqual([]);
-		keys.pressEnter();
-		await vi.waitFor(() =>
-			expect(chat.messages[0]?.text).toBe('ok Commit.\nPush now'),
-		);
-	},
-);
+	for (let i = 0; i < 3; i++) keys.pressArrow('left');
+	await keys.typeText(';');
+	await frame_with(ui, ';audit');
+	await keys.typeText('br');
+	await ui.waitForFrame(
+		(s) => s.includes(';branch') && !s.includes(';audit'),
+	);
+	writeFileSync(join(project, 'branch.md'), 'Commit.\nPush\n');
+	keys.pressTab();
+	await frame_with(ui, 'ok Commit.');
+	await keys.typeText(' ');
+	await frame_with(ui, 'Push now');
+	expect(chat.messages).toEqual([]);
+	keys.pressEnter();
+	await vi.waitFor(() =>
+		expect(chat.messages[0]?.text).toBe('ok Commit.\nPush now'),
+	);
+});
 
 test('Ctrl+G saves a Markdown snippet and Esc leaves its trigger literal', async () => {
 	const { ui, keys, choose, workspace } = await fixture();

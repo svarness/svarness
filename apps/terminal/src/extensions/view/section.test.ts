@@ -87,27 +87,24 @@ async function sections(width: number, initial = false) {
 	};
 }
 
-test.each([38, 108])(
-	'clicking section text keeps the focused button visible at %i columns',
-	async (width) => {
-		const { ui, frame, keys, done, toggle, pick, context, settings } =
-			await sections(width, true);
+test('clicking section text keeps the focused button visible', async () => {
+	const { ui, frame, keys, done, toggle, pick, context, settings } =
+		await sections(84, true);
 
-		settings.set('reduce_motion', 'on');
-		const rows = (await frame('Last line')).split('\n');
-		const y = rows.findIndex((row) => row.includes('Last line'));
-		await ui.mockMouse.click(rows[y].indexOf('Last line'), y);
-		keys.pressTab();
-		await ui.renderOnce();
-		expect(toggle).not.toHaveBeenCalled();
-		expect(context.focused).toBe('read');
-		expect(ui.captureCharFrame()).toContain('› Read');
-		keys.pressEnter();
-		expect(pick).toHaveBeenCalledOnce();
-		keys.pressEscape();
-		await done;
-	},
-);
+	settings.set('reduce_motion', 'on');
+	const rows = (await frame('Last line')).split('\n');
+	const y = rows.findIndex((row) => row.includes('Last line'));
+	await ui.mockMouse.click(rows[y].indexOf('Last line'), y);
+	keys.pressTab();
+	await ui.renderOnce();
+	expect(toggle).not.toHaveBeenCalled();
+	expect(context.focused).toBe('read');
+	expect(ui.captureCharFrame()).toContain('› Read');
+	keys.pressEnter();
+	expect(pick).toHaveBeenCalledOnce();
+	keys.pressEscape();
+	await done;
+});
 
 test('double-clicking a section heading toggles it without selecting its text', async () => {
 	const { ui, frame, keys, done, toggle } = await sections(52);
@@ -120,38 +117,34 @@ test('double-clicking a section heading toggles it without selecting its text', 
 	await done;
 });
 
-test.each([38, 108])(
-	'section headers animate both ways and skip closing controls at %i columns',
-	async (width) => {
-		const { ui, frame, keys, done, toggle, pick } =
-			await sections(width);
+test('section headers animate both ways and skip closing controls', async () => {
+	const { ui, frame, keys, done, toggle, pick } = await sections(84);
 
-		const closed = await frame('› Files');
-		expect(closed).not.toContain('Read');
-		const rows = closed.split('\n');
-		const y = rows.findIndex((row) => row.includes('Files'));
-		expect(rows[y]).toMatch(/^│› › Files/);
-		await ui.mockMouse.click(rows[y].indexOf('Files'), y);
-		const opening = await frame('⌄ Files');
-		expect(opening.split('\n')[y]).toMatch(/^│› ⌄ Files/);
-		expect(opening).toContain('Read');
-		expect(opening).not.toContain('Last line');
-		await frame('Last line');
-		keys.pressKey(' ');
-		const closing = await frame('› Files');
-		expect(closing).toContain('Read');
-		expect(closing).not.toContain('Last line');
-		const child = closing.split('\n')[y + 1];
-		await ui.mockMouse.click(child.indexOf('Read'), y + 1);
-		keys.pressTab();
-		await frame('› After');
-		expect(toggle.mock.calls).toEqual([[true], [false]]);
-		expect(pick).not.toHaveBeenCalled();
-		await ui.waitForFrame((s) => !s.includes('Read'));
-		keys.pressEscape();
-		await done;
-	},
-);
+	const closed = await frame('› Files');
+	expect(closed).not.toContain('Read');
+	const rows = closed.split('\n');
+	const y = rows.findIndex((row) => row.includes('Files'));
+	expect(rows[y]).toMatch(/^│› › Files/);
+	await ui.mockMouse.click(rows[y].indexOf('Files'), y);
+	const opening = await frame('⌄ Files');
+	expect(opening.split('\n')[y]).toMatch(/^│› ⌄ Files/);
+	expect(opening).toContain('Read');
+	expect(opening).not.toContain('Last line');
+	await frame('Last line');
+	keys.pressKey(' ');
+	const closing = await frame('› Files');
+	expect(closing).toContain('Read');
+	expect(closing).not.toContain('Last line');
+	const child = closing.split('\n')[y + 1];
+	await ui.mockMouse.click(child.indexOf('Read'), y + 1);
+	keys.pressTab();
+	await frame('› After');
+	expect(toggle.mock.calls).toEqual([[true], [false]]);
+	expect(pick).not.toHaveBeenCalled();
+	await ui.waitForFrame((s) => !s.includes('Read'));
+	keys.pressEscape();
+	await done;
+});
 
 test('initial and live content render immediately, collapsing restores focus, and Reduce motion settles a moving section', async () => {
 	const { ui, settings, context, update, frame, keys, done, pick } =

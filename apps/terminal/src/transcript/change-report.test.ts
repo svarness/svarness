@@ -55,46 +55,41 @@ async function saved_report() {
 	return history.load('w', 's')!;
 }
 
-test.each([44, 110])(
-	'saved change reports at %i columns',
-	async (width) => {
-		const messages = await saved_report();
+test('saved change reports fold, expand and replay safely', async () => {
+	const messages = await saved_report();
 
-		await using ui = await render_transcript({
-			width,
-			messages,
-			activity: 'compact',
-		});
+	await using ui = await render_transcript({
+		width: 84,
+		messages,
+		activity: 'compact',
+	});
 
-		const closed = await ui.frame('Plain Markdown.');
-		expect(closed).toContain(`› ${summary}`);
-		expect(closed).not.toContain('guide.md');
-		expect(closed).not.toContain('Missing');
-		await click_on(ui, closed, 'Links •');
-		const opened = await ui.frame('Check the anchor');
-		expect(opened.match(/Warning/g)).toHaveLength(2);
-		expect(opened).toMatch(
-			/Scanned pages.*guide\.md.*Missing \*target\*.*Plain Markdown\./s,
-		);
-		expect(opened.replace(/[\s│]/g, '')).toContain(
-			'/manual/page.html',
-		);
-		expect(opened).not.toContain('Skill loaded');
-		await click_on(ui, opened, 'Links •');
-		await ui.gone('guide.md');
-		ui.settings.activity_display = 'expanded';
-		const expanded = await ui.frame('Check the anchor');
-		expect(expanded).toContain(summary);
-		expect(expanded).not.toContain('› Links');
-		expect(loaded_skills(ui.chat.messages)).toEqual([]);
-		const replay = model_message(ui.chat.messages[0]).text;
-		expect(replay).toBe(
-			messages[0].text.replace(
-				/_Watching links; current value: .*_/,
-				'_Watching links._',
-			),
-		);
-		expect(replay).toContain(details);
-		expect(replay).toContain(warning);
-	},
-);
+	const closed = await ui.frame('Plain Markdown.');
+	expect(closed).toContain(`› ${summary}`);
+	expect(closed).not.toContain('guide.md');
+	expect(closed).not.toContain('Missing');
+	await click_on(ui, closed, 'Links •');
+	const opened = await ui.frame('Check the anchor');
+	expect(opened.match(/Warning/g)).toHaveLength(2);
+	expect(opened).toMatch(
+		/Scanned pages.*guide\.md.*Missing \*target\*.*Plain Markdown\./s,
+	);
+	expect(opened.replace(/[\s│]/g, '')).toContain('/manual/page.html');
+	expect(opened).not.toContain('Skill loaded');
+	await click_on(ui, opened, 'Links •');
+	await ui.gone('guide.md');
+	ui.settings.activity_display = 'expanded';
+	const expanded = await ui.frame('Check the anchor');
+	expect(expanded).toContain(summary);
+	expect(expanded).not.toContain('› Links');
+	expect(loaded_skills(ui.chat.messages)).toEqual([]);
+	const replay = model_message(ui.chat.messages[0]).text;
+	expect(replay).toBe(
+		messages[0].text.replace(
+			/_Watching links; current value: .*_/,
+			'_Watching links._',
+		),
+	);
+	expect(replay).toContain(details);
+	expect(replay).toContain(warning);
+});

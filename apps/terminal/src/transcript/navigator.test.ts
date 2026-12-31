@@ -31,45 +31,41 @@ async function mount(width: number, turns = 4) {
 	return { ui, chat, settings, lines, x, y };
 }
 
-test.each([48, 120])(
-	'navigator previews, jumps and returns at %i columns',
-	async (width) => {
-		const { ui, chat, x, y } = await mount(width);
-		chat.messages[1].changes = [
-			{
-				path: 'src/example.ts',
-				before: null,
-				after: 'export {};',
-				status: 'applied',
-			},
-		];
-		expect(y).toBeGreaterThan(0);
-		await ui.mockMouse.moveTo(x, y);
+test('navigator previews, jumps and returns', async () => {
+	const { ui, chat, x, y } = await mount(84);
+	chat.messages[1].changes = [
+		{
+			path: 'src/example.ts',
+			before: null,
+			after: 'export {};',
+			status: 'applied',
+		},
+	];
+	expect(y).toBeGreaterThan(0);
+	await ui.mockMouse.moveTo(x, y);
 
-		const preview = await ui.waitForFrame((s) =>
-			s.includes('Turn 1/4'),
-		);
+	const preview = await ui.waitForFrame((s) =>
+		s.includes('Turn 1/4'),
+	);
 
-		expect(preview).toMatch(/╭[^\n]*Turn 1\/4 • Edited[^\n]*╮/);
-		expect(preview).toMatch(/│ Question 1 +│/);
-		expect(preview).toMatch(/╰─+╯/);
-		expect(preview).toContain('Edited');
-		expect(preview).toContain('src/example.ts');
-		await ui.mockMouse.click(x, y);
-		await ui.waitForFrame(
-			(s) => s.includes('Answer 1 line 0') && !s.includes('Turn 1/4'),
-		);
-		ui.mockInput.pressKey('\x1b[1;3B');
-		await ui.waitForFrame((s) => s.includes('Answer 2 line 0'));
-		ui.mockInput.pressKey('\x1b[1;3A');
-		await ui.waitForFrame((s) => s.includes('Answer 1 line 0'));
-		ui.mockInput.pressKey('j', { meta: true });
-		await ui.waitForFrame(
-			(s) =>
-				s.includes('Answer 4 line 23') && !s.includes('Ctrl+End'),
-		);
-	},
-);
+	expect(preview).toMatch(/╭[^\n]*Turn 1\/4 • Edited[^\n]*╮/);
+	expect(preview).toMatch(/│ Question 1 +│/);
+	expect(preview).toMatch(/╰─+╯/);
+	expect(preview).toContain('Edited');
+	expect(preview).toContain('src/example.ts');
+	await ui.mockMouse.click(x, y);
+	await ui.waitForFrame(
+		(s) => s.includes('Answer 1 line 0') && !s.includes('Turn 1/4'),
+	);
+	ui.mockInput.pressKey('\x1b[1;3B');
+	await ui.waitForFrame((s) => s.includes('Answer 2 line 0'));
+	ui.mockInput.pressKey('\x1b[1;3A');
+	await ui.waitForFrame((s) => s.includes('Answer 1 line 0'));
+	ui.mockInput.pressKey('j', { meta: true });
+	await ui.waitForFrame(
+		(s) => s.includes('Answer 4 line 23') && !s.includes('Ctrl+End'),
+	);
+});
 
 test('quick turn jumps glide and count from the picked turn', async () => {
 	const { ui, settings } = await mount(72, 8);

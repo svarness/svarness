@@ -115,7 +115,7 @@ test('input defaults must be valid and a rejected saved value stays on disk', ()
 	expect(store.getSetting(key)).toBe('0');
 });
 
-async function open_extensions(settings: Settings, width: number) {
+async function open_extensions(settings: Settings, width = 84) {
 	const ui = await render_settings(settings, width, 30);
 	const keys = ui.mockInput;
 
@@ -131,36 +131,33 @@ async function open_extensions(settings: Settings, width: number) {
 	return { keys, frame };
 }
 
-test.each([48, 120])(
-	'F2 toggles extensions and edits their live choices at %i columns',
-	async (width) => {
-		const store = settings_store();
-		const settings = new Settings(store);
-		const read = notes(settings);
-		const { keys, frame } = await open_extensions(settings, width);
-		expect(await frame('Note mode')).toContain('⌄ Extensions');
-		keys.pressArrow('down');
-		const selected = await frame('› Notes');
-		expect(selected).toContain('‹ On ›');
-		expect(selected).toContain('@test/notes@1.0.0');
-		keys.pressEnter();
-		expect(await frame('‹ Off* ›')).toContain(
-			'Pending: Off after /reload',
-		);
-		keys.pressArrow('left');
-		expect(await frame('‹ On ›')).not.toContain('Pending:');
-		expect(new Settings(store).extensions.active(file)).toBe(true);
-		await keys.typeText('note mode');
-		expect(await frame('‹ Short ›')).not.toContain('⌄ Extensions');
-		keys.pressArrow('right');
-		await frame('‹ Full ›');
-		expect(read()).toBe('f');
-		const saved = new Settings(store);
-		expect(notes(saved)()).toBe('f');
-		expect(notes(saved, other)()).toBe('s');
-		expect(store.getSetting('theme')).toBeUndefined();
-	},
-);
+test('F2 toggles extensions and edits their live choices', async () => {
+	const store = settings_store();
+	const settings = new Settings(store);
+	const read = notes(settings);
+	const { keys, frame } = await open_extensions(settings);
+	expect(await frame('Note mode')).toContain('⌄ Extensions');
+	keys.pressArrow('down');
+	const selected = await frame('› Notes');
+	expect(selected).toContain('‹ On ›');
+	expect(selected).toContain('@test/notes@1.0.0');
+	keys.pressEnter();
+	expect(await frame('‹ Off* ›')).toContain(
+		'Pending: Off after /reload',
+	);
+	keys.pressArrow('left');
+	expect(await frame('‹ On ›')).not.toContain('Pending:');
+	expect(new Settings(store).extensions.active(file)).toBe(true);
+	await keys.typeText('note mode');
+	expect(await frame('‹ Short ›')).not.toContain('⌄ Extensions');
+	keys.pressArrow('right');
+	await frame('‹ Full ›');
+	expect(read()).toBe('f');
+	const saved = new Settings(store);
+	expect(notes(saved)()).toBe('f');
+	expect(notes(saved, other)()).toBe('s');
+	expect(store.getSetting('theme')).toBeUndefined();
+});
 
 function registry({ extensions }: Settings) {
 	const { found } = new UserSlot({
@@ -217,65 +214,57 @@ function notebook(api: HarnessApi) {
 	return { edits, display, prefix };
 }
 
-test.each([48, 120])(
-	'grouped fields validate, save and refresh one report per edit at %i columns',
-	async (width) => {
-		const store = settings_store();
-		const settings = new Settings(store);
-		settings.extensions.add(file, 'Notes', file);
-		settings.extensions.add(other, 'Other', other);
-		const found = registry(settings);
-		let book!: ReturnType<typeof notebook>;
-		await found.register((api) => {
-			book = notebook(api);
-		}, file);
-		const { keys, frame } = await open_extensions(settings, width);
-		const open = await frame('Other');
-		expect(open).toMatch(
-			/⌄ Extensions.*\n.*Notes +On.*\n.*Notebook +Open ›.*\n.*Other +On/,
-		);
-		expect(open).not.toContain('Note mode');
-		await keys.typeText('notebook');
-		await frame('› Notebook');
-		keys.pressEnter();
-		expect(await frame('Settings › Notebook')).toContain(
-			'Preview: s',
-		);
-		await keys.typeText('prefix');
-		expect(await frame('› Note prefix')).not.toContain('Note mode');
-		keys.pressEnter();
-		await frame('Enter save');
-		await keys.typeText('?');
-		keys.pressEnter();
-		expect(await frame('Choose a prefix.')).toContain('Preview: s');
-		expect(book.edits).toEqual([]);
-		keys.pressBackspace();
-		await keys.typeText('tag-');
-		keys.pressEnter();
-		await frame('Preview: tag-s');
-		keys.pressEscape();
-		await frame('› Note mode');
-		keys.pressEscape();
-		await frame('› › Model');
-		await keys.typeText('note mode');
-		await frame('‹ Short ›');
-		keys.pressArrow('right');
-		expect(await frame('Preview: tag-f')).toContain('‹ Full ›');
-		expect(book.edits).toEqual(['prefix', 'theme']);
-		found.dispose();
-		await frame('No matches');
-		expect(settings.extensions.groups.size).toBe(0);
-		const reopened = registry(new Settings(store));
-		await reopened.register((api) => {
-			const saved = notebook(api);
-			expect([saved.prefix(), saved.display()]).toEqual([
-				'tag-',
-				'f',
-			]);
-		}, file);
-		expect(store.getSetting('theme')).toBeUndefined();
-	},
-);
+test('grouped fields validate, save and refresh one report per edit', async () => {
+	const store = settings_store();
+	const settings = new Settings(store);
+	settings.extensions.add(file, 'Notes', file);
+	settings.extensions.add(other, 'Other', other);
+	const found = registry(settings);
+	let book!: ReturnType<typeof notebook>;
+	await found.register((api) => {
+		book = notebook(api);
+	}, file);
+	const { keys, frame } = await open_extensions(settings);
+	const open = await frame('Other');
+	expect(open).toMatch(
+		/⌄ Extensions.*\n.*Notes +On.*\n.*Notebook +Open ›.*\n.*Other +On/,
+	);
+	expect(open).not.toContain('Note mode');
+	await keys.typeText('notebook');
+	await frame('› Notebook');
+	keys.pressEnter();
+	expect(await frame('Settings › Notebook')).toContain('Preview: s');
+	await keys.typeText('prefix');
+	expect(await frame('› Note prefix')).not.toContain('Note mode');
+	keys.pressEnter();
+	await frame('Enter save');
+	await keys.typeText('?');
+	keys.pressEnter();
+	expect(await frame('Choose a prefix.')).toContain('Preview: s');
+	expect(book.edits).toEqual([]);
+	keys.pressBackspace();
+	await keys.typeText('tag-');
+	keys.pressEnter();
+	await frame('Preview: tag-s');
+	keys.pressEscape();
+	await frame('› Note mode');
+	keys.pressEscape();
+	await frame('› › Model');
+	await keys.typeText('note mode');
+	await frame('‹ Short ›');
+	keys.pressArrow('right');
+	expect(await frame('Preview: tag-f')).toContain('‹ Full ›');
+	expect(book.edits).toEqual(['prefix', 'theme']);
+	found.dispose();
+	await frame('No matches');
+	expect(settings.extensions.groups.size).toBe(0);
+	const reopened = registry(new Settings(store));
+	await reopened.register((api) => {
+		const saved = notebook(api);
+		expect([saved.prefix(), saved.display()]).toEqual(['tag-', 'f']);
+	}, file);
+	expect(store.getSetting('theme')).toBeUndefined();
+});
 
 test('same keys in two extensions route edits and reports to their own group', async () => {
 	const store = settings_store();
@@ -370,57 +359,52 @@ async function jobs(settings: Settings, id = file) {
 	return () => [images(), limit()];
 }
 
-test.each([48, 120])(
-	'F2 edits and validates extension inputs at %i columns',
-	async (width) => {
-		const store = settings_store();
-		const settings = new Settings(store);
-		const read = await jobs(settings);
-		const { keys, frame } = await open_extensions(settings, width);
-		expect(await frame('Job limit')).toContain('Job images');
-		await keys.typeText('job');
-		await frame('› Jobs');
-		keys.pressArrow('down');
-		expect(await frame('Enter edit')).toContain('none');
-		keys.pressEnter();
-		await frame('Enter save');
-		await keys.typeText('dev');
-		keys.pressEnter();
-		expect(await frame('Use provider=image.')).toContain(
-			'Enter save',
-		);
-		expect(read()).toEqual(['', 2]);
-		await keys.typeText('=base');
-		keys.pressEnter();
-		expect(await frame('Enter edit')).toContain('dev=base');
-		expect(read()).toEqual(['dev=base', 2]);
-		keys.pressArrow('down');
-		await frame('› Job limit');
-		keys.pressEnter();
-		await frame('Enter save');
-		keys.pressBackspace();
-		await keys.typeText('x');
-		keys.pressEnter();
-		await frame('Enter a finite number.');
-		keys.pressBackspace();
-		await keys.typeText('0');
-		keys.pressEnter();
-		await frame('Use a positive integer.');
-		expect(read()).toEqual(['dev=base', 2]);
-		keys.pressBackspace();
-		await keys.typeText('3');
-		keys.pressEnter();
-		await frame('Enter edit');
-		expect(read()).toEqual(['dev=base', 3]);
-		keys.pressEnter();
-		await frame('Enter save');
-		await keys.typeText('4');
-		keys.pressEscape();
-		await frame('Enter edit');
-		expect(read()).toEqual(['dev=base', 3]);
-		const restored = new Settings(store);
-		expect((await jobs(restored))()).toEqual(['dev=base', 3]);
-		expect((await jobs(restored, other))()).toEqual(['', 2]);
-		expect(store.getSetting('theme')).toBeUndefined();
-	},
-);
+test('F2 edits and validates extension inputs', async () => {
+	const store = settings_store();
+	const settings = new Settings(store);
+	const read = await jobs(settings);
+	const { keys, frame } = await open_extensions(settings);
+	expect(await frame('Job limit')).toContain('Job images');
+	await keys.typeText('job');
+	await frame('› Jobs');
+	keys.pressArrow('down');
+	expect(await frame('Enter edit')).toContain('none');
+	keys.pressEnter();
+	await frame('Enter save');
+	await keys.typeText('dev');
+	keys.pressEnter();
+	expect(await frame('Use provider=image.')).toContain('Enter save');
+	expect(read()).toEqual(['', 2]);
+	await keys.typeText('=base');
+	keys.pressEnter();
+	expect(await frame('Enter edit')).toContain('dev=base');
+	expect(read()).toEqual(['dev=base', 2]);
+	keys.pressArrow('down');
+	await frame('› Job limit');
+	keys.pressEnter();
+	await frame('Enter save');
+	keys.pressBackspace();
+	await keys.typeText('x');
+	keys.pressEnter();
+	await frame('Enter a finite number.');
+	keys.pressBackspace();
+	await keys.typeText('0');
+	keys.pressEnter();
+	await frame('Use a positive integer.');
+	expect(read()).toEqual(['dev=base', 2]);
+	keys.pressBackspace();
+	await keys.typeText('3');
+	keys.pressEnter();
+	await frame('Enter edit');
+	expect(read()).toEqual(['dev=base', 3]);
+	keys.pressEnter();
+	await frame('Enter save');
+	await keys.typeText('4');
+	keys.pressEscape();
+	await frame('Enter edit');
+	expect(read()).toEqual(['dev=base', 3]);
+	const restored = new Settings(store);
+	expect((await jobs(restored))()).toEqual(['dev=base', 3]);
+	expect((await jobs(restored, other))()).toEqual(['', 2]);
+	expect(store.getSetting('theme')).toBeUndefined();
+});

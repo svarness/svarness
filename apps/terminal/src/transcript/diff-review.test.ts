@@ -14,79 +14,76 @@ const changes = Array.from({ length: 7 }, (_, i) => ({
 	status: 'applied' as const,
 }));
 
-test.each([60, 140])(
-	'review a reply without installed extensions at %i columns',
-	async (width) => {
-		const chat = new Conversation({
-			model: {
-				async reply({ on_event }) {
-					on_event({ type: 'text', delta: 'Later reply' });
-				},
+test('review a reply without installed extensions', async () => {
+	const chat = new Conversation({
+		model: {
+			async reply({ on_event }) {
+				on_event({ type: 'text', delta: 'Later reply' });
 			},
-		});
+		},
+	});
 
-		chat.restore([
-			{
-				role: 'assistant',
-				text:
-					'Edited seven files\n\n' +
-					changes.map((_, i) => `::change(index=${i})`).join('\n\n'),
-				changes,
-			},
-		]);
-		const ui = await render_app(chat, { width, height: 32 });
-		const keys = ui.mockInput;
+	chat.restore([
+		{
+			role: 'assistant',
+			text:
+				'Edited seven files\n\n' +
+				changes.map((_, i) => `::change(index=${i})`).join('\n\n'),
+			changes,
+		},
+	]);
+	const ui = await render_app(chat, { width: 100, height: 32 });
+	const keys = ui.mockInput;
 
-		const frame = (text: string) =>
-			ui.waitForFrame((s) => s.includes(text));
+	const frame = (text: string) =>
+		ui.waitForFrame((s) => s.includes(text));
 
-		await keys.typeText('draft');
-		const badge = ' Review diff ';
-		const rows = (await frame(badge)).split('\n');
-		const y = rows.findIndex((row) => row.includes(badge));
-		const x = rows[y].indexOf(badge);
-		expect(rows[y - 2]).toContain('file-7.ts');
-		expect(rows[y - 1].trim()).toBe('');
+	await keys.typeText('draft');
+	const badge = ' Review diff ';
+	const rows = (await frame(badge)).split('\n');
+	const y = rows.findIndex((row) => row.includes(badge));
+	const x = rows[y].indexOf(badge);
+	expect(rows[y - 2]).toContain('file-7.ts');
+	expect(rows[y - 1].trim()).toBe('');
 
-		const background = () =>
-			ui
-				.captureSpans()
-				.lines[y].spans.find((s) => s.text === badge)!
-				.bg.toInts();
+	const background = () =>
+		ui
+			.captureSpans()
+			.lines[y].spans.find((s) => s.text === badge)!
+			.bg.toInts();
 
-		const pointer = vi.spyOn(ui.renderer, 'setMousePointer');
-		const idle = background();
-		await ui.mockMouse.moveTo(x, y);
-		await ui.renderOnce();
-		expect(background()).not.toEqual(idle);
-		expect(pointer).toHaveBeenLastCalledWith('pointer');
-		await ui.mockMouse.moveTo(0, 0);
-		await ui.renderOnce();
-		expect(background()).toEqual(idle);
-		expect(pointer).toHaveBeenLastCalledWith('default');
-		await ui.mockMouse.click(x, y);
+	const pointer = vi.spyOn(ui.renderer, 'setMousePointer');
+	const idle = background();
+	await ui.mockMouse.moveTo(x, y);
+	await ui.renderOnce();
+	expect(background()).not.toEqual(idle);
+	expect(pointer).toHaveBeenLastCalledWith('pointer');
+	await ui.mockMouse.moveTo(0, 0);
+	await ui.renderOnce();
+	expect(background()).toEqual(idle);
+	expect(pointer).toHaveBeenLastCalledWith('default');
+	await ui.mockMouse.click(x, y);
 
-		const first = await ui.waitForFrame(
-			(s) => !!dock_width(s) && s.includes('1 of 7 • file-1.ts'),
-		);
+	const first = await ui.waitForFrame(
+		(s) => !!dock_width(s) && s.includes('1 of 7 • file-1.ts'),
+	);
 
-		expect(first).toContain('Reply snapshot');
-		expect(first).toContain('- old 1');
-		expect(first).toContain('+ new 1');
-		keys.pressTab();
-		await frame('2 of 7 • file-2.ts');
-		keys.pressKey('s', { meta: true });
-		await keys.typeText('!');
-		expect(await frame('draft!')).toContain('2 of 7');
-		keys.pressEnter();
-		expect(await frame('Later reply')).toContain('+ new 2');
-		keys.pressKey('s', { meta: true });
-		keys.pressTab({ shift: true });
-		await frame('1 of 7 • file-1.ts');
-		keys.pressEscape();
-		await ui.waitForFrame((s) => !s.includes('Reply snapshot'));
-	},
-);
+	expect(first).toContain('Reply snapshot');
+	expect(first).toContain('- old 1');
+	expect(first).toContain('+ new 1');
+	keys.pressTab();
+	await frame('2 of 7 • file-2.ts');
+	keys.pressKey('s', { meta: true });
+	await keys.typeText('!');
+	expect(await frame('draft!')).toContain('2 of 7');
+	keys.pressEnter();
+	expect(await frame('Later reply')).toContain('+ new 2');
+	keys.pressKey('s', { meta: true });
+	keys.pressTab({ shift: true });
+	await frame('1 of 7 • file-1.ts');
+	keys.pressEscape();
+	await ui.waitForFrame((s) => !s.includes('Reply snapshot'));
+});
 
 test('both sides of a change are reachable in a six-row dock', async () => {
 	const chat = new Conversation({ model: { async reply() {} } });

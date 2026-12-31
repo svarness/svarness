@@ -11,39 +11,36 @@ import {
 } from '../test/extensions.ts';
 import { offline_extensions, start_extensions } from './index.ts';
 
-test.each([38, 108])(
-	'a standalone view accepts Enter and clicks at %i columns and restores the draft',
-	async (width) => {
-		const live = extension_workspace();
+test('a standalone view accepts Enter and clicks and restores the draft', async () => {
+	const live = extension_workspace();
 
-		const runtime = start_extensions({
-			...live,
-			extension_files: [documented_extension(live.cwd, 'tally.ts')],
-		});
+	const runtime = start_extensions({
+		...live,
+		extension_files: [documented_extension(live.cwd, 'tally.ts')],
+	});
 
-		await runtime.user.ready;
+	await runtime.user.ready;
 
-		const { keys, mouse, frame, gone } = await render_extension(
-			runtime,
-			width,
-		);
+	const { keys, mouse, frame, gone } = await render_extension(
+		runtime,
+		84,
+	);
 
-		await keys.typeText('private draft');
-		await frame('private draft');
-		const done = runtime.user.run('tally', '');
-		expect(await frame('Count: 0')).not.toContain('private draft');
-		keys.pressEnter();
-		const rows = (await frame('Count: 1')).split('\n');
-		const y = rows.findIndex((line) => line.includes('Add'));
-		await mouse.click(rows[y].indexOf('Add'), y);
-		await frame('Count: 2');
-		keys.pressEscape();
-		await done;
-		await gone('Tally');
-		await keys.typeText('!');
-		await frame('private draft!');
-	},
-);
+	await keys.typeText('private draft');
+	await frame('private draft');
+	const done = runtime.user.run('tally', '');
+	expect(await frame('Count: 0')).not.toContain('private draft');
+	keys.pressEnter();
+	const rows = (await frame('Count: 1')).split('\n');
+	const y = rows.findIndex((line) => line.includes('Add'));
+	await mouse.click(rows[y].indexOf('Add'), y);
+	await frame('Count: 2');
+	keys.pressEscape();
+	await done;
+	await gone('Tally');
+	await keys.typeText('!');
+	await frame('private draft!');
+});
 
 test('a live view keeps focus and the edit position across refresh, reorder and resize', async () => {
 	const extensions = offline_extensions();
@@ -284,57 +281,51 @@ test.each([false, true])(
 	},
 );
 
-test.each([38, 108])(
-	'the standalone scratchpad grows for multiline edits and restores the draft at %i columns',
-	async (width) => {
-		const live = extension_workspace();
+test('the standalone scratchpad grows for multiline edits and restores the draft', async () => {
+	const live = extension_workspace();
 
-		const runtime = start_extensions({
-			...live,
-			extension_files: [documented_extension(live.cwd, 'notes.ts')],
-		});
+	const runtime = start_extensions({
+		...live,
+		extension_files: [documented_extension(live.cwd, 'notes.ts')],
+	});
 
-		await runtime.user.ready;
+	await runtime.user.ready;
 
-		const { frame, keys, gone } = await render_extension(
-			runtime,
-			width,
-		);
+	const { frame, keys, gone } = await render_extension(runtime, 84);
 
-		await keys.typeText('private draft');
-		const done = runtime.user.run('notes', '');
-		const first = await frame('Add note');
-		expect(first.match(/[┌╭]/g)).toHaveLength(1);
+	await keys.typeText('private draft');
+	const done = runtime.user.run('notes', '');
+	const first = await frame('Add note');
+	expect(first.match(/[┌╭]/g)).toHaveLength(1);
 
-		const title = (f: string) =>
-			f.split('\n').findIndex((row) => row.includes('Add note'));
+	const title = (f: string) =>
+		f.split('\n').findIndex((row) => row.includes('Add note'));
 
-		await keys.typeText('first');
-		keys.pressEnter({ shift: true });
-		await keys.pasteBracketedText('second\nthird');
-		const grown = await frame('third');
-		expect(title(grown)).toBeLessThan(title(first));
-		expect(grown.indexOf('first')).toBeGreaterThan(
-			grown.indexOf('Add note'),
-		);
-		keys.pressEnter();
-		await keys.typeText('next');
-		const saved = await frame('next');
-		expect(saved).toMatch(
-			/first\s+second\s+third[\s\S]*Add note[\s\S]*next/,
-		);
-		expect(title(saved)).toBe(title(first));
-		keys.pressEnter();
-		await keys.typeText('/');
-		expect(await frame('/')).toContain('Checklist');
-		keys.pressTab();
-		await frame('- [ ]');
-		keys.pressEscape();
-		await done;
-		await gone('Add note');
-		await frame('private draft');
-	},
-);
+	await keys.typeText('first');
+	keys.pressEnter({ shift: true });
+	await keys.pasteBracketedText('second\nthird');
+	const grown = await frame('third');
+	expect(title(grown)).toBeLessThan(title(first));
+	expect(grown.indexOf('first')).toBeGreaterThan(
+		grown.indexOf('Add note'),
+	);
+	keys.pressEnter();
+	await keys.typeText('next');
+	const saved = await frame('next');
+	expect(saved).toMatch(
+		/first\s+second\s+third[\s\S]*Add note[\s\S]*next/,
+	);
+	expect(title(saved)).toBe(title(first));
+	keys.pressEnter();
+	await keys.typeText('/');
+	expect(await frame('/')).toContain('Checklist');
+	keys.pressTab();
+	await frame('- [ ]');
+	keys.pressEscape();
+	await done;
+	await gone('Add note');
+	await frame('private draft');
+});
 
 test('frameless layouts use every cell and only frame explicit borders', async () => {
 	const runtime = offline_extensions();

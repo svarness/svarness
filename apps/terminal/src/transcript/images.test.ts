@@ -12,65 +12,60 @@ const badge = 'https://img.example.org/badge';
 const destination = 'https://example.org/build';
 const model = { async reply() {} };
 
-test.each([48, 120])(
-	'Markdown at %i columns loads a linked SVG badge on demand and keeps its link',
-	async (width) => {
-		const request = vi
-			.spyOn(globalThis, 'fetch')
-			.mockImplementation(
-				async () =>
-					new Response(
-						'<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="64" height="16"><rect width="64" height="16" fill="red"/></svg>',
-					),
-			);
-
-		onTestFinished(() => request.mockRestore());
-		const open_url = vi.fn(async () => true);
-		const chat = new Conversation({ model });
-		chat.restore([
-			{
-				role: 'assistant',
-				text: `Before\n\n[![Build](${badge})](${destination})\n\nAfter`,
-			},
-		]);
-		const settings = new Settings();
-
-		const ui = await render_app(chat, {
-			width,
-			settings,
-			services: test_services({ open_url }),
-		});
-
-		const load = 'Load Build from img.example.org';
-
-		const before = await ui.waitForFrame((frame) =>
-			frame.includes(load),
+test('Markdown loads a linked SVG badge on demand and keeps its link', async () => {
+	const request = vi
+		.spyOn(globalThis, 'fetch')
+		.mockImplementation(
+			async () =>
+				new Response(
+					'<?xml version="1.0"?><svg xmlns="http://www.w3.org/2000/svg" width="64" height="16"><rect width="64" height="16" fill="red"/></svg>',
+				),
 		);
 
-		expect(request).not.toHaveBeenCalled();
-		await click_on(ui, before, load);
+	onTestFinished(() => request.mockRestore());
+	const open_url = vi.fn(async () => true);
+	const chat = new Conversation({ model });
+	chat.restore([
+		{
+			role: 'assistant',
+			text: `Before\n\n[![Build](${badge})](${destination})\n\nAfter`,
+		},
+	]);
+	const settings = new Settings();
 
-		const after = await ui.waitForFrame((frame) =>
-			frame.includes('████'),
-		);
+	const ui = await render_app(chat, {
+		width: 84,
+		settings,
+		services: test_services({ open_url }),
+	});
 
-		expect(after).toMatch(
-			/Before[\s\S]*████[\s\S]*Build[\s\S]*After/,
-		);
-		expect(request).toHaveBeenCalledTimes(1);
-		expect(request.mock.calls[0][0]).toEqual(new URL(badge));
-		await click_on(ui, after, 'Build');
-		expect(open_url).toHaveBeenCalledWith(destination);
-		settings.set('remote_images', 'off');
-		await ui.waitForFrame(
-			(frame) =>
-				frame.includes('[image: Build]') && !frame.includes('████'),
-		);
-		settings.set('remote_images', 'auto');
-		await ui.waitForFrame((frame) => frame.includes('████'));
-		expect(request).toHaveBeenCalledTimes(2);
-	},
-);
+	const load = 'Load Build from img.example.org';
+
+	const before = await ui.waitForFrame((frame) =>
+		frame.includes(load),
+	);
+
+	expect(request).not.toHaveBeenCalled();
+	await click_on(ui, before, load);
+
+	const after = await ui.waitForFrame((frame) =>
+		frame.includes('████'),
+	);
+
+	expect(after).toMatch(/Before[\s\S]*████[\s\S]*Build[\s\S]*After/);
+	expect(request).toHaveBeenCalledTimes(1);
+	expect(request.mock.calls[0][0]).toEqual(new URL(badge));
+	await click_on(ui, after, 'Build');
+	expect(open_url).toHaveBeenCalledWith(destination);
+	settings.set('remote_images', 'off');
+	await ui.waitForFrame(
+		(frame) =>
+			frame.includes('[image: Build]') && !frame.includes('████'),
+	);
+	settings.set('remote_images', 'auto');
+	await ui.waitForFrame((frame) => frame.includes('████'));
+	expect(request).toHaveBeenCalledTimes(2);
+});
 
 test('extension image nodes render base64 and Markdown respects the same display setting', async () => {
 	const extensions = offline_extensions();

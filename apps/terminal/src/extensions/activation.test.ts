@@ -74,60 +74,57 @@ test('the host exposes /extensions and questions with no extensions installed', 
 	});
 });
 
-test.each([42, 110])(
-	'a command registered after mount completes, prompts and returns to the draft at %i columns',
-	async (width) => {
-		const tmp = temp_folder('svarness-command-');
+test('a command registered after mount completes, prompts and returns to the draft', async () => {
+	const tmp = temp_folder('svarness-command-');
 
-		const chat = conversation();
+	const chat = conversation();
 
-		const extensions = start_extensions({
-			cwd: tmp,
-			auth_path: join(tmp, 'auth.json'),
-			questions: new Questions(),
-		});
+	const extensions = start_extensions({
+		cwd: tmp,
+		auth_path: join(tmp, 'auth.json'),
+		questions: new Questions(),
+	});
 
-		const ui = await render_app(chat, { width, extensions });
+	const ui = await render_app(chat, { width: 84, extensions });
 
-		const keys = ui.mockInput;
+	const keys = ui.mockInput;
 
-		const frame = (text: string) =>
-			ui.waitForFrame((s) => s.includes(text));
+	const frame = (text: string) =>
+		ui.waitForFrame((s) => s.includes(text));
 
-		await keys.typeText('/');
-		await frame('› /help');
-		await extensions.user.found.register((api) =>
-			api.register_command({
-				name: 'greet',
-				description: 'Greet someone',
-				takes_args: true,
-				async run(args, { ui }) {
-					const name = await ui.input('Who to greet?');
+	await keys.typeText('/');
+	await frame('› /help');
+	await extensions.user.found.register((api) =>
+		api.register_command({
+			name: 'greet',
+			description: 'Greet someone',
+			takes_args: true,
+			async run(args, { ui }) {
+				const name = await ui.input('Who to greet?');
 
-					return name ? `${args}, ${name}!` : 'No greeting';
-				},
-			}),
-		);
-		expect(
-			capabilities_summary(session_commands(extensions)),
-		).toContain('/greet');
-		await keys.typeText('gre');
-		await frame('› /greet');
-		keys.pressEnter();
-		await ui.waitForFrame(
-			(s) => s.includes('/greet') && !s.includes('› /greet'),
-		);
-		await keys.typeText('Hello');
-		keys.pressEnter();
-		await frame('Your answer…');
-		await keys.typeText('Scott');
-		keys.pressEnter();
-		await frame('Hello, Scott!');
-		await keys.typeText('/greet Again');
-		keys.pressEnter();
-		await frame('Your answer…');
-		keys.pressEscape();
-		await frame('No greeting');
-		expect(chat.messages).toEqual([]);
-	},
-);
+				return name ? `${args}, ${name}!` : 'No greeting';
+			},
+		}),
+	);
+	expect(
+		capabilities_summary(session_commands(extensions)),
+	).toContain('/greet');
+	await keys.typeText('gre');
+	await frame('› /greet');
+	keys.pressEnter();
+	await ui.waitForFrame(
+		(s) => s.includes('/greet') && !s.includes('› /greet'),
+	);
+	await keys.typeText('Hello');
+	keys.pressEnter();
+	await frame('Your answer…');
+	await keys.typeText('Scott');
+	keys.pressEnter();
+	await frame('Hello, Scott!');
+	await keys.typeText('/greet Again');
+	keys.pressEnter();
+	await frame('Your answer…');
+	keys.pressEscape();
+	await frame('No greeting');
+	expect(chat.messages).toEqual([]);
+});

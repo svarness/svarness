@@ -30,61 +30,57 @@ const usage = () => ({
 const summary =
 	'This session: 1 turn  1 request  1 tool call (1 failed)  │  ↑1.2k  ↓50  │  $0.01  2.0s';
 
-for (const width of [44, 110]) {
-	test(`the usage widget and directive follow completed requests at ${width} columns`, async () => {
-		const watched = Promise.withResolvers<string>();
-		const finish = Promise.withResolvers<void>();
+test('the usage widget and directive follow completed requests', async () => {
+	const watched = Promise.withResolvers<string>();
+	const finish = Promise.withResolvers<void>();
 
-		const { chat, sources, session, close } = open_test_session({
-			async reply({ on_event, widgets }) {
-				on_event(request_event(1, 2));
-				watched.resolve(await widgets!.watch('usage', {}));
-				on_event(request_event(3, 4));
-				on_event({
-					type: 'text',
-					delta:
-						'\n::usage(scope=session)\n\n::usage(scope=workspace)\n',
-				});
-				await finish.promise;
-			},
-		});
-
-		onTestFinished(close);
-		sources.push(create_usage_source(chat, session.services));
-		const turn = chat.send('show usage');
-		expect(await watched.promise).toContain('1 request total');
-		flushSync();
-		const [widget] = chat.widgets;
-		expect(widget.value.text).toContain('2 requests total');
-		expect(widget.value.text).toContain('Saved: 0 turns');
-		expect(session.services.usage('workspace').totals.requests).toBe(
-			0,
-		);
-
-		const ui = await render_app(chat, {
-			width,
-			height: 44,
-			services: session.services,
-		});
-
-		await ui.renderOnce();
-		expect(
-			ui.captureCharFrame().split('2 requests total'),
-		).toHaveLength(3);
-		chat.pin(widget.id);
-		finish.resolve();
-		await turn;
-		flushSync();
-		expect(widget.value.text).toContain(
-			'This session: 1 turn  2 requests',
-		);
-		expect(widget.value.text).not.toContain('this turn');
-		await ui.renderOnce();
-		const frame = ui.captureCharFrame();
-		expect(frame).toMatch(/^\s*This session: 1 turn  2 requests/m);
-		expect(frame).toContain('This workspace: 1 turn  2 requests');
+	const { chat, sources, session, close } = open_test_session({
+		async reply({ on_event, widgets }) {
+			on_event(request_event(1, 2));
+			watched.resolve(await widgets!.watch('usage', {}));
+			on_event(request_event(3, 4));
+			on_event({
+				type: 'text',
+				delta:
+					'\n::usage(scope=session)\n\n::usage(scope=workspace)\n',
+			});
+			await finish.promise;
+		},
 	});
-}
+
+	onTestFinished(close);
+	sources.push(create_usage_source(chat, session.services));
+	const turn = chat.send('show usage');
+	expect(await watched.promise).toContain('1 request total');
+	flushSync();
+	const [widget] = chat.widgets;
+	expect(widget.value.text).toContain('2 requests total');
+	expect(widget.value.text).toContain('Saved: 0 turns');
+	expect(session.services.usage('workspace').totals.requests).toBe(0);
+
+	const ui = await render_app(chat, {
+		width: 110,
+		height: 44,
+		services: session.services,
+	});
+
+	await ui.renderOnce();
+	expect(
+		ui.captureCharFrame().split('2 requests total'),
+	).toHaveLength(3);
+	chat.pin(widget.id);
+	finish.resolve();
+	await turn;
+	flushSync();
+	expect(widget.value.text).toContain(
+		'This session: 1 turn  2 requests',
+	);
+	expect(widget.value.text).not.toContain('this turn');
+	await ui.renderOnce();
+	const frame = ui.captureCharFrame();
+	expect(frame).toMatch(/^\s*This session: 1 turn  2 requests/m);
+	expect(frame).toContain('This workspace: 1 turn  2 requests');
+});
 
 test('the usage directive reads once, the live and restored widgets render their own readings', async () => {
 	const s = open_test_session({

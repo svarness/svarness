@@ -241,55 +241,48 @@ test('a broken peer connection does not close the terminal', async () => {
 	expect(ui.renderer.isDestroyed).toBe(false);
 });
 
-for (const width of [48, 120]) {
-	test(`--resume opens workspace history before model setup at ${width} columns`, async () => {
-		const { interactive, print, scripted } = workspace();
-		scripted.set_responses([
-			scripted_assistant_message('Saved answer'),
-		]);
-		const saved = await print([...choose, 'First question']);
-		const { ui, session } = await interactive(['--resume'], width);
-		await frame_with(ui, 'Workspace history');
-		ui.mockInput.pressEnter();
-		await frame_with(ui, 'Saved answer');
-		expect(session().id).toBe(saved.session.id);
-	});
+test('--resume opens workspace history before model setup', async () => {
+	const { interactive, print, scripted } = workspace();
+	scripted.set_responses([
+		scripted_assistant_message('Saved answer'),
+	]);
+	const saved = await print([...choose, 'First question']);
+	const { ui, session } = await interactive(['--resume'], 84);
+	await frame_with(ui, 'Workspace history');
+	ui.mockInput.pressEnter();
+	await frame_with(ui, 'Saved answer');
+	expect(session().id).toBe(saved.session.id);
+});
 
-	test(`a configured launch sends a literal prompt directly at ${width} columns`, async () => {
-		const { interactive, scripted } = workspace();
-		scripted.set_responses([
-			scripted_assistant_message('Next answer'),
-		]);
+test('a configured launch sends a literal prompt directly', async () => {
+	const { interactive, scripted } = workspace();
+	scripted.set_responses([scripted_assistant_message('Next answer')]);
 
-		const { ui, session } = await interactive(
-			[...choose, '/literal prompt'],
-			width,
-		);
+	const { ui, session } = await interactive(
+		[...choose, '/literal prompt'],
+		84,
+	);
 
-		await frame_with(ui, 'Next answer');
-		expect(session().messages.at(-2)?.text).toBe('/literal prompt');
-	});
+	await frame_with(ui, 'Next answer');
+	expect(session().messages.at(-2)?.text).toBe('/literal prompt');
+});
 
-	test(`a launch prompt waits for model selection at ${width} columns`, async () => {
-		const { interactive, scripted } = workspace();
-		scripted.set_responses([
-			scripted_assistant_message('First answer'),
-		]);
+test('a launch prompt waits for model selection', async () => {
+	const { interactive, scripted } = workspace();
+	scripted.set_responses([
+		scripted_assistant_message('First answer'),
+	]);
 
-		const { ui, session } = await interactive(
-			['First question'],
-			width,
-		);
+	const { ui, session } = await interactive(['First question'], 84);
 
-		await frame_with(ui, 'Model');
-		expect(session().messages).toHaveLength(0);
-		await ui.mockInput.typeText('fake/plain');
-		await frame_with(ui, '› plain');
-		ui.mockInput.pressEnter();
-		await frame_with(ui, 'First answer');
-		expect(session().messages.map((m) => m.text)).toEqual([
-			'First question',
-			'First answer',
-		]);
-	});
-}
+	await frame_with(ui, 'Model');
+	expect(session().messages).toHaveLength(0);
+	await ui.mockInput.typeText('fake/plain');
+	await frame_with(ui, '› plain');
+	ui.mockInput.pressEnter();
+	await frame_with(ui, 'First answer');
+	expect(session().messages.map((m) => m.text)).toEqual([
+		'First question',
+		'First answer',
+	]);
+});

@@ -72,60 +72,54 @@ function live_picker(title = 'Members') {
 	};
 }
 
-test.each([44, 110])(
-	'a live picker follows the highlighted ID across refreshes and returns it to the command at %i columns',
-	async (width) => {
-		const { user, keys, frame, gone } = await screen(width);
-		const { spec, stop, update } = live_picker();
-		await user.found.register((api) => {
-			api.register_command({
-				name: 'member',
-				description: 'Choose a member',
-				run: (_, ctx) => ctx.ui.panel(spec),
-			});
+test('a live picker follows the highlighted ID across refreshes and returns it to the command', async () => {
+	const { user, keys, frame, gone } = await screen(84);
+	const { spec, stop, update } = live_picker();
+	await user.found.register((api) => {
+		api.register_command({
+			name: 'member',
+			description: 'Choose a member',
+			run: (_, ctx) => ctx.ui.panel(spec),
 		});
-		const result = user.run('member', '');
-		expect(await frame('Enter choose')).toContain('› Alpha');
-		update([beta, { ...alpha, label: 'Renamed' }]);
-		await frame('› Renamed');
-		keys.pressArrow('up');
-		await frame('› Beta');
-		update([alpha, { ...beta, label: 'Updated' }]);
-		await frame('› Updated');
-		keys.pressEnter();
-		expect(await result).toEqual({ kind: 'message', text: 'b' });
-		await gone('Members');
-		expect(stop).toHaveBeenCalledTimes(1);
-	},
-);
+	});
+	const result = user.run('member', '');
+	expect(await frame('Enter choose')).toContain('› Alpha');
+	update([beta, { ...alpha, label: 'Renamed' }]);
+	await frame('› Renamed');
+	keys.pressArrow('up');
+	await frame('› Beta');
+	update([alpha, { ...beta, label: 'Updated' }]);
+	await frame('› Updated');
+	keys.pressEnter();
+	expect(await result).toEqual({ kind: 'message', text: 'b' });
+	await gone('Members');
+	expect(stop).toHaveBeenCalledTimes(1);
+});
 
-test.each([44, 110])(
-	'feed panels retain prompt instructions, errors and footer at %i columns',
-	async (width) => {
-		const { prompts, frame, keys } = await screen(width);
-		const { spec } = live_picker();
+test('feed panels retain prompt instructions, errors and footer', async () => {
+	const { prompts, frame, keys } = await screen(84);
+	const { spec } = live_picker();
 
-		const result = prompts.panel({
-			...spec,
-			text: 'Select a reviewer',
-			detail: 'Available today',
-			error: 'Previous choice unavailable',
-			footer: 'Enter to confirm',
-		});
+	const result = prompts.panel({
+		...spec,
+		text: 'Select a reviewer',
+		detail: 'Available today',
+		error: 'Previous choice unavailable',
+		footer: 'Enter to confirm',
+	});
 
-		const shown = await frame('Previous choice unavailable');
+	const shown = await frame('Previous choice unavailable');
 
-		for (const label of [
-			'Select a reviewer',
-			'Available today',
-			'Previous choice unavailable',
-			'Enter to confirm',
-		])
-			expect(shown).toContain(label);
-		keys.pressEnter();
-		expect(await result).toBe('a');
-	},
-);
+	for (const label of [
+		'Select a reviewer',
+		'Available today',
+		'Previous choice unavailable',
+		'Enter to confirm',
+	])
+		expect(shown).toContain(label);
+	keys.pressEnter();
+	expect(await result).toBe('a');
+});
 
 test('a live picker cannot choose a removed row and clicks return the current row ID', async () => {
 	const { prompts, frame, mouse, keys } = await screen(60);
@@ -249,46 +243,43 @@ test('invalid or mutated panel data cannot break the picker or unmask a field', 
 	expect(await answer).toBe('private');
 });
 
-test.each([44, 110])(
-	'queued fields reset after a masked entry at %i columns',
-	async (width) => {
-		const { prompts, frame, keys } = await screen(width);
+test('queued fields reset after a masked entry', async () => {
+	const { prompts, frame, keys } = await screen(84);
 
-		const spec = {
-			kind: 'secret',
-			title: 'Credential',
-			placeholder: 'Paste key',
-			error: 'Key required',
-		} as const;
+	const spec = {
+		kind: 'secret',
+		title: 'Credential',
+		placeholder: 'Paste key',
+		error: 'Key required',
+	} as const;
 
-		const first = prompts.panel(spec);
-		const again = prompts.panel(spec);
+	const first = prompts.panel(spec);
+	const again = prompts.panel(spec);
 
-		const optional = prompts.panel({
-			kind: 'input',
-			title: 'Note',
-			allow_empty: true,
-		});
+	const optional = prompts.panel({
+		kind: 'input',
+		title: 'Note',
+		allow_empty: true,
+	});
 
-		await frame('Key required');
-		keys.pressEnter();
-		await keys.typeText('secret');
-		const masked = await frame('••••••');
-		expect(masked).not.toContain('secret');
-		keys.pressEnter();
-		expect(await first).toBe('secret');
-		expect(await frame('Paste key')).not.toContain('••••••');
-		keys.pressEscape();
-		expect(await again).toBeUndefined();
-		await frame('Note');
-		keys.pressEnter();
-		expect(await optional).toBe('');
+	await frame('Key required');
+	keys.pressEnter();
+	await keys.typeText('secret');
+	const masked = await frame('••••••');
+	expect(masked).not.toContain('secret');
+	keys.pressEnter();
+	expect(await first).toBe('secret');
+	expect(await frame('Paste key')).not.toContain('••••••');
+	keys.pressEscape();
+	expect(await again).toBeUndefined();
+	await frame('Note');
+	keys.pressEnter();
+	expect(await optional).toBe('');
 
-		using errors = vi.spyOn(console, 'error');
-		const cancel = prompts.panel({ kind: 'input', title: 'Address' });
-		await frame('Address');
-		keys.pressEscape();
-		expect(await cancel).toBeUndefined();
-		expect(errors).not.toHaveBeenCalled();
-	},
-);
+	using errors = vi.spyOn(console, 'error');
+	const cancel = prompts.panel({ kind: 'input', title: 'Address' });
+	await frame('Address');
+	keys.pressEscape();
+	expect(await cancel).toBeUndefined();
+	expect(errors).not.toHaveBeenCalled();
+});

@@ -10,7 +10,6 @@ export const package_policy = {
 		packages: [
 			'@svarness/core',
 			'@svarness/eval',
-			'@svarness/eval-case',
 			'@svarness/local',
 			'@svarness/store',
 		],
@@ -21,24 +20,12 @@ export const package_policy = {
 		runtime_agnostic: true,
 		no_external_dependencies: true,
 	},
-	'@svarness/rules': {
-		packages: ['@svarness/domain'],
-		runtime_agnostic: true,
-		no_external_dependencies: true,
-	},
 	'@svarness/core': {
-		packages: [
-			'@svarness/domain',
-			'@svarness/rules',
-			'@svarness/test-support',
-			'@svarness/views',
-		],
+		packages: ['@svarness/domain', '@svarness/views'],
 		runtime_agnostic: true,
 	},
 	'@svarness/directives': { packages: [], runtime_agnostic: true },
 	'@svarness/markdown': { packages: [], runtime_agnostic: true },
-	'@svarness/http': { packages: [] },
-	'@svarness/test-support': { packages: [] },
 	'@svarness/views': { packages: ['@svarness/domain'] },
 	'@svarness/presentation': {
 		packages: [
@@ -46,7 +33,6 @@ export const package_policy = {
 			'@svarness/directives',
 			'@svarness/domain',
 			'@svarness/markdown',
-			'@svarness/rules',
 		],
 		runtime_agnostic: true,
 	},
@@ -62,11 +48,7 @@ export const package_policy = {
 		runtime_agnostic: true,
 	},
 	'@svarness/store': {
-		packages: [
-			'@svarness/core',
-			'@svarness/domain',
-			'@svarness/rules',
-		],
+		packages: ['@svarness/core', '@svarness/domain'],
 	},
 	'@svarness/ai': { packages: [] },
 	'@svarness/codemode': { packages: [] },
@@ -75,9 +57,6 @@ export const package_policy = {
 			'@svarness/codemode',
 			'@svarness/core',
 			'@svarness/domain',
-			'@svarness/http',
-			'@svarness/rules',
-			'@svarness/test-support',
 		],
 	},
 	'@svarness/model': {
@@ -86,20 +65,15 @@ export const package_policy = {
 			'@svarness/core',
 			'@svarness/directives',
 			'@svarness/domain',
-			'@svarness/http',
 			'@svarness/markdown',
-			'@svarness/rules',
 			'@svarness/views',
 		],
 	},
-
-	'@svarness/eval-case': { packages: ['@svarness/rules'] },
 
 	'@svarness/eval': {
 		packages: [
 			'@svarness/core',
 			'@svarness/domain',
-			'@svarness/eval-case',
 			'@svarness/local',
 			'@svarness/model',
 			'@svarness/store',
@@ -110,29 +84,22 @@ export const package_policy = {
 		packages: [
 			'@svarness/core',
 			'@svarness/domain',
-			'@svarness/eval-case',
 			'@svarness/local',
 			'@svarness/markdown',
 			'@svarness/model',
-			'@svarness/rules',
 			'@svarness/store',
-			'@svarness/test-support',
 			'@svarness/presentation',
 		],
 	},
 
 	'@svarness/web': {
-		packages: [
-			'@svarness/domain',
-			'@svarness/rules',
-			'@svarness/presentation',
-		],
+		packages: ['@svarness/domain', '@svarness/presentation'],
 	},
 	'@svarness/site': {
 		packages: [
+			'@svarness/domain',
 			'@svarness/reels',
 			'@svarness/presentation',
-			'@svarness/rules',
 		],
 		apps: ['@svarness/reels'],
 	},
@@ -148,9 +115,7 @@ export const package_policy = {
 			'@svarness/local',
 			'@svarness/markdown',
 			'@svarness/model',
-			'@svarness/rules',
 			'@svarness/store',
-			'@svarness/test-support',
 			'@svarness/ui',
 			'@svarness/presentation',
 			'@svarness/views',

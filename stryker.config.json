@@ -5,7 +5,6 @@
 		"tools/checks/*.ts",
 		"!**/*.{test,spec,d}.ts",
 		"!**/{test,testing,fixtures}/**",
-		"!packages/test-support/**",
 		"!apps/terminal/src/browser/**",
 		"!apps/terminal/src/directives/test-host.svelte",
 		"!apps/terminal/src/transcript/test-transcript.ts",

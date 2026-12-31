@@ -65,7 +65,7 @@ phrasing or layout.
   desktop and narrow mobile widths, keyboard use, focus, wrapping,
   themes, copy results and downloads as applicable. Verify downloaded
   bytes, not just link labels. Check the browser for failed requests.
-  Use [site-deploy](../site-deploy/SKILL.md) after merge.
+  Use [release](../release/SKILL.md#website-deployment) after merge.
 
 ## Website reels
 

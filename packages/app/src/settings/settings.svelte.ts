@@ -14,31 +14,28 @@ import {
 	type ModelCatalog,
 } from '../models/catalog.ts';
 import { SectionFolds } from '../section-folds.svelte.ts';
-import { approval_fields } from './approval-fields.ts';
-import { compaction_fields } from './compaction-fields.ts';
 import { context_windows } from './context-window.ts';
-import { display_fields, theme_field } from './display-fields.ts';
 import { ExtensionSettings } from './extension/settings.svelte.ts';
 import {
-	image_display_fields,
-	image_fields,
-} from './image-fields.ts';
-import {
+	approval_fields,
+	compaction_fields,
 	default_retention_days,
 	default_retention_events,
+	display_fields,
+	image_display_fields,
+	image_fields,
 	observability_fields,
-} from './observability-fields.ts';
-import { on_off } from './options.ts';
-import { queue_fields } from './queue-fields.ts';
-import { request_fields } from './request-fields.ts';
+	on_off,
+	queue_fields,
+	request_fields,
+	storage_fields,
+	theme_field,
+	type DatabaseView,
+} from './fields.ts';
 import {
 	SessionModel,
 	is_model_field,
 } from './session-model.svelte.ts';
-import {
-	storage_fields,
-	type DatabaseView,
-} from './storage-fields.ts';
 import {
 	parse_proxy,
 	request_settings,

@@ -7,7 +7,7 @@ import type { LiveLaunch } from '@svarness/app/args';
 import { capabilities_summary } from '@svarness/app/commands/commands';
 import { Questions } from '@svarness/app/questions';
 import type { bind_session_services } from '@svarness/app/session/services.svelte';
-import { image_policy } from '@svarness/app/settings/image-fields';
+import { image_policy } from '@svarness/app/settings/fields';
 import type { Settings } from '@svarness/app/settings/settings.svelte';
 import { caching_of } from '@svarness/app/settings/turn-settings';
 import { ProjectTrust } from '@svarness/app/trust';

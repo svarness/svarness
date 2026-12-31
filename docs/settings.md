@@ -132,8 +132,8 @@ own timeouts and retries. See
 
 ### Image display
 
-These [display settings](../packages/app/src/settings/image-fields.ts)
-are separate from Block images and Resize images under Requests and
+These [display settings](../packages/app/src/settings/fields.ts) are
+separate from Block images and Resize images under Requests and
 caching.
 
 | Setting           | Values                   | Default  | Notes                                                                                                            |

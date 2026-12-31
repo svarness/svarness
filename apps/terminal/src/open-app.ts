@@ -18,9 +18,9 @@ import {
 	bind_session_services,
 	type SessionStores,
 } from '@svarness/app/session/services.svelte';
+import { database_view } from '@svarness/app/settings/fields';
 import { apply_launch_model } from '@svarness/app/settings/launch-model';
 import { Settings } from '@svarness/app/settings/settings.svelte';
-import { database_view } from '@svarness/app/settings/storage-fields';
 import { gated_context } from '@svarness/app/settings/turn-settings';
 import {
 	prune_at_startup,

@@ -22,7 +22,6 @@
 		"reels:play": "pnpm --filter @svarness/reels run play",
 		"site:preview": "pnpm run site:build && pnpm --filter @svarness/site run preview",
 		"check:boundaries": "node tools/checks/run.ts",
-		"test:mutation": "pnpm --package=@stryker-mutator/core@10.1.1 --package=@stryker-mutator/vitest-runner@10.1.1 --package=typescript@7.1.2 --package=vitest@5.1.2 --package=svelte@5.62.0 --package=estree-walker@3.0.3 dlx stryker run",
 		"test:perf": "pnpm --filter svarness run test:perf",
 		"test:boundaries": "vp test run --project tools/checks",
 		"test:tool-parity": "vp test run packages/local/src/workspace/tools.test.ts packages/local/src/shell.test.ts packages/local/src/codemode.test.ts packages/model/src/access/access.test.ts packages/model/src/protocol.test.ts packages/model/src/tools/command.test.ts packages/model/src/tools/workspace.test.ts packages/model/src/tools/hooks.test.ts packages/model/src/tools/docs.test.ts packages/app/src/codemode-trace.test.ts packages/app/src/transcript/link-href.test.ts packages/store/src/history/store.test.ts packages/core/src/change/run.test.ts packages/core/src/command-run.test.ts packages/domain/src/rules/file-edits.test.ts apps/terminal/src/extensions/user/user.test.ts",

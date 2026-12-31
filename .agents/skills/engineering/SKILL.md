@@ -70,8 +70,6 @@ name one bug it catches.
 - Share setup only up to where behaviour differs, use `test.each` for
   input/output tables, and keep focused tests for complex logic,
   permissions, persistence, failure and cancellation.
-- If a replacement is uncertain, check the lines with `test:mutation`
-  and only add an assertion for an observable difference.
 
 ## Docs, skills and drift
 

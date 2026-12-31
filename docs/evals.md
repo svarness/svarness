@@ -30,7 +30,12 @@ svarness eval run --case pagination --model provider/fast --attempts 1 --preview
 - [`verify`](../packages/eval/src/verify.ts) runs setup and checks
   with the starting files and an empty reply, without a model. Look
   for a check that fails for the reason you expect. If all pass, doing
-  nothing already solves the case.
+  nothing already solves the case and `verify` exits non-zero. If the
+  case folder includes `solution.patch` and/or `solution.reply.txt`,
+  `verify` also runs an oracle pass in a second fresh workspace,
+  applying `solution.patch` with `git apply --whitespace=nowarn` and
+  passing `solution.reply.txt` via `SVARNESS_EVAL_REPLY`, and exits
+  non-zero if any check fails.
 - [`run --preview`](../packages/eval/src/experiment.ts) shows the
   setups, attempts and maximum agent turns. It runs no case commands
   and calls no models.
@@ -317,6 +322,8 @@ duration and any `error`. For a strategy, `model` is its name and
 `steps` lists the models and usage for roles that ran.
 
 - `all-pass` is the share of attempts where every check passed.
+  `pass@k` is the share of cases with at least one passing attempt,
+  and `pass^k` is the share of cases where every attempt passed.
   `checks` is the share of individual checks passed across attempts.
   Look at `errors` separately: checks can pass even after a turn
   error.
@@ -345,9 +352,11 @@ strategy names across files and lists unmatched names separately.
 `better` or `worse` reflects the all-pass rate, with check rate as the
 tiebreaker. Tokens and cost appear alongside those rates.
 
-Keep fixtures and external scripts consistent: the
-[suite hash](../packages/eval/src/experiment.ts) doesn't cover their
-contents.
+The [suite hash](../packages/eval/src/experiment.ts) covers prompts,
+setup, checks, base commits/patches and files inside each case's
+`fixture/` and `checks/` folders, while excluding oracle files
+(`solution.patch` and `solution.reply.txt`). Keep external commands
+and dependencies consistent across runs.
 
 ## Trace a run
 

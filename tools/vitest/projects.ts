@@ -75,14 +75,6 @@ export const projects: TestProjectInlineConfiguration[] = [
 		},
 	},
 	{
-		plugins: svelte_tests(),
-		test: {
-			name: 'tools/benchmarks',
-			include: ['tools/benchmarks/src/**/*.test.ts'],
-			setupFiles: setup,
-		},
-	},
-	{
 		test: {
 			name: 'tools/checks',
 			root: 'tools/checks',

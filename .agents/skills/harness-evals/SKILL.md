@@ -10,15 +10,15 @@ The model stays fixed; the harness around it changes. A change is kept
 when repeated eval runs show it helps. The method is from Joel
 Niklaus, "Don't Train the Model, Evolve the Harness"
 (<https://huggingface.co/spaces/joelniklaus/harness-optimization>).
-Run [developer benchmarks](../../../tools/benchmarks/src/cli.ts) with
-`pnpm run eval`. See
+Run suites from the standalone `svarness/evals` repository with
+[`svarness eval`](../../../docs/evals.md). See
 [eval traces](../../../docs/observability.md#eval-runs). Baselines and
 results go as comments on epic #148.
 
 ## The loop
 
-1. **Evidence.** Read failed eval runs (`eval-results/*.json`, then
-   the run's `session_id` in the trace view or the `events` table) and
+1. **Evidence.** Read failed eval runs (`results/*.json`, then the
+   run's `session_id` in the trace view or the `events` table) and
    failing tool calls from real sessions (`/observability`, the tools
    page's recent failures). Look at what the model actually did before
    blaming it: a failed check can be a faulty check.
@@ -34,13 +34,9 @@ results go as comments on epic #148.
      model.
 4. **Measure.** The user runs the baseline on `main` and the candidate
    on the PR branch with the same models, cases and attempts (paid;
-   ask first), then `pnpm run eval compare`. Adopt when no model got
+   ask first), then `svarness eval compare`. Adopt when no model got
    worse and one got better or cost fell. A gain on one model only is
    a per-model setting or is dropped.
-
-[`pnpm run eval improve`](../../../tools/benchmarks/src/improve/command.ts)
-uses the
-[automated gate](../../../tools/benchmarks/src/improve/gate.ts).
 
 ## Judgment
 
@@ -48,8 +44,8 @@ uses the
   adopting.
 - If every model passes nearly every case, the cases cannot show a
   gain: add harder cases before changing the harness (#226).
-- Tune on the default suite. Confirm on
-  `--cases tools/benchmarks/cases/held-out` before adopting a change.
+- Tune on `suites/tuning` and keep `suites/regression` green. Confirm
+  on `--cases suites/held-out` before adopting a change.
 - A case's checks must accept every correct answer. Read the traces of
   a case that fails on all attempts of one model before trusting it.
 - Real-session traces are the user's data: read them locally,

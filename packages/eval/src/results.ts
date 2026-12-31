@@ -76,6 +76,8 @@ export type ModelSummary = {
 	cost_usd: number;
 	errors: number;
 	all_pass_rate: number;
+	pass_at_k: number;
+	pass_pow_k: number;
 	check_pass_rate: number;
 	mean_rounds: number;
 	mean_input_tokens: number;
@@ -98,6 +100,7 @@ function summarize_model(
 	const checks = runs.flatMap((run) => run.checks);
 	const passes = runs.filter((run) => run.passed).length;
 	const cost = runs.reduce((sum, run) => sum + run.cost_usd, 0);
+	const by_case = [...Map.groupBy(runs, (run) => run.case).values()];
 
 	return {
 		model,
@@ -106,6 +109,14 @@ function summarize_model(
 		cost_usd: cost,
 		errors: runs.filter((run) => run.error !== undefined).length,
 		all_pass_rate: passes / runs.length,
+		pass_at_k: mean(
+			by_case.map((group) => Number(group.some((run) => run.passed))),
+		),
+		pass_pow_k: mean(
+			by_case.map((group) =>
+				Number(group.every((run) => run.passed)),
+			),
+		),
 		check_pass_rate: mean(checks.map((c) => Number(c.passed))),
 		mean_rounds: mean(runs.map((run) => run.rounds)),
 		mean_input_tokens: mean(runs.map((run) => run.input_tokens)),
@@ -277,6 +288,8 @@ export function summary_table(
 			'runs',
 			'errors',
 			'all-pass',
+			'pass@k',
+			'pass^k',
 			'checks',
 			'rounds',
 			'sec',
@@ -290,6 +303,8 @@ export function summary_table(
 			String(s.runs),
 			String(s.errors),
 			percent(s.all_pass_rate),
+			percent(s.pass_at_k),
+			percent(s.pass_pow_k),
 			percent(s.check_pass_rate),
 			s.mean_rounds.toFixed(1),
 			(s.mean_duration_ms / 1000).toFixed(1),

@@ -259,6 +259,44 @@ function interrupted_reply(
 	};
 }
 
+function same_value(a: unknown, b: unknown): boolean {
+	if (Object.is(a, b)) return true;
+
+	if (
+		typeof a !== 'object' ||
+		typeof b !== 'object' ||
+		a === null ||
+		b === null
+	)
+		return false;
+
+	if (Array.isArray(a) || Array.isArray(b)) {
+		if (!Array.isArray(a) || !Array.isArray(b)) return false;
+
+		if (a.length !== b.length) return false;
+
+		for (let i = 0; i < a.length; i++)
+			if (!same_value(a[i], b[i])) return false;
+
+		return true;
+	}
+
+	const left = a as Record<string, unknown>;
+	const right = b as Record<string, unknown>;
+	const keys = Object.keys(left);
+
+	if (keys.length !== Object.keys(right).length) return false;
+
+	for (const key of keys)
+		if (
+			!Object.hasOwn(right, key) ||
+			!same_value(left[key], right[key])
+		)
+			return false;
+
+	return true;
+}
+
 function session_writer(
 	chat: Conversation,
 	{
@@ -270,9 +308,8 @@ function session_writer(
 	workspace: string,
 	current: () => string,
 ) {
-	let saved = '';
 	let saved_messages = $state.raw<ChatMessage[]>([]);
-	let saved_pins = '[]';
+	let saved_pins: PinnedWidget[] = [];
 	let error = $state<string>();
 	const hooks: (() => void)[] = [];
 
@@ -282,13 +319,11 @@ function session_writer(
 
 		if (!messages.length && !before.length) return;
 		const id = current();
-		const key = JSON.stringify(messages);
 		const pinned = chat.pins();
-		const pins = JSON.stringify(pinned);
+		const changed = !same_value(messages, before);
+		const pins_changed = !same_value(pinned, saved_pins);
 
-		const changed = key !== saved;
-
-		if (!changed && pins === saved_pins) return;
+		if (!changed && !pins_changed) return;
 
 		// Take the writer lock before history reads the title to avoid a stale WAL snapshot.
 		const mark_model_saved = transaction(() => {
@@ -299,14 +334,13 @@ function session_writer(
 				mark_saved = session_model?.write_pending();
 			}
 
-			if (pins !== saved_pins)
-				history.save_pins(workspace, id, pinned);
+			if (pins_changed) history.save_pins(workspace, id, pinned);
 
 			return mark_saved;
 		}, 'immediate');
 
 		mark_model_saved?.();
-		saved_pins = pins;
+		saved_pins = pinned;
 
 		if (changed) {
 			forget_dropped_turns(
@@ -316,7 +350,6 @@ function session_writer(
 				before,
 				messages,
 			);
-			saved = key;
 			saved_messages = messages;
 			hooks.forEach((hook) => hook());
 		}
@@ -360,8 +393,7 @@ function session_writer(
 		},
 		restored: () => {
 			saved_messages = snapshot_messages(chat);
-			saved = JSON.stringify(saved_messages);
-			saved_pins = JSON.stringify(chat.pins());
+			saved_pins = chat.pins();
 		},
 		save_error: () => error,
 		on_saved: (hook: () => void) => void hooks.push(hook),

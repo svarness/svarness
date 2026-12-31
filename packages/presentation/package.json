@@ -28,6 +28,7 @@
 		"@twinkleplop/typescript": "catalog:",
 		"@twinkleplop/yaml": "catalog:",
 		"ansi-regex": "catalog:",
+		"diff": "catalog:",
 		"svelte": "catalog:",
 		"valibot": "catalog:"
 	}

@@ -3,6 +3,7 @@ import type {
 	ObservabilityFailure,
 	ObservabilityOverview,
 	ObservabilityRange,
+	ObservabilityScripts,
 	ObservabilitySession,
 	ObservabilityTool,
 	ObservabilityTotals,
@@ -123,6 +124,36 @@ function tools(db: Database, range: ObservabilityRange) {
 		);
 
 	return { tools: ranked(direct), nested_tools: ranked(nested) };
+}
+
+// Only the parent knows whether its failed calls prevented the script
+// from succeeding. Nested spans are counted separately in tools().
+function script_metrics(db: Database, range: ObservabilityRange) {
+	return db
+		.prepare<ObservabilityScripts, Params>(
+			`WITH scripts AS MATERIALIZED (
+				SELECT is_error,
+					json_extract(payload_json, '$.metrics.failures') AS failures,
+					json_extract(payload_json, '$.metrics.queueMs') AS queue_ms,
+					json_extract(payload_json, '$.metrics.startupMs') AS startup_ms,
+					json_extract(payload_json, '$.metrics.reused') AS reused,
+					json_extract(payload_json, '$.metrics.inputBytes') AS input_bytes,
+					json_extract(payload_json, '$.metrics.outputBytes') AS output_bytes
+				FROM tool_spans
+				WHERE tool_scope = 'direct' AND tool_name = 'codemode'
+				AND ${in_range('ended_at')} AND json_valid(payload_json)
+			)
+			SELECT count(*) AS runs,
+				count(*) FILTER (WHERE is_error = 0 AND failures > 0) AS succeeded_with_failures,
+				sum(queue_ms) AS queue_ms, sum(startup_ms) AS startup_ms, sum(reused) AS reused,
+				sum(input_bytes) AS input_bytes, sum(output_bytes) AS output_bytes
+			FROM scripts
+			WHERE failures IS NOT NULL AND reused IS NOT NULL
+			AND queue_ms IS NOT NULL AND startup_ms IS NOT NULL
+			AND input_bytes IS NOT NULL AND output_bytes IS NOT NULL
+			HAVING count(*) > 0`,
+		)
+		.get(bounds(range));
 }
 
 function failures(db: Database, range: ObservabilityRange) {
@@ -320,6 +351,7 @@ export function observability_queries(db: Database) {
 		}),
 		tools: (range: ObservabilityRange) => ({
 			...tools(db, range),
+			scripts: script_metrics(db, range),
 			failures: failures(db, range),
 		}),
 		failures: (range: ObservabilityRange) => failures(db, range),

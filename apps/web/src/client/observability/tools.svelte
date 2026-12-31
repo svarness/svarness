@@ -33,6 +33,12 @@
 	const { calls, errors } = $derived(counts(tools));
 	const nested = $derived(counts(data.nested_tools));
 
+	const scripts = $derived(
+		tools.find((tool) => tool.name === 'codemode'),
+	);
+
+	const metrics = $derived(data.scripts);
+
 	const total = $derived(
 		tools.reduce((sum, tool) => sum + tool.total_ms, 0),
 	);
@@ -133,10 +139,59 @@
 	<p class="muted">{observability_empty}</p>
 {:else}
 	<StatTiles label="Tool totals" {stats} />
-	{#if nested.calls}
-		<p>
-			Nested codemode calls: {nested.calls} ({nested.errors} failed)
-		</p>
+	{#if scripts || nested.calls}
+		<Card.Root role="region" aria-label="Code Mode">
+			<Card.Header>
+				<Card.Title>Code Mode</Card.Title>
+				<span>
+					Completed scripts:
+					{scripts?.calls ?? 0} ({scripts?.errors ?? 0} failed)
+				</span>
+				<span>
+					Nested calls: {nested.calls} ({nested.errors} failed)
+				</span>
+			</Card.Header>
+			{#if metrics && scripts}
+				<dl
+					class="grid grid-cols-2 gap-3 text-sm sm:grid-cols-3 xl:grid-cols-[1.6fr_repeat(5,1fr)]"
+				>
+					{#each
+						[
+							[
+								'Succeeded with failed calls',
+								metrics.succeeded_with_failures,
+							],
+							['Queue time', duration_text(metrics.queue_ms)],
+							['Worker startup', duration_text(metrics.startup_ms)],
+							['Worker reuses', metrics.reused],
+							[
+								'Bytes processed',
+								metrics.input_bytes.toLocaleString(),
+							],
+							[
+								'Bytes returned',
+								metrics.output_bytes.toLocaleString(),
+							],
+						] as [label, value] (label)
+					}
+						<div class="flex flex-col justify-between gap-1">
+							<dt class="muted">{label}</dt>
+							<dd class="m-0 font-semibold">{value}</dd>
+						</div>
+					{/each}
+				</dl>
+				{#if metrics.runs !== scripts.calls}
+					<p class="muted mt-2 text-sm">
+						Metrics available for {metrics.runs} of
+						{scripts.calls} completed scripts.
+					</p>
+				{/if}
+			{:else}
+				<p class="muted">
+					Script metrics unavailable for this range.
+				</p>
+			{/if}
+		</Card.Root>
 	{/if}
 	<div class="report-grid">
 		<Card.Root>

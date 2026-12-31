@@ -190,6 +190,13 @@ async function verify_evals(page: Page) {
 	await page.getByRole('button', { name: 'Refresh evals' }).click();
 	const models = page.getByRole('table', { name: 'Eval models' });
 	await models.getByText('1 / 2').waitFor();
+	// Both one-cent attempts count towards the one successful result.
+	assert.equal(
+		await models
+			.getByRole('cell', { name: '$0.0200', exact: true })
+			.count(),
+		2,
+	);
 	await page
 		.getByText('✗ report exists · exit 1', { exact: true })
 		.waitFor();
@@ -335,6 +342,52 @@ async function verify_context(page: Page) {
 }
 
 async function verify_tool_report(page: Page) {
+	const log = stores.observability;
+	const now = Date.now();
+
+	const script = {
+		type: 'tool_end' as const,
+		name: 'codemode',
+		started_at: now - 60,
+		ended_at: now,
+		result_bytes: 5,
+		is_error: false,
+	};
+
+	log.record(where, 1, { ...script, call_id: 'historical' });
+	log.record(where, 1, {
+		type: 'tool_start',
+		name: 'codemode',
+		call_id: 'measured',
+	});
+	log.record(where, 1, {
+		type: 'tool_start',
+		name: 'list',
+		call_id: 'nested',
+		parent_call_id: 'measured',
+	});
+	log.record(where, 1, {
+		...script,
+		name: 'list',
+		call_id: 'nested',
+		is_error: true,
+	});
+	log.record(where, 1, {
+		...script,
+		call_id: 'measured',
+		metrics: {
+			calls: 1,
+			failures: 1,
+			queueMs: 0,
+			startupMs: 35,
+			elapsedMs: 60,
+			toolMs: 10,
+			inputBytes: 900,
+			outputBytes: 5,
+			reused: false,
+		},
+	});
+	log.end_turn(where);
 	await page
 		.getByRole('link', { name: 'Observability', exact: true })
 		.first()
@@ -344,6 +397,21 @@ async function verify_tool_report(page: Page) {
 		.getByRole('link', { name: 'Tools', exact: true })
 		.first()
 		.click();
+	const panel = page.getByRole('region', { name: 'Code Mode' });
+	await panel
+		.getByText('Metrics available for 1 of 2 completed scripts.')
+		.waitFor();
+	await panel.getByText('Nested calls: 1 (1 failed)').waitFor();
+	assert.match(
+		await panel.innerText(),
+		/Succeeded with failed calls\s+1/,
+	);
+	await panel.getByText('35ms').waitFor();
+	await page.setViewportSize({ width: 390, height: 844 });
+	assert.ok(
+		await panel.evaluate((el) => el.scrollWidth <= el.clientWidth),
+	);
+	await page.setViewportSize({ width: 1440, height: 900 });
 	const tools = page.getByRole('table', { name: 'tools' });
 	await tools.getByText('Inspect file').waitFor();
 	await page

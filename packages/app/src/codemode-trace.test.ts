@@ -283,9 +283,20 @@ test('usage and report totals count the script once, even when a nested call fai
 
 	const telemetry = open_telemetry(db);
 
-	const source =
-		script_model(`await tools.workspace.read({ path: 'a' });
-		try { await tools.workspace.list() } catch { return 'handled' }`);
+	const scripts = codemode_sessions();
+	const dir = temp_folder('script-usage-');
+	writeFileSync(join(dir, 'a'), 'contents');
+	const tools = await create_workspace_tools(dir);
+	tools.bind_codemode_environment(() =>
+		scripts.environment(session()),
+	);
+
+	const source = script_model(
+		`return await Promise.allSettled([
+			tools.workspace.read({ path: 'a' }), tools.workspace.list()
+		])`,
+		tools,
+	);
 
 	const chat = new Conversation({
 		model: observe_model(source, { observability }, scope),
@@ -306,6 +317,16 @@ test('usage and report totals count the script once, even when a nested call fai
 	expect(usage.totals).toMatchObject({ tools: 1, tool_errors: 0 });
 	expect(usage.tools).toMatchObject([{ name: 'codemode', calls: 1 }]);
 	const range = { from: 0, to: Date.now() + 1 };
+	const measures = scripts.measures(session())!;
+	expect(observability.tools(range).scripts).toEqual({
+		runs: measures.runs,
+		succeeded_with_failures: 1,
+		queue_ms: measures.queueMs,
+		startup_ms: measures.startupMs,
+		reused: measures.reused,
+		input_bytes: measures.inputBytes,
+		output_bytes: measures.outputBytes,
+	});
 	const { totals } = observability.overview(range);
 	expect(totals).toMatchObject({
 		tool_calls: usage.totals.tools,

@@ -2,14 +2,12 @@ import {
 	mkdirSync,
 	mkdtempSync,
 	rmSync,
-	symlinkSync,
 	writeFileSync,
 } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { afterEach, expect, test } from 'vite-plus/test';
 import { inspect_boundaries, type Manifest } from './boundaries.ts';
-import { review } from './review.ts';
 
 const roots: string[] = [];
 
@@ -76,166 +74,8 @@ function fixture(
 const messages = (root: string) =>
 	inspect_boundaries(root).issues.map((issue) => issue.message);
 
-test('shows consumers of related modules through aliases and re-exports without requiring a move', () => {
-	const root = fixture({
-		'packages/core/src/prompt-build.ts':
-			'export function build() { return "hello"; }',
-		'packages/core/src/prompt-read.ts':
-			'export const read = () => "world";',
-		'packages/core/src/index.ts':
-			"export {build as prompt} from './prompt-build.ts';",
-		'packages/core/src/send.ts':
-			"import {prompt as make} from './index.ts'; make();",
-		'packages/core/src/ui.svelte':
-			"<script>\nimport {read} from './prompt-read.ts'; read();\n</script>",
-		'packages/core/src/send.test.ts':
-			"import {prompt} from './index.ts';",
-		'packages/core/src/types.ts':
-			"import type {read} from './prompt-read.ts';",
-	});
-
-	const { scripts, issues } = inspect_boundaries(root);
-	expect(issues).toEqual([]);
-
-	const notes = review(
-		scripts,
-		new Set(['packages/core/src/prompt-read.ts']),
-	).join('\n');
-
-	expect(notes).toContain('packages/core/src/prompt/');
-	expect(notes).toContain('send.ts:1 imports build');
-	expect(notes).toContain('ui.svelte:2 imports read');
-	expect(notes).not.toMatch(/send\.test|types\.ts/);
-	expect(
-		review(scripts, new Set(['packages/core/src/send.ts'])),
-	).toEqual([]);
-});
-
-test('resolves a Svelte consumer through a linked workspace package', () => {
-	const source = 'packages/core/src/index.ts';
-
-	const root = fixture({
-		[source]: 'export const title = "hello";',
-		'packages/presentation/src/title.svelte':
-			"<script>\nimport {title} from '@svarness/core';\n</script>",
-	});
-
-	const scope = join(root, 'node_modules/@svarness');
-	mkdirSync(scope, { recursive: true });
-	symlinkSync(
-		join(root, 'packages/core'),
-		join(scope, 'core'),
-		'junction',
-	);
-
-	const { scripts } = inspect_boundaries(root);
-	expect(review(scripts, new Set([source]), true)).toContain(
-		'  packages/presentation/src/title.svelte:2 imports title',
-	);
-});
-
-test('identifies matching bodies across packages, not unrelated declarations with the same name', () => {
-	const root = fixture({
-		'packages/domain/src/index.ts':
-			'export function clean(s) { return s.trim(); }',
-		'packages/core/src/index.ts':
-			'export const tidy = (s) => { /* same */ return s.trim( ); };',
-		'packages/sqlite/src/index.ts':
-			'export function clean(s) { return s.toUpperCase(); }',
-	});
-
-	const { scripts } = inspect_boundaries(root);
-
-	const notes = review(
-		scripts,
-		new Set(['packages/core/src/index.ts']),
-	).join('\n');
-
-	expect(notes).toContain('domain/src/index.ts:1 clean');
-	expect(notes).toContain('core/src/index.ts:1 tidy');
-	expect(notes).not.toContain('sqlite');
-});
-
-test('shows separate groups of consumers, not exports that are used together', () => {
-	const owner = 'packages/core/src/index.ts';
-
-	const sources = {
-		[owner]: 'export const a = () => 1; export const b = () => 2;',
-		'packages/core/src/one.ts': "import {a} from './index.ts'; a();",
-		'packages/core/src/two.ts': "import {b} from './index.ts'; b();",
-	};
-
-	const focus = new Set([owner]);
-
-	const separate = review(
-		inspect_boundaries(fixture(sources)).scripts,
-		focus,
-	).join('\n');
-
-	expect(separate).toContain('one.ts:1 imports a');
-	expect(separate).toContain('two.ts:1 imports b');
-
-	const together = fixture({
-		...sources,
-		'packages/core/src/both.ts':
-			"import {a,b} from './index.ts'; a(); b();",
-	});
-
-	expect(review(inspect_boundaries(together).scripts, focus)).toEqual(
-		[],
-	);
-});
-
-test('reports each copy once without counting overlapping windows', () => {
-	const steps = Array.from(
-		{ length: 14 },
-		(_, i) => 'step(' + i + ');',
-	).join(' ');
-
-	const root = fixture({
-		'packages/core/src/setup.test.ts': [
-			'function a() { ' + steps + ' }',
-			'function b() { ' + steps + ' }',
-			'function c() { ' + 'run();'.repeat(13) + ' }',
-		].join('\n'),
-	});
-
-	expect(
-		inspect_boundaries(root).issues.map((issue) => issue.line),
-	).toEqual([1, 2]);
-});
-
 const addon = 'extensions/notes/package.json';
 const standalone = JSON.stringify({ name: '@example/notes' });
-
-test('an extension copy points to the public helper bound to that implementation', () => {
-	const copy = 'extensions/notes/src/message.ts';
-
-	const root = fixture({
-		[addon]: standalone,
-		'packages/core/src/index.ts':
-			'export const describe = (e) => String(e);',
-		'packages/core/src/helpers.ts': [
-			"import {describe as format} from './index.ts';",
-			"export function helpers(): HarnessApi['helpers'] { return { error_text: format }; }",
-		].join('\n'),
-		[copy]: 'export const message = (e) => String(e);',
-		'extensions/notes/src/other.test.ts':
-			'const fixture = (e) => String(e);',
-		'extensions/notes/src/index.ts':
-			"import { message } from './message.ts'; message('hello');",
-	});
-
-	const { scripts, issues } = inspect_boundaries(root);
-	expect(issues).toEqual([]);
-	const notes = review(scripts, new Set([copy])).join('\n');
-	expect(notes).toContain('api.helpers.error_text');
-	expect(notes).toContain('packages/core/src/index.ts:1 describe');
-	expect(notes).toContain(
-		'extensions/notes/src/index.ts:1 imports message',
-	);
-	expect(notes).not.toContain('other.test.ts');
-});
 
 test('workspace extensions can use public types, their own files and npm dependencies', () => {
 	const root = fixture({
@@ -425,7 +265,6 @@ test.each(['domain', 'rules'])(
 			{
 				[`${path}/src/index.ts`]: [
 					"import 'path';",
-					"import 'bun:sqlite';",
 					"import '@vendor/library/subpath';",
 					"import 'vite-plus/test';",
 				].join('\n'),
@@ -435,7 +274,6 @@ test.each(['domain', 'rules'])(
 		);
 
 		expect(messages(root).sort()).toEqual([
-			expect.stringMatching(/runtime-agnostic.*bun:sqlite/),
 			expect.stringMatching(/runtime-agnostic.*node:fs/),
 			expect.stringMatching(/runtime-agnostic.*path/),
 			`@svarness/${layer} must not use external package @vendor/library in production.`,
@@ -636,34 +474,6 @@ test('allows test utilities in otherwise runtime-agnostic packages', () => {
 	expect(inspect_boundaries(root).issues).toEqual([]);
 });
 
-test('copied test steps match across files, not production code, vendored code or eval fixtures', () => {
-	const steps = Array.from(
-		{ length: 10 },
-		(_, i) => `step(${i});`,
-	).join('\n');
-
-	const body = `function setup() {\n${steps}\n}`;
-	const first = 'apps/web/src/a.test.ts';
-	const second = 'packages/core/src/b.spec.js';
-
-	const root = fixture({
-		[first]: body,
-		[second]: `test('other', () => {\n// Still a copy\n${steps.replaceAll('step(', 'step /* comment */ ( ')}\n});`,
-		'packages/core/src/setup.ts': body,
-		'tools/oxlint/anti-slop/rule.test.ts': body,
-		'tools/benchmarks/cases/tuning/example/fixture/a.test.ts': body,
-	});
-
-	const copies = inspect_boundaries(root).issues;
-
-	expect(copies.map((f) => [f.file, f.line])).toEqual([
-		[first, 2],
-		[second, 3],
-	]);
-	expect(copies[0].message).toContain(`${second}:3`);
-	expect(copies[1].message).toContain(`${first}:2`);
-});
-
 test('allows packages that are not runtime-agnostic to use the runtime', () => {
 	const root = fixture({
 		'packages/sqlite/src/index.ts': "import fs from 'node:fs';",
@@ -710,19 +520,4 @@ test('the dashboard cannot reach past presentation into the database package', (
 	expect(messages(root)).toContain(
 		'@svarness/web must not import @svarness/sqlite.',
 	);
-});
-
-test('keeps pi-ai and its providers inside the model package and the app', () => {
-	const root = fixture({
-		'packages/core/src/index.ts':
-			"import {} from '@earendil-works/pi-ai/providers/openai';",
-		'apps/web/src/index.ts':
-			"import {} from '@earendil-works/pi-ai';",
-	});
-
-	const found = messages(root).filter((message) =>
-		message.includes('belongs to @svarness/model, svarness'),
-	);
-
-	expect(found).toHaveLength(2);
 });

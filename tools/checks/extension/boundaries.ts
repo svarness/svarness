@@ -14,7 +14,6 @@ import {
 	boundary_files,
 	extension_directories,
 	extension_package,
-	test_file,
 	type BoundaryIssue,
 } from '../files.ts';
 import {
@@ -24,7 +23,6 @@ import {
 import {
 	region_imports,
 	script_regions,
-	type ScriptRegion,
 	type SourceImport,
 } from '../source.ts';
 
@@ -85,23 +83,12 @@ function references(
 	api: API,
 	root: string,
 	file: string,
-	scripts: Map<string, ScriptRegion[]>,
 ): SourceImport[] {
 	const absolute = resolve(root, file);
 	const text = readFileSync(absolute, 'utf8');
 
 	if (!file.endsWith('.json')) {
-		const regions = script_regions(api, absolute, text);
-
-		if (
-			extension_package(file) &&
-			!test_file.test(file) &&
-			!file.endsWith('.d.ts') &&
-			!file.includes('/test/')
-		)
-			scripts.set(file, regions);
-
-		return region_imports(regions);
+		return region_imports(script_regions(api, absolute, text));
 	}
 
 	const paths =
@@ -116,7 +103,6 @@ export function extension_issues(
 	api: API,
 	root: string,
 	collected: ReadonlyMap<string, SourceImport[]>,
-	scripts: Map<string, ScriptRegion[]>,
 ) {
 	const names = new Map<string, string>();
 	const issues: BoundaryIssue[] = [];
@@ -147,7 +133,7 @@ export function extension_issues(
 	for (const file of boundary_files(root)) {
 		try {
 			const imports =
-				collected.get(file) ?? references(api, root, file, scripts);
+				collected.get(file) ?? references(api, root, file);
 
 			for (const { specifier, line } of imports) {
 				const problem = violation(root, file, specifier, names);

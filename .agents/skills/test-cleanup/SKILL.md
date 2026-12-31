@@ -17,9 +17,6 @@ boundaries. Run the relevant tests before editing. Look for repeated
 setup, tests that recreate an implementation, and long scenarios
 replayed just to reach the same state.
 
-Run `pnpm run check:boundaries` for the locations of repeated test
-steps (`tools/checks/test-copies.ts`).
-
 ## Decide what to share
 
 - Prefer the observable result: press a key and read the OpenTUI

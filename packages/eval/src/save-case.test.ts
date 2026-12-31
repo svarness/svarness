@@ -1,18 +1,15 @@
+import { join } from 'node:path';
+import { expect, test } from 'vite-plus/test';
 import {
 	cases_folder,
 	start_patch,
 	write_case,
-} from '@svarness/eval-case';
-import {
-	eval_workspace,
-	write_files,
-} from '@svarness/eval-case/testing';
-import { join } from 'node:path';
-import { expect, test } from 'vite-plus/test';
+} from './case/index.ts';
 import { load_cases } from './cases.ts';
 import { run_attempt } from './run.ts';
 import { done, scripted_source, writes } from './scripted.ts';
 import { says } from './test/cases.ts';
+import { eval_workspace, write_files } from './test/repo.ts';
 
 const { repo } = await eval_workspace();
 

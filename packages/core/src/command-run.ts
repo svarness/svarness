@@ -1,4 +1,5 @@
 import {
+	command_text,
 	max_output_chars,
 	type ChatMessage,
 	type CommandOutcome,
@@ -7,7 +8,6 @@ import {
 	type CommandRun,
 	type CommandRunner,
 } from '@svarness/domain';
-import { command_text } from '@svarness/rules';
 import { command_marker } from './markers.ts';
 import { error_text } from './tool-failure.ts';
 

@@ -1,9 +1,4 @@
 import {
-	eval_workspace,
-	fixture_git,
-	write_files,
-} from '@svarness/eval-case/testing';
-import {
 	mkdir,
 	mkdtemp,
 	readdir,
@@ -23,6 +18,11 @@ import {
 	writes,
 } from '../scripted.ts';
 import { says } from '../test/cases.ts';
+import {
+	eval_workspace,
+	fixture_git,
+	write_files,
+} from '../test/repo.ts';
 import { create_checkpoints } from './checkpoint.ts';
 
 const { scratch } = await eval_workspace();

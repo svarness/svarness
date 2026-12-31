@@ -1,4 +1,4 @@
-import { temp_folder } from '@svarness/test-support';
+import { temp_folder } from '@svarness/domain/testing';
 import { spawnSync } from 'node:child_process';
 import {
 	existsSync,

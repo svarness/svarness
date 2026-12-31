@@ -1,6 +1,6 @@
-import type { ChatMessage, RequestRecord } from '@svarness/domain';
 import { request_record } from '@svarness/domain/testing';
 import { expect, test } from 'vite-plus/test';
+import type { ChatMessage, RequestRecord } from '../index.ts';
 import {
 	context_consumption,
 	context_meter,

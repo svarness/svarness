@@ -1,15 +1,15 @@
 import { change_report, error_text, has_code } from '@svarness/core';
+import { process_env } from '@svarness/domain';
 import type { HarnessApi } from '@svarness/domain/harness-api';
 import {
 	destructive_reason,
 	git_identity,
 	identity_args,
 	inside,
-	node_fetch,
 	placeholder_note,
 	redact_text,
 } from '@svarness/local';
-import { process_env } from '@svarness/rules';
+import { node_fetch } from '@svarness/model';
 import { resolve } from 'node:path';
 import { private_file } from './credentials.ts';
 import { form_helpers } from './forms.ts';

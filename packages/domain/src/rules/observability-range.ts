@@ -4,7 +4,7 @@ import {
 	type ObservabilityRange,
 	type ObservabilityRangeName,
 	type ObservabilityTotals,
-} from '@svarness/domain';
+} from '../index.ts';
 
 export const is_observability_range = (
 	value: string,

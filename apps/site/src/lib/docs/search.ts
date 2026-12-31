@@ -1,4 +1,4 @@
-import { doc_phrase_match, doc_search_terms } from '@svarness/rules';
+import { doc_phrase_match, doc_search_terms } from '@svarness/domain';
 import { doc_path, find_parameter } from './links.ts';
 import type { DocLink } from './types.ts';
 

@@ -1,5 +1,5 @@
 import type { ChatMessage } from '@svarness/domain';
-import { prompt_texts } from '@svarness/rules';
+import { prompt_texts } from '@svarness/domain';
 
 export type HistoryInput = {
 	plainText: string;

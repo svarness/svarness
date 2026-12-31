@@ -1,6 +1,6 @@
-import { outside_eval_root } from '@svarness/eval-case';
 import { decide_trust, type TrustStore } from '@svarness/model';
 import { relative } from 'node:path';
+import { outside_eval_root } from '../case/index.ts';
 
 export type CasesTrustInput = {
 	workspace: string;

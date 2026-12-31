@@ -16,7 +16,6 @@
 		"@lucide/svelte": "catalog:",
 		"@svarness/domain": "workspace:*",
 		"@svarness/presentation": "workspace:*",
-		"@svarness/rules": "workspace:*",
 		"bits-ui": "catalog:",
 		"clsx": "catalog:",
 		"layerchart": "catalog:",

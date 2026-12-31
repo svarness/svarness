@@ -1,4 +1,4 @@
-import { doc_search_terms } from '@svarness/rules';
+import { doc_search_terms } from '@svarness/domain';
 
 const highlight_name = 'doc-search';
 

@@ -1,7 +1,9 @@
 import type { ChatMessage } from '@svarness/domain';
-import { request_record } from '@svarness/domain/testing';
+import {
+	request_record,
+	temp_folder,
+} from '@svarness/domain/testing';
 import { open_databases, type Database } from '@svarness/store';
-import { temp_folder } from '@svarness/test-support';
 import { statSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';

@@ -4,12 +4,12 @@ import {
 	scripted_tool_call,
 } from '@svarness/ai/testing';
 import { parse_launch } from '@svarness/app/args';
+import { temp_folder } from '@svarness/domain/testing';
 import * as model from '@svarness/model';
 import {
 	open_databases,
 	open_observability_database,
 } from '@svarness/store';
-import { temp_folder } from '@svarness/test-support';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { Readable } from 'node:stream';

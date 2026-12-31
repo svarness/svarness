@@ -387,9 +387,6 @@ importers:
       '@svarness/eval':
         specifier: workspace:*
         version: link:packages/eval
-      '@svarness/eval-case':
-        specifier: workspace:*
-        version: link:packages/eval-case
       '@svarness/local':
         specifier: workspace:*
         version: link:packages/local
@@ -454,15 +451,15 @@ importers:
 
   apps/site:
     dependencies:
+      '@svarness/domain':
+        specifier: workspace:*
+        version: link:../../packages/domain
       '@svarness/presentation':
         specifier: workspace:*
         version: link:../../packages/presentation
       '@svarness/reels':
         specifier: workspace:*
         version: link:../reels
-      '@svarness/rules':
-        specifier: workspace:*
-        version: link:../../packages/rules
     devDependencies:
       '@fontsource-variable/space-grotesk':
         specifier: 'catalog:'
@@ -588,15 +585,9 @@ importers:
       '@svarness/presentation':
         specifier: workspace:*
         version: link:../../packages/presentation
-      '@svarness/rules':
-        specifier: workspace:*
-        version: link:../../packages/rules
       '@svarness/store':
         specifier: workspace:*
         version: link:../../packages/store
-      '@svarness/test-support':
-        specifier: workspace:*
-        version: link:../../packages/test-support
       '@svarness/ui':
         specifier: workspace:*
         version: link:../../packages/ui
@@ -636,9 +627,6 @@ importers:
       '@svarness/presentation':
         specifier: workspace:*
         version: link:../../packages/presentation
-      '@svarness/rules':
-        specifier: workspace:*
-        version: link:../../packages/rules
       bits-ui:
         specifier: 'catalog:'
         version: 2.24.4(@internationalized/date@3.12.4)(@sveltejs/kit@3.7.0(@sveltejs/vite-plugin-svelte@7.4.0(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.1.2)(yaml@2.9.1))(svelte@5.63.0))(@voidzero-dev/vite-plus-core@8.4.5000(@types/node@26.6.12)(jiti@2.7.0)(typescript@7.1.2)(yaml@2.9.1))(svelte@5.63.0)(typescript@7.1.2))(svelte@5.63.0)
@@ -926,9 +914,6 @@ importers:
       '@svarness/domain':
         specifier: workspace:*
         version: link:../domain
-      '@svarness/eval-case':
-        specifier: workspace:*
-        version: link:../eval-case
       '@svarness/local':
         specifier: workspace:*
         version: link:../local
@@ -941,9 +926,6 @@ importers:
       '@svarness/presentation':
         specifier: workspace:*
         version: link:../presentation
-      '@svarness/rules':
-        specifier: workspace:*
-        version: link:../rules
       '@svarness/store':
         specifier: workspace:*
         version: link:../store
@@ -960,9 +942,6 @@ importers:
         specifier: 'catalog:'
         version: 7.0.0
     devDependencies:
-      '@svarness/test-support':
-        specifier: workspace:*
-        version: link:../test-support
       '@types/which':
         specifier: 'catalog:'
         version: 3.0.5
@@ -985,19 +964,12 @@ importers:
       '@svarness/domain':
         specifier: workspace:*
         version: link:../domain
-      '@svarness/rules':
-        specifier: workspace:*
-        version: link:../rules
       '@svarness/views':
         specifier: workspace:*
         version: link:../views
       svelte:
         specifier: 'catalog:'
         version: 5.63.0
-    devDependencies:
-      '@svarness/test-support':
-        specifier: workspace:*
-        version: link:../test-support
 
   packages/directives: {}
 
@@ -1011,9 +983,6 @@ importers:
       '@svarness/domain':
         specifier: workspace:*
         version: link:../domain
-      '@svarness/eval-case':
-        specifier: workspace:*
-        version: link:../eval-case
       '@svarness/local':
         specifier: workspace:*
         version: link:../local
@@ -1031,17 +1000,6 @@ importers:
         specifier: 'catalog:'
         version: 5.63.0
 
-  packages/eval-case:
-    dependencies:
-      '@svarness/rules':
-        specifier: workspace:*
-        version: link:../rules
-      valibot:
-        specifier: 'catalog:'
-        version: 1.6.0(typescript@7.1.2)
-
-  packages/http: {}
-
   packages/local:
     dependencies:
       '@svarness/codemode':
@@ -1053,12 +1011,6 @@ importers:
       '@svarness/domain':
         specifier: workspace:*
         version: link:../domain
-      '@svarness/http':
-        specifier: workspace:*
-        version: link:../http
-      '@svarness/rules':
-        specifier: workspace:*
-        version: link:../rules
       ignore:
         specifier: 'catalog:'
         version: 7.0.18
@@ -1069,9 +1021,6 @@ importers:
         specifier: 'catalog:'
         version: 7.0.0
     devDependencies:
-      '@svarness/test-support':
-        specifier: workspace:*
-        version: link:../test-support
       '@types/which':
         specifier: 'catalog:'
         version: 3.0.5
@@ -1105,15 +1054,9 @@ importers:
       '@svarness/domain':
         specifier: workspace:*
         version: link:../domain
-      '@svarness/http':
-        specifier: workspace:*
-        version: link:../http
       '@svarness/markdown':
         specifier: workspace:*
         version: link:../markdown
-      '@svarness/rules':
-        specifier: workspace:*
-        version: link:../rules
       '@svarness/views':
         specifier: workspace:*
         version: link:../views
@@ -1148,9 +1091,6 @@ importers:
       '@svarness/markdown':
         specifier: workspace:*
         version: link:../markdown
-      '@svarness/rules':
-        specifier: workspace:*
-        version: link:../rules
       '@twinkleplop/bash':
         specifier: 'catalog:'
         version: 0.1.10
@@ -1203,12 +1143,6 @@ importers:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.1.2)
 
-  packages/rules:
-    dependencies:
-      '@svarness/domain':
-        specifier: workspace:*
-        version: link:../domain
-
   packages/store:
     dependencies:
       '@svarness/core':
@@ -1217,14 +1151,9 @@ importers:
       '@svarness/domain':
         specifier: workspace:*
         version: link:../domain
-      '@svarness/rules':
-        specifier: workspace:*
-        version: link:../rules
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.1.2)
-
-  packages/test-support: {}
 
   packages/ui:
     dependencies:

@@ -2,7 +2,7 @@ import {
 	eval_workspace,
 	fixture_git as git,
 	write_files,
-} from '@svarness/eval-case/testing';
+} from './test/repo.ts';
 import { existsSync } from 'node:fs';
 import { mkdtemp, readdir } from 'node:fs/promises';
 import { join } from 'node:path';

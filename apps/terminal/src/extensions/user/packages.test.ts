@@ -3,10 +3,10 @@ import { run_package_command } from '@svarness/app/extensions/packages';
 import { Questions } from '@svarness/app/questions';
 import { ExtensionSettings } from '@svarness/app/settings/extension/settings.svelte';
 import { ProjectTrust } from '@svarness/app/trust';
+import { temp_folder } from '@svarness/domain/testing';
 import { default_auth_path, open_trust_store } from '@svarness/model';
 import { notice_text } from '@svarness/presentation';
 import { open_settings } from '@svarness/store';
-import { temp_folder } from '@svarness/test-support';
 import {
 	existsSync,
 	mkdirSync,

@@ -1,12 +1,29 @@
 import { Conversation } from '@svarness/core';
-import { fixture_git as git } from '@svarness/eval-case/testing';
-import { temp_folder } from '@svarness/test-support';
+import { temp_folder } from '@svarness/domain/testing';
+import { execFileSync } from 'node:child_process';
 import { readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import { parse_launch, usage } from './args.ts';
 import { create_demo, tour } from './demo/index.ts';
 import { package_spec } from './extensions/package/spec.ts';
+
+const git = (cwd: string, ...args: string[]) =>
+	execFileSync(
+		'git',
+		[
+			'-c',
+			'user.name=Test',
+			'-c',
+			'user.email=test@example.com',
+			'-c',
+			'commit.gpgsign=false',
+			'-c',
+			'core.hooksPath=/dev/null',
+			...args,
+		],
+		{ cwd, encoding: 'utf8' },
+	).trimEnd();
 
 function launch(line: string) {
 	return parse_launch(line.split(' '), '/p');

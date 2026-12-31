@@ -1,15 +1,16 @@
 import type { ToolCall } from '@svarness/ai';
 import { ToolFailure } from '@svarness/core';
 import {
+	image_mime,
 	list_entries,
 	read_page_bytes,
 	read_page_lines,
+	workspace_page,
 	type JsonValue,
 	type ReadOptions,
 	type ReplyInput,
 	type WorkspaceTools,
 } from '@svarness/domain';
-import { image_mime, workspace_page } from '@svarness/rules';
 import * as v from 'valibot';
 import { define_tool, path_field } from './definition.ts';
 import { scriptable } from './extra.ts';

@@ -4,7 +4,7 @@ import type {
 	ContextMeter,
 	RequestRecord,
 	TraceSpan,
-} from '@svarness/domain';
+} from '../index.ts';
 
 export const warn_percent = 80;
 

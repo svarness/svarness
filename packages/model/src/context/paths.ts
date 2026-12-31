@@ -1,4 +1,4 @@
-import { outside_root } from '@svarness/rules';
+import { outside_root } from '@svarness/domain';
 import { realpathSync } from 'node:fs';
 import {
 	dirname,

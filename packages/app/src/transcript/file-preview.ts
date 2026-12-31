@@ -1,5 +1,5 @@
 import type { WorkspaceTools } from '@svarness/domain';
-import { image_mime } from '@svarness/rules';
+import { image_mime } from '@svarness/domain';
 import type { AppServices } from '../services.ts';
 
 export function file_previews(

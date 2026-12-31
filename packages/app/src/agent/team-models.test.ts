@@ -1,6 +1,6 @@
 import type { ChatModel } from '@svarness/domain';
+import { until } from '@svarness/domain/testing';
 import { env_selection, type Selection } from '@svarness/model';
-import { until } from '@svarness/test-support';
 import { expect, test } from 'vite-plus/test';
 import { SessionModel } from '../settings/session-model.svelte.ts';
 import { child_models } from './team-models.ts';

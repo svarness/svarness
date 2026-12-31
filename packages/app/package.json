@@ -12,12 +12,10 @@
 	"dependencies": {
 		"@svarness/core": "workspace:*",
 		"@svarness/domain": "workspace:*",
-		"@svarness/eval-case": "workspace:*",
 		"@svarness/local": "workspace:*",
 		"@svarness/markdown": "workspace:*",
 		"@svarness/model": "workspace:*",
 		"@svarness/presentation": "workspace:*",
-		"@svarness/rules": "workspace:*",
 		"@svarness/store": "workspace:*",
 		"string-width": "catalog:",
 		"svelte": "catalog:",
@@ -25,7 +23,6 @@
 		"which": "catalog:"
 	},
 	"devDependencies": {
-		"@svarness/test-support": "workspace:*",
 		"@types/which": "catalog:"
 	}
 }

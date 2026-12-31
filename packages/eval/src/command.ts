@@ -1,4 +1,4 @@
-import { cases_folder } from '@svarness/eval-case';
+import { cases_folder } from './case/index.ts';
 import { check_tokens } from './check-tokens.ts';
 import {
 	compare_command,

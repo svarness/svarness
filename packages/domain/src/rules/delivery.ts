@@ -1,4 +1,4 @@
-import type { ChatMessage, DeliverySource } from '@svarness/domain';
+import type { ChatMessage, DeliverySource } from '../index.ts';
 
 type Delivery = NonNullable<ChatMessage['delivery']>;
 

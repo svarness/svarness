@@ -1,4 +1,4 @@
-import { config_dir_parts } from '@svarness/rules';
+import { config_dir_parts } from '@svarness/domain';
 import { randomUUID } from 'node:crypto';
 import {
 	chmodSync,

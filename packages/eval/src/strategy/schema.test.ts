@@ -1,8 +1,8 @@
-import { eval_workspace } from '@svarness/eval-case/testing';
 import { writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import * as v from 'valibot';
 import { expect, test } from 'vite-plus/test';
+import { eval_workspace } from '../test/repo.ts';
 import {
 	read_strategy,
 	strategy_schema,

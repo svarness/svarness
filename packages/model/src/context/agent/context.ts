@@ -1,6 +1,6 @@
 import type { ToolCall } from '@svarness/ai';
 import type { AgentInfo, ReplyEvent } from '@svarness/domain';
-import { config_dir_parts, expand_home } from '@svarness/rules';
+import { config_dir_parts, expand_home } from '@svarness/domain';
 import { existsSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join, relative, resolve } from 'node:path';

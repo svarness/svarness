@@ -1,6 +1,6 @@
 import type { ChatModel, ShellTask } from '@svarness/domain';
+import { temp_folder, until } from '@svarness/domain/testing';
 import { create_command_runner } from '@svarness/local';
-import { temp_folder, until } from '@svarness/test-support';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';

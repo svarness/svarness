@@ -1,7 +1,7 @@
 import { directives_prompt } from '@svarness/directives/prompt';
 import type { ExtraTool, ReplyInput } from '@svarness/domain';
+import { snippet_dir_parts } from '@svarness/domain';
 import { pfm_prompt } from '@svarness/markdown/prompt';
-import { snippet_dir_parts } from '@svarness/rules';
 import { views_prompt } from '@svarness/views';
 import { join } from 'node:path';
 import {

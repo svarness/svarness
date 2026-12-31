@@ -1,8 +1,5 @@
-import {
-	eval_workspace,
-	write_files,
-} from '@svarness/eval-case/testing';
 import { load_cases, type EvalCase } from '../cases.ts';
+import { eval_workspace, write_files } from './repo.ts';
 
 export const says = (name: string, file: string, text: string) => ({
 	name,

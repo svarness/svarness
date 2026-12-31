@@ -1,10 +1,10 @@
 import { mkdtemp, readFile, readdir, rm } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
+import * as v from 'valibot';
 import { afterAll, expect, test } from 'vite-plus/test';
 import { case_schema } from './case-schema.ts';
 import { write_case } from './write-case.ts';
-import * as v from 'valibot';
 
 const scratch = await mkdtemp(join(tmpdir(), 'svarness-write-case-'));
 

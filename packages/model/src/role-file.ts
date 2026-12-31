@@ -1,5 +1,5 @@
 import { has_code } from '@svarness/core';
-import { config_dir_parts } from '@svarness/rules';
+import { config_dir_parts } from '@svarness/domain';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';

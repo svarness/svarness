@@ -2,7 +2,7 @@ import { Settings } from '@svarness/app/settings/settings.svelte';
 import { test_services } from '@svarness/app/test/services';
 import { Conversation } from '@svarness/core';
 import { memory_writer } from '@svarness/core/testing';
-import { until } from '@svarness/test-support';
+import { until } from '@svarness/domain/testing';
 import { expect, test, vi } from 'vite-plus/test';
 import { offline_extensions } from './extensions/index.ts';
 import { render_app } from './test/app.ts';

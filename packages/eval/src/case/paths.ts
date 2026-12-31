@@ -1,4 +1,4 @@
-import { outside_root } from '@svarness/rules';
+import { outside_root } from '@svarness/domain';
 import { isAbsolute, join } from 'node:path';
 
 export const cases_folder = (workspace: string) =>

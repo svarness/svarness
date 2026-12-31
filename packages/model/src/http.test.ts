@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { gzipSync } from 'node:zlib';
 import { expect, onTestFinished, test } from 'vite-plus/test';
-import { node_fetch, proxied_fetch } from './index.ts';
+import { node_fetch, proxied_fetch } from './http.ts';
 
 async function serve(
 	handle: (req: IncomingMessage, res: ServerResponse) => void,

@@ -1,15 +1,13 @@
 import type { Conversation } from '@svarness/core';
 import {
-	thinking_values,
-	type DashboardContext,
-	type SessionTrace,
-} from '@svarness/domain';
-import {
 	context_consumption,
 	context_gauge,
 	last_request,
 	request_context,
-} from '@svarness/rules';
+	thinking_values,
+	type DashboardContext,
+	type SessionTrace,
+} from '@svarness/domain';
 import {
 	clean_title,
 	max_error_chars,

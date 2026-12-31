@@ -1,6 +1,6 @@
+import { temp_folder } from '@svarness/domain/testing';
 import { open_model_access } from '@svarness/model';
 import { open_settings } from '@svarness/store';
-import { temp_folder } from '@svarness/test-support';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { test_stores } from '../test/stores.ts';

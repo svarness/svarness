@@ -5,6 +5,11 @@ import type {
 	UsageTotals,
 } from '@svarness/domain';
 import {
+	context_meter,
+	last_request,
+	request_context,
+} from '@svarness/domain';
+import {
 	agent_usage_text,
 	compact,
 	scope_label,
@@ -13,11 +18,6 @@ import {
 	type NoticeLine,
 	type NoticePart,
 } from '@svarness/presentation';
-import {
-	context_meter,
-	last_request,
-	request_context,
-} from '@svarness/rules';
 import { agent_labels } from './agent/labels.ts';
 import type { AppServices } from './services.ts';
 

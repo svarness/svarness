@@ -2,13 +2,13 @@
 	import { clip_label } from '@svarness/app/status';
 	import { string_width } from '@svarness/app/string-width';
 	import type { ChatMessage } from '@svarness/domain';
+	import { context_meter } from '@svarness/domain';
 	import type { ExtensionFooter } from '@svarness/domain/harness-api';
 	import {
 		meter_text,
 		type KeyHints,
 		type Theme,
 	} from '@svarness/presentation';
-	import { context_meter } from '@svarness/rules';
 	import { get_primitives } from '@svarness/ui';
 	import Hints from '@svarness/ui/key-hints.svelte';
 	import { use_dimensions } from './dimensions.ts';

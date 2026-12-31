@@ -3,7 +3,7 @@ import { name_label } from '@svarness/app/status';
 import { string_width } from '@svarness/app/string-width';
 import { test_services } from '@svarness/app/test/services';
 import { Conversation } from '@svarness/core';
-import { temp_folder } from '@svarness/test-support';
+import { temp_folder } from '@svarness/domain/testing';
 import { execFileSync } from 'node:child_process';
 import { writeFileSync } from 'node:fs';
 import { join } from 'node:path';

@@ -1,6 +1,9 @@
 import type { Conversation } from '@svarness/core';
 import {
 	default_observability_range,
+	is_observability_range,
+	is_overview_empty,
+	observability_range,
 	type ObservabilityOverview,
 	type ObservabilityRangeName,
 	type ObservabilityTools,
@@ -29,11 +32,6 @@ import {
 	trace_hash,
 	wrap_pieces,
 } from '@svarness/presentation';
-import {
-	is_observability_range,
-	is_overview_empty,
-	observability_range,
-} from '@svarness/rules';
 import type { AppServices } from '../services.ts';
 import { string_width } from '../string-width.ts';
 import {

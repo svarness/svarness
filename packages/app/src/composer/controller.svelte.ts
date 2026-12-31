@@ -1,5 +1,6 @@
 import { shell_prefix, type Conversation } from '@svarness/core';
 import type { ImageAttachment } from '@svarness/domain';
+import { is_prompt } from '@svarness/domain';
 import {
 	address_draft,
 	addressed_command,
@@ -10,7 +11,6 @@ import {
 	type MentionProvider,
 	type MentionTarget,
 } from '@svarness/presentation';
-import { is_prompt } from '@svarness/rules';
 import type { ConversationNav } from '../agent/nav.svelte.ts';
 import type { Choice } from '../commands/commands.ts';
 import { apply_completion } from '../commands/completion.ts';

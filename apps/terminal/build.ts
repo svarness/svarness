@@ -1,5 +1,5 @@
 import ai from '@svarness/ai/package.json' with { type: 'json' };
-import { parse_doc } from '@svarness/rules';
+import { parse_doc } from '@svarness/domain';
 import { build_dashboard } from '@svarness/web/build';
 import { execFileSync } from 'node:child_process';
 import {

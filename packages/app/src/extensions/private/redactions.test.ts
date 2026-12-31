@@ -1,5 +1,5 @@
+import { temp_folder } from '@svarness/domain/testing';
 import * as live from '@svarness/model';
-import { temp_folder } from '@svarness/test-support';
 import {
 	existsSync,
 	linkSync,

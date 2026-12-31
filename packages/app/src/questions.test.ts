@@ -1,4 +1,4 @@
-import { tick } from '@svarness/test-support';
+import { tick } from '@svarness/domain/testing';
 import { expect, test } from 'vite-plus/test';
 import { Questions, type Answer } from './questions.ts';
 

@@ -1,4 +1,4 @@
-import { warn_percent } from '@svarness/rules';
+import { warn_percent } from '@svarness/domain';
 import type { Step } from './step.ts';
 
 export const components: Step = async ({ say, head, next, num }) => {

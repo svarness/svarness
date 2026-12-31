@@ -1,5 +1,5 @@
+import { tick } from '@svarness/domain/testing';
 import type { SavedTrust, TrustStore } from '@svarness/model';
-import { tick } from '@svarness/test-support';
 import { expect, test } from 'vite-plus/test';
 import { Questions } from './questions.ts';
 import { ProjectTrust, trust_command } from './trust.ts';

@@ -1,5 +1,5 @@
+import { snippet_dir_parts } from '@svarness/domain';
 import { replace_private_file } from '@svarness/model/auth-file';
-import { snippet_dir_parts } from '@svarness/rules';
 import type { History, SavedDraft } from '@svarness/store';
 import {
 	existsSync,

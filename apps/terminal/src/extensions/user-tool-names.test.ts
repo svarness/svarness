@@ -1,5 +1,5 @@
+import { temp_folder } from '@svarness/domain/testing';
 import { notice_text } from '@svarness/presentation';
-import { temp_folder } from '@svarness/test-support';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';

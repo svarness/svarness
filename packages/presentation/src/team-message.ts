@@ -8,7 +8,7 @@ import type {
 	MailKind,
 	MessageDisplay,
 } from '@svarness/domain';
-import { delivery_parts } from '@svarness/rules';
+import { delivery_parts } from '@svarness/domain';
 import * as v from 'valibot';
 import { clip_text } from './code-lines.ts';
 import type { TextWidth } from './markdown/text.ts';

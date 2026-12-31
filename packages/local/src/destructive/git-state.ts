@@ -1,4 +1,4 @@
-import { outside_root } from '@svarness/rules';
+import { outside_root } from '@svarness/domain';
 import { execFile } from 'node:child_process';
 import { lstatSync, realpathSync } from 'node:fs';
 import { tmpdir } from 'node:os';

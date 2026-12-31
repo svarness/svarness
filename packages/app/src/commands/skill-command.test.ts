@@ -1,6 +1,6 @@
 import { loaded_skills } from '@svarness/core';
+import { temp_folder, until } from '@svarness/domain/testing';
 import { create_agent_source } from '@svarness/model';
-import { temp_folder, until } from '@svarness/test-support';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';

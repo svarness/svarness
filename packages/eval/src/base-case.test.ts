@@ -1,8 +1,3 @@
-import {
-	eval_workspace,
-	fixture_git as git,
-	write_files,
-} from '@svarness/eval-case/testing';
 import { mkdtemp, readFile, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test, vi } from 'vite-plus/test';
@@ -10,6 +5,11 @@ import { load_cases } from './cases.ts';
 import { run_attempt } from './run.ts';
 import { done, scripted_source, writes } from './scripted.ts';
 import { says as says_in } from './test/cases.ts';
+import {
+	eval_workspace,
+	fixture_git as git,
+	write_files,
+} from './test/repo.ts';
 
 const { scratch, repo: create_repo } = await eval_workspace();
 

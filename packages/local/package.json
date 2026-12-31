@@ -8,14 +8,11 @@
 		"@svarness/codemode": "workspace:*",
 		"@svarness/core": "workspace:*",
 		"@svarness/domain": "workspace:*",
-		"@svarness/http": "workspace:*",
-		"@svarness/rules": "workspace:*",
 		"ignore": "catalog:",
 		"valibot": "catalog:",
 		"which": "catalog:"
 	},
 	"devDependencies": {
-		"@svarness/test-support": "workspace:*",
 		"@types/which": "catalog:",
 		"svelte": "catalog:"
 	}

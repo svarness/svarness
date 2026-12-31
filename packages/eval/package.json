@@ -12,7 +12,6 @@
 	"dependencies": {
 		"@svarness/core": "workspace:*",
 		"@svarness/domain": "workspace:*",
-		"@svarness/eval-case": "workspace:*",
 		"@svarness/local": "workspace:*",
 		"@svarness/model": "workspace:*",
 		"@svarness/store": "workspace:*",

@@ -15,9 +15,9 @@
 		"test": "vp test run"
 	},
 	"dependencies": {
+		"@svarness/domain": "workspace:*",
 		"@svarness/presentation": "workspace:*",
-		"@svarness/reels": "workspace:*",
-		"@svarness/rules": "workspace:*"
+		"@svarness/reels": "workspace:*"
 	},
 	"devDependencies": {
 		"@fontsource-variable/space-grotesk": "catalog:",

@@ -7,6 +7,10 @@
 		ObservabilityRangeName,
 	} from '@svarness/domain';
 	import {
+		is_overview_empty,
+		request_context,
+	} from '@svarness/domain';
+	import {
 		compact,
 		duration_text,
 		money,
@@ -14,10 +18,6 @@
 		observability_hash,
 		percent_text,
 	} from '@svarness/presentation';
-	import {
-		is_overview_empty,
-		request_context,
-	} from '@svarness/rules';
 	import StatTiles from '../primitives/stat-tiles.svelte';
 	import ToolChart from '../primitives/tool-chart.svelte';
 	import DayBars from './day-bars.svelte';

@@ -1,4 +1,4 @@
-import { extension_display_name } from '@svarness/rules';
+import { extension_display_name } from '@svarness/domain';
 import {
 	existsSync,
 	lstatSync,

@@ -1,8 +1,4 @@
 import {
-	eval_workspace,
-	fixture_git as git,
-} from '@svarness/eval-case/testing';
-import {
 	open_observability,
 	open_observability_database,
 } from '@svarness/store';
@@ -19,6 +15,7 @@ import { expect, test } from 'vite-plus/test';
 import { bundled_checks_dir, check_tokens } from '../check-tokens.ts';
 import { results_schema } from '../results.ts';
 import { done, scripted_source, writes } from '../scripted.ts';
+import { eval_workspace, fixture_git as git } from '../test/repo.ts';
 import {
 	compare_command,
 	run_eval,

@@ -6,9 +6,8 @@ import type {
 	SideRequest,
 	SummarizeInput,
 } from '@svarness/domain';
-import { request_record } from '@svarness/domain/testing';
-import { context_meter } from '@svarness/rules';
-import { tick } from '@svarness/test-support';
+import { context_meter } from '@svarness/domain';
+import { request_record, tick } from '@svarness/domain/testing';
 import { expect, test } from 'vite-plus/test';
 import { last_compaction } from './compaction.ts';
 import { Conversation, sent_messages } from './index.ts';

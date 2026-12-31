@@ -8,12 +8,12 @@ import {
 } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
-import { start_patch } from './start-patch.ts';
 import {
 	eval_workspace,
 	fixture_git as git,
 	write_files as put,
-} from './test/repo.ts';
+} from '../test/repo.ts';
+import { start_patch } from './start-patch.ts';
 
 const { scratch, repo } = await eval_workspace();
 

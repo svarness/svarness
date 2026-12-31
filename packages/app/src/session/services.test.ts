@@ -12,9 +12,10 @@ import type {
 	ReplyInput,
 	WidgetSource,
 } from '@svarness/domain';
+import { context_meter } from '@svarness/domain';
+import { temp_folder } from '@svarness/domain/testing';
 import type { CodemodeEnvironment } from '@svarness/local';
 import { notice_text } from '@svarness/presentation';
-import { context_meter } from '@svarness/rules';
 import {
 	observe_model,
 	open_settings,
@@ -22,7 +23,6 @@ import {
 	type SavedModel,
 } from '@svarness/store';
 import { request_event } from '@svarness/store/testing';
-import { temp_folder } from '@svarness/test-support';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { choose_model } from '../models/choices.ts';

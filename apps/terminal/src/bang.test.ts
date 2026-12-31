@@ -1,6 +1,6 @@
 import { open_test_session } from '@svarness/app/test/session';
+import { temp_folder, until } from '@svarness/domain/testing';
 import { create_command_runner } from '@svarness/local';
-import { temp_folder, until } from '@svarness/test-support';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { render_app } from './test/app.ts';
 

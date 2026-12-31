@@ -1,4 +1,4 @@
-import { match_registry_spec } from '@svarness/rules';
+import { match_registry_spec } from '@svarness/domain';
 import * as v from 'valibot';
 import type { Listing } from '../extensions.ts';
 

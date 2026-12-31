@@ -1,7 +1,7 @@
 import { Settings } from '@svarness/app/settings/settings.svelte';
+import { temp_folder } from '@svarness/domain/testing';
 import { default_role, read_role, role_path } from '@svarness/model';
 import { themes } from '@svarness/presentation';
-import { temp_folder } from '@svarness/test-support';
 import { testRender } from 'opentui-svelte';
 import { expect, test } from 'vite-plus/test';
 import SettingsPanel from './settings/panel.svelte';

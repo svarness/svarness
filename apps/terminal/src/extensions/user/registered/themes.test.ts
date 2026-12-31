@@ -4,9 +4,9 @@ import {
 	fields,
 	Settings,
 } from '@svarness/app/settings/settings.svelte';
+import { temp_folder } from '@svarness/domain/testing';
 import { themes } from '@svarness/presentation';
 import { open_settings } from '@svarness/store';
-import { temp_folder } from '@svarness/test-support';
 import { mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { flushSync } from 'svelte';

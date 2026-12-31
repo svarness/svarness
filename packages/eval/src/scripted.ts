@@ -1,6 +1,8 @@
 import { bind_model, type ModelReply } from '@svarness/model';
 import type { ModelSource } from './run.ts';
 
+export * from './test/repo.ts';
+
 type Block = ModelReply['content'][number];
 
 export type ScriptStep =

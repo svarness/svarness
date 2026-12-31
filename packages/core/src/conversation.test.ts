@@ -5,8 +5,7 @@ import type {
 	ReplyInput,
 	ToolOutcome,
 } from '@svarness/domain';
-import { request_record } from '@svarness/domain/testing';
-import { tick } from '@svarness/test-support';
+import { request_record, tick } from '@svarness/domain/testing';
 import { rejects } from 'node:assert/strict';
 import { expect, test, vi } from 'vite-plus/test';
 import {

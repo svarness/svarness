@@ -24,6 +24,12 @@ import {
 } from './request/options.ts';
 import { side_methods } from './side-request.ts';
 
+export {
+	node_fetch,
+	proxied_fetch,
+	type NodeFetchOptions,
+} from './http.ts';
+
 export { image_tokens, text_tokens } from './token-estimates.ts';
 
 export function split_model_id(id: string) {

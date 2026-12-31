@@ -1,4 +1,4 @@
-import { read_page_bytes, read_page_lines } from '@svarness/domain';
+import { read_page_bytes, read_page_lines } from '../index.ts';
 
 // Colour and cursor codes, and titles or links up to their terminator.
 const escapes =

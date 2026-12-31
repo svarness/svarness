@@ -5,10 +5,6 @@ import type {
 	FileChange,
 } from '@svarness/domain';
 import {
-	eval_workspace,
-	fixture_git as git,
-} from '@svarness/eval-case/testing';
-import {
 	mkdir,
 	mkdtemp,
 	readdir,
@@ -17,6 +13,7 @@ import {
 } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, test } from 'vite-plus/test';
+import { eval_workspace, fixture_git as git } from '../test/repo.ts';
 import { evaluation } from './index.ts';
 
 const { scratch, repo } = await eval_workspace();

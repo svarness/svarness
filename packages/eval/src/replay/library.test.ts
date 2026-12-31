@@ -1,14 +1,11 @@
-import { cases_folder } from '@svarness/eval-case';
-import {
-	eval_workspace,
-	write_files,
-} from '@svarness/eval-case/testing';
 import { mkdtemp, readdir, readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
+import { cases_folder } from '../case/index.ts';
 import { evaluation } from '../library/index.ts';
 import * as live from '../live.ts';
 import { done, scripted_source, writes } from '../scripted.ts';
+import { eval_workspace, write_files } from '../test/repo.ts';
 import { project_advice } from './advice.ts';
 
 const { scratch } = await eval_workspace();

@@ -141,43 +141,6 @@ test.each([resize_base64_bytes, resize_base64_bytes + 4])(
 	},
 );
 
-test.each(['jpeg', 'webp'])(
-	'honours EXIF orientation when resizing %s',
-	async (format) => {
-		const bytes = solid(3000, 30, format);
-
-		const tiff = Buffer.from(
-			'49492a0008000000010012010300010000000600000000000000',
-			'hex',
-		);
-
-		const photo =
-			format === 'jpeg'
-				? Buffer.concat([
-						bytes.slice(0, 2),
-						Buffer.from('ffe10022457869660000', 'hex'),
-						tiff,
-						bytes.slice(2),
-					])
-				: Buffer.concat([
-						bytes,
-						Buffer.from('455849461a000000', 'hex'),
-						tiff,
-					]);
-
-		if (format === 'webp') photo.writeUInt32LE(photo.length - 8, 4);
-
-		const original = context(attachment(format, photo));
-
-		const part = first_image(
-			await with_resized_images(original, new Map()),
-		);
-
-		expect(part.mimeType).toBe('image/jpeg');
-		expect(dimensions(part)).toEqual([20, 2000]);
-	},
-);
-
 test('replaces an unreadable attachment and matching tool image with the same cached note', async () => {
 	const invalid = attachment('png', Buffer.from('not an image'));
 	const original = context(invalid);

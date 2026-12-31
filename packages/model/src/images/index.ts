@@ -5,7 +5,6 @@ import type {
 	Message,
 	TextContent,
 } from '@svarness/ai';
-import { Worker } from 'node:worker_threads';
 import { fit_image } from './resize.ts';
 
 export const blocked_note = '[Image not sent: images are blocked.]';
@@ -84,39 +83,8 @@ export type ResizeCache = Map<string, Part>;
 const image_key = (image: ImageContent) =>
 	`${image.mimeType}:${image.data}`;
 
-async function resize_in_worker(image: ImageContent) {
-	const extension = import.meta.url.endsWith('.ts') ? 'ts' : 'js';
-
-	const url = new URL(
-		`./resize-worker.${extension}`,
-		import.meta.url,
-	);
-
-	const worker = new Worker(url, { workerData: image, execArgv: [] });
-
-	try {
-		return await new Promise<ImageContent | null>(
-			(resolve, reject) => {
-				worker.on('message', (reply) => {
-					if ('resized' in reply) resolve(reply.resized);
-				});
-				worker.once('error', reject);
-				worker.once('exit', () =>
-					reject(new Error('No resize result.')),
-				);
-			},
-		);
-	} finally {
-		await worker.terminate();
-	}
-}
-
 async function resized(image: ImageContent): Promise<Part> {
-	const result = await resize_in_worker(image).catch(() =>
-		fit_image(image),
-	);
-
-	return result ?? note(too_big_note);
+	return (await fit_image(image)) ?? note(too_big_note);
 }
 
 export async function with_resized_images(

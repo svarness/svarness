@@ -4,7 +4,6 @@ import {
 	resize_base64_bytes as max_payload,
 	resize_side_pixels as max_side,
 } from '@svarness/domain';
-import { orient_image } from './orientation.ts';
 
 const encoded_size = (bytes: Uint8Array) =>
 	4 * Math.ceil(bytes.length / 3);
@@ -53,11 +52,6 @@ export async function fit_image(
 			encoded_size(bytes) < max_payload
 		)
 			return content(bytes, input.mimeType || 'image/png');
-
-		const oriented = orient_image(photon, source, bytes);
-
-		if (oriented !== source) source.free();
-		source = oriented;
 
 		let width = source.get_width();
 		let height = source.get_height();

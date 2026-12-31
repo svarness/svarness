@@ -4,7 +4,7 @@ import {
 	remote_images,
 	show_images,
 	type ImageDisplaySettings,
-} from '@svarness/app/settings/image-fields';
+} from '@svarness/app/settings/fields';
 import type { Conversation } from '@svarness/core';
 import { provide_image_host } from './primitives/image-host.ts';
 import {

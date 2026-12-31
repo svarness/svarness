@@ -152,7 +152,7 @@ proof of either.
 not a background timer. Errors can be swallowed; verify after restart.
 
 - [Session and undo defaults](../packages/app/src/settings/settings.svelte.ts#L192)
-  are both [Forever](../packages/app/src/settings/storage-fields.ts).
+  are both [Forever](../packages/app/src/settings/fields.ts).
   [Positive limits](../packages/store/src/history/retention.ts) use
   session last-update time across the database, not the age of
   individual turns. A pinned widget or explicitly preserved resume ID
@@ -167,8 +167,8 @@ not a background timer. Errors can be swallowed; verify after restart.
   than seven days in the current workspace.
 - [Activity defaults](../packages/store/src/observability/index.ts#L55)
   are 14 days and 100,000 events.
-  [F2](../packages/app/src/settings/observability-fields.ts) adjusts
-  these independently.
+  [F2](../packages/app/src/settings/fields.ts) adjusts these
+  independently.
   [Pruning](../packages/store/src/observability/retention.ts) applies
   age then count to events and delivery records separately; disabling
   the age limit leaves the count limit. Old eval labels are age-pruned

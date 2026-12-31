@@ -1,4 +1,5 @@
 <script lang="ts">
+	import { row_hint } from '@svarness/app/settings/fields';
 	import {
 		initial_section,
 		settings_actions,
@@ -17,7 +18,6 @@
 		PickKey,
 		Settings,
 	} from '@svarness/app/settings/settings.svelte';
-	import { row_hint } from '@svarness/app/settings/storage-fields';
 	import { error_text } from '@svarness/core';
 	import { read_role, role_path } from '@svarness/model';
 	import {

@@ -1,6 +1,8 @@
-import { approval_fields } from './approval-fields.ts';
-import { display_fields } from './display-fields.ts';
-import { image_display_fields } from './image-fields.ts';
+import {
+	approval_fields,
+	display_fields,
+	image_display_fields,
+} from './fields.ts';
 
 export const data_section = {
 	id: 'data',

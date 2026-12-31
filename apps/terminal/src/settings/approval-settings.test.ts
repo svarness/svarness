@@ -1,7 +1,7 @@
 import {
 	approval_fields,
 	type ApprovalKey,
-} from '@svarness/app/settings/approval-fields';
+} from '@svarness/app/settings/fields';
 import { settings_rows } from '@svarness/app/settings/rows';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { themes } from '@svarness/presentation';

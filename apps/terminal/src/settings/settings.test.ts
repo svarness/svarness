@@ -1,18 +1,16 @@
 import {
+	database_view,
 	image_policy,
 	remote_images,
+	row_hint,
 	show_images,
-} from '@svarness/app/settings/image-fields';
+} from '@svarness/app/settings/fields';
 import { settings_rows } from '@svarness/app/settings/rows';
 import { settings_sections } from '@svarness/app/settings/sections';
 import {
 	fields,
 	Settings,
 } from '@svarness/app/settings/settings.svelte';
-import {
-	database_view,
-	row_hint,
-} from '@svarness/app/settings/storage-fields';
 import { gated_context } from '@svarness/app/settings/turn-settings';
 import { Conversation } from '@svarness/core';
 import type { ContextStore } from '@svarness/domain';

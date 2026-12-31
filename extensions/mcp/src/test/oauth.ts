@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import type { ExtensionPrivateFile } from 'svarness';
 import { onTestFinished } from 'vite-plus/test';
-import { start_fake_oauth_server } from '../fake-oauth-server.ts';
+import { start_fake_oauth_server } from '../../test/fake-oauth-server.ts';
 import { McpSession } from '../session.ts';
 
 export function oauth_file(dir: string): ExtensionPrivateFile {

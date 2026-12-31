@@ -1,15 +1,16 @@
 import * as v from 'valibot';
 import type { CacheEntry } from './catalog.ts';
-import { object_value, type Fields } from './fields.ts';
-import { Rpc, type ClientOptions } from './rpc.ts';
-import type { McpTransport } from './transport.ts';
-
-export {
-	McpHttpError,
-	StdioTransport,
-	StreamableHttpTransport,
+import {
+	object_value,
+	Rpc,
+	type ClientOptions,
+	type Fields,
 	type McpTransport,
-} from './transport.ts';
+} from './rpc.ts';
+
+export { StreamableHttpTransport } from './http.ts';
+export { McpHttpError, type McpTransport } from './rpc.ts';
+export { StdioTransport } from './stdio.ts';
 
 const text = v.optional(v.string());
 

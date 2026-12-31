@@ -38,7 +38,7 @@ After building, `npm test` runs unit tests and an
 with a
 [scripted provider](https://github.com/svarness/svarness/blob/main/extensions/lsp/test/provider.ts)
 and
-[fake language server](https://github.com/svarness/svarness/blob/main/extensions/lsp/src/fake-server.ts).
+[fake language server](https://github.com/svarness/svarness/blob/main/extensions/lsp/test/fake-server.ts).
 It checks the CLI without LSP, with the built entry, and after
 disabling and re-enabling it.
 

@@ -5,8 +5,11 @@ import {
 } from 'node:child_process';
 import { once } from 'node:events';
 import { createInterface } from 'node:readline';
-import type { Fields } from './fields.ts';
-import type { McpTransport, TransportHandlers } from './transport.ts';
+import type {
+	Fields,
+	McpTransport,
+	TransportHandlers,
+} from './rpc.ts';
 
 type Options = {
 	command: string;

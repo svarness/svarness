@@ -1,3 +1,4 @@
+import { Ajv } from 'ajv';
 import {
 	mkdir,
 	mkdtempDisposable,
@@ -13,7 +14,6 @@ import type {
 	ExtensionToolResult,
 	HarnessApi,
 } from 'svarness';
-import { Ajv } from 'ajv';
 import { expect, test } from 'vite-plus/test';
 import {
 	LspClient,
@@ -462,7 +462,7 @@ test('concurrent lookups share one replacement after the server exits', async ()
 			return new LspClient({
 				...options,
 				command: process.execPath,
-				args: [join(import.meta.dirname, 'fake-server.ts')],
+				args: [join(import.meta.dirname, '../test/fake-server.ts')],
 			});
 		},
 	});

@@ -13,13 +13,11 @@ test('an entry without exposure is codemode', () => {
 	});
 });
 
-test('codemode-deferred is codemode; other values are refused', () => {
-	expect(parse({ exposure: 'codemode-deferred' }).exposure).toBe(
-		'codemode',
-	);
-	expect(
-		v.safeParse(exposure_fields, { exposure: 'all' }).success,
-	).toBe(false);
+test('invalid exposure values are refused', () => {
+	for (const value of ['deferred', 'codemode-deferred', 'all'])
+		expect(
+			v.safeParse(exposure_fields, { exposure: value }).success,
+		).toBe(false);
 	expect(
 		v.safeParse(exposure_fields, { toolExposure: { a: 'on' } })
 			.success,
@@ -31,14 +29,14 @@ test('an exact tool name wins over patterns, and the first pattern wins', () => 
 		exposure: 'hidden',
 		toolExposure: {
 			'get_*': 'codemode',
-			'*': 'deferred',
-			get_issue: 'direct',
+			'*': 'direct',
+			get_issue: 'hidden',
 		},
 	});
 
-	expect(tool_exposure(exposures, 'get_issue')).toBe('direct');
+	expect(tool_exposure(exposures, 'get_issue')).toBe('hidden');
 	expect(tool_exposure(exposures, 'get_repo')).toBe('codemode');
-	expect(tool_exposure(exposures, 'list')).toBe('deferred');
+	expect(tool_exposure(exposures, 'list')).toBe('direct');
 	expect(tool_exposure(parse({ exposure: 'hidden' }), 'x')).toBe(
 		'hidden',
 	);

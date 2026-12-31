@@ -1,16 +1,47 @@
 import * as v from 'valibot';
-import { object_value, type Fields } from './fields.ts';
-import { McpHttpError, type McpTransport } from './transport.ts';
-import {
-	LATEST_PROTOCOL_VERSION,
-	STATELESS_PROTOCOL_VERSION as stateless,
-} from './versions.ts';
+
+export const LATEST_PROTOCOL_VERSION = '2025-11-25';
+export const STATELESS_PROTOCOL_VERSION = '2026-07-28';
+
+const stateless = STATELESS_PROTOCOL_VERSION;
+
+// Valibot object schemas also accept arrays. Keep the original map, including
+// vendor fields, when validating an opaque schema or a stored document.
+const properties = v.looseObject({});
+
+export type Fields = v.InferInput<typeof properties>;
+
+export const object_value = v.custom<Fields>(
+	(value) => !Array.isArray(value) && v.is(properties, value),
+);
 
 export const rpc_frame = v.pipe(
 	v.unknown(),
 	v.check((value) => !Array.isArray(value)),
 	v.looseObject({ jsonrpc: v.literal('2.0') }),
 );
+
+export type TransportHandlers = {
+	message: (value: v.InferInput<typeof rpc_frame>) => void;
+	close: (error: Error) => void;
+};
+
+export type McpTransport = {
+	start(handlers: TransportHandlers): Promise<void>;
+	send(message: Fields, signal?: AbortSignal): Promise<void>;
+	close(): Promise<void>;
+	set_protocol_version?(version: string): void;
+};
+
+export class McpHttpError extends Error {
+	readonly status: number;
+
+	constructor(status: number, message: string) {
+		super(message);
+		this.name = 'McpHttpError';
+		this.status = status;
+	}
+}
 
 const request_id = v.union([v.number(), v.string()]);
 

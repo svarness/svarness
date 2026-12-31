@@ -3,7 +3,7 @@ import {
 	is_oauth_endpoint,
 	type McpOAuthSettings,
 } from '../config.ts';
-import { LATEST_PROTOCOL_VERSION } from '../versions.ts';
+import { LATEST_PROTOCOL_VERSION } from '../rpc.ts';
 import {
 	authorization_metadata,
 	resource_metadata,

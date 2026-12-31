@@ -6,12 +6,12 @@ import * as v from 'valibot';
 import { afterEach, beforeEach, expect, test } from 'vite-plus/test';
 import type { McpServer } from './config.ts';
 import { resource_tools, type ResourceServer } from './resources.ts';
+import { McpHttpError } from './rpc.ts';
 import { McpSession } from './session.ts';
 import {
 	fake_server as shared_server,
 	type Answer,
 } from './test/server.ts';
-import { McpHttpError } from './transport.ts';
 
 let dir: string;
 

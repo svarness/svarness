@@ -2,7 +2,7 @@ import { existsSync, rmSync, statSync, writeFileSync } from 'node:fs';
 import { setTimeout as sleep } from 'node:timers/promises';
 import type { ExtensionPrivateFile } from 'svarness';
 import * as v from 'valibot';
-import { object_value } from '../fields.ts';
+import { object_value } from '../rpc.ts';
 import { oauth_state_schema } from './state.ts';
 
 export type McpOAuthState = v.InferOutput<typeof oauth_state_schema>;

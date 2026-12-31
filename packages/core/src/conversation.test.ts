@@ -842,3 +842,53 @@ test('a queued continuation is its own run, and stop() clears the time', async (
 	expect(chat.phase).toBe('idle');
 	expect(chat.run_started_at).toBeUndefined();
 });
+
+test('max_cost stops a turn once cumulative cost reaches the limit without starting further work', async () => {
+	let ran_second_step = false;
+
+	const chat = new Conversation({
+		max_cost: 1.5,
+		model: {
+			async reply(input) {
+				input.on_event({ type: 'text', delta: 'Partial progress.' });
+				input.on_event({
+					type: 'request',
+					...request_record({ cost_usd: 0.75 }),
+				});
+				input.signal.throwIfAborted();
+				input.on_event({
+					type: 'request',
+					...request_record({ cost_usd: 0.8 }),
+				});
+				input.signal.throwIfAborted();
+				ran_second_step = true;
+			},
+		},
+	});
+
+	await chat.send('do work');
+	expect(ran_second_step).toBe(false);
+	expect(chat.error).toBeUndefined();
+	expect(chat.messages.at(-1)?.text).toBe(
+		'Partial progress.\n\nStopped: reached --max-cost $1.50.',
+	);
+
+	// A follow-up turn stops immediately when session cost already met max_cost.
+	let called_again = false;
+	const already_spent = new Conversation({
+		max_cost: 1.5,
+		session_cost: () => 1.5,
+		model: {
+			async reply() {
+				called_again = true;
+			},
+		},
+	});
+
+	await already_spent.send('more');
+	expect(called_again).toBe(false);
+	expect(already_spent.error).toBeUndefined();
+	expect(already_spent.messages.at(-1)?.text).toBe(
+		'Stopped: reached --max-cost $1.50.',
+	);
+});

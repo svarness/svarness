@@ -31,7 +31,19 @@ function workspace() {
 
 	const scripted = scripted_provider({
 		provider: 'fake',
-		models: [{ id: 'plain', reasoning: false }],
+		models: [
+			{ id: 'plain', reasoning: false },
+			{
+				id: 'priced',
+				reasoning: false,
+				cost: {
+					input: 10_000,
+					output: 10_000,
+					cacheRead: 0,
+					cacheWrite: 0,
+				},
+			},
+		],
 	});
 
 	const live = {
@@ -285,4 +297,39 @@ test('a launch prompt waits for model selection', async () => {
 		'First question',
 		'First answer',
 	]);
+});
+
+test('print stops cleanly at --max-cost without running further tool or model rounds', async () => {
+	const { cwd, print, scripted } = workspace();
+	writeFileSync(join(cwd, 'a.txt'), 'hello');
+
+	scripted.set_responses([
+		scripted_assistant_message(
+			[
+				{ type: 'text', text: 'Working...' },
+				scripted_tool_call('read', { path: 'a.txt' }),
+			],
+			{ stopReason: 'toolUse' },
+		),
+		scripted_assistant_message('Should not run'),
+	]);
+
+	const { output } = await print([
+		'--model',
+		'fake/priced',
+		'--no-session',
+		'--mode',
+		'json',
+		'--max-cost',
+		'0.01',
+		'Inspect a.txt',
+	]);
+
+	const parsed = JSON.parse(output);
+	expect(parsed.reply).toBe(
+		'Working...\n\nStopped: reached --max-cost $0.01.',
+	);
+	expect(parsed.cost_usd).toBeGreaterThanOrEqual(0.01);
+	expect(scripted.state.call_count).toBe(1);
+	expect(scripted.get_pending_response_count()).toBe(1);
 });

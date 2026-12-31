@@ -29,4 +29,6 @@ export type ConversationOptions = {
 	report?: ChangeReporter;
 	queue_modes?: () => QueueModes;
 	compaction?: () => CompactionSettings;
+	max_cost?: number;
+	session_cost?: () => number;
 };

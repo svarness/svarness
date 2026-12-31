@@ -76,9 +76,13 @@ export async function print_reply(
 
 		if (mode !== 'json') return reply;
 
+		const cost_usd = services.usage('session', 'totals').totals
+			.cost_usd;
+
 		return JSON.stringify({
 			reply,
 			session_id: no_session ? undefined : services.current_session(),
+			...(cost_usd > 0 && { cost_usd }),
 		});
 	} finally {
 		stop();

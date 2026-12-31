@@ -36,7 +36,10 @@ export function reply_ports(
 	at: () => ChatMessage,
 	live: () => boolean,
 	turn_signal: AbortSignal,
-	attached?: AttachedTurn,
+	{
+		attached,
+		on_request,
+	}: { attached?: AttachedTurn; on_request?: () => void } = {},
 ) {
 	const { writer, shell, views, extra_tools } = options;
 
@@ -77,8 +80,12 @@ export function reply_ports(
 			};
 		},
 		on_round: (round) => live() && record_round(at(), round),
-		on_event: (event) =>
-			live() && record_reply_event(chat, at(), event),
+		on_event: (event) => {
+			if (!live()) return;
+			record_reply_event(chat, at(), event);
+
+			if (event.type === 'request') on_request?.();
+		},
 		context: options.context?.(),
 		hooks: options.hooks?.(),
 		on_change: writer

@@ -226,6 +226,7 @@ function start_app(built: Built) {
 
 	let sidecar: (() => ContextStore) | undefined;
 	let current: (() => string) | undefined;
+	let session_cost: (() => number) | undefined;
 	const slots = live ? live.extensions : offline_extensions();
 	const run_label = input.demo ? 'Offline demo' : 'Live';
 	const sources = local_sources(input.cwd, tools);
@@ -244,6 +245,10 @@ function start_app(built: Built) {
 			recall: history_recall(stores.history, workspace, () =>
 				current?.(),
 			),
+			...(input.flags?.max_cost !== undefined && {
+				max_cost: input.flags.max_cost,
+				session_cost: () => session_cost?.() ?? 0,
+			}),
 			...extension_ports(slots),
 		},
 		{ stores, workspace, session: () => current?.() },
@@ -259,6 +264,11 @@ function start_app(built: Built) {
 
 	sidecar = session.context;
 	current = () => services.current_session();
+	session_cost = () => {
+		const report = services.usage('session', 'totals');
+
+		return report.totals.cost_usd + (report.active?.cost_usd ?? 0);
+	};
 
 	if (live) bind_live_services(session, live);
 

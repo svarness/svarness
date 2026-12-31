@@ -28,7 +28,7 @@ source, not the published tarball, a live account or a backup system.
 
 ## What is stored
 
-[Configuration](../packages/rules/src/paths.ts#L30) is under
+[Configuration](../packages/domain/src/rules/paths.ts#L30) is under
 `${XDG_CONFIG_HOME:-$HOME/.config}/svarness`.
 [State](../packages/store/src/location.ts) is under
 `${XDG_STATE_HOME:-$HOME/.local/state}/svarness`. The SQLite storage
@@ -129,8 +129,8 @@ removed by the owner or the surrounding system.
   run metrics, checks and possible session IDs and errors. An
   extension [saving a turn](../packages/eval/src/library/index.ts) can
   write the prompt, checks, base commit and optional `start.patch`
-  under [`.svarness/evals/`](../packages/eval-case/src/paths.ts). New
-  result and [case files](../packages/eval-case/src/write-case.ts) use
+  under [`.svarness/evals/`](../packages/eval/src/case/paths.ts). New
+  result and [case files](../packages/eval/src/case/write-case.ts) use
   normal filesystem defaults and umask, not the auth file mode.
 
 ## Logout

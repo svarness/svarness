@@ -89,7 +89,7 @@ last request, for example `42k / 200k (21%)`:
   [compaction](compaction.md) replaces the meter reading with its
   estimate until the next request. No meter appears without a recorded
   request and a known window.
-  [context-meter.ts](../packages/rules/src/context-meter.ts).
+  [context-meter.ts](../packages/domain/src/rules/context-meter.ts).
 - On a narrow terminal the key hints are cut short; the meter stays.
 
 ## What fills the context

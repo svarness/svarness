@@ -1,65 +1,48 @@
 ---
 title: Model-written views
-description: The create_view tool, its template language and limits.
+description: The create_view tool, its JSON node types and limits.
 ---
 
 # Views
 
-The model calls `create_view` with `name`, `script` and `template`.
-The script runs in the read-only codemode sandbox and returns JSON,
-which becomes `data`. The template is a restricted Svelte fragment
-that lays `data` out. The view shows in the reply where the call was
-made. The "Model-written view" step of `svarness --demo` builds one.
+The model calls `create_view` with `name` and `script`. The script
+runs in the read-only codemode sandbox and returns a JSON view tree
+that renders directly in the reply where the call was made. The
+"Model-written view" step of `svarness --demo` builds one.
 
-Template rules
-([packages/views/src/validate/index.ts](../packages/views/src/validate/index.ts)):
+Node types
+([packages/domain/src/views.ts](../packages/domain/src/views.ts)):
 
-- Components: `Box`, `Text`, `Span`, `Link`, `Callout`, `Chart`,
-  `Tree`, `Progress`, each with a fixed prop list.
-- Blocks: `{#if}`, `{:else if}`, `{:else}`,
-  `{#each list as item, i (key)}` over arrays only, at most 2 deep. A
-  view draws at most 200 items in one list and 2000 in the whole view.
-- Expressions: `data`, `{#each}` names, literals, template strings,
-  arithmetic, comparison, `&&` `||` `??`, `?:`, `!`, `typeof`, arrays,
-  plain objects, member reads.
-- Calls only `x.m(...)` with `m` in `toFixed`, `toUpperCase`,
-  `toLowerCase`, `trim`, `slice`, `join`, `includes`, `startsWith`,
-  `endsWith`, `padStart`, `padEnd`, `at`.
-- Refused: `<script>`, `<style>`, `<svelte:*>`, lowercase elements,
-  comments, `{@html}` and other `{@…}` tags, `{#await}`, `{#key}`,
-  `{#snippet}`, directives (`on:`, `bind:`, `use:`, …), spreads, `on*`
-  props, functions, `new`, assignment, regex, free calls.
-- Limits: 8 KiB template, 32 levels deep. `Link` accepts http(s) only.
-- A view over those limits is cut, not refused: items past them are
-  not drawn and a line under the view says
-  `View cut short: it had too many rows to show.` The `create_view`
-  result tells the model "The view was cut", so it can call again with
-  a smaller view. Every list draws everything it holds while the lists
-  together fit in 2000 (`max_render_items` in
-  [packages/views/src/runtime.ts](../packages/views/src/runtime.ts));
-  past that the shortest lists keep all of theirs and the longer ones
-  share the rest evenly. Top-level lists are shared out first, and the
-  lists nested in the rows they draw share what is left. Only the
-  lists that would draw count, and the answer depends only on the
-  template and the data as it is now, so a view that updates is cut,
-  or not, by what it holds now. If the top-level lists use all 2000, a
-  nested list draws nothing and shows its `{:else}`, if it has one.
+- `box` — container (`flexDirection`, `gap`, `padding`, `paddingX`,
+  `paddingY`, `paddingLeft`, `margin`, `marginTop`, `border`,
+  `borderColor`, `backgroundColor`, `width`, `height`, `flexGrow`,
+  `flexShrink`, `children`).
+- `text` — styled text (`text` / `content`, `fg`, `bg`, `bold`,
+  `italic`, `pre`, or inline `children` of strings, `span`, and
+  `link`).
+- `span` — inline styled span (`text`, `fg`, `bg`, `bold`, `italic`).
+- `link` — inline link (`href` must be `http:` or `https:`, `text`,
+  `fg`).
+- `callout` — highlighted note (`kind`: `info` | `tip` | `warning` |
+  `danger`, `title`, `text`).
+- `chart` — bar chart or sparkline (`title`, `chart_type`: `bar` |
+  `sparkline`, `rows`: `{ label, value }[]`).
+- `tree` — file tree (`title`, `paths`: `string[]`).
+- `progress` — progress bar (`value`, `max`, `label`).
 
-Safety:
+Limits and safety:
 
-- A rejected call returns the reason (the field that is wrong,
-  template errors or the script's error) and shows nothing.
+- At most 200 items in one list, 2000 nodes in the whole view, and 32
+  levels deep. Views exceeding the item or node limits are cut, not
+  refused: excess items are omitted, a line under the view says
+  `View cut short: it had too many rows to show.`, and the tool result
+  tells the model "The view was cut".
 - [View scripts](../packages/local/src/codemode.ts) are read-only (2
-  s, 16 MiB, 16 file calls). The result is JSON up to 64 KiB. The
-  script is not kept. Use `offset` and `limit` for
-  `tools.workspace.read` or `limit` for `tools.workspace.list`, as in
-  Code Mode.
-- The template is validated before the script runs; a rejected one
-  runs nothing and the model gets the errors.
-- Views compile at run time and link to the modules the app already
-  loaded; nothing is imported from disk.
-- Saved sessions keep each view's name, template and data. The model
-  sees `_View "name" (template + data recorded)_` in its place.
+  s, 16 MiB, 16 file calls). The returned JSON is limited to 64 KiB
+  and the script itself is not saved.
+- Saved sessions keep each view's name and validated JSON tree.
 
-Source: [packages/views/src](../packages/views/src),
+Source:
+[packages/domain/src/views.ts](../packages/domain/src/views.ts),
+[packages/ui/src/view/render.svelte](../packages/ui/src/view/render.svelte),
 [packages/model/src/tools/view.ts](../packages/model/src/tools/view.ts).

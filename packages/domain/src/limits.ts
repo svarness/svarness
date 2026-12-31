@@ -16,5 +16,4 @@ export const resize_side_pixels = 2000;
 export const resize_base64_bytes = 4.5 * 1024 * 1024;
 
 export const max_view_name_chars = 64;
-export const max_template_bytes = 8 * 1024;
 export const max_view_data_bytes = 64 * 1024;

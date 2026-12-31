@@ -666,8 +666,7 @@ test('only the routed turn forwards generated views, in order, with its text fal
 		{
 			type: 'view',
 			name: 'Ticket',
-			template: '<Text>{data}</Text>',
-			data: 'A7',
+			data: { type: 'text', text: 'A7' },
 		},
 	] as const;
 

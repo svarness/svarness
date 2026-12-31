@@ -36,4 +36,6 @@ export * from './turns.ts';
 
 export * from './usage.ts';
 
+export * from './views.ts';
+
 export * from './workspace-contracts.ts';

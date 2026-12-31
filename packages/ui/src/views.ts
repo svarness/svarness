@@ -1,5 +1,5 @@
 import type { TreeEntry } from '@svarness/directives';
-import { max_items } from '@svarness/views/runtime';
+import { max_view_items } from '@svarness/domain';
 
 export const text_of = (value: unknown) => {
 	if (typeof value === 'string') return value;
@@ -18,7 +18,7 @@ export const view_number = (value: unknown, fallback: number) => {
 export function view_rows(rows: unknown) {
 	if (!Array.isArray(rows)) return [];
 
-	return rows.slice(0, max_items).flatMap((row) => {
+	return rows.slice(0, max_view_items).flatMap((row) => {
 		if (!row || typeof row !== 'object') return [];
 		const { label, value } = row as Record<string, unknown>;
 		const n = view_number(value, NaN);
@@ -34,7 +34,7 @@ export function view_tree(paths: unknown): TreeEntry[] {
 
 	if (!Array.isArray(paths)) return root;
 
-	for (const path of paths.slice(0, max_items)) {
+	for (const path of paths.slice(0, max_view_items)) {
 		if (typeof path !== 'string') continue;
 		const parts = path.split('/').filter(Boolean);
 		let level = root;

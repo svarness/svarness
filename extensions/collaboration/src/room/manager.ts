@@ -63,7 +63,7 @@ export async function share_view(
 	const selected = await ui.panel({
 		kind: 'pick',
 		title: 'Share a view in #' + room.name,
-		text: 'Shares the selected template and its JSON data, including fields not shown. No notification.',
+		text: 'Shares the selected view and its JSON data, including fields not shown. No notification.',
 		options: choices.map(({ id, label, description }) => ({
 			id,
 			label,

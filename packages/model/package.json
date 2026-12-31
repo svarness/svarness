@@ -16,7 +16,6 @@
 		"@svarness/directives": "workspace:*",
 		"@svarness/domain": "workspace:*",
 		"@svarness/markdown": "workspace:*",
-		"@svarness/views": "workspace:*",
 		"ignore": "catalog:",
 		"proper-lockfile": "catalog:",
 		"valibot": "catalog:",

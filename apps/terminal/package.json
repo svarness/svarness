@@ -68,7 +68,6 @@
 		"@svarness/presentation": "workspace:*",
 		"@svarness/store": "workspace:*",
 		"@svarness/ui": "workspace:*",
-		"@svarness/views": "workspace:*",
 		"@svarness/web": "workspace:*",
 		"@types/which": "catalog:",
 		"diff": "catalog:",

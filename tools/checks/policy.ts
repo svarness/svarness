@@ -21,12 +21,11 @@ export const package_policy = {
 		no_external_dependencies: true,
 	},
 	'@svarness/core': {
-		packages: ['@svarness/domain', '@svarness/views'],
+		packages: ['@svarness/domain'],
 		runtime_agnostic: true,
 	},
 	'@svarness/directives': { packages: [], runtime_agnostic: true },
 	'@svarness/markdown': { packages: [], runtime_agnostic: true },
-	'@svarness/views': { packages: ['@svarness/domain'] },
 	'@svarness/presentation': {
 		packages: [
 			'@svarness/core',
@@ -43,7 +42,6 @@ export const package_policy = {
 			'@svarness/domain',
 			'@svarness/markdown',
 			'@svarness/presentation',
-			'@svarness/views',
 		],
 		runtime_agnostic: true,
 	},
@@ -66,7 +64,6 @@ export const package_policy = {
 			'@svarness/directives',
 			'@svarness/domain',
 			'@svarness/markdown',
-			'@svarness/views',
 		],
 	},
 
@@ -118,7 +115,6 @@ export const package_policy = {
 			'@svarness/store',
 			'@svarness/ui',
 			'@svarness/presentation',
-			'@svarness/views',
 			'@svarness/web',
 		],
 		apps: ['@svarness/web'],

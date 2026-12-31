@@ -348,11 +348,7 @@ export type RecallPort = {
 };
 
 export type ViewPort = {
-	create(
-		name: string,
-		template: string,
-		script: string,
-	): Promise<ToolOutcome>;
+	create(name: string, script: string): Promise<ToolOutcome>;
 };
 
 export type WidgetPort = {

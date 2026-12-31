@@ -10,10 +10,9 @@ import type {
 
 export type { ImageAttachment } from '../image.js';
 
-/** A saved create_view result. Only the restricted template and its JSON snapshot travel. */
+/** A saved create_view result. Only the validated JSON view tree travels. */
 export type ViewRecord = {
 	name: string;
-	template: string;
 	data: ExtensionJson;
 	error?: string;
 };

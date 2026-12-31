@@ -14,7 +14,6 @@ function view_part(
 	mask: Redact,
 ): ExtensionReplyPart {
 	const name = mask(view.name);
-	const template = mask(view.template);
 
 	// Mask the JSON as a document (including sensitive field names), then
 	// its decoded strings so JSON escaping cannot obscure a known value.
@@ -27,7 +26,6 @@ function view_part(
 		return {
 			type: 'view',
 			name,
-			template,
 			data,
 			...(view.error && { error: mask(view.error) }),
 		};
@@ -35,7 +33,6 @@ function view_part(
 		return {
 			type: 'view',
 			name,
-			template: '',
 			data: null,
 			error: 'View data unavailable after masking.',
 		};

@@ -25,19 +25,19 @@ export async function ci_timings({
 
 	const result = await input.views.create(
 		'CI comparison',
-		`<Box gap={1}>
-	<Text bold>All suites: {data.before}s → {data.after}s</Text>
-	<Chart title="Latest run (seconds)" type="bar" rows={data.rows} />
-	{#each data.rows as suite (suite.label)}
-		{#if suite.value > suite.before}
-			<Callout kind="warning" title={suite.label} text={suite.before + 's → ' + suite.value + 's (+' + (suite.value - suite.before) + 's)'} />
-		{/if}
-	{/each}
-</Box>`,
 		`const [prev, next] = JSON.parse(await tools.workspace.read({ path: 'ci.json' }));
 const total = run => Object.values(run).reduce((a, b) => a + b, 0);
 const rows = Object.entries(next).map(([label, value]) => ({label, value, before: prev[label]}));
-return {before: total(prev), after: total(next), rows};`,
+return {
+	type: 'box', gap: 1, children: [
+		{ type: 'text', bold: true, text: 'All suites: ' + total(prev) + 's → ' + total(next) + 's' },
+		{ type: 'chart', title: 'Latest run (seconds)', chart_type: 'bar', rows },
+		...rows.filter(s => s.value > s.before).map(s => ({
+			type: 'callout', kind: 'warning', title: s.label,
+			text: s.before + 's → ' + s.value + 's (+' + (s.value - s.before) + 's)',
+		})),
+	],
+};`,
 	);
 
 	assert.ok(!result.is_error, result.text);
@@ -70,12 +70,13 @@ export async function suite_breakdown({
 
 	const result = await input.views.create(
 		'Checkout timings',
-		`<Box gap={1}>
-		<Chart title="Previous (seconds)" type="bar" rows={data.prev} />
-		<Chart title="Latest (seconds)" type="bar" rows={data.next} />
-	</Box>`,
 		`const next = JSON.parse(await tools.workspace.read({ path: 'checkout.json' }));
-	return { prev: next.map(({label, before}) => ({label, value: before})), next };`,
+return {
+	type: 'box', gap: 1, children: [
+		{ type: 'chart', title: 'Previous (seconds)', chart_type: 'bar', rows: next.map(({label, before}) => ({label, value: before})) },
+		{ type: 'chart', title: 'Latest (seconds)', chart_type: 'bar', rows: next },
+	],
+};`,
 	);
 
 	assert.ok(!result.is_error, result.text);
@@ -86,15 +87,13 @@ export async function suite_breakdown({
 async function draw(
 	{ input, ui }: ScriptedReply,
 	name: string,
-	template: string,
-	data: JsonValue,
+	tree: JsonValue,
 ) {
 	assert.ok(input.views);
 
 	const result = await input.views.create(
 		name,
-		template,
-		'return ' + JSON.stringify(data),
+		'return ' + JSON.stringify(tree),
 	);
 
 	assert.ok(!result.is_error, result.text);
@@ -105,41 +104,60 @@ async function landscape(
 	reply: ScriptedReply,
 	picture: typeof sunset,
 ) {
-	await draw(
-		reply,
-		picture.name,
-		`<Box gap={0}>
-	{#each data as row, y (y)}
-		<Text>{#each row as pixel, x (x)}<Span fg={pixel.fg} bg={pixel.bg}>▀</Span>{/each}</Text>
-	{/each}
-</Box>`,
-		picture.rows,
-	);
+	await draw(reply, picture.name, {
+		type: 'box',
+		gap: 0,
+		children: picture.rows.map((row) => ({
+			type: 'text',
+			children: row.map((pixel) => ({
+				type: 'span',
+				fg: pixel.fg,
+				bg: pixel.bg,
+				text: '▀',
+			})),
+		})),
+	});
 }
 
 export async function pixel_art(reply: ScriptedReply) {
 	await landscape(reply, sunset);
 	await reply.hold(82);
-	await draw(
-		reply,
-		'Night Train',
-		`<Box gap={0}>
-	<Text bold pre>{'TIME   DESTINATION     PL  STATUS'}</Text>
-	{#each data as train (train[0])}
-		<Text pre>{train[0]}  {train[1].padEnd(16)}{train[2]}  <Span fg={train[4]}>{train[3]}</Span></Text>
-	{/each}
-	<Text bold>04  Aurora Express</Text>
-	<Progress value={42} max={48} label="Seats booked" />
-</Box>`,
-		[
-			['21:04', 'Aurora Express', '04', 'Boarding', '#73faca'],
-			['21:12', 'Lantern Bay', '02', 'On time', '#85cfff'],
-			['21:28', 'Copper Falls', '07', '+8 min', '#ffd080'],
-			['21:45', 'Juniper Hill', '01', 'On time', '#85cfff'],
-			['22:02', 'East Harbour', '05', 'Cancelled', '#ff7171'],
-			['22:19', 'Starlight Ltd', '03', 'On time', '#85cfff'],
+	const trains = [
+		['21:04', 'Aurora Express', '04', 'Boarding', '#73faca'],
+		['21:12', 'Lantern Bay', '02', 'On time', '#85cfff'],
+		['21:28', 'Copper Falls', '07', '+8 min', '#ffd080'],
+		['21:45', 'Juniper Hill', '01', 'On time', '#85cfff'],
+		['22:02', 'East Harbour', '05', 'Cancelled', '#ff7171'],
+		['22:19', 'Starlight Ltd', '03', 'On time', '#85cfff'],
+	];
+
+	await draw(reply, 'Night Train', {
+		type: 'box',
+		gap: 0,
+		children: [
+			{
+				type: 'text',
+				bold: true,
+				pre: true,
+				text: 'TIME   DESTINATION     PL  STATUS',
+			},
+			...trains.map((t) => ({
+				type: 'text',
+				pre: true,
+				children: [
+					`${t[0]}  ${t[1].padEnd(16)}${t[2]}  `,
+					{ type: 'span', fg: t[4], text: t[3] },
+				],
+			})),
+			{ type: 'text', bold: true, text: '04  Aurora Express' },
+			{
+				type: 'progress',
+				value: 42,
+				max: 48,
+				label: 'Seats booked',
+			},
 		],
-	);
+	});
 	await reply.hold(94);
 
 	const levels = [
@@ -157,38 +175,78 @@ export async function pixel_art(reply: ScriptedReply) {
 		'#b69cff',
 	];
 
-	await draw(
-		reply,
-		'Radio Aurora',
-		`<Box gap={0}>
-	<Text bold>98.6 FM  │  Night Drive · Stereo</Text>
-	{#each data as row, y (y)}<Text pre fg={row.color}>{row.wave}</Text>{/each}
-	<Text pre>{'32    125    500    1k    4k    16k Hz'}</Text>
-	<Progress value={137} max={224} label="02:17 / 03:44" />
-</Box>`,
-		bands.map((color, i) => ({
-			color,
-			wave: levels
-				.map((level) => (level >= bands.length - i ? '█' : ' '))
-				.join(' '),
-		})),
-	);
-	await reply.hold(88);
-	await draw(
-		reply,
-		'Working Tree',
-		`<Box gap={1}>
-	<Text bold>main  │  31 files  <Span fg="#7cfcca">+546</Span> <Span fg="#ff7676">−337</Span></Text>
-	<Chart title="Lines changed" type="bar" rows={data} />
-	<Chart title="Commits (Mon to Sun)" type="sparkline" rows={[{label:'Mon',value:0},{label:'Tue',value:0},{label:'Wed',value:0},{label:'Thu',value:0},{label:'Fri',value:41},{label:'Sat',value:109},{label:'Sun',value:0}]} />
-</Box>`,
-		[
-			{ label: 'packages/ui', value: 671 },
-			{ label: 'apps/terminal', value: 183 },
-			{ label: 'packages/views', value: 25 },
-			{ label: 'root', value: 4 },
+	await draw(reply, 'Radio Aurora', {
+		type: 'box',
+		gap: 0,
+		children: [
+			{
+				type: 'text',
+				bold: true,
+				text: '98.6 FM  │  Night Drive · Stereo',
+			},
+			...bands.map((color, i) => ({
+				type: 'text',
+				pre: true,
+				fg: color,
+				text: levels
+					.map((level) => (level >= bands.length - i ? '█' : ' '))
+					.join(' '),
+			})),
+			{
+				type: 'text',
+				pre: true,
+				text: '32    125    500    1k    4k    16k Hz',
+			},
+			{
+				type: 'progress',
+				value: 137,
+				max: 224,
+				label: '02:17 / 03:44',
+			},
 		],
-	);
+	});
+	await reply.hold(88);
+	await draw(reply, 'Working Tree', {
+		type: 'box',
+		gap: 1,
+		children: [
+			{
+				type: 'text',
+				bold: true,
+				children: [
+					'main  │  31 files  ',
+					{ type: 'span', fg: '#7cfcca', text: '+546' },
+					' ',
+					{ type: 'span', fg: '#ff7676', text: '−337' },
+				],
+			},
+			{
+				type: 'chart',
+				title: 'Lines changed',
+				chart_type: 'bar',
+				rows: [
+					{ label: 'packages/ui', value: 671 },
+					{ label: 'apps/terminal', value: 183 },
+					{ label: 'packages/domain', value: 25 },
+					{ label: 'root', value: 4 },
+				],
+			},
+			{
+				type: 'chart',
+				title: 'Commits (Mon to Sun)',
+				chart_type: 'sparkline',
+				rows: [
+					{ label: 'Mon', value: 0 },
+					{ label: 'Tue', value: 0 },
+					{ label: 'Wed', value: 0 },
+					{ label: 'Thu', value: 0 },
+					{ label: 'Fri', value: 41 },
+					{ label: 'Sat', value: 109 },
+					{ label: 'Sun', value: 0 },
+				],
+			},
+		],
+	});
 	await reply.hold(54);
 }
 

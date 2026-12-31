@@ -1,11 +1,10 @@
 import type { ToolCall } from '@svarness/ai';
 import {
 	max_script_chars,
-	max_template_bytes,
 	max_view_name_chars,
+	view_name_problem,
 	type ViewPort,
 } from '@svarness/domain';
-import { view_name_problem } from '@svarness/views';
 import { define_tool } from './definition.ts';
 import { invalid_args, tool_error, tool_result } from './result.ts';
 
@@ -14,20 +13,16 @@ const view_fields = {
 		type: 'string',
 		description: `Short title, at most ${max_view_name_chars} letters, digits, spaces, dots, dashes or underscores.`,
 	},
-	template: {
-		type: 'string',
-		description: `Restricted Svelte template, at most ${max_template_bytes} bytes, that reads \`data\`.`,
-	},
 	script: {
 		type: 'string',
-		description: `Codemode async function body that returns the JSON data, at most ${max_script_chars} characters.`,
+		description: `Codemode async function body that gathers data and returns a JSON view tree, at most ${max_script_chars} characters.`,
 	},
 };
 
 export const view_tools = [
 	define_tool(
 		'create_view',
-		'Show a small view in your reply: the script gathers data in the read-only codemode sandbox (tools.workspace.read returns text, tools.workspace.list returns one string with an entry per line; no shell) and returns JSON; the template lays it out with the allowed components. Returns what was shown, or why the template or script was rejected. Nothing is shown on a rejection, so fix it and call again.',
+		'Show a structured view in your reply: the script runs in the read-only codemode sandbox (tools.workspace.read returns text, tools.workspace.list returns one string with an entry per line; no shell) and returns a JSON view tree (box, text, span, link, callout, chart, tree, progress). Returns what was shown, or why the script or view was rejected. Nothing is shown on a rejection, so fix it and call again.',
 		view_fields,
 		Object.keys(view_fields),
 	),
@@ -37,27 +32,24 @@ function view_arguments(call: ToolCall) {
 	const args = call.arguments;
 
 	if (call.argumentsError !== undefined || !args)
-		return 'the arguments were not valid JSON; send name, template and script as strings.';
+		return 'the arguments were not valid JSON; send name and script as strings.';
 
 	const extra = Object.keys(args).filter(
 		(key) => !Object.hasOwn(view_fields, key),
 	);
 
 	if (extra.length)
-		return `unknown argument ${extra.map((key) => `"${key}"`).join(', ')}; send only name, template and script.`;
+		return `unknown argument ${extra.map((key) => `"${key}"`).join(', ')}; send only name and script.`;
 
-	const { name, template, script } = args;
+	const { name, script } = args;
 
 	if (typeof name !== 'string')
 		return 'name is required and must be a string.';
 
-	if (typeof template !== 'string')
-		return 'template is required and must be a string.';
-
 	if (typeof script !== 'string')
 		return 'script is required and must be a string.';
 
-	const input = { name: name.trim(), template, script };
+	const input = { name: name.trim(), script };
 
 	for (const [key, value] of Object.entries(input))
 		if (value.includes('\0'))
@@ -66,10 +58,6 @@ function view_arguments(call: ToolCall) {
 	const problem = view_name_problem(input.name);
 
 	if (problem) return problem;
-	const bytes = Buffer.byteLength(template);
-
-	if (bytes > max_template_bytes)
-		return `template is ${bytes} bytes; the limit is ${max_template_bytes}. Show less.`;
 
 	if (!script.trim()) return 'script is empty.';
 
@@ -91,8 +79,8 @@ export async function run_view(
 	on_tool?.(call.name);
 
 	try {
-		const { name, template, script } = args;
-		const outcome = await views.create(name, template, script);
+		const { name, script } = args;
+		const outcome = await views.create(name, script);
 
 		return tool_result(call, outcome.text, outcome.is_error);
 	} catch (error) {

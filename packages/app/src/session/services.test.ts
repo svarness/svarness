@@ -230,9 +230,7 @@ test('a fresh launch restores the request and replays completed rounds once', as
 	});
 
 	await first.chat.send('inspect');
-	first.chat.messages[1].views = [
-		{ name: 'example', template: 'test', data: null },
-	];
+	first.chat.messages[1].views = [{ name: 'example', data: null }];
 	const id = first.services.current_session();
 	const display = display_reply(first.chat.messages[1]);
 	first.shutdown();

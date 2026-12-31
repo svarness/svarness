@@ -129,7 +129,6 @@ test.each([
 				{
 					type: 'view',
 					name: 'Status',
-					template: '<Text />',
 					...fields,
 				},
 			]),

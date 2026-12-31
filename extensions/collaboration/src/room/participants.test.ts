@@ -241,8 +241,7 @@ test('cross-session mentions and broadcasts return once to the originating threa
 		{
 			type: 'view',
 			name: 'Sky',
-			template: '<Text fg={data}>▀</Text>',
-			data: '#dd8866',
+			data: { type: 'text', fg: '#dd8866', text: '▀' },
 		},
 		{ type: 'markdown', content: 'Goodnight' },
 	] as const;

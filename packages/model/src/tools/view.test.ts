@@ -10,12 +10,12 @@ function port() {
 	const log: string[] = [];
 
 	const views: ViewPort = {
-		async create(name, template, script) {
-			log.push(`${name}|${template}|${script}`);
+		async create(name, script) {
+			log.push(`${name}|${script}`);
 
-			if (template.includes('globalThis'))
+			if (script.includes('bad_node'))
 				return {
-					text: 'Template rejected; nothing was shown.',
+					text: 'View rejected; nothing was shown.',
 					is_error: true,
 				};
 
@@ -30,8 +30,7 @@ function port() {
 
 const args = {
 	name: 'Lines',
-	template: '<Text>{data.n}</Text>',
-	script: 'return {n: 1}',
+	script: 'return { type: "text", text: "1" }',
 };
 
 test('create_view is offered only with views, with the views prompt', async () => {
@@ -47,9 +46,8 @@ test('create_view is offered only with views, with the views prompt', async () =
 
 	for (const part of [
 		'create_view',
-		'Progress(value, max, label)',
-		'{#each list as item, i (key)}',
-		'toFixed',
+		'type: "progress"',
+		'type: "chart"',
 		'Example:',
 	])
 		expect(prompt).toContain(part);
@@ -64,7 +62,7 @@ test('create_view runs through the port; a rejection is a tool error', async () 
 			call('1', 'create_view', { ...args, name: ` ${name} ` }),
 			call('2', 'create_view', {
 				...args,
-				template: '<Text>{globalThis}</Text>',
+				script: 'return bad_node',
 			}),
 			call('3', 'create_view', { ...args, name: 'boom' }),
 		],
@@ -74,7 +72,7 @@ test('create_view runs through the port; a rejection is a tool error', async () 
 	expect(log).toHaveLength(3);
 	expect(results).toEqual([
 		[false, `Rendered "${name}".`],
-		[true, 'Template rejected; nothing was shown.'],
+		[true, 'View rejected; nothing was shown.'],
 		[true, 'This reply has ended.'],
 	]);
 	expect(
@@ -86,12 +84,10 @@ test('invalid create_view arguments never reach the port', async () => {
 	const { views, log } = port();
 
 	const bad = [
-		{ name: 'Lines', template: 'x' },
+		{ name: 'Lines' },
 		{ ...args, extra: 1 },
 		{ ...args, name: '' },
 		{ ...args, name: '𐐀'.repeat(65) },
-		{ ...args, template: 5 },
-		{ ...args, template: 'x'.repeat(8193) },
 		{ ...args, script: ' ' },
 		{ ...args, script: 'x'.repeat(16_385) },
 		{ ...args, script: 'return 1\0' },
@@ -110,8 +106,6 @@ test('invalid create_view arguments never reach the port', async () => {
 		expect.stringContaining('unknown argument "extra"'),
 		expect.stringContaining('name is empty'),
 		expect.stringContaining('name is 65 characters'),
-		expect.stringContaining('template is required'),
-		expect.stringContaining('template is 8193 bytes'),
 		expect.stringContaining('script is empty'),
 		expect.stringContaining('script is 16385 characters'),
 		expect.stringContaining('script contains a NUL'),

@@ -204,26 +204,22 @@ test('a pinned widget keeps its last value across a reload, as ended', () => {
 	);
 });
 
-test('views keep their template and data, never a script, and oversized ones keep only the name', () => {
+test('views keep their data, never a script, and oversized ones keep only the name', () => {
 	using db = open_history_database(':memory:');
 	const history = open_history(db);
 
 	const view = {
 		name: 'Lines',
-		template: '<Text>{data.n}</Text>',
-		data: { n: 3 },
-		script: 'return {n: 3}',
+		data: { type: 'text', text: '3' },
+		script: 'return { type: "text", text: "3" }',
 	};
 
 	history.save('w', 's', [
 		{ role: 'user', text: 'view it' },
 		{
 			role: 'assistant',
-			text: 'Ok.\n\n_View "Lines" (template + data recorded)_',
-			views: [
-				view,
-				{ name: 'Big', template: '', data: 'x'.repeat(70_000) },
-			],
+			text: 'Ok.\n\n_View "Lines" (data recorded)_',
+			views: [view, { name: 'Big', data: 'x'.repeat(70_000) }],
 		},
 	]);
 
@@ -237,12 +233,10 @@ test('views keep their template and data, never a script, and oversized ones kee
 	expect(history.load('w', 's')![1].views).toEqual([
 		{
 			name: 'Lines',
-			template: '<Text>{data.n}</Text>',
-			data: { n: 3 },
+			data: { type: 'text', text: '3' },
 		},
 		{
 			name: 'Big',
-			template: '',
 			data: null,
 			error: 'View too large to keep.',
 		},

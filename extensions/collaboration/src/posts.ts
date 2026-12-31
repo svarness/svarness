@@ -38,12 +38,10 @@ export function init_posts(db: DatabaseSync) {
 			post TEXT NOT NULL REFERENCES room_posts(id) ON DELETE CASCADE,
 			recipient TEXT NOT NULL,
 			state TEXT NOT NULL,
-			legacy_claim INTEGER NOT NULL DEFAULT 0,
 			claim_pid INTEGER,
 			PRIMARY KEY (post, recipient)
 		);
 		CREATE INDEX IF NOT EXISTS room_inbox ON room_deliveries(recipient, state);
-		CREATE INDEX IF NOT EXISTS legacy_claims ON room_deliveries(legacy_claim) WHERE legacy_claim = 1;
 		CREATE TRIGGER IF NOT EXISTS cancel_room_deliveries AFTER DELETE ON room_members
 		BEGIN
 			DELETE FROM room_deliveries
@@ -364,14 +362,14 @@ export function open_posts(
 		recover(recipient) {
 			const owners = sql.all`SELECT DISTINCT claim_pid FROM room_deliveries
 				WHERE recipient = ${recipient} AND state = 'claimed'
-				AND legacy_claim = 0 AND claim_pid IS NOT ${process.pid}`;
+				AND claim_pid IS NOT ${process.pid}`;
 
 			for (const { claim_pid } of owners) {
 				if (!abandoned(claim_pid as number | null)) continue;
 				// Another connection may already have reclaimed or settled these rows.
 				sql.run`UPDATE room_deliveries SET state = 'pending', claim_pid = NULL
 					WHERE recipient = ${recipient} AND state = 'claimed'
-					AND legacy_claim = 0 AND claim_pid IS ${claim_pid}`;
+					AND claim_pid IS ${claim_pid}`;
 			}
 		},
 		pending(recipient) {
@@ -392,7 +390,7 @@ export function open_posts(
 			const current = late?.createTagStore() ?? sql;
 			current.run`UPDATE room_deliveries SET state = ${outcome}, claim_pid = NULL
 				WHERE recipient = ${recipient} AND post = ${post} AND state = 'claimed'
-				AND legacy_claim = 0 AND claim_pid = ${process.pid}`;
+				AND claim_pid = ${process.pid}`;
 		},
 	};
 }

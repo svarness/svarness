@@ -88,11 +88,3 @@ export type CommandRunner = {
 		},
 	): Promise<CommandResult>;
 };
-
-export type CommandRecord = {
-	command: string;
-	status: CommandStatus;
-	exit_code: number | null;
-	started_at: number;
-	ended_at: number;
-};

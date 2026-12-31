@@ -4,18 +4,18 @@ import {
 	type DashboardContext,
 	type SessionTrace,
 } from '@svarness/domain';
-import { clean_title } from '@svarness/history';
-import {
-	max_error_chars,
-	prompt_preview_limit,
-	redaction_snapshot,
-} from '@svarness/observability';
 import {
 	context_consumption,
 	context_gauge,
 	last_request,
 	request_context,
 } from '@svarness/rules';
+import {
+	clean_title,
+	max_error_chars,
+	prompt_preview_limit,
+	redaction_snapshot,
+} from '@svarness/store';
 import type { SessionStores } from '../session/services.svelte.ts';
 
 function retained_request(trace: SessionTrace) {
@@ -39,7 +39,6 @@ export function dashboard_context(
 	selected = id,
 	loaded?: SessionTrace,
 ): DashboardContext | undefined {
-	if (!observability) return;
 	const current = selected === id;
 	const live = current ? last_request(chat.messages) : undefined;
 

@@ -1,5 +1,5 @@
 import { open_model_access } from '@svarness/model';
-import { open_settings } from '@svarness/settings';
+import { open_settings } from '@svarness/store';
 import { temp_folder } from '@svarness/test-support';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
@@ -26,8 +26,12 @@ test('listed IDs can select a nested model after resume, without changing defaul
 	expect(ids).toContain(`openai/${access.models('openai')[0].id}`);
 	expect(ids).toEqual(ids.toSorted());
 
-	const { db, history } = test_stores();
-	const settings = new Settings(open_settings(db), '/w', access);
+	const { history } = test_stores();
+	const settings = new Settings(
+		open_settings(':memory:'),
+		'/w',
+		access,
+	);
 	const session = settings.session_model;
 	const defaults = session.value;
 	session.enter(history, '/w', 'one');
@@ -49,8 +53,12 @@ test('listed IDs can select a nested model after resume, without changing defaul
 
 test('validate both flags before saving and check thinking against the effective model', async () => {
 	const access = await catalogue();
-	const { db, history } = test_stores();
-	const settings = new Settings(open_settings(db), '/w', access);
+	const { history } = test_stores();
+	const settings = new Settings(
+		open_settings(':memory:'),
+		'/w',
+		access,
+	);
 	const models = access.models('openai');
 	const plain = models.find((m) => !m.thinking.length)!;
 	const model = `openai/${plain.id}`;

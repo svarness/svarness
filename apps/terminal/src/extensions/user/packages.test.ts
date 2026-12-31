@@ -5,8 +5,7 @@ import { ExtensionSettings } from '@svarness/app/settings/extension/settings.sve
 import { ProjectTrust } from '@svarness/app/trust';
 import { default_auth_path, open_trust_store } from '@svarness/model';
 import { notice_text } from '@svarness/presentation';
-import { open_settings } from '@svarness/settings';
-import { open_database } from '@svarness/sqlite';
+import { open_settings } from '@svarness/store';
 import { temp_folder } from '@svarness/test-support';
 import {
 	existsSync,
@@ -26,10 +25,8 @@ function package_workspace() {
 	mkdirSync(cwd);
 	vi.stubEnv('XDG_CONFIG_HOME', join(root, 'config'));
 	const auth_path = default_auth_path();
-	const db = open_database(':memory:');
-	const settings = open_settings(db);
+	const settings = open_settings(':memory:');
 	onTestFinished(() => {
-		db.close();
 		vi.unstubAllEnvs();
 	});
 

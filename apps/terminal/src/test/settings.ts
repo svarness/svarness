@@ -1,18 +1,14 @@
 import type { Settings } from '@svarness/app/settings/settings.svelte';
 import { Conversation } from '@svarness/core';
 import { open_model_access, type ModelAccess } from '@svarness/model';
-import { open_settings } from '@svarness/settings';
-import { open_database } from '@svarness/sqlite';
+import { open_settings } from '@svarness/store';
 import { temp_folder } from '@svarness/test-support';
 import { join } from 'node:path';
 import { onTestFinished, vi } from 'vite-plus/test';
 import { render_app } from './app.ts';
 
 export function settings_store() {
-	const db = open_database(':memory:');
-	onTestFinished(() => db.close());
-
-	return open_settings(db);
+	return open_settings(':memory:');
 }
 
 export async function test_models() {

@@ -1,5 +1,5 @@
 import type { ExtensionStorage } from '@svarness/domain/harness-api';
-import type { SettingsStore } from '@svarness/settings';
+import type { SettingsStore } from '@svarness/store';
 
 function memory_store(): SettingsStore {
 	const values = new Map<string, string>();

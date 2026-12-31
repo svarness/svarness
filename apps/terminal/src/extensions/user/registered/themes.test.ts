@@ -5,8 +5,7 @@ import {
 	Settings,
 } from '@svarness/app/settings/settings.svelte';
 import { themes } from '@svarness/presentation';
-import { open_settings } from '@svarness/settings';
-import { open_database } from '@svarness/sqlite';
+import { open_settings } from '@svarness/store';
 import { temp_folder } from '@svarness/test-support';
 import { mkdirSync, unlinkSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -15,8 +14,7 @@ import { expect, test, vi } from 'vite-plus/test';
 import { load_user_extensions } from '../index.ts';
 
 test('extensions see the selected palette immediately and until their context ends', async () => {
-	using db = open_database(':memory:');
-	const settings = new Settings(open_settings(db));
+	const settings = new Settings(open_settings(':memory:'));
 	const cwd = temp_folder('watch-theme-');
 
 	const slot = load_user_extensions({
@@ -45,8 +43,7 @@ test('extensions see the selected palette immediately and until their context en
 test('a theme extension can be added, edited and removed without losing the saved choice', async () => {
 	const tmp = temp_folder('theme-extension-');
 
-	using db = open_database(':memory:');
-	const store = open_settings(db);
+	const store = open_settings(':memory:');
 	const auth_path = join(tmp, 'auth.json');
 	const folder = user_folders(auth_path).path;
 	mkdirSync(folder);

@@ -2,7 +2,7 @@ import { Settings } from '@svarness/app/settings/settings.svelte';
 import { open_test_session } from '@svarness/app/test/session';
 import { newest_in_reply } from '@svarness/app/widgets/pins';
 import type { ChatModel, WidgetSource } from '@svarness/domain';
-import { open_settings } from '@svarness/settings';
+import { open_settings } from '@svarness/store';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { render_app } from './test/app.ts';
 import { click_on } from './transcript/test-transcript.ts';
@@ -28,7 +28,7 @@ async function mount(width: number, model: ChatModel = answer) {
 	const s = open_test_session(model);
 	onTestFinished(s.close);
 	s.sources.push(note);
-	const store = open_settings(s.db);
+	const store = open_settings(':memory:');
 	const settings = new Settings(store);
 	settings.set('reduce_motion', 'on');
 

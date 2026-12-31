@@ -19,22 +19,23 @@ source, not the published tarball, a live account or a backup system.
   shows the [decision and its source](../packages/app/src/trust.ts).
   `/logout` without an ID lists stored providers before selection.
   Inspect file owners and modes with `stat`, not by printing secrets.
-- [Startup](../apps/terminal/src/open-app.ts#L119) can create files
-  and prune data. Inspect paths offline first if preserving evidence.
-  [--no-session](../apps/terminal/src/main.ts#L131) puts session
-  stores in memory but still
-  [opens the settings database and model access](../apps/terminal/src/open-app.ts#L309).
-  It does not prevent workspace edits, logs or independent copies.
+- [Startup](../apps/terminal/src/open-app.ts) can create files and
+  prune data. Inspect paths offline first if preserving evidence.
+  [--no-session](../apps/terminal/src/main.ts) puts `history.db` and
+  `observability.db` in memory, though startup still reads
+  `settings.json` and opens model access. It does not prevent
+  workspace edits, logs or independent copies.
 
 ## What is stored
 
 [Configuration](../packages/rules/src/paths.ts#L30) is under
 `${XDG_CONFIG_HOME:-$HOME/.config}/svarness`.
-[State](../packages/sqlite/src/location.ts) is under
-`${XDG_STATE_HOME:-$HOME/.local/state}/svarness`. The database path is
-`SVARNESS_DB_PATH`, then `database_path` in configuration
-`config.json`, then `state.db` under state. The overrides do not
-relocate other files.
+[State](../packages/store/src/location.ts) is under
+`${XDG_STATE_HOME:-$HOME/.local/state}/svarness`. The SQLite storage
+folder is `SVARNESS_DB_PATH`, then `database_path` in configuration
+`config.json`, then the state folder. Inside that folder svarness
+stores `history.db` and `observability.db`. The overrides do not
+relocate `settings.json` or other configuration files.
 
 File permissions are not encryption. The CLI writes readable JSON,
 text and ordinary SQLite. A process with the same user's access can
@@ -58,30 +59,40 @@ not tighten existing files or directories.
   is removed. Session-only trust and `--approve` / `--no-approve` do
   not themselves write decisions. The database path writer sets
   `config.json` to `0600`.
-- [SQLite](../packages/sqlite/src/index.ts#L161): database `0600`, new
-  parent directories `0700`. Include SQLite's adjacent `-wal` and
-  `-shm` files when present.
-  [Settings](../packages/settings/src/schema.sql) and
-  [saved drafts and snippets](../packages/history/src/draft-library.ts)
-  persist independently of session expiry until removed or
-  overwritten.
-- [History](../packages/history/src/schema.sql): workspace, session
-  IDs, titles, model, pins, turns, searchable prompts and replies.
-  [Message parts](../packages/history/src/transcript.ts#L119) can
-  include images, thinking, tool context, commands, output, views and
-  before/after file contents for undo.
-  [Usage](../packages/telemetry/src/schema.sql) includes model and
-  side requests, costs, errors, tool calls and command text.
-  [Indexed context](../packages/context/src/schema.sql) stores tool
-  content separately. These use the same database.
-- [Activity](../packages/observability/src/columns.ts) in that
-  database includes timestamps, workspace/session references, usage
-  and event payloads that can contain tool arguments, output or
-  errors. Treat it as sensitive even where masking and truncation
-  apply.
+- [Settings](../packages/store/src/settings.ts): configuration
+  `settings.json`, written atomically via temp file + rename at `0600`
+  (new parent directories `0700`). Persists independently of SQLite
+  databases and session expiry until changed or removed.
+- [SQLite](../packages/store/src/db.ts): each database file is `0600`,
+  new parent directories `0700`. Include SQLite's adjacent `-wal` and
+  `-shm` files when present. Storage is split into two v1 databases by
+  lifecycle:
+  - `history.db`
+    ([`history/schema.sql`](../packages/store/src/history/schema.sql)):
+    durable user data — `sessions`, `turns`, `messages`,
+    `message_fts`, `team_mail` and
+    [saved drafts and snippets](../packages/store/src/history/draft-library.ts)
+    (`composer_library`).
+    [Message parts](../packages/store/src/history/transcript.ts#L119)
+    can include images, thinking, tool context, commands, output,
+    views and before/after file contents for undo. Drafts and snippets
+    persist independently of session expiry until removed or
+    overwritten.
+  - `observability.db`
+    ([`observability/schema.sql`](../packages/store/src/observability/schema.sql)):
+    disposable, retention-pruned data —
+    [activity and usage](../packages/store/src/observability/columns.ts)
+    in the unified `events` table (`tool_spans`, `turn_spans`),
+    `eval_runs`, `message_deliveries` and indexed tool context
+    (`context_sources`, `context_chunks`, `context_fts`). Events
+    include timestamps, workspace/session references, model and
+    side-request usage, costs, errors and event payloads that can
+    contain tool arguments, output or errors. Treat it as sensitive
+    even where masking and truncation apply. Deleting
+    `observability.db` loses no settings and no chat history.
 - Optional extensions:
   [settings and JSON values](../packages/app/src/extensions/storage.ts)
-  use the settings database.
+  use `settings.json`.
   [Secrets](../packages/app/src/extensions/credentials.ts) use
   `extension-secrets.json` beside auth, keyed by extension identity
   and name, with the same private file handling. Both stores support
@@ -142,23 +153,25 @@ not a background timer. Errors can be swallowed; verify after restart.
 
 - [Session and undo defaults](../packages/app/src/settings/settings.svelte.ts#L192)
   are both [Forever](../packages/app/src/settings/storage-fields.ts).
-  [Positive limits](../packages/history/src/retention.ts) use session
-  last-update time across the database, not the age of individual
-  turns. A pinned widget or explicitly preserved resume ID protects
-  that session and its agent ancestors. A recent agent also keeps the
-  session tree from expiring. Undo ages separately: trimming removes
-  stored before/after text but keeps messages and change metadata.
+  [Positive limits](../packages/store/src/history/retention.ts) use
+  session last-update time across the database, not the age of
+  individual turns. A pinned widget or explicitly preserved resume ID
+  protects that session and its agent ancestors. A recent agent also
+  keeps the session tree from expiring. Undo ages separately: trimming
+  removes stored before/after text but keeps messages and change
+  metadata.
 - Expiring a session tree removes history, associated indexed context
-  and [usage rows](../packages/telemetry/src/index.ts#L51), not
-  independent forks or observability events. Startup also purges
-  indexed context older than seven days in the current workspace.
-- [Activity defaults](../packages/observability/src/index.ts#L72) are
-  14 days and 100,000 events.
+  and
+  [session events](../packages/store/src/observability/usage.ts#L211),
+  not independent forks. Startup also purges indexed context older
+  than seven days in the current workspace.
+- [Activity defaults](../packages/store/src/observability/index.ts#L55)
+  are 14 days and 100,000 events.
   [F2](../packages/app/src/settings/observability-fields.ts) adjusts
   these independently.
-  [Pruning](../packages/observability/src/retention.ts) applies age
-  then count to events and delivery records separately; disabling the
-  age limit leaves the count limit. Old eval labels are age-pruned
+  [Pruning](../packages/store/src/observability/retention.ts) applies
+  age then count to events and delivery records separately; disabling
+  the age limit leaves the count limit. Old eval labels are age-pruned
   only when no events remain for their session at that step.
 
 ## Deletion
@@ -167,8 +180,8 @@ There is no built-in
 [delete-by-ID command](../packages/app/src/commands/commands.ts).
 Changing retention can remove _all_ eligible sessions, not just the
 pilot. `/new` starts another session.
-[/storage compact](../packages/sqlite/src/index.ts#L290) checkpoints
-and vacuums the database to reclaim space; it is not secure erasure.
+[/storage compact](../packages/store/src/db.ts#L315) checkpoints and
+vacuums the database to reclaim space; it is not secure erasure.
 
 For a dedicated pilot, stop every process using the profile. Remove
 only the verified pilot configuration and state directories, any
@@ -209,27 +222,27 @@ for step in seed trim expire verify; do
 import assert from 'node:assert/strict';
 import { statSync } from 'node:fs';
 import { open_model_access } from './packages/model/src/access/index.ts';
-import { open_database } from './packages/sqlite/src/index.ts';
+import { open_databases } from './packages/store/src/index.ts';
 import { open_session_stores } from './packages/app/src/open-stores.ts';
 import { prune_at_startup } from './packages/app/src/storage.ts';
 const a = await open_model_access();
 assert.equal(a.auth_error, undefined);
-const db = open_database();
-const s = open_session_stores(db, () => false, x => x);
+const dbs = open_databases();
+const s = open_session_stores(dbs, () => false, x => x);
 const load = id => s.history.load('pilot', id);
 const prune = (session_days, undo_days) => prune_at_startup(
-  db, 'pilot', s, { session_days, undo_days }, []);
+  dbs, 'pilot', s, { session_days, undo_days }, []);
 const change = { path: 'x', status: 'applied', before: 'a', after: 'b' };
 const step = process.env.STEP;
 if (step === 'seed') {
   await a.login('openai', 'api_key', {
     prompt: async () => 'synthetic-not-a-key', notify() {} });
-  for (const path of [a.auth_path, db.filename])
+  for (const path of [a.auth_path, dbs.history.filename, dbs.observability.filename])
     assert.equal(statSync(path).mode & 0o777, 0o600);
   for (const id of ['old', 'keep']) s.history.save('pilot', id, [
     { role: 'user', text: id },
     { role: 'assistant', text: 'done', changes: [change] }]);
-  db.exec("UPDATE sessions SET updated=1 WHERE id='old'");
+  dbs.history.exec("UPDATE sessions SET updated=1 WHERE id='old'");
   s.observability.record({ workspace: 'pilot', session_id: 'old' },
     0, { type: 'tool_start', name: 'read', call_id: 'test' });
   s.observability.flush();
@@ -245,8 +258,7 @@ if (step === 'seed') {
   assert.equal(load('old')[0].text, 'old');
   prune(30, 7);
   assert.equal(load('old'), undefined);
-  assert.equal(s.observability.event_total(), 1);
-  db.exec('UPDATE events SET ts=1');
+  assert.equal(s.observability.event_total(), 0);
 } else {
   prune(30, 7);
   assert.equal(load('old'), undefined);
@@ -255,7 +267,7 @@ if (step === 'seed') {
 assert.equal(load('keep')[0].text, 'keep');
 assert.equal(load('keep')[1].changes[0].before, 'a');
 await a.close();
-db.close();
+dbs.close();
 console.log(step, 'passed');
 JS
 done
@@ -271,9 +283,9 @@ to erase one session or byte-level destruction.
 
 Existing checks: 139 tests passed in the following 12 files, including
 [logout](../packages/model/src/access/access.test.ts#L152),
-[deletion by workspace and ID](../packages/history/src/store.test.ts#L934),
+[deletion by workspace and ID](../packages/store/src/history/store.test.ts#L795),
 [retention and rollback](../packages/app/src/storage.test.ts), and
-[activity limits](../packages/observability/src/index.test.ts#L396).
+[activity limits](../packages/store/src/observability/index.test.ts#L393).
 
 ```bash
 (
@@ -283,9 +295,9 @@ trap 'rm -rf -- "$p"' EXIT
 env -i PATH="$PATH" HOME="$p" TMPDIR="$p" \
   ./node_modules/.bin/vp test run --no-cache \
   packages/model/src/access/{auth-file,access,credentials}.test.ts \
-  packages/model/src/trust.test.ts packages/sqlite/src/{index,location}.test.ts \
+  packages/model/src/trust.test.ts packages/store/src/{db,location,context}.test.ts \
   packages/app/src/{storage,extensions/credentials}.test.ts \
-  packages/history/src/store.test.ts packages/context/src/context.test.ts \
-  packages/observability/src/{index,eval-runs}.test.ts
+  packages/store/src/history/store.test.ts \
+  packages/store/src/observability/{index,eval-runs,usage}.test.ts
 )
 ```

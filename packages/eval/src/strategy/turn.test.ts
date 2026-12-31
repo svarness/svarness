@@ -1,7 +1,9 @@
 import type { ReplyInput } from '@svarness/domain';
 import { eval_workspace } from '@svarness/eval-case/testing';
-import { open_observability } from '@svarness/observability';
-import { open_database } from '@svarness/sqlite';
+import {
+	open_observability,
+	open_observability_database,
+} from '@svarness/store';
 import { expect, test } from 'vite-plus/test';
 import type { EvalCase } from '../cases.ts';
 import {
@@ -176,7 +178,7 @@ test('an unavailable check is not a model failure to rescue', async () => {
 });
 
 test('a failed review stops the strategy but retains both roles’ usage and trace', async () => {
-	using db = open_database(':memory:');
+	using db = open_observability_database(':memory:');
 	const store = open_observability(db, { redact: (text) => text });
 	const review = step('review', stamp, { type: 'throw' });
 	const source = team(draft(), review, step('rescue', done));

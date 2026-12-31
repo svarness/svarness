@@ -6,7 +6,7 @@ import {
 	theme_named,
 	themes,
 } from '@svarness/presentation';
-import type { SettingsStore } from '@svarness/settings';
+import type { SettingsStore } from '@svarness/store';
 import { basename } from 'node:path';
 import { SvelteMap } from 'svelte/reactivity';
 import {

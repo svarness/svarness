@@ -122,13 +122,13 @@ own timeouts and retries. See
 
 ### Data and retention
 
-| Setting            | Values                                 | Default | Notes                                                                                                |
-| ------------------ | -------------------------------------- | ------- | ---------------------------------------------------------------------------------------------------- |
-| Database file      | An absolute path                       | default | [Change the database path](sessions.md#where-settings-and-sessions-are-stored) on reload or restart. |
-| Keep sessions for  | 30, 90, 180, 365 days, Forever         | Forever | [Expire inactive chats](sessions.md#session-retention) and their usage at startup.                   |
-| Keep undo data for | 7, 30, 90, 180 days, Forever           | Forever | Remove saved file snapshots without deleting the chat.                                               |
-| Keep events for    | 7, 14, 30, 90, 180, 365 days, No limit | 14 days | Older events and eval run labels are deleted at startup; No limit keeps them (see observability)     |
-| Most events kept   | 10,000, 100,000, 500,000, 1,000,000    | 100,000 | Only the newest this many events are kept (see observability)                                        |
+| Setting            | Values                                 | Default | Notes                                                                                                  |
+| ------------------ | -------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
+| Database folder    | An absolute path                       | default | [Change the database folder](sessions.md#where-settings-and-sessions-are-stored) on reload or restart. |
+| Keep sessions for  | 30, 90, 180, 365 days, Forever         | Forever | [Expire inactive chats](sessions.md#session-retention) and their usage at startup.                     |
+| Keep undo data for | 7, 30, 90, 180 days, Forever           | Forever | Remove saved file snapshots without deleting the chat.                                                 |
+| Keep events for    | 7, 14, 30, 90, 180, 365 days, No limit | 14 days | Older events and eval run labels are deleted at startup; No limit keeps them (see observability)       |
+| Most events kept   | 10,000, 100,000, 500,000, 1,000,000    | 100,000 | Only the newest this many events are kept (see observability)                                          |
 
 ### Image display
 

@@ -5,7 +5,10 @@ import {
 } from '@svarness/ai/testing';
 import { parse_launch } from '@svarness/app/args';
 import * as model from '@svarness/model';
-import { open_database } from '@svarness/sqlite';
+import {
+	open_databases,
+	open_observability_database,
+} from '@svarness/store';
 import { temp_folder } from '@svarness/test-support';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -57,7 +60,7 @@ function workspace() {
 		);
 
 		using memory = input.no_session
-			? open_database(':memory:')
+			? open_databases(':memory:')
 			: undefined;
 
 		const app = await open_runtime({
@@ -191,7 +194,7 @@ test('a loaded extension can mask private values in the stored tool log', async 
 	]);
 
 	await print([...choose, '-e', extension, 'Check the example']);
-	using db = open_database(join(cwd, 'state.db'));
+	using db = open_observability_database(cwd);
 	const row = db.prepare('SELECT payload_json FROM tool_spans').get();
 	const payload = JSON.stringify(row);
 	expect(payload).toContain(

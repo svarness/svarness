@@ -1,7 +1,7 @@
 import { error_text, request_totals } from '@svarness/core';
 import type { ChatModel, WorkspaceTools } from '@svarness/domain';
 import { run_check } from '@svarness/local';
-import type { ObservabilityStore } from '@svarness/observability';
+import type { ObservabilityStore } from '@svarness/store';
 import { cp, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

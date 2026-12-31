@@ -1,4 +1,3 @@
-import { open_context } from '@svarness/context';
 import { Conversation, loaded_skills } from '@svarness/core';
 import type { ReplyEvent, WorkspaceTools } from '@svarness/domain';
 import {
@@ -18,10 +17,10 @@ import {
 } from '@svarness/model/testing';
 import {
 	observe_model,
+	open_context,
 	open_observability,
-} from '@svarness/observability';
-import { open_database } from '@svarness/sqlite';
-import { open_telemetry } from '@svarness/telemetry';
+	open_observability_database,
+} from '@svarness/store';
 import { temp_folder } from '@svarness/test-support';
 import {
 	existsSync,
@@ -105,7 +104,7 @@ test('a codemode batch announces only the skills it successfully reads', async (
 });
 
 test('parallel script calls have one parent, no additional chat events and no payload text', async () => {
-	using db = open_database(':memory:');
+	using db = open_observability_database(':memory:');
 
 	const observability = open_observability(db, {
 		redact: (text) => text,
@@ -195,7 +194,7 @@ test('parallel script calls have one parent, no additional chat events and no pa
 });
 
 test('a script tool record carries its run metrics and no script text', async () => {
-	using db = open_database(':memory:');
+	using db = open_observability_database(':memory:');
 
 	const observability = open_observability(db, {
 		redact: (text) => text,
@@ -275,13 +274,11 @@ test('a script tool record carries its run metrics and no script text', async ()
 });
 
 test('usage and report totals count the script once, even when a nested call fails', async () => {
-	using db = open_database(':memory:');
+	using db = open_observability_database(':memory:');
 
 	const observability = open_observability(db, {
 		redact: (text) => text,
 	});
-
-	const telemetry = open_telemetry(db);
 
 	const scripts = codemode_sessions();
 	const dir = temp_folder('script-usage-');
@@ -307,13 +304,7 @@ test('usage and report totals count the script once, even when a nested call fai
 	});
 
 	await chat.send('run script');
-	telemetry.record(
-		'/w',
-		session(),
-		0,
-		chat.messages.at(-1)!.telemetry!,
-	);
-	const usage = telemetry.usage('/w', session());
+	const usage = observability.usage('/w', session());
 	expect(usage.totals).toMatchObject({ tools: 1, tool_errors: 0 });
 	expect(usage.tools).toMatchObject([{ name: 'codemode', calls: 1 }]);
 	const range = { from: 0, to: Date.now() + 1 };
@@ -540,7 +531,7 @@ test('background commands outlive their scripts and later scripts can inspect an
 });
 
 test('scripts filter stored and fresh command output without replaying either log', async () => {
-	using db = open_database(':memory:');
+	using db = open_observability_database(':memory:');
 	const context = open_context(db).store('/w', 'script');
 
 	const output =
@@ -663,7 +654,7 @@ test('returning while a write awaits a hook cancels the call before it can write
 });
 
 test('a script cannot start or finish calls after its parent or reply ends', async () => {
-	using db = open_database(':memory:');
+	using db = open_observability_database(':memory:');
 
 	const observability = open_observability(db, {
 		redact: (text) => text,

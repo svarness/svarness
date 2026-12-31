@@ -1,5 +1,5 @@
 import { size_text } from '@svarness/presentation';
-import type { DatabaseSource } from '@svarness/sqlite';
+import type { DatabaseSource } from '@svarness/store';
 import type { AppServices } from '../services.ts';
 import { data_section } from '../settings/sections.ts';
 import type { StorageReport } from '../storage.ts';

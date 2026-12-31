@@ -23,10 +23,10 @@ Include the ID when passing a prompt, `--model`, `--thinking` or
 
 ## Resume a session with /resume or /history
 
-The [session picker](../packages/history/src/search.ts) in `/resume`
-or `/history` lists the 100 most recent non-agent sessions in this
-workspace. Search titles and messages to find older chats, then select
-one to reopen it.
+The [session picker](../packages/store/src/history/search.ts) in
+`/resume` or `/history` lists the 100 most recent non-agent sessions
+in this workspace. Search titles and messages to find older chats,
+then select one to reopen it.
 
 ### Resume an agent
 
@@ -38,8 +38,8 @@ workspace and tools, even if its worktree or sandbox is gone.
 ## Why can't I resume a session?
 
 - Check the workspace and
-  [database file](#where-settings-and-sessions-are-stored). `/session`
-  shows the current session ID and workspace.
+  [storage folder](#where-settings-and-sessions-are-stored).
+  `/session` shows the current session ID and workspace.
 - If the agent is still live, open it in
   [the agents panel](agents.md#the-agents-panel).
 - A chat started with `--no-session` has no saved transcript.
@@ -106,22 +106,31 @@ svarness itself.
 
 ## Where settings and sessions are stored
 
-Settings are stored in the SQLite database with your sessions. Run
-`/storage` to see its path, size and row counts. **F2 → Data and
-retention → Database file** shows which setting chose that path.
-[Settings](../packages/settings/src/index.ts) apply across workspaces.
-History is scoped to the workspace.
+[Settings](../packages/store/src/settings.ts) are stored in plain JSON
+at `${XDG_CONFIG_HOME:-~/.config}/svarness/settings.json` and apply
+across workspaces. Sessions and activity logs are stored in two
+separate SQLite databases:
 
-The [first configured path](../packages/sqlite/src/location.ts) wins:
+- `history.db` — durable sessions, turns, messages, search index,
+  pins, drafts and team mail (scoped to the workspace).
+- `observability.db` — high-churn observability events, usage metrics,
+  message deliveries and indexed tool context. Deleting
+  `observability.db` loses no settings and no chat history.
+
+Run `/storage` to see the active storage folder, combined size and row
+counts. **F2 → Data and retention → Database folder** shows which
+setting chose that path.
+
+The [first configured path](../packages/store/src/location.ts) wins:
 
 1. `SVARNESS_DB_PATH` (`:memory:` for temporary storage).
 2. `database_path` in
    `${XDG_CONFIG_HOME:-~/.config}/svarness/config.json`, set by the
-   **Database file** field.
-3. `${XDG_STATE_HOME:-~/.local/state}/svarness/state.db`.
+   **Database folder** field.
+3. `${XDG_STATE_HOME:-~/.local/state}/svarness`.
 
 Changing the path takes effect on `/reload` or restart. It doesn't
-move the existing database. Stored text isn't encrypted. Replies and
+move existing database files. Stored text isn't encrypted. Replies and
 saved tool output can contain sensitive data, including file contents.
 
 ## Session retention
@@ -134,7 +143,7 @@ apply across workspaces, counting from the last save.
 At [startup](../packages/app/src/storage.ts), expired sessions are
 deleted with their agents, messages and usage. A pinned widget, the
 session being reloaded or a recent agent can
-[keep the conversation tree](../packages/history/src/retention.ts).
+[keep the conversation tree](../packages/store/src/history/retention.ts).
 Having the chat open in another window isn't enough to keep it.
 Expiring undo data leaves the conversation readable but removes the
 file snapshots needed to revert changes. The
@@ -143,7 +152,7 @@ file snapshots needed to revert changes. The
 ## Reclaim disk space
 
 Run `/storage compact` after deleting chats to reclaim disk space.
-[SQLite](../packages/sqlite/src/index.ts) waits up to five seconds for
+[SQLite](../packages/store/src/db.ts) waits up to five seconds for
 other windows to release the database. If it's busy, close them and
 retry.
 

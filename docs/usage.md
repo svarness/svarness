@@ -6,7 +6,8 @@ description:
 
 # Usage and telemetry
 
-Recorded as numbers only, in the local database:
+Recorded as numbers only, in `observability.db` (the local
+observability database):
 
 - Per model request: provider, model, tokens (input, output, cache
   read, cache write), cost, start and end time, stop reason. A failed
@@ -18,8 +19,9 @@ Recorded as numbers only, in the local database:
   provider, model, tokens, cost, start and end time, stop reason. A
   side request belongs to a session, not a turn, so a rewind keeps it.
 - Not recorded here: prompts, replies, tool arguments, tool output,
-  provider error text. Tool arguments and results are in the separate
-  [observability log](observability.md).
+  provider error text. Usage queries read the same
+  [observability events](observability.md) table while excluding
+  payloads.
 
 A [codemode script](commands.md) counts as one direct call. Its nested
 calls appear separately in
@@ -28,16 +30,16 @@ calls appear separately in
 
 The [session report](../packages/app/src/session/trace.ts) includes
 the current session and every
-[saved descendant](../packages/history/src/agents.ts) once in the
-totals, cost by model, top tools and side requests by kind.
-[Telemetry](../packages/telemetry/src/usage.ts) ranks tools by total
-calls and averages the duration of all calls to each tool. Each agent
-line shows only that agent’s work, already included in the total.
-[Labels](../packages/app/src/agent/labels.ts) show the path to a
-worker and distinguish same-named siblings by session ID. Name-based
-details such as [sandbox time](sandboxes.md#cost) appear only for
-unique names. Workspace totals count each session once, without
-separate agent lines.
+[saved descendant](../packages/store/src/history/agents.ts) once in
+the totals, cost by model, top tools and side requests by kind.
+[Usage queries](../packages/store/src/observability/usage.ts) rank
+tools by total calls and average the duration of all calls to each
+tool. Each agent line shows only that agent’s work, already included
+in the total. [Labels](../packages/app/src/agent/labels.ts) show the
+path to a worker and distinguish same-named siblings by session ID.
+Name-based details such as [sandbox time](sandboxes.md#cost) appear
+only for unique names. Workspace totals count each session once,
+without separate agent lines.
 
 Side requests add tokens and cost to `/usage` but do not increase the
 turn count, main request count or duration. The usage line after a
@@ -117,4 +119,4 @@ Records are keyed by workspace, session and turn. Records of turns
 discarded by rewind are deleted.
 
 Source:
-[packages/telemetry/src/index.ts](../packages/telemetry/src/index.ts).
+[packages/store/src/observability/usage.ts](../packages/store/src/observability/usage.ts).

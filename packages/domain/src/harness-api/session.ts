@@ -109,8 +109,6 @@ export type ExtensionSession = {
 		recipient: string,
 		outcome: MailOutcome,
 	): void;
-	/** Import retired storage. Retries must use the same durable destination ID. */
-	legacy(key: string, destination: string): ExtensionJsonObject;
 	call_tool(
 		name: string,
 		input?: ExtensionJsonObject,

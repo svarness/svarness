@@ -8,7 +8,6 @@ import { Settings } from '@svarness/app/settings/settings.svelte';
 import { test_services as services } from '@svarness/app/test/services';
 import { open_test_session } from '@svarness/app/test/session';
 import { set_link_root } from '@svarness/app/transcript/link-href';
-import { open_context } from '@svarness/context';
 import { Conversation } from '@svarness/core';
 import type {
 	ChatModel,
@@ -17,7 +16,10 @@ import type {
 } from '@svarness/domain';
 import { create_local_sources } from '@svarness/local';
 import { themes } from '@svarness/presentation';
-import { open_database } from '@svarness/sqlite';
+import {
+	open_context,
+	open_observability_database,
+} from '@svarness/store';
 import { until } from '@svarness/test-support';
 import { writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
@@ -470,10 +472,9 @@ async function with_demo(
 ) {
 	const demo = await create_demo();
 
-	const context = open_context(open_database(':memory:')).store(
-		'demo',
-		'session',
-	);
+	const context = open_context(
+		open_observability_database(':memory:'),
+	).store('demo', 'session');
 
 	const chat = new Conversation({
 		model: demo.model,

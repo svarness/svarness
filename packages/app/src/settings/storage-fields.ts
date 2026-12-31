@@ -4,7 +4,7 @@ import {
 	saved_database_path,
 	type DatabaseLocation,
 	type DatabaseSource,
-} from '@svarness/sqlite';
+} from '@svarness/store';
 
 export type DatabaseView = {
 	location: DatabaseLocation;
@@ -38,8 +38,8 @@ const days_options = (days: string[]) =>
 export const storage_fields = [
 	{
 		key: 'database_path',
-		label: 'Database file',
-		hint: 'Where sessions, settings and logs are kept. Used from /reload or the next start; the current file is not moved or copied. SVARNESS_DB_PATH overrides it.',
+		label: 'Database folder',
+		hint: 'Folder for history.db and observability.db. Used from /reload or the next start; existing files are not moved or copied. SVARNESS_DB_PATH overrides it.',
 		kind: 'text',
 		placeholder: 'default',
 	},

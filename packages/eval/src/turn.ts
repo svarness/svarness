@@ -1,4 +1,3 @@
-import { open_context } from '@svarness/context';
 import { Conversation, error_text } from '@svarness/core';
 import type { ChatModel, ReplyEvent } from '@svarness/domain';
 import {
@@ -8,9 +7,10 @@ import {
 } from '@svarness/local';
 import {
 	observe_model,
+	open_context,
+	open_observability_database,
 	type ObservabilityStore,
-} from '@svarness/observability';
-import { open_database } from '@svarness/sqlite';
+} from '@svarness/store';
 import type { ModelSource } from './run.ts';
 
 export type RequestReply = Extract<ReplyEvent, { type: 'request' }>;
@@ -97,7 +97,7 @@ export async function headless_turn(
 	);
 
 	tools.bind_codemode_environment(() => environment);
-	using db = open_database(':memory:');
+	using db = open_observability_database(':memory:');
 
 	const context = open_context(db).store(
 		options.workspace_label,

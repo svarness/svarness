@@ -18,19 +18,7 @@ export function store_fixture(mask = (text: string) => text) {
 	};
 
 	function open() {
-		const store = open_store(
-			dir.path,
-			mask,
-			() => ({
-				format: 1,
-				source: 'fresh',
-				rooms: [],
-				selections: [],
-				posts: [],
-				deliveries: [],
-			}),
-			human,
-		);
+		const store = open_store(dir.path, mask, human);
 
 		onTestFinished(() => store.close());
 

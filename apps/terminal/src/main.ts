@@ -9,8 +9,7 @@ import { Settings } from '@svarness/app/settings/settings.svelte';
 import { set_link_root } from '@svarness/app/transcript/link-href';
 import { route_warnings } from '@svarness/app/warnings';
 import { error_text } from '@svarness/core';
-import { open_settings } from '@svarness/settings';
-import { open_database } from '@svarness/sqlite';
+import { open_databases, open_settings } from '@svarness/store';
 import { realpath } from 'node:fs/promises';
 import {
 	draw_cover,
@@ -25,12 +24,8 @@ import { version } from './version.ts';
 
 async function run_eval_command(args: string[]) {
 	const cwd = process.env.INIT_CWD || process.cwd();
-	using db = open_database();
 
-	const settings = new Settings(
-		open_settings(db),
-		await realpath(cwd),
-	);
+	const settings = new Settings(open_settings(), await realpath(cwd));
 
 	return (await import('./eval.ts')).eval_main(
 		args,
@@ -129,7 +124,7 @@ async function main() {
 		launch.kind === 'live' ? await prompt_input(launch) : undefined;
 
 	using memory = flags?.no_session
-		? open_database(':memory:')
+		? open_databases(':memory:')
 		: undefined;
 
 	try {

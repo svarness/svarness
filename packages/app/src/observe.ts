@@ -1,6 +1,6 @@
 import { keep_opaque, redact_text } from '@svarness/local';
 import type { ModelAccess } from '@svarness/model';
-import type { Redact } from '@svarness/observability';
+import type { Redact } from '@svarness/store';
 import { stored_extension_secrets } from './extensions/credentials.ts';
 import { stored_private_redactions } from './extensions/private/redactions.ts';
 

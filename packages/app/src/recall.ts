@@ -1,5 +1,5 @@
 import type { RecallPort } from '@svarness/domain';
-import type { open_history } from '@svarness/history';
+import type { open_history } from '@svarness/store';
 
 export function history_recall(
 	history: Pick<ReturnType<typeof open_history>, 'search_messages'>,

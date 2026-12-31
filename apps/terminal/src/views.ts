@@ -1,4 +1,4 @@
-import { state_dir } from '@svarness/sqlite';
+import { state_dir } from '@svarness/store';
 import * as ui from '@svarness/ui';
 import * as blocks from '@svarness/ui/blocks';
 import { component_source } from '@svarness/views';

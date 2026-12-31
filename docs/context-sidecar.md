@@ -39,7 +39,7 @@ With the sidecar off, direct shell calls return the
 beginning and end. Neither
 [context tool](../packages/model/src/tools/context.ts) is available.
 
-[Stored output](../packages/context/src/context.ts) is unencrypted and
+[Stored output](../packages/store/src/context.ts) is unencrypted and
 scoped to the workspace and session. At
 [launch](../apps/terminal/src/open-app.ts), svarness removes sources
 older than seven days for this workspace.

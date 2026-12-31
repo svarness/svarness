@@ -5,7 +5,7 @@ import {
 	type ModelSource,
 } from '@svarness/eval';
 import { run_check } from '@svarness/local';
-import type { ObservabilityStore } from '@svarness/observability';
+import type { ObservabilityStore } from '@svarness/store';
 import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';

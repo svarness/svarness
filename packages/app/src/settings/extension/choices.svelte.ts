@@ -2,7 +2,7 @@ import type {
 	ExtensionInput,
 	ExtensionSetting,
 } from '@svarness/domain/harness-api';
-import type { SettingsStore } from '@svarness/settings';
+import type { SettingsStore } from '@svarness/store';
 import { SvelteSet } from 'svelte/reactivity';
 import * as v from 'valibot';
 

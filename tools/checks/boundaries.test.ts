@@ -41,7 +41,7 @@ function fixture(
 				'@svarness/directives': 'workspace:*',
 			},
 		},
-		'packages/sqlite': { name: '@svarness/sqlite' },
+		'packages/store': { name: '@svarness/store' },
 		'apps/web': {
 			name: '@svarness/web',
 			dependencies: { '@svarness/presentation': 'workspace:*' },
@@ -476,7 +476,7 @@ test('allows test utilities in otherwise runtime-agnostic packages', () => {
 
 test('allows packages that are not runtime-agnostic to use the runtime', () => {
 	const root = fixture({
-		'packages/sqlite/src/index.ts': "import fs from 'node:fs';",
+		'packages/store/src/index.ts': "import fs from 'node:fs';",
 	});
 
 	expect(inspect_boundaries(root).issues).toEqual([]);
@@ -493,7 +493,7 @@ test('reports Svelte parse failures instead of silently skipping a file', () => 
 test('requires every package to have a boundary policy', () => {
 	const root = fixture(
 		{},
-		{ 'packages/sqlite': { name: '@svarness/unlisted' } },
+		{ 'packages/store': { name: '@svarness/unlisted' } },
 	);
 
 	expect(messages(root)).toContain(
@@ -503,21 +503,21 @@ test('requires every package to have a boundary policy', () => {
 
 test('the dashboard cannot reach past presentation into the database package', () => {
 	const root = fixture(
-		{ 'apps/web/src/index.ts': "import {} from '@svarness/sqlite';" },
+		{ 'apps/web/src/index.ts': "import {} from '@svarness/store';" },
 		{
 			'apps/web': {
 				dependencies: {
 					'@svarness/presentation': 'workspace:*',
-					'@svarness/sqlite': 'workspace:*',
+					'@svarness/store': 'workspace:*',
 				},
 			},
 		},
 	);
 
 	expect(messages(root)).toContain(
-		'@svarness/web must not depend on @svarness/sqlite.',
+		'@svarness/web must not depend on @svarness/store.',
 	);
 	expect(messages(root)).toContain(
-		'@svarness/web must not import @svarness/sqlite.',
+		'@svarness/web must not import @svarness/store.',
 	);
 });

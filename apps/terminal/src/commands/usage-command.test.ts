@@ -1,8 +1,8 @@
 import { open_test_session } from '@svarness/app/test/session';
 import { usage_notice } from '@svarness/app/usage-text';
 import { create_usage_source } from '@svarness/app/widgets/usage-source.svelte';
-import { request_event } from '@svarness/observability/testing';
 import { notice_text, themes } from '@svarness/presentation';
+import { request_event } from '@svarness/store/testing';
 import { testRender } from 'opentui-svelte';
 import { flushSync } from 'svelte';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';

@@ -7,7 +7,7 @@ import {
 	redaction_snapshot,
 	type ObservabilityStore,
 	type Redact,
-} from '@svarness/observability';
+} from '@svarness/store';
 import { realpath } from 'node:fs/promises';
 import { join, relative } from 'node:path';
 import { summarize_runs, type RunRecord } from './results.ts';

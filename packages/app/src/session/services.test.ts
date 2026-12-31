@@ -12,12 +12,16 @@ import type {
 	ReplyInput,
 	WidgetSource,
 } from '@svarness/domain';
-import type { SavedModel } from '@svarness/history';
 import type { CodemodeEnvironment } from '@svarness/local';
-import { request_event } from '@svarness/observability/testing';
 import { notice_text } from '@svarness/presentation';
 import { context_meter } from '@svarness/rules';
-import { open_settings } from '@svarness/settings';
+import {
+	observe_model,
+	open_settings,
+	storage_dir,
+	type SavedModel,
+} from '@svarness/store';
+import { request_event } from '@svarness/store/testing';
 import { temp_folder } from '@svarness/test-support';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
@@ -69,7 +73,7 @@ function launch(database: string, model: ChatModel) {
 		...session,
 		shutdown() {
 			session.close();
-			session.db.close();
+			session.dbs.close();
 		},
 	};
 }
@@ -554,7 +558,7 @@ test('saves telemetry with the turn and usage() reads it back for the session an
 });
 
 test('resumed usage counts every saved descendant once and lists each agent’s own work', () => {
-	const { history, telemetry, services } = recording_session({
+	const { history, observability, services } = recording_session({
 		model: answered,
 	});
 
@@ -569,17 +573,18 @@ test('resumed usage counts every saved descendant once and lists each agent’s 
 	] as const;
 
 	function record(id: string, input_tokens: number, model = 'lead') {
-		telemetry.record(w, id, 0, {
-			requests: [
-				request_event(1, 2, {
-					model,
-					input_tokens,
-					cost_usd: input_tokens / 10_000,
-					...(id === 'b' && { error: 'Request failed.' }),
-				}),
-			],
-			tools: [],
-		});
+		const where = { workspace: w, session_id: id };
+		observability.record(
+			where,
+			0,
+			request_event(1, 2, {
+				model,
+				input_tokens,
+				cost_usd: input_tokens / 10_000,
+				...(id === 'b' && { error: 'Request failed.' }),
+			}),
+		);
+		observability.end_turn(where);
 	}
 
 	history.save(w, 'root', messages);
@@ -618,10 +623,12 @@ test('resumed usage counts every saved descendant once and lists each agent’s 
 		);
 	expect(services.usage('workspace').totals.requests).toBe(6);
 
-	telemetry.record_side(w, 'a', {
-		...request_event(3, 4, { input_tokens: 10, cost_usd: 0.01 }),
-		kind: 'compaction',
-	});
+	observability.record_side(
+		w,
+		'a',
+		'compaction',
+		request_event(3, 4, { input_tokens: 10, cost_usd: 0.01 }),
+	);
 	expect(services.usage('session')).toMatchObject({
 		totals: { requests: 5, input_tokens: 1510, cost_usd: 0.16 },
 		side: [{ kind: 'compaction', requests: 1 }],
@@ -719,8 +726,23 @@ function recording_session(
 	database?: string,
 ) {
 	const stores = test_stores({ database });
-	const chat = new Conversation(options);
-	const settings = new Settings(open_settings(stores.db));
+	let current: (() => string) | undefined;
+
+	const chat: Conversation = new Conversation({
+		...options,
+		model: observe_model(options.model, stores, {
+			workspace: '/project',
+			session: () => current?.(),
+			messages: () => chat.messages,
+		}),
+	});
+
+	const settings_path =
+		database && database !== ':memory:'
+			? join(storage_dir(database), 'settings.json')
+			: ':memory:';
+
+	const settings = new Settings(open_settings(settings_path));
 	const { session_model } = settings;
 
 	const session = bind_session_services(
@@ -730,6 +752,7 @@ function recording_session(
 		tools,
 	);
 
+	current = () => session.services.current_session();
 	const id = session.services.current_session();
 	const saved = () => stores.history.load('/project', id);
 	let closed = false;
@@ -754,8 +777,9 @@ function recording_session(
 		settings,
 		session_model,
 		on_saved: session.on_saved,
-		telemetry: stores.telemetry,
+		observability: stores.observability,
 		history: stores.history,
+		dbs: stores.dbs,
 		db: stores.db,
 		services: session.services,
 	};
@@ -1119,12 +1143,12 @@ test('a failed pin write rolls back the whole save and retry notifies hooks once
 		saved,
 		services,
 		session_model,
-		telemetry,
+		observability,
 	} = tracked_session();
 
 	const id = services.current_session();
 	const selection = () => history.selection.load('/project', id);
-	const usage = () => telemetry.usage('/project', id).totals;
+	const usage = () => observability.usage('/project', id).totals;
 	let saves = 0;
 
 	on_saved(() => {
@@ -1139,7 +1163,6 @@ test('a failed pin write rolls back the whole save and retry notifies hooks once
 	db.exec('DROP TRIGGER reject_pins');
 	expect(saved()).toBeUndefined();
 	expect(selection()).toBeUndefined();
-	expect(usage()).toMatchObject({ requests: 0, tools: 0 });
 	expect(history.load_pins('/project', id)).toEqual([]);
 	expect(saves).toBe(0);
 
@@ -1155,7 +1178,7 @@ test('a failed pin write rolls back the whole save and retry notifies hooks once
 });
 
 test('retrying a failed rewrite drops usage relative to the last committed transcript', async () => {
-	const { chat, db, history, saved, services, telemetry } =
+	const { chat, db, history, saved, services, observability } =
 		tracked_session();
 
 	const id = services.current_session();
@@ -1171,12 +1194,12 @@ test('retrying a failed rewrite drops usage relative to the last committed trans
 	db.exec('DROP TRIGGER reject_pins');
 	expect(saved()).toEqual(original);
 	expect(history.load_pins('/project', id)).toEqual(pins);
-	expect(telemetry.usage('/project', id).totals.requests).toBe(1);
+	expect(observability.usage('/project', id).totals.requests).toBe(1);
 
 	services.flush_session!();
 	expect(saved()?.at(-1)?.text).toBe('replacement');
 	expect(history.load_pins('/project', id)).toEqual([]);
-	expect(telemetry.usage('/project', id).totals.requests).toBe(0);
+	expect(observability.usage('/project', id).totals.requests).toBe(0);
 });
 
 test('pinned widgets are saved with the session and start again on resume', async () => {

@@ -3,8 +3,7 @@ import { coordinator, everyone, open_db, write } from './store/db.ts';
 import { open_store } from './store/index.ts';
 import type { RoomHost, RoomMessaging } from './types.ts';
 
-// The host binds to this ID even if the process exits before import.
-function destination(config_dir: string) {
+function profile_id(config_dir: string) {
 	using db = open_db(config_dir, 'destination.db');
 
 	return write(db, () => {
@@ -27,10 +26,10 @@ export function connect_rooms(
 	config_dir: string,
 	messaging: RoomMessaging,
 ) {
-	const { handoff, redact } = messaging;
-	const id = destination(config_dir);
+	const { redact } = messaging;
+	const id = profile_id(config_dir);
 
-	const local = open_store(config_dir, redact, () => handoff(id), {
+	const local = open_store(config_dir, redact, {
 		id: 'human:' + id,
 		name: userInfo().username,
 		kind: 'human',

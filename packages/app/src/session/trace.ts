@@ -4,7 +4,7 @@ import type { AppServices } from '../services.ts';
 import type { SessionStores } from './services.svelte.ts';
 
 export function session_reports(
-	{ history, telemetry, observability }: SessionStores,
+	{ history, observability }: SessionStores,
 	workspace: string,
 	current: () => string,
 	prepare_usage: (scope: UsageScope) => UsageSummary['active'],
@@ -18,14 +18,12 @@ export function session_reports(
 				? []
 				: history.agent_descendants(workspace, id);
 
-		const report = telemetry.usage(workspace, id, agents, detail);
+		const report = observability.usage(workspace, id, agents, detail);
 
 		if (active) report.active = active;
 
 		return report;
 	};
-
-	if (!observability) return { usage };
 
 	const follow = createSubscriber((update) =>
 		observability.on_trace_change((id) => {

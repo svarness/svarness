@@ -12,8 +12,7 @@ export const package_policy = {
 			'@svarness/eval',
 			'@svarness/eval-case',
 			'@svarness/local',
-			'@svarness/observability',
-			'@svarness/sqlite',
+			'@svarness/store',
 		],
 	},
 
@@ -38,7 +37,6 @@ export const package_policy = {
 	},
 	'@svarness/directives': { packages: [], runtime_agnostic: true },
 	'@svarness/markdown': { packages: [], runtime_agnostic: true },
-	'@svarness/sqlite': { packages: ['@svarness/rules'] },
 	'@svarness/http': { packages: [] },
 	'@svarness/test-support': { packages: [] },
 	'@svarness/views': { packages: ['@svarness/domain'] },
@@ -63,26 +61,12 @@ export const package_policy = {
 		],
 		runtime_agnostic: true,
 	},
-	'@svarness/history': {
-		packages: [
-			'@svarness/domain',
-			'@svarness/rules',
-			'@svarness/sqlite',
-		],
-	},
-	'@svarness/settings': { packages: ['@svarness/sqlite'] },
-	'@svarness/telemetry': {
-		packages: ['@svarness/domain', '@svarness/sqlite'],
-	},
-	'@svarness/observability': {
+	'@svarness/store': {
 		packages: [
 			'@svarness/core',
 			'@svarness/domain',
-			'@svarness/sqlite',
+			'@svarness/rules',
 		],
-	},
-	'@svarness/context': {
-		packages: ['@svarness/domain', '@svarness/sqlite'],
 	},
 	'@svarness/ai': { packages: [] },
 	'@svarness/codemode': { packages: [] },
@@ -113,32 +97,25 @@ export const package_policy = {
 
 	'@svarness/eval': {
 		packages: [
-			'@svarness/context',
 			'@svarness/core',
 			'@svarness/domain',
 			'@svarness/eval-case',
 			'@svarness/local',
 			'@svarness/model',
-			'@svarness/observability',
-			'@svarness/sqlite',
+			'@svarness/store',
 		],
 	},
 
 	'@svarness/app': {
 		packages: [
-			'@svarness/context',
 			'@svarness/core',
 			'@svarness/domain',
 			'@svarness/eval-case',
-			'@svarness/history',
 			'@svarness/local',
 			'@svarness/markdown',
 			'@svarness/model',
-			'@svarness/observability',
 			'@svarness/rules',
-			'@svarness/settings',
-			'@svarness/sqlite',
-			'@svarness/telemetry',
+			'@svarness/store',
 			'@svarness/test-support',
 			'@svarness/presentation',
 		],
@@ -164,7 +141,6 @@ export const package_policy = {
 		packages: [
 			'@svarness/ai',
 			'@svarness/app',
-			'@svarness/context',
 			'@svarness/core',
 			'@svarness/directives',
 			'@svarness/domain',
@@ -172,10 +148,8 @@ export const package_policy = {
 			'@svarness/local',
 			'@svarness/markdown',
 			'@svarness/model',
-			'@svarness/observability',
 			'@svarness/rules',
-			'@svarness/settings',
-			'@svarness/sqlite',
+			'@svarness/store',
 			'@svarness/test-support',
 			'@svarness/ui',
 			'@svarness/presentation',

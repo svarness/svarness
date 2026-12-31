@@ -4,7 +4,7 @@ import type {
 	ObservabilitySession,
 	SessionTrace,
 } from '@svarness/domain';
-import { redaction_snapshot } from '@svarness/observability';
+import { redaction_snapshot } from '@svarness/store';
 import type { AppServices } from '../services.ts';
 import type { SessionStores } from '../session/services.svelte.ts';
 import { dashboard_context } from './context.ts';
@@ -71,9 +71,6 @@ function dashboard_readers(
 	stores: SessionStores,
 ) {
 	const log = stores.observability;
-
-	if (!log)
-		throw new Error('The observability log is not available.');
 	const current = () => services.current_session();
 
 	return {

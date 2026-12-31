@@ -20,7 +20,7 @@ import type { ExtensionToggle } from '@svarness/domain/harness-api';
 import { create_workspace_tools } from '@svarness/local';
 import * as live from '@svarness/model';
 import { themes } from '@svarness/presentation';
-import { database_location } from '@svarness/sqlite';
+import { database_location } from '@svarness/store';
 import { temp_folder } from '@svarness/test-support';
 import { RGBA } from 'opentui-svelte/core';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
@@ -509,7 +509,7 @@ test('F2 styles commands, variables and the full database path separately from h
 	const path = '/data/local copy.db';
 	settings.use_database(database_view({ path, source: 'saved' }));
 	const { keys, wait, ui } = await open_panel(settings);
-	await keys.typeText('database file');
+	await keys.typeText('database folder');
 	await wait('from the saved setting.');
 	const spans = ui.captureSpans().lines.flatMap((line) => line.spans);
 
@@ -526,7 +526,7 @@ test('F2 styles commands, variables and the full database path separately from h
 	expect(colour(path)).toEqual(RGBA.fromHex(syntax.string).toInts());
 });
 
-test('Database file saves to config.json, not the database, and shows the active source', () => {
+test('Database folder saves to config.json, not settings.json, and shows the active source', () => {
 	const config = temp_folder('svarness-db-setting-');
 
 	vi.stubEnv('XDG_CONFIG_HOME', config);

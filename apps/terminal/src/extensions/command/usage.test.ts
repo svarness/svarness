@@ -47,7 +47,7 @@ test('a slash command reads frozen session totals, including agents and side cos
 
 	const context = await command();
 	await chat.send('private prompt');
-	const usage = vi.spyOn(stores.telemetry, 'usage');
+	const usage = vi.spyOn(stores.observability, 'usage');
 	const initial = context.usage();
 	expect(initial).not.toBe(usage.mock.results[0].value.totals);
 	expect(initial.turns).toBe(1);
@@ -58,33 +58,40 @@ test('a slash command reads frozen session totals, including agents and side cos
 	stores.history.save_agent(workspace, id, 'child', 'reviewer', [
 		{ role: 'user', text: 'private task' },
 	]);
-	stores.telemetry.record(workspace, 'child', 0, {
-		requests: [{ ...request, error: 'private provider error' }],
-		tools: [
-			{
-				call_id: 'private',
-				name: 'read',
-				started_at: 130,
-				ended_at: 140,
-				is_error: true,
-				result_bytes: 1,
-			},
-		],
+	const child = { workspace, session_id: 'child' };
+	stores.observability.record(child, 0, {
+		type: 'request',
+		...request,
+		error: 'private provider error',
 	});
+	stores.observability.record(child, 0, {
+		type: 'tool_end',
+		call_id: 'private',
+		name: 'read',
+		started_at: 130,
+		ended_at: 140,
+		is_error: true,
+		result_bytes: 1,
+	});
+	stores.observability.end_turn(child);
 
 	for (const session of [id, 'child'])
-		stores.telemetry.record_side(workspace, session, {
-			...request,
-			kind: 'naming',
-		});
+		stores.observability.record_side(
+			workspace,
+			session,
+			'naming',
+			request,
+		);
 
 	stores.history.save_agent(workspace, 'child', 'worker', 'tester', [
 		{ role: 'user', text: 'nested task' },
 	]);
-	stores.telemetry.record_side(workspace, 'worker', {
-		...request,
-		kind: 'suggestion',
-	});
+	stores.observability.record_side(
+		workspace,
+		'worker',
+		'suggestion',
+		request,
+	);
 
 	const detail = vi.fn((name: string): string => {
 		throw new Error(`Unexpected lookup for ${name}`);

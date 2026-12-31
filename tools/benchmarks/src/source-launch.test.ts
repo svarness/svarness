@@ -4,8 +4,10 @@ import {
 	write_files,
 } from '@svarness/eval-case/testing';
 import { scripted_source } from '@svarness/eval/testing';
-import { open_observability } from '@svarness/observability';
-import { open_database } from '@svarness/sqlite';
+import {
+	open_observability,
+	open_observability_database,
+} from '@svarness/store';
 import {
 	copyFile,
 	cp,
@@ -179,7 +181,7 @@ test('pnpm run eval runs a tool turn and reports provider failures', async () =>
 }, 15_000);
 
 test('improve runs tool turns with the candidate source CLI', async () => {
-	using db = open_database(':memory:');
+	using db = open_observability_database(':memory:');
 
 	const ports = live_ports({
 		repo: root,

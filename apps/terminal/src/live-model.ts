@@ -18,7 +18,7 @@ import {
 } from '@svarness/core';
 import type { WorkspaceTools } from '@svarness/domain';
 import type { ModelAccess, Selection } from '@svarness/model';
-import { observe_model } from '@svarness/observability';
+import { observe_model } from '@svarness/store';
 import {
 	session_commands,
 	start_extensions,
@@ -148,7 +148,6 @@ export function open_live_model(
 				cwd,
 				trust,
 				log: record.stores.observability,
-				legacy: record.stores.legacy,
 				tools: (name) => registry.found.read_tools(name),
 				hooks: parent.hooks,
 				run_call: live.run_call,

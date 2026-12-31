@@ -1,6 +1,10 @@
 import { Buffer } from 'node:buffer';
 import { describe, expect, test } from 'vite-plus/test';
-import { known_value_forms, redact_text } from './index.ts';
+import {
+	keep_opaque,
+	known_value_forms,
+	redact_text,
+} from './index.ts';
 
 const join = (...parts: string[]) => parts.join('');
 const pem_header = join('-----', 'BEGIN PRIVATE KEY', '-----');
@@ -112,7 +116,7 @@ describe('headers, URLs and keys', () => {
 		);
 	});
 
-	test('a private-key block, but not a lone header', () => {
+	test('a full or truncated private-key block, but not a lone header', () => {
 		const block = [pem_header, pem_body, pem_body, pem_footer].join(
 			'\n',
 		);
@@ -121,6 +125,14 @@ describe('headers, URLs and keys', () => {
 			text: 'before\n[REDACTED:Private Key]\nafter',
 			count: 1,
 		});
+
+		const truncated = [pem_header, pem_body, pem_body].join('\n');
+
+		expect(masked(`before\n${truncated}\nafter`)).toEqual({
+			text: 'before\n[REDACTED:Private Key]\nafter',
+			count: 1,
+		});
+
 		expect(redact_text(`docs mention ${pem_header} only`).count).toBe(
 			0,
 		);
@@ -169,40 +181,6 @@ describe('known values', () => {
 		});
 	});
 
-	test.each(['', 'a:', 'API='])(
-		'masks a value inside base64 text after "%s"',
-		(before) => {
-			const key = '>>>???' + value;
-			const bytes = Buffer.from(before + key + '\n and more');
-
-			for (const encoding of ['base64', 'base64url'] as const) {
-				const { text, count } = masked(bytes.toString(encoding), [
-					key,
-				]);
-
-				const [left, right] = text.split('[REDACTED:Known Secret]');
-
-				expect(count).toBe(1);
-				// At most the characters shared with the text around it stay.
-				expect(left.length).toBeLessThanOrEqual(
-					Math.ceil((before.length * 8) / 6),
-				);
-				expect(right.length).toBeLessThanOrEqual(
-					Math.ceil(('\n and more'.length * 8) / 6) + 3,
-				);
-			}
-		},
-	);
-
-	test('masks hex in either case', () => {
-		const hex = Buffer.from(value).toString('hex');
-
-		for (const form of [hex, hex.toUpperCase()])
-			expect(masked(`${form}0a`, [value]).text).toBe(
-				'[REDACTED:Known Secret]0a',
-			);
-	});
-
 	test('large patterns keep longest matches, overlaps and marker boundaries', () => {
 		const large = 'z'.repeat(100_000);
 		const marker = '[REDACTED:Known Secret]';
@@ -234,5 +212,15 @@ describe('known values', () => {
 			text: input,
 			count: 0,
 		});
+	});
+
+	test('keep_opaque drops known secrets and markers, keeps benign opaque data', () => {
+		expect(keep_opaque('opaque-blob-12345', [value])).toBe(
+			'opaque-blob-12345',
+		);
+		expect(keep_opaque(`contains ${value}`, [value])).toBeUndefined();
+		expect(
+			keep_opaque('contains [REDACTED:Known Secret]', [value]),
+		).toBeUndefined();
 	});
 });

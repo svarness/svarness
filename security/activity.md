@@ -104,10 +104,9 @@ The [host redactor](../packages/app/src/observe.ts) combines
 [patterns](../packages/local/src/redact/index.ts) with available
 stored and registered values.
 [Known values](../packages/local/src/redact/known-values.ts) need at
-least eight characters and are matched as plain text, JSON, URI, hex
-and base64, including base64 of a larger text that holds the value.
-Unknown, short, compressed, otherwise transformed or split secrets can
-survive. The
+least eight characters and are matched as plain text, JSON, URI,
+base64 and base64url. Unknown, short, compressed, otherwise
+transformed or split secrets can survive. The
 [redactor tests](../packages/local/src/redact/redact.test.ts) check
 both matches and unrelated text.
 

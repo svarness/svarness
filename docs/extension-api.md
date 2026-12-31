@@ -122,7 +122,7 @@ assistant pair.
   an [expandable row](../packages/core/src/reply/telemetry.ts). The
   row masks and clips the text after result hooks. Set `label` for a
   short name on the row and in
-  [tool reports](../packages/observability/src/queries.ts). Both
+  [tool reports](../packages/store/src/observability/queries.ts). Both
   options are independent of `shown`. The model, hooks and telemetry
   still use `name`. Tool totals use the name if labels conflict or
   vary in the selected range.
@@ -167,9 +167,9 @@ key, and `delete(key)` removes it. A stored `null` stays `null`.
 Keys belong to the loose file's absolute path or the installed
 package's
 [entry identity](installing-extensions.md#install-an-npm-extension).
-Values persist in the settings database, separate from F2 settings.
-Without a database, values stay in memory for that host. Calls throw
-after `ctx.signal` aborts.
+Values persist in `settings.json`, separate from F2 settings. Without
+a database, values stay in memory for that host. Calls throw after
+`ctx.signal` aborts.
 
 ## Store a secret
 

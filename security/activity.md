@@ -31,10 +31,11 @@ all six; the identical export returns no bytes.
 ## Export an isolated pilot
 
 The [example](examples/activity-export.ts) needs only Node's built-in
-SQLite reader. It opens the specified database read-only, without
-migrations or forwarding. Use a dedicated pilot database: this
+SQLite reader. It opens the specified `observability.db` read-only,
+without migrations or forwarding. Use a dedicated pilot database: this
 includes every workspace in the file. Set `PILOT_DB` to the pilot's
-[active database path](../packages/sqlite/src/location.ts), not a
+`observability.db` under the
+[active storage folder](../packages/store/src/location.ts), not a
 shared user's store. From the checkout, choose a new private output
 file outside the repository and replace the example times:
 
@@ -53,9 +54,9 @@ it.
 
 One line per retained `request` or `tool_end`, ordered by completion
 time then source row ID. The
-[query convention](../packages/observability/src/queries.ts) is Unix
-milliseconds, inclusive start and exclusive end. Tested with
-[observability schema 6](../packages/observability/src/index.ts).
+[query convention](../packages/store/src/observability/queries.ts) is
+Unix milliseconds, inclusive start and exclusive end. Tested with the
+[v1 observability schema](../packages/store/src/observability/schema.sql).
 
 | Fields                    | Meaning                                                                                                                                                               |
 | ------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -75,18 +76,17 @@ undo.
 
 ## Coverage and limits
 
-[Event columns](../packages/observability/src/columns.ts) record
-request and tool outcomes.
-[Tool spans](../packages/observability/src/migrations/006-tool-accounting.sql)
-also expose names, errors and exit codes locally.
-[Telemetry](../packages/telemetry/src/schema.sql) separately records
-model requests, tool calls, command runs and side requests. The export
-does not merge these or include checks, reverts, mail, unfinished
-starts or unobserved extension activity.
+[Event columns](../packages/store/src/observability/columns.ts) record
+request, side-request and tool outcomes.
+[Tool spans](../packages/store/src/observability/schema.sql) also
+expose names, errors and exit codes locally. Usage queries read the
+same `events` table and `turn_spans` view (including `side_request`
+rows). The export does not include side requests, checks, reverts,
+mail, unfinished starts or unobserved extension activity.
 
-The [writer](../packages/observability/src/index.ts) buffers events
-and can lose writes. [Startup](../packages/app/src/storage.ts)
-attempts [pruning](../packages/observability/src/retention.ts):
+The [writer](../packages/store/src/observability/index.ts) buffers
+events and can lose writes. [Startup](../packages/app/src/storage.ts)
+attempts [pruning](../packages/store/src/observability/retention.ts):
 defaults are 14 days and the newest 100,000 events by ID. Zero days
 disables age pruning, not the count cap. A missing row is not proof
 that nothing happened.
@@ -111,15 +111,15 @@ survive. The
 [redactor tests](../packages/local/src/redact/redact.test.ts) check
 both matches and unrelated text.
 
-| Surface                  | Synthetic evidence                                                                                                                                                                                                                                       | Limit                                                                                                                                    |
-| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------- |
-| Tool output and failures | [Host](../packages/app/src/observe.test.ts), [storage](../packages/observability/src/index.test.ts) and the export test check arguments, output and errors; benign diagnostics survive.                                                                  | Not all metadata is masked. [Raw event reads](../packages/observability/src/raw-events.ts) do not re-mask saved output or arguments.     |
-| Terminal                 | [Reply tests](../packages/core/src/command-run.test.ts) check masked script and expandable tool details in message data using a supplied mask.                                                                                                           | Not proof for live shell streams, ordinary messages or terminal scrollback.                                                              |
-| Dashboard                | [Context](../packages/app/src/dashboard/context.test.ts), [titles](../packages/app/src/dashboard/dashboard.test.ts) and [responses](../packages/app/src/dashboard/response.test.ts) check reader output.                                                 | History retains the source prompt. Session listings include workspace and session identifiers.                                           |
-| Restore                  | [Session tests](../packages/app/src/session/services.test.ts) check masked saved tool rounds and resumed evidence.                                                                                                                                       | Live context still contains the original result. This does not scrub chat history.                                                       |
-| Extension credentials    | [Private files](../packages/app/src/extensions/private/redactions.test.ts) and [stored keys](../packages/app/src/extensions/credentials.test.ts) exercise cold reads without loading an owner ([#714](https://github.com/svarness/svarness/issues/714)). | [Runtime registrations](../packages/app/src/extensions/registered/redactions.test.ts) expire with their owner.                           |
-| Agents                   | [Delegation tests](../extensions/agents/src/delegation.test.ts) check `/agent-tree` spawn call and task rows with a supplied session mask ([#821](https://github.com/svarness/svarness/issues/821)).                                                     | [Without a session](../extensions/agents/src/extension.ts) the fallback helper matches patterns only. No guarantee for other extensions. |
-| Exports and evals        | The sample omits free text. [Eval tests](../packages/eval/src/observed.test.ts) check a synthetic credential file ([#445](https://github.com/svarness/svarness/issues/445)).                                                                             | The [eval redactor](../packages/eval/src/observe.ts) reads model secrets; do not assume host extension coverage or share raw exports.    |
+| Surface                  | Synthetic evidence                                                                                                                                                                                                                                       | Limit                                                                                                                                      |
+| ------------------------ | -------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------ |
+| Tool output and failures | [Host](../packages/app/src/observe.test.ts), [storage](../packages/store/src/observability/index.test.ts) and the export test check arguments, output and errors; benign diagnostics survive.                                                            | Not all metadata is masked. [Raw event reads](../packages/store/src/observability/raw-events.ts) do not re-mask saved output or arguments. |
+| Terminal                 | [Reply tests](../packages/core/src/command-run.test.ts) check masked script and expandable tool details in message data using a supplied mask.                                                                                                           | Not proof for live shell streams, ordinary messages or terminal scrollback.                                                                |
+| Dashboard                | [Context](../packages/app/src/dashboard/context.test.ts), [titles](../packages/app/src/dashboard/dashboard.test.ts) and [responses](../packages/app/src/dashboard/response.test.ts) check reader output.                                                 | History retains the source prompt. Session listings include workspace and session identifiers.                                             |
+| Restore                  | [Session tests](../packages/app/src/session/services.test.ts) check masked saved tool rounds and resumed evidence.                                                                                                                                       | Live context still contains the original result. This does not scrub chat history.                                                         |
+| Extension credentials    | [Private files](../packages/app/src/extensions/private/redactions.test.ts) and [stored keys](../packages/app/src/extensions/credentials.test.ts) exercise cold reads without loading an owner ([#714](https://github.com/svarness/svarness/issues/714)). | [Runtime registrations](../packages/app/src/extensions/registered/redactions.test.ts) expire with their owner.                             |
+| Agents                   | [Delegation tests](../extensions/agents/src/delegation.test.ts) check `/agent-tree` spawn call and task rows with a supplied session mask ([#821](https://github.com/svarness/svarness/issues/821)).                                                     | [Without a session](../extensions/agents/src/extension.ts) the fallback helper matches patterns only. No guarantee for other extensions.   |
+| Exports and evals        | The sample omits free text. [Eval tests](../packages/eval/src/observed.test.ts) check a synthetic credential file ([#445](https://github.com/svarness/svarness/issues/445)).                                                                             | The [eval redactor](../packages/eval/src/observe.ts) reads model secrets; do not assume host extension coverage or share raw exports.      |
 
 Masking is not an outbound filter.
 [Tool hooks](../packages/model/src/tools/dispatch.ts) can see

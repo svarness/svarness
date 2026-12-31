@@ -119,7 +119,7 @@ before adding anything.
   sessions, not the environment override. See
   [startup](../apps/terminal/src/open-app.ts),
   [session selection](../packages/app/src/settings/session-model.svelte.ts)
-  and [settings storage](../packages/settings/src/index.ts).
+  and [settings storage](../packages/store/src/settings.ts).
 - `--approve` or `--no-approve` wins over the nearest saved folder or
   ancestor decision, then F2 Project trust. Only project extensions
   depend on that trust. Personal extensions and explicit `-e` files
@@ -158,7 +158,7 @@ pilot
    then `/extensions` for Off and zero loaded. Quit. Use the same
    profile: the
    [switch](../packages/app/src/settings/extension/settings.svelte.ts)
-   persists in its settings database.
+   persists in `settings.json`.
 
 ```bash
 test "$(cat one)" = direct-one
@@ -198,7 +198,8 @@ pilot -p USER_239
 clean npm uninstall --offline --ignore-scripts --no-audit --no-fund \
   --prefix "$d/tools" svarness
 test ! -e "$cli"
-test -f "$d/home/state/svarness/state.db"
+test -f "$d/home/state/svarness/history.db"
+test -f "$d/home/state/svarness/observability.db"
 cd /
 rm -r -- "$d"
 test ! -e "$d"

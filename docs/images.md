@@ -44,8 +44,8 @@ tools on each request:
 
 [Rewinding](../packages/app/src/composer/attachments.ts) restores
 images in order and names any that are missing.
-[Sessions](../packages/history/src/transcript.ts) keep images up to 1
-MiB. For larger ones, they keep the name, type and size and send
+[Sessions](../packages/store/src/history/transcript.ts) keep images up
+to 1 MiB. For larger ones, they keep the name, type and size and send
 `[image omitted: name]` on replay.
 
 ## Image previews

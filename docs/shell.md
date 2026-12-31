@@ -107,8 +107,8 @@ and do not trigger these hooks.
 - Ctrl+O toggles the running command or the newest output. The
   [terminal](../packages/ui/src/activity-row.svelte) shows the last
   Inline diff lines.
-  [Saved commands](../packages/history/src/transcript.ts) keep the
-  last 16,384 UTF-16 code units.
+  [Saved commands](../packages/store/src/history/transcript.ts) keep
+  the last 16,384 UTF-16 code units.
 - Output that is one source file is coloured by the file's language:
   `cat`, `head` or `tail` of one file (options `-n`, `-b`, `-s` for
   `cat`; a line count for `head` and `tail`) and `sed -n 'N,Mp' file`,
@@ -120,8 +120,6 @@ and do not trigger these hooks.
 - Other command output displays ANSI colours and styles, including
   colours set on earlier lines hidden by the fold
   (`packages/presentation/src/ansi-spans.ts`).
-- Telemetry (`command_runs`) keeps the command, status, exit code and
-  timing, never output.
 
 ## Environment
 

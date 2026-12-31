@@ -152,8 +152,8 @@ Use Ctrl+G to choose a draft action.
   Restore or swap it from Ctrl+G in the same conversation. A stash is
   in memory, including attachments and the recipient.
 - Save draft stores the text and caret in the local
-  [workspace library](../packages/history/src/draft-library.ts). Open
-  saved draft restores both. Select recipients again and reattach
+  [workspace library](../packages/store/src/history/draft-library.ts).
+  Open saved draft restores both. Select recipients again and reattach
   images.
 
 ### Edit pasted text or open an external editor

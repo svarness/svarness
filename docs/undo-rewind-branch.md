@@ -41,9 +41,10 @@ is skipped and reported, for example
 `Reverted 2 changes; 1 skipped: greet.ts changed since`. Undo and
 rewind wait for an idle session.
 
-[History](../packages/history/src/transcript.ts) saves both versions
-of an edited file for undo after a reload. Large edits increase
-session storage. [Retention](sessions.md) can remove older undo data.
+[History](../packages/store/src/history/transcript.ts) saves both
+versions of an edited file for undo after a reload. Large edits
+increase session storage. [Retention](sessions.md) can remove older
+undo data.
 
 The observability log records an undo, and each turn a rewind drops,
 as a `revert` event

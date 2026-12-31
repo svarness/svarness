@@ -41,11 +41,11 @@ counts completed scripts separately from their nested calls. A script
 can succeed even when a nested call fails. This doesn't show whether
 the script retried the call or the task succeeded.
 
-[Metrics](../packages/observability/src/queries.ts) cover only scripts
-with recorded measurements. A cancelled script without an end event
-can appear in session usage but not in the completed count. Queue and
-startup times are totals. Bytes measure tool results sent to the
-script and what the script returned, not billed tokens.
+[Metrics](../packages/store/src/observability/queries.ts) cover only
+scripts with recorded measurements. A cancelled script without an end
+event can appear in session usage but not in the completed count.
+Queue and startup times are totals. Bytes measure tool results sent to
+the script and what the script returned, not billed tokens.
 
 ### Live trace in the terminal
 
@@ -87,10 +87,10 @@ calls.
 
 ## What is recorded
 
-The [local log](../packages/observability/src/columns.ts) records
-model requests, timings, usage, errors and tool calls. Direct calls
-include arguments and output. A `codemode` script counts once; its
-nested calls show timing and outcomes separately.
+The [local log](../packages/store/src/observability/columns.ts)
+records model requests, timings, usage, errors and tool calls. Direct
+calls include arguments and output. A `codemode` script counts once;
+its nested calls show timing and outcomes separately.
 
 Request events exclude reply text and thinking. The dashboard can show
 replies from session history. Undo and rewind leave the original runs
@@ -116,17 +116,19 @@ The terminal [masks known secrets](../packages/app/src/observe.ts) and
 in tool arguments, output and errors. Private text can remain. Check
 what's visible before sharing a trace, screenshot or database.
 
-The [stored event payload](../packages/observability/src/payload.ts)
+The
+[stored event payload](../packages/store/src/observability/payload.ts)
 is limited to 32,000 characters. Long arguments and output can be
 truncated.
 
 ## Writes
 
 For missing events, resume updates with `p`, clear filters and check
-the date range. Run `/storage` to confirm the database path. Reports
-can lag behind live traces. A
-[failed write](../packages/observability/src/index.ts) loses that
-batch of events without stopping the reply.
+the date range. Run `/storage` to confirm the storage folder (events
+live in `observability.db`, separate from `history.db` and
+`settings.json`). Reports can lag behind live traces. A
+[failed write](../packages/store/src/observability/index.ts) loses
+that batch of events without stopping the reply.
 
 ## Retention
 
@@ -137,16 +139,16 @@ svarness deletes older events, then keeps only the newest up to the
 count limit. _No limit_ skips the age cutoff, not the count limit.
 
 Session history expires separately. The same
-[limits](../packages/observability/src/retention.ts) apply separately
-to message delivery metadata. Pruning that metadata doesn't delete
-team or room messages.
+[limits](../packages/store/src/observability/retention.ts) apply
+separately to message delivery metadata. Pruning that metadata doesn't
+delete team or room messages.
 
 ## Message delivery
 
-[Delivery records](../packages/observability/src/deliveries.ts) show
-whether a message was accepted (`queued`), read (`inbox`), consumed
-automatically (`steer`) or rejected (`failed`). `quiet` means no
-notification. `unconfirmed` means the outcome is unknown.
+[Delivery records](../packages/store/src/observability/deliveries.ts)
+show whether a message was accepted (`queued`), read (`inbox`),
+consumed automatically (`steer`) or rejected (`failed`). `quiet` means
+no notification. `unconfirmed` means the outcome is unknown.
 
 - For peers, match the message ID across the sender's receipt and the
   recipient's session. Acceptance doesn't mean an answer arrived.

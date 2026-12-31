@@ -6,9 +6,11 @@ import {
 	type ImageDisplaySettings,
 } from '@svarness/app/settings/image-fields';
 import type { Conversation } from '@svarness/core';
-import { set_directive_data, set_primitives } from '@svarness/ui';
 import { provide_image_host } from './primitives/image-host.ts';
-import { terminal_primitives } from './primitives/index.ts';
+import {
+	set_directive_data,
+	set_ui_preferences,
+} from './ui/context.ts';
 
 export function provide_ui_contexts(
 	app: () => {
@@ -20,12 +22,10 @@ export function provide_ui_contexts(
 		};
 	},
 ) {
-	set_primitives(
-		terminal_primitives(
-			() => app().settings.reduce_motion === 'on',
-			(area) => show_images(app().settings, area),
-		),
-	);
+	set_ui_preferences({
+		reduced_motion: () => app().settings.reduce_motion === 'on',
+		show_images: (area) => show_images(app().settings, area),
+	});
 
 	provide_image_host({
 		remote: () => remote_images(app().settings),

@@ -9,19 +9,15 @@
 		view_not_available_text,
 		type CodeColors,
 	} from '@svarness/presentation';
-	import {
-		get_primitives,
-		reply_parts,
-		set_block_theme,
-	} from '@svarness/ui';
-	import ViewRender from '@svarness/ui/view-render.svelte';
+	import { Box, Text } from '../../primitives/index.ts';
+	import { reply_parts, set_block_theme } from '../../ui/context.ts';
+	import ViewRender from '../../ui/view/render.svelte';
 
 	let props: { theme: CodeColors } & (
 		| { index: number }
 		| { record: ViewRecord }
 	) = $props();
 
-	const { Box, Text } = get_primitives();
 	const parts = reply_parts();
 	const theme = $derived(props.theme);
 

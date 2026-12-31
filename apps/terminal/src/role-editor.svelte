@@ -2,11 +2,11 @@
 	import { error_text } from '@svarness/core';
 	import { default_role, save_role } from '@svarness/model';
 	import { shortcuts, type Theme } from '@svarness/presentation';
-	import Hints from '@svarness/ui/key-hints.svelte';
 	import { onKeyPress } from 'opentui-svelte';
 	import type { TextareaRenderable } from 'opentui-svelte/core';
 	import Box from './primitives/box.svelte';
 	import Text from './primitives/text.svelte';
+	import Hints from './ui/key-hints.svelte';
 
 	let {
 		path,

@@ -11,10 +11,11 @@
 		type MentionTarget,
 		type Theme,
 	} from '@svarness/presentation';
-	import { get_primitives } from '@svarness/ui';
-	import MentionSummary from '@svarness/ui/mention-summary.svelte';
-	import QueueList from '@svarness/ui/queue-list.svelte';
 	import { use_dimensions } from '../dimensions.ts';
+	import { Box, Image, Text } from '../primitives/index.ts';
+	import { ui_preferences } from '../ui/context.ts';
+	import MentionSummary from '../ui/mentions/summary.svelte';
+	import QueueList from '../ui/queue-list.svelte';
 
 	let {
 		theme,
@@ -37,7 +38,7 @@
 	} = $props();
 
 	const dimensions = use_dimensions();
-	const { Box, Image, Text, show_images } = get_primitives();
+	const { show_images } = ui_preferences();
 	const room = $derived(dimensions.width - 4);
 
 	const layout = $derived.by(() => {

@@ -8,7 +8,7 @@ import {
 import { testRender } from 'opentui-svelte';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import PixelsHost from './test/pixels-host.svelte';
-import Splash from './test/splash-host.svelte';
+import Splash from './ui/splash.svelte';
 
 const theme = themes[0];
 

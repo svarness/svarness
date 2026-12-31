@@ -1,17 +1,17 @@
 <script lang="ts">
 	import { MarkdownDocument } from '@svarness/markdown';
 	import { shortcuts } from '@svarness/presentation';
-	import {
-		directive_data,
-		get_primitives,
-		set_directive_data,
-	} from '@svarness/ui';
-	import Markdown from '@svarness/ui/markdown.svelte';
 	import { onMount } from 'svelte';
 	import type { PanelProps } from '../extensions/extension.ts';
 	import Image from '../primitives/image.svelte';
+	import { Text } from '../primitives/index.ts';
 	import SidePanel from '../primitives/side-panel.svelte';
 	import SourceText from '../primitives/source-text.svelte';
+	import {
+		directive_data,
+		set_directive_data,
+	} from '../ui/context.ts';
+	import Markdown from '../ui/markdown.svelte';
 	import { DiffReview, type Preview } from './preview.svelte.ts';
 
 	let {
@@ -31,8 +31,6 @@
 		activate?: () => void;
 		active?: boolean;
 	} = $props();
-
-	const { Text } = get_primitives();
 
 	set_directive_data({ badge_style: directive_data().badge_style });
 

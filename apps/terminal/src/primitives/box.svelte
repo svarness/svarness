@@ -1,8 +1,8 @@
 <script lang="ts">
-	import type { BoxProps } from '@svarness/ui';
 	import { getRenderer } from 'opentui-svelte';
 	import { MouseButton } from 'opentui-svelte/core';
 	import { on_text_click } from './text-click.ts';
+	import type { BoxProps } from './types.ts';
 
 	let {
 		children,

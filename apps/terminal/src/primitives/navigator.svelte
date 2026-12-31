@@ -7,9 +7,9 @@
 		shortcuts,
 		type Theme,
 	} from '@svarness/presentation';
-	import { ticker } from '@svarness/ui';
 	import { MouseButton } from 'opentui-svelte/core';
 	import type { PromptNavigator } from '../transcript/navigator.svelte.ts';
+	import { ticker } from '../ui/ticker.ts';
 	import Box from './box.svelte';
 	import { vertical_tick } from './smooth-scroll.ts';
 	import Span from './span.svelte';

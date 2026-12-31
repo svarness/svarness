@@ -1,7 +1,7 @@
 <script lang="ts">
-	import type { TextProps } from '@svarness/ui';
 	import { MouseButton } from 'opentui-svelte/core';
 	import { pointer_target } from './text-click.ts';
+	import type { TextProps } from './types.ts';
 
 	let {
 		fg,

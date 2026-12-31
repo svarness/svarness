@@ -9,8 +9,8 @@
 		trace_unavailable_text,
 		type Theme,
 	} from '@svarness/presentation';
-	import { get_primitives } from '@svarness/ui';
 	import { use_dimensions } from '../dimensions.ts';
+	import { Box, Text } from '../primitives/index.ts';
 	import Waterfall from './waterfall.svelte';
 
 	let {
@@ -27,7 +27,6 @@
 		onclose: () => void;
 	} = $props();
 
-	const { Box, Text } = get_primitives();
 	const dimensions = use_dimensions();
 	const trace = $derived(current_trace(services));
 	const prompt = $derived(trace?.prompts.at(-1));

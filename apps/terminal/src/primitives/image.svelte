@@ -1,19 +1,21 @@
 <script lang="ts">
 	import { NativeImage } from '@opentui/core';
-	import { get_primitives, type ImageProps } from '@svarness/ui';
 	import { getRenderer } from 'opentui-svelte';
 	import { use_dimensions } from '../dimensions.ts';
+	import { ui_preferences } from '../ui/context.ts';
 	import {
 		has_image_host,
 		image_bytes,
 		image_host,
 		image_url,
 	} from './image-host.ts';
+	import Text from './text.svelte';
+	import type { ImageProps } from './types.ts';
 
 	let { source, alt, area, width, maxHeight, directory }: ImageProps =
 		$props();
 
-	const { Text, show_images } = get_primitives();
+	const { show_images } = ui_preferences();
 	const host = has_image_host() ? image_host() : undefined;
 	const renderer = getRenderer();
 	const terminal = use_dimensions();

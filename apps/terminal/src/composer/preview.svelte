@@ -2,9 +2,9 @@
 	import { clip_label } from '@svarness/app/status';
 	import { image_tokens, text_tokens } from '@svarness/model';
 	import { mention_parts, type Theme } from '@svarness/presentation';
-	import UserText from '@svarness/ui/user-text.svelte';
 	import Box from '../primitives/box.svelte';
 	import Text from '../primitives/text.svelte';
+	import UserText from '../ui/user-text.svelte';
 
 	let {
 		text,

@@ -1,8 +1,8 @@
 import type { AppServices } from '@svarness/app/services';
 import { link_href } from '@svarness/app/transcript/link-href';
-import type { ImageProps } from '@svarness/ui';
 import { fileURLToPath } from 'node:url';
 import { createContext } from 'svelte';
+import type { ImageProps } from './types.ts';
 
 type ImageHost = {
 	remote(): 'auto' | 'click' | 'off';

@@ -1,10 +1,10 @@
 <script lang="ts">
 	import type { ExtensionPrompt } from '@svarness/domain/harness-api';
 	import { shortcuts } from '@svarness/presentation';
-	import { get_primitives } from '@svarness/ui';
-	import PickerFrame from '@svarness/ui/picker-frame.svelte';
 	import { onKeyPress } from 'opentui-svelte';
 	import CommandPicker from '../composer/command-picker.svelte';
+	import { Box, Input, Text } from '../primitives/index.ts';
+	import PickerFrame from '../ui/picker-frame.svelte';
 	import type { PanelProps } from './extension.ts';
 
 	let {
@@ -15,8 +15,6 @@
 		spec: Exclude<ExtensionPrompt, { kind: 'feed' }>;
 		answer: (value?: string) => void;
 	} & PanelProps = $props();
-
-	const { Box, Text, Input } = get_primitives();
 
 	const footer = $derived(
 		shortcuts(spec.kind !== 'busy' && ['Enter', 'submit'], [

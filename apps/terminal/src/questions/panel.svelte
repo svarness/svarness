@@ -14,15 +14,21 @@
 		shortcuts,
 		step_picker,
 	} from '@svarness/presentation';
-	import { get_primitives } from '@svarness/ui';
-	import Hints from '@svarness/ui/key-hints.svelte';
-	import PickerFrame from '@svarness/ui/picker-frame.svelte';
 	import { onKeyPress } from 'opentui-svelte';
 	import { untrack } from 'svelte';
 	import { SvelteSet } from 'svelte/reactivity';
 	import CommandPicker from '../composer/command-picker.svelte';
 	import { use_dimensions } from '../dimensions.ts';
 	import type { PanelProps } from '../extensions/extension.ts';
+	import {
+		Box,
+		Input,
+		Scroll,
+		Text,
+		text_width,
+	} from '../primitives/index.ts';
+	import Hints from '../ui/key-hints.svelte';
+	import PickerFrame from '../ui/picker-frame.svelte';
 
 	let {
 		questions,
@@ -30,7 +36,6 @@
 		theme,
 	}: { questions: Questions; ask: Ask } & PanelProps = $props();
 
-	const { Box, Text, Input, Scroll, text_width } = get_primitives();
 	const dimensions = use_dimensions();
 	const width = $derived(Math.min(78, dimensions.width));
 

@@ -1,5 +1,5 @@
 <script lang="ts">
-	import type { SpanProps } from '@svarness/ui';
+	import type { SpanProps } from './types.ts';
 
 	let { fg, bg, bold, italic, strike, children }: SpanProps =
 		$props();

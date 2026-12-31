@@ -1,62 +1,61 @@
 import { string_width } from '@svarness/app/string-width';
-import { link_href } from '@svarness/app/transcript/link-href';
-import type { Primitives } from '@svarness/ui';
+import type { ThemeColors } from '@svarness/presentation';
 import { onKeyPress } from 'opentui-svelte';
 import { use_chat_width } from '../dimensions.ts';
-import View from '../directives/view/host.svelte';
-import Box from './box.svelte';
-import Image from './image.svelte';
-import Input from './input.svelte';
-import Link from './link.svelte';
-import Pixels from './pixels.svelte';
-import Scroll from './scroll.svelte';
-import Span from './span.svelte';
-import Text from './text.svelte';
+import type { BoxProps, KeyHandler } from './types.ts';
 
-export const terminal_primitives = (
-	reduced_motion = () => false,
-	show_images: Primitives['show_images'] = () => true,
-): Primitives => ({
-	Box,
-	Text,
-	Span,
-	Link,
-	View,
-	Image,
-	show_images,
-	Pixels,
-	Scroll,
-	Input,
-	reduced_motion,
-	text_width: (text) => string_width(text),
-	link_href,
-	text_room: () => {
-		const width = use_chat_width();
+export { link_href } from '@svarness/app/transcript/link-href';
+export { default as Box } from './box.svelte';
+export { default as Image } from './image.svelte';
+export { default as Input } from './input.svelte';
+export { default as Link } from './link.svelte';
+export { default as Pixels } from './pixels.svelte';
+export { default as Scroll } from './scroll.svelte';
+export { default as Span } from './span.svelte';
+export { default as Text } from './text.svelte';
+export type * from './types.ts';
 
-		return () => Math.max(10, width() - 5);
-	},
-	on_key: (handler) =>
-		onKeyPress((key) => {
-			if (key.defaultPrevented) return;
+export const text_width = (text: string) => string_width(text);
 
-			const typed =
-				!key.ctrl && !key.meta && key.sequence.length === 1
-					? key.sequence
-					: undefined;
+export const text_room = () => {
+	const width = use_chat_width();
 
-			const used = handler({
-				name: key.name === 'kpenter' ? 'return' : key.name,
-				ctrl: key.ctrl,
-				shift: key.shift,
-				alt: key.meta || key.option,
-				...(typed !== undefined && typed >= ' ' && { text: typed }),
-			});
+	return () => Math.max(10, width() - 5);
+};
 
-			if (used) key.preventDefault();
-		}),
-	block_room: () => {
-		const width = use_chat_width();
+export const block_room = () => {
+	const width = use_chat_width();
 
-		return () => Math.max(10, width() - 1);
-	},
+	return () => Math.max(10, width() - 1);
+};
+
+export const on_key = (handler: KeyHandler) =>
+	onKeyPress((key) => {
+		if (key.defaultPrevented) return;
+
+		const typed =
+			!key.ctrl && !key.meta && key.sequence.length === 1
+				? key.sequence
+				: undefined;
+
+		const used = handler({
+			name: key.name === 'kpenter' ? 'return' : key.name,
+			ctrl: key.ctrl,
+			shift: key.shift,
+			alt: key.meta || key.option,
+			...(typed !== undefined && typed >= ' ' && { text: typed }),
+		});
+
+		if (used) key.preventDefault();
+	});
+
+export const bordered_frame = (
+	color: string,
+	theme?: ThemeColors,
+): BoxProps => ({
+	border: ['left'],
+	borderColor: color,
+	backgroundColor: theme?.surface,
+	paddingX: 1,
+	flexShrink: 0,
 });

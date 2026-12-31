@@ -11,11 +11,11 @@
 	} from '@svarness/model';
 	import { redact } from '@svarness/model/secrets';
 	import { shortcuts, type Theme } from '@svarness/presentation';
-	import { get_primitives } from '@svarness/ui';
-	import PickerFrame from '@svarness/ui/picker-frame.svelte';
 	import { onKeyPress } from 'opentui-svelte';
 	import { onMount } from 'svelte';
 	import CommandPicker from './composer/command-picker.svelte';
+	import { Box, Input, Text } from './primitives/index.ts';
+	import PickerFrame from './ui/picker-frame.svelte';
 
 	let {
 		models,
@@ -43,7 +43,6 @@
 	let pending = $state.raw<Pending>();
 	let lines = $state.raw<string[]>([]);
 	let entry = $state('');
-	const { Input, Text, Box } = get_primitives();
 
 	const secrets = new Set<string>();
 	const controller = new AbortController();

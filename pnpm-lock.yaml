@@ -564,6 +564,9 @@ importers:
       '@svarness/core':
         specifier: workspace:*
         version: link:../../packages/core
+      '@svarness/directives':
+        specifier: workspace:*
+        version: link:../../packages/directives
       '@svarness/domain':
         specifier: workspace:*
         version: link:../../packages/domain
@@ -585,9 +588,6 @@ importers:
       '@svarness/store':
         specifier: workspace:*
         version: link:../../packages/store
-      '@svarness/ui':
-        specifier: workspace:*
-        version: link:../../packages/ui
       '@svarness/web':
         specifier: workspace:*
         version: link:../web
@@ -1145,37 +1145,6 @@ importers:
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.1.2)
-
-  packages/ui:
-    dependencies:
-      '@svarness/core':
-        specifier: workspace:*
-        version: link:../core
-      '@svarness/directives':
-        specifier: workspace:*
-        version: link:../directives
-      '@svarness/domain':
-        specifier: workspace:*
-        version: link:../domain
-      '@svarness/markdown':
-        specifier: workspace:*
-        version: link:../markdown
-      '@svarness/presentation':
-        specifier: workspace:*
-        version: link:../presentation
-      svelte:
-        specifier: 'catalog:'
-        version: 5.63.0
-    devDependencies:
-      opentui-svelte:
-        specifier: 'catalog:'
-        version: 0.0.3(svelte@5.63.0)(typescript@7.1.2)(web-tree-sitter@0.25.10)
-      svelte-check:
-        specifier: 'catalog:'
-        version: 4.8.2(picomatch@4.0.7)(svelte@5.63.0)(typescript@7.1.2)
-      typescript:
-        specifier: 'catalog:'
-        version: 7.1.2
 
 packages:
 

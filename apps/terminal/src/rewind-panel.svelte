@@ -5,10 +5,8 @@
 		type RewindChoice,
 		type Theme,
 	} from '@svarness/presentation';
-	import { set_primitives } from '@svarness/ui';
-	import RewindPanel from '@svarness/ui/rewind-panel.svelte';
 	import { use_dimensions } from './dimensions.ts';
-	import { terminal_primitives } from './primitives/index.ts';
+	import RewindPanel from './ui/rewind-panel.svelte';
 
 	let {
 		turns,
@@ -21,8 +19,6 @@
 		onchoose: (turn_index: number, action: RewindChoice) => void;
 		onclose: () => void;
 	} = $props();
-
-	set_primitives(terminal_primitives());
 
 	const dimensions = use_dimensions();
 

@@ -1,10 +1,10 @@
 import { Conversation } from '@svarness/core';
 import { MarkdownDocument } from '@svarness/markdown';
 import { themes } from '@svarness/presentation';
-import type { DirectiveData } from '@svarness/ui';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import { expect, onTestFinished, test } from 'vite-plus/test';
+import type { DirectiveData } from '../ui/context.ts';
 import TestHost from './test-host.svelte';
 
 const theme = themes[0];
@@ -454,7 +454,7 @@ test('a command shows its status, command and the end of its output; one saved w
 	).toContain('Awaiting review $ pnpm test');
 });
 
-test('callout and chart from @svarness/ui render in the transcript', async () => {
+test('callout and chart directives render in the transcript', async () => {
 	expect(
 		await frame_of(
 			[
@@ -493,7 +493,7 @@ test('callout and chart from @svarness/ui render in the transcript', async () =>
 	);
 });
 
-test('tree, progress, usage and details from @svarness/ui draw the same frames as before they were shared', async () => {
+test('tree, progress, usage and details directives render expected frames', async () => {
 	const source = [
 		':::tree(title=src)',
 		'- lib/',

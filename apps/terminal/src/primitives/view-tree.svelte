@@ -6,10 +6,6 @@
 		disclosure_marker,
 		type Theme,
 	} from '@svarness/presentation';
-	import { get_primitives } from '@svarness/ui';
-	import ActivityRow from '@svarness/ui/activity-row.svelte';
-	import Markdown from '@svarness/ui/markdown.svelte';
-	import StyledText from '@svarness/ui/styled-text.svelte';
 	import {
 		MouseButton,
 		ScrollBoxRenderable,
@@ -19,7 +15,11 @@
 	import { flushSync } from 'svelte';
 	import RenderedView from '../directives/view/host.svelte';
 	import type { ViewItem } from '../extensions/view/frame.ts';
+	import ActivityRow from '../ui/activity-row.svelte';
+	import Markdown from '../ui/markdown.svelte';
+	import StyledText from '../ui/styled-text.svelte';
 	import ComposerField from './composer-field.svelte';
+	import { block_room, Box, Image, Input, Text } from './index.ts';
 	import ViewComposer from './view-composer.svelte';
 	import ViewTree from './view-tree.svelte';
 
@@ -37,7 +37,6 @@
 		interact: (action: ViewAction) => Promise<void>;
 	} = $props();
 
-	const { Text, Box, Input, Image, block_room } = get_primitives();
 	const room = block_room();
 	const node = $derived(item.node);
 	const active = $derived(item.id === focused);

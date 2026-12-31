@@ -5,13 +5,13 @@
 		step_picker,
 		type Theme,
 	} from '@svarness/presentation';
-	import Hints from '@svarness/ui/key-hints.svelte';
-	import ListRow from '@svarness/ui/list-row.svelte';
-	import PickerFrame from '@svarness/ui/picker-frame.svelte';
 	import { onKeyPress } from 'opentui-svelte';
 	import { onDestroy } from 'svelte';
 	import { use_dimensions } from './dimensions.ts';
 	import Text from './primitives/text.svelte';
+	import Hints from './ui/key-hints.svelte';
+	import ListRow from './ui/list-row.svelte';
+	import PickerFrame from './ui/picker-frame.svelte';
 
 	let {
 		theme,

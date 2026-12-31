@@ -28,7 +28,6 @@
 		panel_theme,
 		shortcuts,
 	} from '@svarness/presentation';
-	import MentionPicker from '@svarness/ui/mention-picker.svelte';
 	import { getRenderer, onKeyPress, onPaste } from 'opentui-svelte';
 	import {
 		ScrollBoxRenderable,
@@ -79,6 +78,7 @@
 		type Preview,
 	} from './transcript/preview.svelte.ts';
 	import Transcript from './transcript/transcript.svelte';
+	import MentionPicker from './ui/mentions/picker.svelte';
 	import Pins from './widgets/pins.svelte';
 
 	let {

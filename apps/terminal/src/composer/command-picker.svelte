@@ -8,13 +8,12 @@
 		step_picker,
 		type Theme,
 	} from '@svarness/presentation';
-	import { get_primitives } from '@svarness/ui';
-	import SharedPicker from '@svarness/ui/command-picker.svelte';
-	import PickerFrame from '@svarness/ui/picker-frame.svelte';
 	import { onKeyPress } from 'opentui-svelte';
 	import { untrack } from 'svelte';
 	import { use_dimensions } from '../dimensions.ts';
-	import { terminal_primitives } from '../primitives/index.ts';
+	import { Input } from '../primitives/index.ts';
+	import SharedPicker from '../ui/commands/picker.svelte';
+	import PickerFrame from '../ui/picker-frame.svelte';
 
 	let {
 		title,
@@ -47,8 +46,6 @@
 		placeholder?: string;
 		empty?: string;
 	} = $props();
-
-	const { Input } = get_primitives(terminal_primitives);
 
 	const dimensions = use_dimensions();
 	let filter = $state(untrack(() => initial_filter));

@@ -1,9 +1,8 @@
 <script lang="ts">
 	import { prepare_view, type JsonValue } from '@svarness/domain';
 	import type { Theme } from '@svarness/presentation';
-	import { set_block_theme, set_primitives } from '@svarness/ui';
-	import ViewRender from '@svarness/ui/view-render.svelte';
-	import { terminal_primitives } from '../../primitives/index.ts';
+	import { set_block_theme } from '../../ui/context.ts';
+	import ViewRender from '../../ui/view/render.svelte';
 
 	let {
 		shown,
@@ -13,7 +12,6 @@
 		theme: Theme;
 	} = $props();
 
-	set_primitives(terminal_primitives());
 	set_block_theme(() => theme);
 
 	const prepared = $derived(prepare_view(shown.data));

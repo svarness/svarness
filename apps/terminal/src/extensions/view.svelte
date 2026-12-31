@@ -5,12 +5,12 @@
 		ViewAction,
 		ViewContext,
 	} from '@svarness/domain/harness-api';
-	import { get_primitives } from '@svarness/ui';
 	import { onKeyPress, onKeyRelease, onResize } from 'opentui-svelte';
 	import { flushSync, onMount, untrack } from 'svelte';
 	import * as v from 'valibot';
 	import { use_dimensions } from '../dimensions.ts';
 	import { extension_key } from '../primitives/extension-key.ts';
+	import { Box, Text } from '../primitives/index.ts';
 	import PanelLayer from '../primitives/panel-layer.svelte';
 	import ViewTree from '../primitives/view-tree.svelte';
 	import type { ViewTab } from '../tab-title.svelte.ts';
@@ -49,7 +49,6 @@
 		answer: () => void;
 	} = $props();
 
-	const { Box, Text } = get_primitives();
 	const terminal = use_dimensions();
 	const size = $derived(side?.area ?? terminal);
 	const active = $derived(!side || side.active);

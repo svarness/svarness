@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { scroll_options } from '@svarness/app/scroll-bar';
-	import type { ScrollProps } from '@svarness/ui';
+	import type { ScrollProps } from './types.ts';
 
 	let { children, scrollbar, ...rest }: ScrollProps = $props();
 

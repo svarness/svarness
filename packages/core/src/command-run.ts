@@ -182,16 +182,3 @@ export async function run_command(
 		run.ended_at = Date.now();
 	}
 }
-
-export function record_command(reply: ChatMessage, run: CommandRun) {
-	if (run.bang || run.ended_at === undefined) return;
-	reply.telemetry ??= { requests: [], tools: [] };
-	reply.telemetry.commands ??= [];
-	reply.telemetry.commands.push({
-		command: run.command,
-		status: run.status,
-		exit_code: run.exit_code ?? null,
-		started_at: run.started_at ?? run.ended_at,
-		ended_at: run.ended_at,
-	});
-}

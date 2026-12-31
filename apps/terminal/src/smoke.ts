@@ -1,11 +1,13 @@
 import { create_demo } from '@svarness/app/demo';
 import { Settings } from '@svarness/app/settings/settings.svelte';
-import { open_context } from '@svarness/context';
 import { Conversation } from '@svarness/core';
 import { create_local_sources } from '@svarness/local';
 import { pinned_widgets_text } from '@svarness/presentation';
-import { open_settings } from '@svarness/settings';
-import { open_database } from '@svarness/sqlite';
+import {
+	open_context,
+	open_observability_database,
+	open_settings,
+} from '@svarness/store';
 import { until } from '@svarness/test-support';
 import { build_dashboard } from '@svarness/web/build';
 import { readFile } from 'node:fs/promises';
@@ -43,7 +45,7 @@ async function pins_and_thinking(
 
 export async function smoke() {
 	const demo = await create_demo();
-	const db = open_database();
+	const db = open_observability_database();
 
 	try {
 		const context = open_context(db).store('offline-demo', 'smoke');
@@ -64,7 +66,7 @@ export async function smoke() {
 			height: 80,
 			props: {
 				conversation: chat,
-				settings: new Settings(open_settings(db), 'offline-demo'),
+				settings: new Settings(open_settings(), 'offline-demo'),
 				mode: 'Offline demo',
 				welcome: demo.welcome,
 			},

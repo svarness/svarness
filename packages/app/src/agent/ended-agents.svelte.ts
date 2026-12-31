@@ -1,6 +1,6 @@
 import type { AgentStatus } from '@svarness/domain';
 import type { SavedConversation } from '@svarness/domain/harness-api';
-import type { AgentSummary, History } from '@svarness/history';
+import type { AgentSummary, History } from '@svarness/store';
 import type { AppServices } from '../services.ts';
 
 type LiveStatus = (

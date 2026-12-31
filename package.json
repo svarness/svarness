@@ -25,7 +25,7 @@
 		"test:mutation": "pnpm --package=@stryker-mutator/core@10.1.1 --package=@stryker-mutator/vitest-runner@10.1.1 --package=typescript@7.1.2 --package=vitest@5.1.2 --package=svelte@5.62.0 --package=estree-walker@3.0.3 dlx stryker run",
 		"test:perf": "pnpm --filter svarness run test:perf",
 		"test:boundaries": "vp test run --project tools/checks",
-		"test:tool-parity": "vp test run packages/local/src/workspace/tools.test.ts packages/local/src/shell.test.ts packages/local/src/codemode.test.ts packages/model/src/access/access.test.ts packages/model/src/protocol.test.ts packages/model/src/tools/command.test.ts packages/model/src/tools/workspace.test.ts packages/model/src/tools/hooks.test.ts packages/model/src/tools/docs.test.ts packages/app/src/codemode-trace.test.ts packages/app/src/transcript/link-href.test.ts packages/history/src/store.test.ts packages/core/src/change/run.test.ts packages/core/src/command-run.test.ts packages/rules/src/file-edits.test.ts apps/terminal/src/extensions/user/user.test.ts",
+		"test:tool-parity": "vp test run packages/local/src/workspace/tools.test.ts packages/local/src/shell.test.ts packages/local/src/codemode.test.ts packages/model/src/access/access.test.ts packages/model/src/protocol.test.ts packages/model/src/tools/command.test.ts packages/model/src/tools/workspace.test.ts packages/model/src/tools/hooks.test.ts packages/model/src/tools/docs.test.ts packages/app/src/codemode-trace.test.ts packages/app/src/transcript/link-href.test.ts packages/store/src/history/store.test.ts packages/core/src/change/run.test.ts packages/core/src/command-run.test.ts packages/rules/src/file-edits.test.ts apps/terminal/src/extensions/user/user.test.ts",
 		"changeset": "changeset",
 		"version": "changeset version && pnpm install && pnpm run format",
 		"release": "git diff --quiet && git diff --cached --quiet && pnpm run build && changeset publish"
@@ -37,8 +37,7 @@
 		"@svarness/eval": "workspace:*",
 		"@svarness/eval-case": "workspace:*",
 		"@svarness/local": "workspace:*",
-		"@svarness/observability": "workspace:*",
-		"@svarness/sqlite": "workspace:*",
+		"@svarness/store": "workspace:*",
 		"@sveltejs/ts-content-mapper": "catalog:",
 		"@types/node": "catalog:",
 		"@types/opentype.js": "catalog:",

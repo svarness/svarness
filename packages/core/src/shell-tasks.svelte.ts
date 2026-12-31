@@ -12,7 +12,6 @@ import { command_text } from '@svarness/rules';
 import {
 	append_command,
 	output_note,
-	record_command,
 	run_command,
 } from './command-run.ts';
 import { error_text, failed_tool } from './tool-failure.ts';
@@ -99,7 +98,6 @@ class Execution {
 
 		if (!this.reply || !this.card) return;
 		Object.assign(this.card, run);
-		record_command(this.reply, this.card);
 	}
 }
 

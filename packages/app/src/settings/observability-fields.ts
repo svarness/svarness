@@ -1,7 +1,4 @@
-import {
-	retention_days,
-	retention_events,
-} from '@svarness/observability';
+import { retention_days, retention_events } from '@svarness/store';
 
 export const default_retention_days = String(retention_days);
 

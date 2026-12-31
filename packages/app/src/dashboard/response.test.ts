@@ -1,12 +1,9 @@
 import { Conversation } from '@svarness/core';
 import { request_record } from '@svarness/domain/testing';
-import {
-	max_payload_chars,
-	observe_model,
-} from '@svarness/observability';
+import { max_payload_chars, observe_model } from '@svarness/store';
 import { expect, onTestFinished, test } from 'vite-plus/test';
-import { dashboard_response, dashboard_trace } from './response.ts';
 import { test_stores } from '../test/stores.ts';
+import { dashboard_response, dashboard_trace } from './response.ts';
 
 const where = { workspace: '/w', session_id: 's' };
 
@@ -26,7 +23,9 @@ function fixture(requests = [request]) {
 	});
 
 	const log = stores.observability;
-	log.record(where, 0, { type: 'request', ...request });
+
+	for (const r of requests)
+		log.record(where, 0, { type: 'request', ...r });
 	log.end_turn();
 	stores.history.save('/w', 's', [
 		{ role: 'user', text: 'private prompt' },
@@ -36,7 +35,6 @@ function fixture(requests = [request]) {
 			thinking: { text: 'private thinking', started_at: 5 },
 		},
 	]);
-	stores.telemetry.record('/w', 's', 0, { requests, tools: [] });
 
 	return {
 		stores,
@@ -80,13 +78,10 @@ test('a rewind never substitutes the next saved reply, even with the same timest
 	expect(read()?.assistant_response).toBeUndefined();
 });
 
-test('missing, mismatched and multi-request telemetry cannot identify a response', () => {
-	for (const rows of [
-		[],
-		[{ ...request, started_at: 4 }],
-		[request, request],
-	])
-		expect(fixture(rows).read()?.assistant_response).toBeUndefined();
+test('multi-request turns without a response hash cannot identify a response', () => {
+	expect(
+		fixture([request, request]).read()?.assistant_response,
+	).toBeUndefined();
 });
 
 test('a multi-hop turn shows only the visible text from the selected request, live and after save', async () => {

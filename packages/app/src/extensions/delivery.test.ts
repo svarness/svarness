@@ -9,7 +9,6 @@ function setup() {
 	const {
 		chat,
 		session: { services },
-		stores,
 		close,
 	} = open_test_session();
 
@@ -20,7 +19,6 @@ function setup() {
 		{
 			chat,
 			services: { ...services, record_delivery },
-			legacy: stores.legacy,
 			session: () => services.current_session(),
 			settings: new Settings(),
 			access: {
@@ -60,14 +58,11 @@ test('delivery follows queue consumption and records the original session', asyn
 	);
 });
 
-test('switching ends access to the old title, queue and legacy data', () => {
+test('switching ends access to the old title and queue', () => {
 	const { chat, services, client } = setup();
 	const receipt = vi.fn();
 	client.rename('project');
 	expect(client.title()).toBe('project');
-	expect(() => client.legacy('unknown', 'id')).toThrow(
-		/Unknown legacy/,
-	);
 	client.enqueue('pending instructions', receipt, {
 		sender: 'Build',
 		body: 'Ready',
@@ -77,6 +72,5 @@ test('switching ends access to the old title, queue and legacy data', () => {
 	expect(chat.queue.items).toHaveLength(0);
 	expect(() => client.rename('old')).toThrow();
 	expect(() => client.enqueue('old')).toThrow();
-	expect(() => client.legacy('unknown', 'id')).toThrow(/abort/i);
 	expect(services.session_title()).toBeUndefined();
 });

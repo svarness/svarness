@@ -1,5 +1,4 @@
-import { open_history } from '@svarness/history';
-import { open_database } from '@svarness/sqlite';
+import { open_history, open_history_database } from '@svarness/store';
 import { expect, test } from 'vite-plus/test';
 import {
 	load_ended_agents,
@@ -7,7 +6,7 @@ import {
 } from './ended-agents.svelte.ts';
 
 function saved_session() {
-	const history = open_history(open_database(':memory:'));
+	const history = open_history(open_history_database(':memory:'));
 
 	history.save('w', 'c', [
 		{ role: 'user', text: 'plan' },

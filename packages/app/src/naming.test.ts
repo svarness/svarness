@@ -1,5 +1,5 @@
 import type { ChatMessage } from '@svarness/domain';
-import type { TitleSource } from '@svarness/history';
+import type { TitleSource } from '@svarness/store';
 import { setImmediate } from 'node:timers/promises';
 import { expect, test } from 'vite-plus/test';
 import { create_namer } from './naming.ts';

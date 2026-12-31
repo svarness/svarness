@@ -1,4 +1,4 @@
-import type { SettingsStore } from '@svarness/settings';
+import type { SettingsStore } from '@svarness/store';
 import { SvelteMap } from 'svelte/reactivity';
 import type { ModelCatalog } from '../models/catalog.ts';
 

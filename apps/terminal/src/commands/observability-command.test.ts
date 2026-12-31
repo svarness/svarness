@@ -11,14 +11,16 @@ import { run_command } from '@svarness/app/commands/run';
 import { Settings } from '@svarness/app/settings/settings.svelte';
 import { string_width } from '@svarness/app/string-width';
 import { open_test_session } from '@svarness/app/test/session';
-import { open_observability } from '@svarness/observability';
-import { request_event, tool } from '@svarness/observability/testing';
 import {
 	notice_parts,
 	notice_text,
 	themes,
 } from '@svarness/presentation';
-import { open_database } from '@svarness/sqlite';
+import {
+	open_observability,
+	open_observability_database,
+} from '@svarness/store';
+import { request_event, tool } from '@svarness/store/testing';
 import { testRender } from 'opentui-svelte';
 import { RGBA } from 'opentui-svelte/core';
 import { expect, onTestFinished, test } from 'vite-plus/test';
@@ -29,7 +31,7 @@ import NoticeBox from '../transcript/notice-box.svelte';
 const now = Date.UTC(2026, 0, 10, 12);
 
 function store() {
-	const db = open_database(':memory:');
+	const db = open_observability_database(':memory:');
 	onTestFinished(() => db.close());
 
 	return open_observability(db, { redact: (text) => text });
@@ -127,7 +129,7 @@ test('a caught nested failure is listed separately from the direct call rate', (
 });
 
 test('reports retain masked labels without merging or relabelling distinct tools', () => {
-	using db = open_database(':memory:');
+	using db = open_observability_database(':memory:');
 
 	const redact = (text: string) =>
 		text.replaceAll('secret', 'masked');

@@ -1,7 +1,10 @@
 import type { Conversation, SideRequests } from '@svarness/core';
 import type { ChatMessage } from '@svarness/domain';
-import type { open_history, TitleSource } from '@svarness/history';
-import type { open_telemetry } from '@svarness/telemetry';
+import type {
+	ObservabilityStore,
+	open_history,
+	TitleSource,
+} from '@svarness/store';
 
 type Deps = {
 	side: Pick<SideRequests, 'name' | 'can_name'>;
@@ -73,7 +76,7 @@ export function create_namer({
 
 export function bind_side_requests({
 	chat,
-	telemetry,
+	observability,
 	history,
 	workspace,
 	current,
@@ -81,7 +84,7 @@ export function bind_side_requests({
 	on_named,
 }: {
 	chat: Pick<Conversation, 'side'>;
-	telemetry: ReturnType<typeof open_telemetry>;
+	observability: Pick<ObservabilityStore, 'record_side'>;
 	history: ReturnType<typeof open_history>;
 	workspace: string;
 	current: () => string;
@@ -101,7 +104,12 @@ export function bind_side_requests({
 
 	const stop_recording = chat.side.on_request((request, session) => {
 		try {
-			telemetry.record_side(workspace, session ?? current(), request);
+			observability.record_side(
+				workspace,
+				session ?? current(),
+				request.kind,
+				request,
+			);
 		} catch {}
 	});
 

@@ -1,11 +1,7 @@
 import { ExtensionSettings } from '@svarness/app/settings/extension/settings.svelte';
 import { open_test_session } from '@svarness/app/test/session';
 import type { HarnessApi } from '@svarness/domain/harness-api';
-import {
-	open_settings,
-	type SettingsStore,
-} from '@svarness/settings';
-import { open_database } from '@svarness/sqlite';
+import { open_settings, type SettingsStore } from '@svarness/store';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { extension_workspace } from '../../test/extensions.ts';
@@ -49,12 +45,11 @@ test('without a database handlers share detached JSON only within their entry an
 });
 
 test('reopening follows the installed entry identity without touching core settings', () => {
-	const file = join(extension_workspace().cwd, 'settings.db');
+	const file = join(extension_workspace().cwd, 'settings.json');
 	const id = '/npm-example/dist/index.js';
 
 	{
-		using db = open_database(file);
-		const store = open_settings(db);
+		const store = open_settings(file);
 		store.setSetting('theme', 'dark');
 		const first = open(store);
 		first.found.package_ids.set('/v1/index.js', id);
@@ -65,8 +60,7 @@ test('reopening follows the installed entry identity without touching core setti
 		first.found.dispose();
 	}
 
-	using db = open_database(file);
-	const store = open_settings(db);
+	const store = open_settings(file);
 	const next = open(store);
 	next.found.package_ids.set('/v2/index.js', id);
 	next.found.package_ids.set(
@@ -86,9 +80,9 @@ test('reopening follows the installed entry identity without touching core setti
 });
 
 test('cancelled turns, switched sessions and disposed extensions cannot change saved state', () => {
-	const { db, session, close } = open_test_session();
+	const { session, close } = open_test_session();
 	onTestFinished(close);
-	const store = open_settings(db);
+	const store = open_settings(':memory:');
 	const file = '/example.ts';
 	const slot = open(store);
 	slot.session_signal = () => session.services.session_signal!();

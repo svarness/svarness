@@ -1,9 +1,12 @@
 import type { SavedConversation } from '@svarness/domain/harness-api';
-import type { SessionSummary, TitleSource } from '@svarness/history';
 import type { CodemodeMeasures } from '@svarness/local';
 import type { ModelAccess } from '@svarness/model';
-import type { ObservabilityStore } from '@svarness/observability';
-import type { UsageReport } from '@svarness/telemetry';
+import type {
+	ObservabilityStore,
+	SessionSummary,
+	TitleSource,
+	UsageReport,
+} from '@svarness/store';
 import type { composer_library } from './composer/library.ts';
 import type { StorageServices } from './storage.ts';
 import type { ProjectTrust } from './trust.ts';

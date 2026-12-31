@@ -17,12 +17,14 @@ import {
 	run_call,
 	tool_result_text,
 } from '../../packages/model/src/tools/dispatch.ts';
-import { open_observability } from '../../packages/observability/src/index.ts';
+import {
+	open_observability,
+	open_observability_database,
+} from '../../packages/store/src/observability/index.ts';
 import {
 	request_event,
 	tool_start,
-} from '../../packages/observability/src/test/tool.ts';
-import { open_database } from '../../packages/sqlite/src/index.ts';
+} from '../../packages/store/src/observability/test/tool.ts';
 
 const script = fileURLToPath(
 	new URL('activity-export.ts', import.meta.url),
@@ -34,7 +36,7 @@ await test('export completions, then repeat after pruning the fixture', async (t
 	const dir = mkdtempSync(join(tmpdir(), 'activity-'));
 	t.after(() => rmSync(dir, { recursive: true, force: true }));
 	const path = join(dir, 'fixture.db');
-	using db = open_database(path);
+	using db = open_observability_database(path);
 	let now = 1000;
 
 	const store = open_observability(db, {

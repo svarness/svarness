@@ -1,16 +1,14 @@
 import { day_ms } from '@svarness/domain';
 import {
+	compact_database,
+	database_bytes,
 	expired_sessions,
 	history_counts,
 	trim_undo_data,
-	type SessionRef,
-} from '@svarness/history';
-import {
-	compact_database,
-	database_bytes,
-	type Database,
 	type DatabaseLocation,
-} from '@svarness/sqlite';
+	type SessionRef,
+} from '@svarness/store';
+import type { StoreDatabases } from './open-stores.ts';
 import type { SessionStores } from './session/services.svelte.ts';
 
 export type StorageReport = {
@@ -26,18 +24,20 @@ export type StorageServices = {
 };
 
 export function storage_services(
-	db: Database,
+	dbs: StoreDatabases,
 	location: DatabaseLocation,
 	stores: SessionStores,
 ): StorageServices {
 	return {
 		report() {
-			const history = history_counts(db);
-			const telemetry = stores.telemetry.counts();
+			const history = history_counts(dbs.history);
+			const activity = stores.observability.counts();
 
 			return {
 				location,
-				bytes: database_bytes(db),
+				bytes:
+					database_bytes(dbs.history) +
+					database_bytes(dbs.observability),
 				history: [
 					{ label: 'Sessions', value: history.sessions },
 					{ label: 'Turns', value: history.turns },
@@ -46,19 +46,26 @@ export function storage_services(
 				activity: [
 					{
 						label: 'Observability events',
-						value: stores.observability?.event_total() ?? 0,
+						value: activity.events,
 					},
-					{ label: 'Model requests', value: telemetry.requests },
-					{ label: 'Tool calls', value: telemetry.tools },
-					{ label: 'Commands run', value: telemetry.commands },
+					{ label: 'Model requests', value: activity.requests },
+					{ label: 'Tool calls', value: activity.tools },
 					{
 						label: 'Side requests',
-						value: telemetry.side_requests,
+						value: activity.side_requests,
 					},
 				],
 			};
 		},
-		compact: () => compact_database(db),
+		compact() {
+			const history = compact_database(dbs.history);
+			const observability = compact_database(dbs.observability);
+
+			return {
+				before: history.before + observability.before,
+				after: history.after + observability.after,
+			};
+		},
 	};
 }
 
@@ -70,42 +77,54 @@ export type SessionRetention = {
 export type Spared = readonly SessionRef[];
 
 export function prune_sessions(
-	db: Database,
+	dbs: StoreDatabases,
 	stores: SessionStores,
 	retention: SessionRetention,
 	keep: Spared,
 	now = Date.now(),
 ) {
-	return db.transaction(() => {
-		const doomed = expired_sessions(
-			db,
+	const { doomed, undo } = dbs.history.transaction(() => {
+		const expired = expired_sessions(
+			dbs.history,
 			retention.session_days,
 			now,
 			keep,
 		);
 
-		for (const { workspace, id } of doomed) {
-			stores.context.remove_session(workspace, id);
-			stores.telemetry.remove_session(workspace, id);
+		for (const { workspace, id } of expired)
 			stores.history.remove(workspace, id);
-		}
 
 		return {
-			sessions: doomed.length,
-			undo: trim_undo_data(db, retention.undo_days, now, keep),
+			doomed: expired,
+			undo: trim_undo_data(
+				dbs.history,
+				retention.undo_days,
+				now,
+				keep,
+			),
 		};
 	})();
+
+	for (const { workspace, id } of doomed) {
+		stores.context.remove_session(workspace, id);
+		stores.observability.remove_session(workspace, id);
+	}
+
+	return {
+		sessions: doomed.length,
+		undo,
+	};
 }
 
 export function prune_at_startup(
-	db: Database,
+	dbs: StoreDatabases,
 	workspace: string,
 	stores: SessionStores,
 	retention: SessionRetention,
 	keep: Spared,
 ) {
 	try {
-		stores.observability?.prune();
+		stores.observability.prune();
 	} catch {}
 
 	try {
@@ -113,6 +132,6 @@ export function prune_at_startup(
 	} catch {}
 
 	try {
-		prune_sessions(db, stores, retention, keep);
+		prune_sessions(dbs, stores, retention, keep);
 	} catch {}
 }

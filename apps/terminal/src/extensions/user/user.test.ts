@@ -15,8 +15,7 @@ import {
 	run_call,
 } from '@svarness/model';
 import { notice_text } from '@svarness/presentation';
-import { open_settings } from '@svarness/settings';
-import { open_database } from '@svarness/sqlite';
+import { open_settings } from '@svarness/store';
 import { existsSync, readFileSync, utimesSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { flushSync } from 'svelte';
@@ -146,8 +145,7 @@ test('a folder package uses its declared entry for loading and its switch', asyn
 	);
 	write(join(root, 'index.js'), 'throw new Error("wrong entry");');
 	write(file, guard);
-	using db = open_database(':memory:');
-	const store = open_settings(db);
+	const store = open_settings(':memory:');
 	store.setSetting(`extension:${file}`, 'off');
 	const extensions = new ExtensionSettings(store);
 
@@ -289,8 +287,7 @@ test('a project extension loads only once the folder is trusted, and -e loads at
 });
 
 test('disabled and untrusted code is never imported, even on fresh edits', async () => {
-	using db = open_database(':memory:');
-	const store = open_settings(db);
+	const store = open_settings(':memory:');
 	const saved = new ExtensionSettings(store);
 	const folder = user_folders(auth_path).path;
 	const named = join(cwd, 'named.mjs');

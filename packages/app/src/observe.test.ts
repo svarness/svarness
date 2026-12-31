@@ -3,13 +3,9 @@ import type { ChatModel } from '@svarness/domain';
 import {
 	observe_model,
 	open_observability,
-} from '@svarness/observability';
-import {
-	rows,
-	tool_end,
-	tool_start,
-} from '@svarness/observability/testing';
-import { open_database } from '@svarness/sqlite';
+	open_observability_database,
+} from '@svarness/store';
+import { rows, tool_end, tool_start } from '@svarness/store/testing';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { expect, test } from 'vite-plus/test';
 import { log_redactor } from './observe.ts';
@@ -38,7 +34,7 @@ const failing: ChatModel = {
 };
 
 function observed(model: ChatModel) {
-	const db = open_database(':memory:');
+	const db = open_observability_database(':memory:');
 
 	const observability = open_observability(db, {
 		redact: log_redactor(undefined, undefined),

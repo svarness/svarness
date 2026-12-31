@@ -1,7 +1,6 @@
 import type { FileChange } from './change-report.ts';
 import type {
 	CommandOutcome,
-	CommandRecord,
 	CommandRequest,
 	CommandRun,
 	ShellTaskRequest,
@@ -97,7 +96,6 @@ export type ToolDetail = ToolDisplay & {
 export type Telemetry = {
 	requests: RequestRecord[];
 	tools: ToolRecord[];
-	commands?: CommandRecord[];
 };
 
 export type WidgetStatus = 'ok' | 'error' | 'running';

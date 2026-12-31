@@ -1,10 +1,13 @@
 import { thinking_values } from '@svarness/domain';
-import type { History, SavedModel } from '@svarness/history';
 import {
 	effective_selection,
 	nearest_thinking_level,
 } from '@svarness/model';
-import type { SettingsStore } from '@svarness/settings';
+import type {
+	History,
+	SavedModel,
+	SettingsStore,
+} from '@svarness/store';
 import type { ModelCatalog } from '../models/catalog.ts';
 
 export const is_model_field = (

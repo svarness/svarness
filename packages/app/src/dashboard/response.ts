@@ -1,14 +1,11 @@
 import { transcript_text, type Conversation } from '@svarness/core';
 import type { TraceSpanDetail } from '@svarness/domain';
-import {
-	matched_response,
-	max_payload_chars,
-} from '@svarness/observability';
+import { matched_response, max_payload_chars } from '@svarness/store';
 import type { SessionStores } from '../session/services.svelte.ts';
 
 type DashboardStores = Pick<
 	SessionStores,
-	'transaction' | 'history' | 'telemetry' | 'observability'
+	'transaction' | 'history' | 'observability'
 >;
 
 function children(
@@ -29,12 +26,7 @@ export function dashboard_trace(
 	stores: DashboardStores,
 	session: string,
 ) {
-	const log = stores.observability;
-
-	if (!log)
-		throw new Error('The observability log is not available.');
-
-	return log.trace(session, (workspace) =>
+	return stores.observability.trace(session, (workspace) =>
 		children(stores, workspace, session),
 	);
 }
@@ -57,7 +49,7 @@ function single_reply(
 	span: TraceSpanDetail,
 ) {
 	if (span.stop_reason !== 'stop') return false;
-	const saved = stores.telemetry.only_request(...turn);
+	const saved = stores.observability.only_request(...turn);
 
 	return (
 		saved &&
@@ -75,8 +67,6 @@ export function dashboard_response(
 	chat?: Conversation,
 ): TraceSpanDetail | undefined {
 	const log = stores.observability;
-
-	if (!log) return;
 
 	return stores.transaction(() => {
 		const span = log.span(session, id);

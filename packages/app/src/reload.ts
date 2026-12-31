@@ -1,6 +1,6 @@
 import { transcript_text, type Conversation } from '@svarness/core';
 import type { ChatMessage, ExtensionResult } from '@svarness/domain';
-import type { open_history } from '@svarness/history';
+import type { open_history } from '@svarness/store';
 import type { AppServices } from './services.ts';
 
 type StoppableRenderer = {

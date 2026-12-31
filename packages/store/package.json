@@ -1,0 +1,16 @@
+{
+	"name": "@svarness/store",
+	"private": true,
+	"type": "module",
+	"exports": {
+		".": "./src/index.ts",
+		"./testing": "./src/testing.ts"
+	},
+	"scripts": {},
+	"dependencies": {
+		"@svarness/core": "workspace:*",
+		"@svarness/domain": "workspace:*",
+		"@svarness/rules": "workspace:*",
+		"valibot": "catalog:"
+	}
+}

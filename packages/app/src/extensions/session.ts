@@ -21,11 +21,11 @@ import {
 	type ModelAccess,
 	type run_call,
 } from '@svarness/model';
-import type { ObservabilityStore } from '@svarness/observability';
 import {
 	observe_mail,
 	redaction_snapshot,
-} from '@svarness/observability';
+	type ObservabilityStore,
+} from '@svarness/store';
 import type { AppServices } from '../services.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
 import { extension_changes, extension_parts } from './reply.ts';
@@ -44,7 +44,6 @@ export type CommandSession = {
 		| 'record_delivery'
 		| 'session_signal'
 	>;
-	legacy?: ExtensionSession['legacy'];
 	access: Pick<ModelAccess, 'configured' | 'models' | 'classify'>;
 	settings: Pick<
 		Settings,
@@ -339,14 +338,6 @@ export function extension_session(
 					recipient,
 					outcome,
 				);
-		},
-		legacy(key, destination) {
-			check();
-
-			if (!host.legacy)
-				throw new Error('Legacy data is unavailable.');
-
-			return host.legacy(key, destination);
 		},
 		usage() {
 			check();

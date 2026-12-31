@@ -10,14 +10,12 @@
 	},
 	"scripts": {},
 	"dependencies": {
-		"@svarness/context": "workspace:*",
 		"@svarness/core": "workspace:*",
 		"@svarness/domain": "workspace:*",
 		"@svarness/eval-case": "workspace:*",
 		"@svarness/local": "workspace:*",
 		"@svarness/model": "workspace:*",
-		"@svarness/observability": "workspace:*",
-		"@svarness/sqlite": "workspace:*",
+		"@svarness/store": "workspace:*",
 		"valibot": "catalog:"
 	},
 	"devDependencies": {

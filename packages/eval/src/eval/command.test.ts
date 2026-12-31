@@ -2,8 +2,10 @@ import {
 	eval_workspace,
 	fixture_git as git,
 } from '@svarness/eval-case/testing';
-import { open_observability } from '@svarness/observability';
-import { open_database } from '@svarness/sqlite';
+import {
+	open_observability,
+	open_observability_database,
+} from '@svarness/store';
 import {
 	mkdir,
 	mkdtemp,
@@ -43,7 +45,7 @@ const defaults = (
 test('eval run writes project results without pruning earlier sessions', async () => {
 	const root = await repo({ 'answer.txt': 'old\n' });
 	const path = join(scratch, 'events.db');
-	using db = open_database(path);
+	using db = open_observability_database(path);
 
 	const log_store = open_observability(db, {
 		redact: (text) => text,

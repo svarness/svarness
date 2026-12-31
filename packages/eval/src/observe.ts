@@ -2,10 +2,9 @@ import { redact_text } from '@svarness/local';
 import { default_auth_path, stored_secrets } from '@svarness/model';
 import {
 	open_observability,
+	type Database,
 	type Redact,
-} from '@svarness/observability';
-import type { Database } from '@svarness/sqlite';
-
+} from '@svarness/store';
 export const eval_redactor =
 	(auth_path: string): Redact =>
 	(text) =>

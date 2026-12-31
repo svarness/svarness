@@ -130,10 +130,10 @@ test('extensions use the selected classifier and its credentials without a chat 
 test('unavailable provider returns no answer or private error', async () => {
 	const { session, settings, classify, stores } = await setup();
 	settings.set('classifier', 'typesafe/jev-latest');
-	const record = vi.spyOn(stores.telemetry, 'record_side');
+	const record = vi.spyOn(stores.observability, 'record_side');
 	classify.mockRejectedValueOnce(new Error('test-secret'));
 	await expect(session.classify(input)).resolves.toBeUndefined();
-	expect(record.mock.calls[0][2].error).toBe('Request failed.');
+	expect(record.mock.calls[0][3].error).toBe('Request failed.');
 	vi.stubEnv('TYPESAFE_API_KEY', undefined);
 	await expect(session.classify(input)).resolves.toBeUndefined();
 	expect(classify).toHaveBeenCalledOnce();
@@ -169,7 +169,8 @@ test.each(['caller', 'session'])(
 		finish.resolve(result);
 		await expect(pending).resolves.toBeUndefined();
 		expect(
-			stores.telemetry.usage(services.workspace, id).totals.cost_usd,
+			stores.observability.usage(services.workspace, id).totals
+				.cost_usd,
 		).toBe(0.25);
 
 		if (cause === 'session') {

@@ -193,7 +193,6 @@ test('codemode masks source and result, leaving only a note in transcript text a
 			exit_code: 1,
 		},
 	]);
-	expect(reply.telemetry?.commands).toBeUndefined();
 	expect(reply.telemetry?.tools).toHaveLength(1);
 	expect(JSON.stringify(reply)).not.toContain('secret');
 	expect(transcript_text(reply)).toBe(
@@ -258,7 +257,6 @@ test.each([false, true])(
 			},
 		]);
 		expect(reply.commands?.[1].output).toHaveLength(max_output_chars);
-		expect(reply.telemetry?.commands).toBeUndefined();
 		expect(reply.telemetry?.tools).toHaveLength(2);
 		expect(JSON.stringify(reply)).not.toMatch(/secret|private/);
 		expect(
@@ -335,27 +333,6 @@ test('a timed-out command is marked and reported', async () => {
 	expect(chat.messages[1].commands?.[0].status).toBe('timed_out');
 	expect(results[0].is_error).toBe(true);
 	expect(results[0].text).toContain('Timed out');
-});
-
-test('telemetry keeps the command, status, exit code and timing, not output', async () => {
-	const { chat } = chat_for(['ls']);
-
-	await chat.send('look');
-	const [record] = chat.messages[1].telemetry?.commands ?? [];
-
-	expect(record).toMatchObject({
-		command: 'ls',
-		status: 'done',
-		exit_code: 0,
-	});
-	expect(record.ended_at).toBeGreaterThanOrEqual(record.started_at);
-	expect(Object.keys(record).sort()).toEqual([
-		'command',
-		'ended_at',
-		'exit_code',
-		'started_at',
-		'status',
-	]);
 });
 
 test('transcripts note commands in place and restore their markers', async () => {

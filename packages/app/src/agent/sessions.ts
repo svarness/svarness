@@ -1,11 +1,13 @@
-import type { ChatMessage, ChatModel, Mail } from '@svarness/domain';
+import type { ChatModel, Mail } from '@svarness/domain';
 import { coordinator as coordinator_name } from '@svarness/domain';
 import type { ChildConversation } from '@svarness/domain/harness-api';
-import type { SavedModel } from '@svarness/history';
-import { observe_mail, observe_model } from '@svarness/observability';
+import {
+	observe_mail,
+	observe_model,
+	type SavedModel,
+} from '@svarness/store';
 import { hash, randomUUID } from 'node:crypto';
 import {
-	save_telemetry,
 	snapshot_messages,
 	type SessionStores,
 } from '../session/services.svelte.ts';
@@ -120,7 +122,7 @@ export function create_child_sessions(
 	const { stores, workspace, session } = record;
 	const { entry, entries } = child_entries(session);
 
-	const saved = new Map<string, ChatMessage[]>();
+	const saved = new Set<string>();
 	const waiting = new Set<string>();
 
 	const mail_history = recording_mail(record, (name) => {
@@ -153,14 +155,7 @@ export function create_child_sessions(
 			if (found.selection && !saved.has(name))
 				stores.history.selection.save(workspace, id, found.selection);
 
-			save_telemetry(
-				stores.telemetry,
-				workspace,
-				id,
-				saved.get(name) ?? [],
-				messages,
-			);
-			saved.set(name, messages);
+			saved.add(name);
 
 			return true;
 		} catch {

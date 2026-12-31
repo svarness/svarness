@@ -1,4 +1,4 @@
-import { state_dir } from '@svarness/sqlite';
+import { state_dir } from '@svarness/store';
 import { appendFileSync, mkdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 

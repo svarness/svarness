@@ -1,6 +1,6 @@
 import { loaded_skills } from '@svarness/core';
 import { create_agent_source } from '@svarness/model';
-import { temp_folder } from '@svarness/test-support';
+import { temp_folder, until } from '@svarness/test-support';
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
@@ -52,6 +52,7 @@ function project() {
 		if (result.kind !== 'done')
 			throw new Error('Expected a skill invocation.');
 		result.after?.();
+		await until(() => chat.phase === 'idle');
 	};
 
 	const history = () => {

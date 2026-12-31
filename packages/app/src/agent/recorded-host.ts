@@ -1,4 +1,4 @@
-import type { SavedModel } from '@svarness/history';
+import type { SavedModel } from '@svarness/store';
 import type { ScopeOptions } from './ports.ts';
 import {
 	create_child_sessions,

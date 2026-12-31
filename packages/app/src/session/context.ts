@@ -9,11 +9,8 @@ import {
 	restore_tool_rounds,
 	stored_tool_rounds,
 } from '@svarness/model';
-import {
-	redaction_snapshot,
-	type Redact,
-} from '@svarness/observability';
 import { locate_request, message_request } from '@svarness/rules';
+import { redaction_snapshot, type Redact } from '@svarness/store';
 
 const masked = new WeakMap<unknown[], unknown[]>();
 

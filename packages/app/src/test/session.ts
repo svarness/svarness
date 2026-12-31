@@ -4,7 +4,7 @@ import type {
 	CommandRunner,
 	WidgetSource,
 } from '@svarness/domain';
-import { open_database } from '@svarness/sqlite';
+import { observe_model, open_databases } from '@svarness/store';
 import { open_session_stores } from '../open-stores.ts';
 import { bind_session_services } from '../session/services.svelte.ts';
 
@@ -19,15 +19,20 @@ export function open_test_session(
 	database = ':memory:',
 	workspace = '/project',
 ) {
-	const db = open_database(database);
-	const stores = open_session_stores(db, auto_name, (text) => text);
-	const { observability } = stores;
-
-	if (!observability)
-		throw new Error('Expected an observability log');
-
+	const dbs = open_databases(database);
+	const stores = open_session_stores(dbs, auto_name, (text) => text);
 	const sources: WidgetSource[] = [];
-	const chat = new Conversation({ model, sources, shell });
+	let current: (() => string) | undefined;
+
+	const chat: Conversation = new Conversation({
+		model: observe_model(model, stores, {
+			workspace,
+			session: () => current?.(),
+			messages: () => chat.messages,
+		}),
+		sources,
+		shell,
+	});
 
 	const session = bind_session_services(chat, stores, workspace, {
 		list_files: unexpected_tool,
@@ -37,16 +42,19 @@ export function open_test_session(
 		codemode: unexpected_tool,
 	});
 
+	current = () => session.services.current_session();
+
 	return {
-		db,
-		stores: { ...stores, observability },
+		dbs,
+		db: dbs.history,
+		stores,
 		chat,
 		sources,
 		session,
 		close: () => {
 			session.dispose();
 			chat.dispose();
-			db.close();
+			dbs.close();
 		},
 	};
 }

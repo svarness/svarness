@@ -5,10 +5,7 @@ import type {
 	ExtensionReplyPart,
 } from '@svarness/domain/harness-api';
 import { redact_text } from '@svarness/local';
-import {
-	redaction_snapshot,
-	type Redact,
-} from '@svarness/observability';
+import { redaction_snapshot, type Redact } from '@svarness/store';
 
 const default_redact = (text: string) => redact_text(text).text;
 

@@ -1,6 +1,6 @@
 import { thinking_values } from '@svarness/domain';
 import { default_auth_path, open_trust_store } from '@svarness/model';
-import { open_database } from '@svarness/sqlite';
+import { open_observability_database } from '@svarness/store';
 import { mkdir, realpath, writeFile } from 'node:fs/promises';
 import { basename, dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -317,7 +317,9 @@ async function run_prepared(trial: PreparedTrial) {
 	if (!defaults.sources)
 		progress('Real model calls bill your providers.');
 
-	using db = open_database(values.db && resolve(start, values.db));
+	using db = open_observability_database(
+		values.db && resolve(start, values.db),
+	);
 
 	const store = eval_log(db, progress);
 

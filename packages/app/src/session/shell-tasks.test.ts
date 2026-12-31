@@ -26,7 +26,7 @@ test('transfer runs once, releases the turn and cancels the original process gro
 
 	let transferred: ShellTask | undefined;
 
-	const { chat, cwd, stores, services } = setup({
+	const { chat, cwd, services } = setup({
 		async reply({ on_command }) {
 			transferred = (await on_command!({ command })).task;
 		},
@@ -68,10 +68,10 @@ test('transfer runs once, releases the turn and cancels the original process gro
 	);
 	expect(chat.queue.items).toEqual([]);
 	services.flush_session!();
-	expect(stores.telemetry.counts().commands).toBe(1);
-	expect(chat.messages[1].telemetry?.commands).toEqual([
-		expect.objectContaining({ command, status: 'stopped' }),
-	]);
+	expect(chat.messages[1].commands?.[0]).toMatchObject({
+		command,
+		status: 'stopped',
+	});
 });
 
 test('a failed task steers the busy conversation once without sending its output', async () => {

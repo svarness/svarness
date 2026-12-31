@@ -1,5 +1,7 @@
-import { open_observability } from '@svarness/observability';
-import { open_database } from '@svarness/sqlite';
+import {
+	open_observability,
+	open_observability_database,
+} from '@svarness/store';
 import { mkdtempSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
@@ -30,7 +32,7 @@ const failing_read: ScriptStep = {
 };
 
 function observed(redact = (text: string) => text) {
-	const db = open_database(':memory:');
+	const db = open_observability_database(':memory:');
 	const store = open_observability(db, { redact });
 
 	return {

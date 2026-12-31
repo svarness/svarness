@@ -1,5 +1,5 @@
 import { eval_log, live_sources } from '@svarness/eval';
-import { open_database } from '@svarness/sqlite';
+import { open_observability_database } from '@svarness/store';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join, resolve } from 'node:path';
 import { parseArgs } from 'node:util';
@@ -78,7 +78,7 @@ export async function improve_command(args: string[], help: string) {
 		values.proposer ?? values.model,
 	]);
 
-	using db = open_database(values.db);
+	using db = open_observability_database(values.db);
 
 	const store = eval_log(db, console.error);
 

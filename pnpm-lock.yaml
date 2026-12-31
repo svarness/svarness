@@ -393,12 +393,9 @@ importers:
       '@svarness/local':
         specifier: workspace:*
         version: link:packages/local
-      '@svarness/observability':
+      '@svarness/store':
         specifier: workspace:*
-        version: link:packages/observability
-      '@svarness/sqlite':
-        specifier: workspace:*
-        version: link:packages/sqlite
+        version: link:packages/store
       '@sveltejs/ts-content-mapper':
         specifier: 'catalog:'
         version: 0.2.2(svelte@5.63.0)(typescript@7.1.2)
@@ -570,9 +567,6 @@ importers:
       '@svarness/app':
         specifier: workspace:*
         version: link:../../packages/app
-      '@svarness/context':
-        specifier: workspace:*
-        version: link:../../packages/context
       '@svarness/core':
         specifier: workspace:*
         version: link:../../packages/core
@@ -591,21 +585,15 @@ importers:
       '@svarness/model':
         specifier: workspace:*
         version: link:../../packages/model
-      '@svarness/observability':
-        specifier: workspace:*
-        version: link:../../packages/observability
       '@svarness/presentation':
         specifier: workspace:*
         version: link:../../packages/presentation
       '@svarness/rules':
         specifier: workspace:*
         version: link:../../packages/rules
-      '@svarness/settings':
+      '@svarness/store':
         specifier: workspace:*
-        version: link:../../packages/settings
-      '@svarness/sqlite':
-        specifier: workspace:*
-        version: link:../../packages/sqlite
+        version: link:../../packages/store
       '@svarness/test-support':
         specifier: workspace:*
         version: link:../../packages/test-support
@@ -932,9 +920,6 @@ importers:
 
   packages/app:
     dependencies:
-      '@svarness/context':
-        specifier: workspace:*
-        version: link:../context
       '@svarness/core':
         specifier: workspace:*
         version: link:../core
@@ -944,33 +929,24 @@ importers:
       '@svarness/eval-case':
         specifier: workspace:*
         version: link:../eval-case
-      '@svarness/history':
-        specifier: workspace:*
-        version: link:../history
       '@svarness/local':
         specifier: workspace:*
         version: link:../local
+      '@svarness/markdown':
+        specifier: workspace:*
+        version: link:../markdown
       '@svarness/model':
         specifier: workspace:*
         version: link:../model
-      '@svarness/observability':
-        specifier: workspace:*
-        version: link:../observability
       '@svarness/presentation':
         specifier: workspace:*
         version: link:../presentation
       '@svarness/rules':
         specifier: workspace:*
         version: link:../rules
-      '@svarness/settings':
+      '@svarness/store':
         specifier: workspace:*
-        version: link:../settings
-      '@svarness/sqlite':
-        specifier: workspace:*
-        version: link:../sqlite
-      '@svarness/telemetry':
-        specifier: workspace:*
-        version: link:../telemetry
+        version: link:../store
       string-width:
         specifier: 'catalog:'
         version: 9.0.0
@@ -1004,15 +980,6 @@ importers:
         specifier: 'catalog:'
         version: 7.1.2
 
-  packages/context:
-    dependencies:
-      '@svarness/domain':
-        specifier: workspace:*
-        version: link:../domain
-      '@svarness/sqlite':
-        specifier: workspace:*
-        version: link:../sqlite
-
   packages/core:
     dependencies:
       '@svarness/domain':
@@ -1038,9 +1005,6 @@ importers:
 
   packages/eval:
     dependencies:
-      '@svarness/context':
-        specifier: workspace:*
-        version: link:../context
       '@svarness/core':
         specifier: workspace:*
         version: link:../core
@@ -1056,12 +1020,9 @@ importers:
       '@svarness/model':
         specifier: workspace:*
         version: link:../model
-      '@svarness/observability':
+      '@svarness/store':
         specifier: workspace:*
-        version: link:../observability
-      '@svarness/sqlite':
-        specifier: workspace:*
-        version: link:../sqlite
+        version: link:../store
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.1.2)
@@ -1078,18 +1039,6 @@ importers:
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.1.2)
-
-  packages/history:
-    dependencies:
-      '@svarness/domain':
-        specifier: workspace:*
-        version: link:../domain
-      '@svarness/rules':
-        specifier: workspace:*
-        version: link:../rules
-      '@svarness/sqlite':
-        specifier: workspace:*
-        version: link:../sqlite
 
   packages/http: {}
 
@@ -1185,21 +1134,6 @@ importers:
         specifier: 'catalog:'
         version: 4.1.4
 
-  packages/observability:
-    dependencies:
-      '@svarness/core':
-        specifier: workspace:*
-        version: link:../core
-      '@svarness/domain':
-        specifier: workspace:*
-        version: link:../domain
-      '@svarness/sqlite':
-        specifier: workspace:*
-        version: link:../sqlite
-      valibot:
-        specifier: 'catalog:'
-        version: 1.6.0(typescript@7.1.2)
-
   packages/presentation:
     dependencies:
       '@svarness/core':
@@ -1275,29 +1209,20 @@ importers:
         specifier: workspace:*
         version: link:../domain
 
-  packages/settings:
+  packages/store:
     dependencies:
-      '@svarness/sqlite':
+      '@svarness/core':
         specifier: workspace:*
-        version: link:../sqlite
-
-  packages/sqlite:
-    dependencies:
+        version: link:../core
+      '@svarness/domain':
+        specifier: workspace:*
+        version: link:../domain
       '@svarness/rules':
         specifier: workspace:*
         version: link:../rules
       valibot:
         specifier: 'catalog:'
         version: 1.6.0(typescript@7.1.2)
-
-  packages/telemetry:
-    dependencies:
-      '@svarness/domain':
-        specifier: workspace:*
-        version: link:../domain
-      '@svarness/sqlite':
-        specifier: workspace:*
-        version: link:../sqlite
 
   packages/test-support: {}
 
@@ -3532,10 +3457,6 @@ packages:
   tailwind-merge@3.7.3:
     resolution: {integrity: sha512-mso1nJGehpi+6B8vjy21KqSBRiH07O2gTohSaf7TjbNTYRtT8CHqKJ+6IykDEhfE8e1UpKX7Cx5WjL3QI7jbrQ==}
 
-  tailwind-variants@4.2.1:
-    resolution: {integrity: sha512-4U92TtVW/n4xrOdShUWTesdwCGZZjdjL8tuJRs0qGuVpRcgjMuYxv0o+MLhUQO9Tg+UR8PuhpAy9QNtkxUWf0g==}
-    engines: {node: '>=16.9.x', pnpm: '>=7.x'}
-
   tailwind-variants@4.2.2:
     resolution: {integrity: sha512-htKJIh52IZ6tc3KheKukFk0iWgCEbD4C9F5HjWAhAuDkOv/7kwPGyE6vyjtD+2InKmGiPRybk6DFT+NwJCs2AQ==}
     engines: {node: '>=16.9.x', pnpm: '>=7.x'}
@@ -5607,8 +5528,6 @@ snapshots:
   tabbable@6.5.3: {}
 
   tailwind-merge@3.7.3: {}
-
-  tailwind-variants@4.2.1: {}
 
   tailwind-variants@4.2.2: {}
 

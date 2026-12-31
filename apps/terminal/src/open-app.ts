@@ -35,8 +35,12 @@ import {
 	create_workspace_tools,
 } from '@svarness/local';
 import type { ModelAccess } from '@svarness/model';
-import { open_settings } from '@svarness/settings';
-import { database_location, open_database } from '@svarness/sqlite';
+import {
+	database_location,
+	open_databases,
+	open_settings,
+	type DatabasePair,
+} from '@svarness/store';
 import { render, type RenderOptions } from 'opentui-svelte';
 import type { AppProps } from './app-props.ts';
 import App from './app.svelte';
@@ -94,7 +98,7 @@ export type OpenInput = {
 	demo?: Awaited<ReturnType<typeof create_demo>>;
 	live?: typeof import('@svarness/model');
 	flags?: LiveLaunch;
-	memory?: ReturnType<typeof open_database>;
+	memory?: DatabasePair;
 	renderer?: Mounted['renderer'];
 	resume?: ReloadSession;
 	cover?: Cover;
@@ -117,21 +121,21 @@ const startup_message = (
 });
 
 function open_state(
-	db: ReturnType<typeof open_database>,
+	dbs: DatabasePair,
 	workspace: string,
 	access: ModelAccess | undefined,
-	{ live, flags, memory, resume }: OpenInput,
+	{ live, flags, resume }: OpenInput,
 	redact: ReturnType<typeof log_redactor>,
 ) {
 	const settings = new Settings(
-		open_settings(db),
+		open_settings(),
 		workspace,
 		access,
 		flags?.model ? undefined : live?.env_selection(),
 	);
 
 	const stores = open_session_stores(
-		memory ?? db,
+		dbs,
 		() => !flags?.print && settings.auto_name === 'on',
 		redact,
 		{
@@ -142,7 +146,7 @@ function open_state(
 
 	const keep = resume?.id ?? flags?.resume;
 	prune_at_startup(
-		memory ?? db,
+		dbs,
 		workspace,
 		stores,
 		{
@@ -335,10 +339,10 @@ export async function open_runtime(input: OpenInput) {
 		if (access) opened.push(() => access.close());
 
 		const location = database_location();
-		const db = open_database(location.path);
+		const dbs = memory ?? open_databases(location.path);
 		const workspace = input.demo ? 'offline-demo' : input.cwd;
 
-		opened.push(() => db.close());
+		if (!memory) opened.push(() => dbs.close());
 
 		let live: Built['live'];
 
@@ -349,7 +353,7 @@ export async function open_runtime(input: OpenInput) {
 		);
 
 		const { settings, stores } = open_state(
-			db,
+			dbs,
 			workspace,
 			access,
 			input,
@@ -375,7 +379,7 @@ export async function open_runtime(input: OpenInput) {
 		if (live) opened.push(() => live.extensions.user.found.drain());
 
 		const storage = memory
-			? { ...location, path: memory.filename }
+			? { ...location, path: ':memory:' }
 			: location;
 
 		const app = start_app({
@@ -387,7 +391,7 @@ export async function open_runtime(input: OpenInput) {
 			redact,
 			live,
 			access,
-			storage: storage_services(memory ?? db, storage, stores),
+			storage: storage_services(dbs, storage, stores),
 			database: storage.path,
 		});
 

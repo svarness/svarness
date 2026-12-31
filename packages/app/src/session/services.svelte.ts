@@ -1,4 +1,3 @@
-import type { open_context } from '@svarness/context';
 import {
 	error_text,
 	request_totals,
@@ -9,22 +8,20 @@ import {
 import type {
 	ChatMessage,
 	PinnedWidget,
-	Telemetry,
 	UsageScope,
 } from '@svarness/domain';
-import type {
-	ExtensionSession,
-	ExtensionSessionStart,
-} from '@svarness/domain/harness-api';
-import type { open_history } from '@svarness/history';
+import type { ExtensionSessionStart } from '@svarness/domain/harness-api';
 import type { create_workspace_tools } from '@svarness/local';
 import {
 	codemode_sessions,
 	type CodemodeEnvironment,
 } from '@svarness/local';
-import type { open_observability } from '@svarness/observability';
-import type { Database } from '@svarness/sqlite';
-import type { open_telemetry } from '@svarness/telemetry';
+import type {
+	Database,
+	open_context,
+	open_history,
+	open_observability,
+} from '@svarness/store';
 import { randomUUID } from 'node:crypto';
 import { untrack } from 'svelte';
 import { composer_library } from '../composer/library.ts';
@@ -42,41 +39,33 @@ export type SessionStores = {
 		mode?: Parameters<Database['transaction']>[1],
 	) => T;
 	session_model?: SessionModel;
-	legacy?: ExtensionSession['legacy'];
 	history: ReturnType<typeof open_history>;
-	telemetry: ReturnType<typeof open_telemetry>;
 	context: ReturnType<typeof open_context>;
-	observability?: ReturnType<typeof open_observability>;
+	observability: ReturnType<typeof open_observability>;
 	auto_name?: () => boolean;
 };
 
-function turn_telemetry(messages: readonly ChatMessage[]) {
-	const turns = new Map<number, Required<Telemetry>>();
-	let user = -1;
+function same_recorded_message(
+	before: ChatMessage,
+	after: ChatMessage,
+) {
+	if (before.role !== after.role) return false;
 
-	for (const message of messages) {
-		if (message.role === 'user') user++;
+	if (before.text === after.text) return true;
 
-		if (message.role !== 'assistant' || !message.telemetry) continue;
-		const turn = Math.max(0, user);
-
-		const merged = turns.get(turn) ?? {
-			requests: [],
-			tools: [],
-			commands: [],
-		};
-
-		merged.requests.push(...message.telemetry.requests);
-		merged.tools.push(...message.telemetry.tools);
-		merged.commands.push(...(message.telemetry.commands ?? []));
-		turns.set(turn, merged);
-	}
-
-	return turns;
+	// Post-turn updates (reports, views, checks, background commands)
+	// can update an assistant message's text without rewriting its turn.
+	return (
+		before.role === 'assistant' &&
+		before.telemetry !== undefined &&
+		after.telemetry !== undefined &&
+		JSON.stringify(before.telemetry) ===
+			JSON.stringify(after.telemetry)
+	);
 }
 
-export function save_telemetry(
-	telemetry: ReturnType<typeof open_telemetry>,
+function forget_dropped_turns(
+	observability: SessionStores['observability'],
 	workspace: string,
 	id: string,
 	before: readonly ChatMessage[],
@@ -87,8 +76,7 @@ export function save_telemetry(
 	while (
 		same < before.length &&
 		same < after.length &&
-		before[same].role === after[same].role &&
-		before[same].text === after[same].text
+		same_recorded_message(before[same], after[same])
 	)
 		same++;
 
@@ -100,15 +88,12 @@ export function save_telemetry(
 				? user_turn_index(after, same + 1)
 				: previous;
 
-		telemetry.forget(
+		observability.forget(
 			workspace,
 			id,
 			Math.max(0, Math.min(previous, next)),
 		);
 	}
-
-	for (const [turn, merged] of turn_telemetry(after))
-		telemetry.record(workspace, id, turn, merged);
 }
 
 export function snapshot_messages(
@@ -276,7 +261,12 @@ function interrupted_reply(
 
 function session_writer(
 	chat: Conversation,
-	{ transaction, history, telemetry, session_model }: SessionStores,
+	{
+		transaction,
+		history,
+		observability,
+		session_model,
+	}: SessionStores,
 	workspace: string,
 	current: () => string,
 ) {
@@ -307,7 +297,6 @@ function session_writer(
 			if (changed) {
 				history.save(workspace, id, messages);
 				mark_saved = session_model?.write_pending();
-				save_telemetry(telemetry, workspace, id, before, messages);
 			}
 
 			if (pins !== saved_pins)
@@ -320,6 +309,13 @@ function session_writer(
 		saved_pins = pins;
 
 		if (changed) {
+			forget_dropped_turns(
+				observability,
+				workspace,
+				id,
+				before,
+				messages,
+			);
 			saved = key;
 			saved_messages = messages;
 			hooks.forEach((hook) => hook());
@@ -350,9 +346,10 @@ function session_writer(
 		// instead of writing session state while rendering a usage directive.
 		prepare_usage: (scope: UsageScope) => {
 			if (!$effect.tracking()) flush();
-			const saved_count = saved_messages.length;
 
-			if (scope === 'workspace') return;
+			if (scope === 'workspace' || chat.phase !== 'replying') return;
+
+			const saved_count = saved_messages.length;
 
 			// Steering can append several replies before the next save.
 			const requests = chat.messages
@@ -377,7 +374,7 @@ function bind_autosave(
 	workspace: string,
 	current: () => string,
 ) {
-	const { history, telemetry } = stores;
+	const { history, observability } = stores;
 	const writer = session_writer(chat, stores, workspace, current);
 
 	let name = $state('');
@@ -387,7 +384,7 @@ function bind_autosave(
 
 	const { namer, stop_recording } = bind_side_requests({
 		chat,
-		telemetry,
+		observability,
 		history,
 		workspace,
 		current,

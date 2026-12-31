@@ -1,10 +1,10 @@
 import { export_turn } from '@svarness/core';
 import { redact_text } from '@svarness/local';
+import { duration_text, trace_turns } from '@svarness/presentation';
 import {
 	model_history_text,
 	redaction_snapshot,
-} from '@svarness/observability';
-import { duration_text, trace_turns } from '@svarness/presentation';
+} from '@svarness/store';
 import type { CommandSession } from './session.ts';
 
 export function session_records(

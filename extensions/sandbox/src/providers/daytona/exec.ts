@@ -174,7 +174,7 @@ export async function daytona_exec(
 	toolbox: Toolbox,
 	cwd: string | undefined,
 	command: string,
-	{ signal, timeout_ms, on_output }: ShellOptions = {},
+	{ signal, timeout_ms, on_output, env }: ShellOptions = {},
 ): Promise<ShellResult> {
 	signal?.throwIfAborted();
 
@@ -195,9 +195,16 @@ export async function daytona_exec(
 
 	if (cwd) body.cwd = cwd;
 
+	const env_entries = env ? Object.entries(env) : [];
+
+	if (env_entries.length) body.env = Object.fromEntries(env_entries);
+
 	if (timeout_ms !== undefined)
 		body.timeoutMs = Math.max(1, Math.ceil(timeout_ms));
 
+	const redact = env_entries
+		.map(([, value]) => value)
+		.filter(Boolean);
 	let started: v.InferOutput<typeof daytona_process_schema>;
 
 	try {
@@ -210,6 +217,7 @@ export async function daytona_exec(
 				signal: combine_signals(signal, first_round_deadline),
 				no_idle_timeout: true,
 				body,
+				...(redact.length && { redact }),
 			},
 		);
 	} catch (cause) {

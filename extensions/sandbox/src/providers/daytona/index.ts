@@ -58,6 +58,7 @@ type CreateBody = {
 		on_idle_timeout?: 'stop';
 	};
 	image?: string;
+	secrets?: string[];
 	network_policy?: {
 		block_all: boolean;
 		allow_domains?: string[];
@@ -91,6 +92,8 @@ function create_body(
 	};
 
 	if (image) body.image = image;
+
+	if (options.secrets?.length) body.secrets = [...options.secrets];
 
 	if (
 		network === 'none' ||
@@ -671,6 +674,17 @@ export function create_daytona_provider(
 					query: { path },
 					signal,
 				}),
+			auto_stop_on_exit: async (pid, signal) => {
+				await api().request(
+					'POST',
+					sandbox_path(remote.id, '/process-exit-action'),
+					daytona_ignored_schema,
+					{
+						body: { pid, action: 'stop' },
+						signal,
+					},
+				);
+			},
 			stop: async () => {
 				await api().request(
 					'POST',

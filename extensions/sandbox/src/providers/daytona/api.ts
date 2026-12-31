@@ -76,6 +76,7 @@ export type DaytonaRequestOptions = {
 	base?: string;
 	bearer?: string;
 	no_idle_timeout?: boolean;
+	redact?: readonly string[];
 };
 
 export type DaytonaApi = {
@@ -175,10 +176,17 @@ export function daytona_api(options: {
 		'',
 	);
 
-	const scrub = (text: string, bearer?: string) => {
+	const scrub = (
+		text: string,
+		bearer?: string,
+		redact?: readonly string[],
+	) => {
 		let cleaned = text.replaceAll(api_key, '[key]');
 
 		if (bearer) cleaned = cleaned.replaceAll(bearer, '[token]');
+
+		for (const secret of redact ?? [])
+			if (secret) cleaned = cleaned.replaceAll(secret, '[redacted]');
 
 		return cleaned;
 	};
@@ -212,7 +220,7 @@ export function daytona_api(options: {
 		const reason =
 			response.status === 401 && !request.bearer
 				? 'the API key was refused'
-				: scrub(detail.message, request.bearer) ||
+				: scrub(detail.message, request.bearer, request.redact) ||
 					(response.status === 401
 						? 'the sandbox access token was refused'
 						: '');

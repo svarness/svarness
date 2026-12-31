@@ -1,12 +1,12 @@
 import type { ExtensionContext } from 'svarness';
 import { publish_plan } from '../delivery.ts';
-import { live_room, type RoomWatch } from '../room/feed.ts';
 import { member_label, message_option } from '../room/view.ts';
 import type {
 	PlanChange,
 	RoomHost,
 	RoomPost,
 	RoomRecord,
+	RoomWatch,
 } from '../types.ts';
 import {
 	can_decide,
@@ -179,15 +179,19 @@ export async function plan_command(
 	const history = () => host.store.history(room.id);
 
 	if (!args) {
-		await ui.panel(
-			live_room(
-				room,
-				watch,
-				'Shared plan',
-				'Start with /room plan edit',
-				(current) => plan_rows(current, history()),
-			),
-		);
+		await ui.panel({
+			kind: 'feed',
+			title: 'Shared plan › ' + room.name,
+			empty: 'Start with /room plan edit',
+			subscribe: (publish) =>
+				watch((current) =>
+					publish(
+						current?.id === room.id
+							? plan_rows(current, history())
+							: undefined,
+					),
+				),
+		});
 
 		return;
 	}

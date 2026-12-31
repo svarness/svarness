@@ -1,10 +1,12 @@
 import type { ExtensionJsonObject } from 'svarness';
 import { expect, test, vi } from 'vite-plus/test';
 import { McpConnection, type McpTransport } from './client.ts';
-import type { Fields } from './fields.ts';
+import {
+	STATELESS_PROTOCOL_VERSION,
+	type Fields,
+	type TransportHandlers,
+} from './rpc.ts';
 import { fake_server } from './test/server.ts';
-import type { TransportHandlers } from './transport.ts';
-import { STATELESS_PROTOCOL_VERSION } from './versions.ts';
 
 const info = { name: 'test', version: '1' };
 const echo = { name: 'echo', inputSchema: {} };

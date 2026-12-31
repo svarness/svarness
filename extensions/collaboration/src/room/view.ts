@@ -228,22 +228,6 @@ export function question_label(room: RoomRecord, post: RoomPost) {
 	return owner_label(owner, id) + ': ' + preview(post);
 }
 
-function assignment_label({
-	task,
-	owner,
-	status,
-	delivery,
-}: TaskActivity) {
-	const notice =
-		delivery && (status === 'assigned' || status === 'review')
-			? ' • notice ' + delivery
-			: '';
-
-	const name = owner_label(owner, task.owner);
-
-	return `${name} │ ${status}${notice}: ${preview(task.latest)}`;
-}
-
 export function task_summary(
 	{ task, owner, review, decisions, delivery }: TaskActivity,
 	view: 'overview' | 'thread',
@@ -287,48 +271,6 @@ export function task_summary(
 			);
 
 	return lines.join('\n  ');
-}
-
-export function channel_label(
-	room: RoomRecord,
-	post: RoomPost,
-	results: readonly ChannelOutcome[],
-	open: boolean,
-	activity?: TaskActivity,
-) {
-	const time = new Date(post.time).toTimeString().slice(0, 5);
-
-	// Refresh the current assignment in place, leaving older versions as posted.
-	if (activity?.task.latest.id === post.id)
-		return assignment_label(activity) + ' • ' + time;
-
-	if (open && post.metadata?.owner)
-		return 'Open │ ' + question_label(room, post) + ' • ' + time;
-	const delivery = results.length ? 'Addressed' : 'Passive';
-
-	if (!post.metadata && post.reply_to && !results.length && !open)
-		return `${preview(post)} │ @${post.author} • Reply • ${delivery} • ${time}`;
-
-	if (post.metadata?.report)
-		return `@${post.author} │ ${post.metadata.report} • ${delivery}: ${preview(post)} • ${time}`;
-
-	const target =
-		!post.metadata &&
-		results.length &&
-		!(post.reply_to && post.target === everyone)
-			? ' to ' + post_target(post)
-			: '';
-
-	const labels = [
-		open && 'Open',
-		post.reply_to && !post.metadata && 'Reply',
-		post.metadata && post_target(post),
-		delivery + target,
-	]
-		.filter(Boolean)
-		.join(' • ');
-
-	return `${time} @${post.author} │ ${labels}: ${preview(post)}`;
 }
 
 export function message_option(post: RoomPost) {

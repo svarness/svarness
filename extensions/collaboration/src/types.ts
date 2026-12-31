@@ -28,6 +28,10 @@ export type RoomRecord = {
 	members: RoomMember[];
 };
 
+export type RoomWatch = (
+	listener: (room?: RoomRecord) => void,
+) => () => void;
+
 export type ChannelPost<Data = ExtensionJson> = {
 	id: string;
 	room: string;

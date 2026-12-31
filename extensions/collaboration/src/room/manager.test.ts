@@ -1,10 +1,9 @@
-import type { ExtensionContext, ExtensionFeedRow } from 'svarness';
-import { expect, onTestFinished, test, vi } from 'vite-plus/test';
-import { room_channel } from './channel.ts';
-import { room_fixture } from './room/fixture.ts';
-import { manage_rooms, share_view } from './room/manager.ts';
+import type { ExtensionContext } from 'svarness';
+import { expect, test, vi } from 'vite-plus/test';
+import { room_fixture } from './fixture.ts';
+import { manage_rooms, share_view } from './manager.ts';
 
-function channel_fixture() {
+function manager_fixture() {
 	const fixture = room_fixture();
 	const { room, store, host, life } = fixture;
 	store.selection = () => ({ rooms: [room], current: room });
@@ -12,6 +11,10 @@ function channel_fixture() {
 
 	const panel = vi.fn<ExtensionContext['ui']['panel']>(
 		async () => undefined,
+	);
+
+	const view = vi.fn<NonNullable<ExtensionContext['ui']['view']>>(
+		async () => {},
 	);
 
 	const ctx: ExtensionContext = {
@@ -24,6 +27,7 @@ function channel_fixture() {
 		ui: {
 			watch_theme: vi.fn(),
 			panel,
+			view,
 			view_conversation: vi.fn(),
 			saved_conversations: () => [],
 			parent_conversation: () => undefined,
@@ -40,31 +44,41 @@ function channel_fixture() {
 	const command = (args: string) =>
 		manage_rooms(host, args, ctx, vi.fn());
 
-	return { ...fixture, ctx, panel, command };
+	return { ...fixture, ctx, panel, view, command };
 }
 
-test('the room command and a named room open the workspace, list and history keep their panels', async () => {
-	const { ctx, room, panel, command, store } = channel_fixture();
+test('the room command, named room and history open the workspace while list keeps its picker', async () => {
+	const { room, panel, view, command, store, host } =
+		manager_fixture();
 
-	const view = vi.fn<NonNullable<ExtensionContext['ui']['view']>>(
-		async () => {},
-	);
-
-	ctx.ui.view = view;
 	await command('');
 	await command(room.name);
-	expect(view).toHaveBeenCalledTimes(2);
+	await command('history');
+	expect(view).toHaveBeenCalledTimes(3);
 	expect(store.select).toHaveBeenCalledWith('lead', room.id);
 	await command('list');
-	await command('history');
 	expect(panel.mock.calls.map(([spec]) => spec.kind)).toEqual([
 		'pick',
-		'feed',
 	]);
+	expect(await command('post @api ready • set')).toBe(
+		'Posted to release. Nobody was notified.',
+	);
+	expect(store.post).toHaveBeenCalledWith(
+		'one',
+		'lead',
+		'all',
+		'@api ready • set',
+		[],
+		{ role: 'user' },
+	);
+	expect(host.deliver).not.toHaveBeenCalled();
+	await command('@api ready');
+	expect(host.deliver).toHaveBeenCalledTimes(1);
+	expect(vi.mocked(host.deliver).mock.calls[0][0].id).toBe('api');
 });
 
 test('room listening and responsibility commands act on the selected room and cancel on a switch', async () => {
-	const { command, panel, room, store } = channel_fixture();
+	const { command, panel, room, store } = manager_fixture();
 	await command('listen on');
 	expect(store.listen).toHaveBeenCalledWith(room.id, true);
 	await command('responsibility @api Maintain the client SDK');
@@ -90,7 +104,7 @@ test('room listening and responsibility commands act on the selected room and ca
 });
 
 test('the member report identifies this session and reachable peers', async () => {
-	const { command } = channel_fixture();
+	const { command } = manager_fixture();
 	expect(await command('members')).toMatchObject({
 		title: 'Room',
 		sections: [
@@ -107,31 +121,8 @@ test('the member report identifies this session and reachable peers', async () =
 	});
 });
 
-test('the selected room opens the channel, list still manages, and a post never wakes a member', async () => {
-	const { command, panel, store, host } = channel_fixture();
-	await command('');
-	expect(panel.mock.calls[0][0].kind).toBe('feed');
-	await command('list');
-	expect(panel.mock.calls[1][0].kind).toBe('pick');
-	expect(await command('post @api ready • set')).toBe(
-		'Posted to release. Nobody was notified.',
-	);
-	expect(store.post).toHaveBeenCalledWith(
-		'one',
-		'lead',
-		'all',
-		'@api ready • set',
-		[],
-		{ role: 'user' },
-	);
-	expect(host.deliver).not.toHaveBeenCalled();
-	await command('@api ready');
-	expect(host.deliver).toHaveBeenCalledTimes(1);
-	expect(vi.mocked(host.deliver).mock.calls[0][0].id).toBe('api');
-});
-
 test('sharing picks one saved view even when titles repeat and never follows a room switch', async () => {
-	const { host, room, ctx, panel, store } = channel_fixture();
+	const { host, room, ctx, panel, store } = manager_fixture();
 
 	const view = {
 		type: 'view',
@@ -179,7 +170,7 @@ test('sharing picks one saved view even when titles repeat and never follows a r
 });
 
 test('a post draft cannot be delivered after a room switch', async () => {
-	const { command, panel, store } = channel_fixture();
+	const { command, panel, store } = manager_fixture();
 	panel.mockImplementationOnce(async () => {
 		store.active = () => 'two';
 
@@ -187,43 +178,4 @@ test('a post draft cannot be delivered after a room switch', async () => {
 	});
 	await command('post');
 	expect(store.post).not.toHaveBeenCalled();
-});
-
-test('presence follows reconnects without new posts and stops on session switch', async () => {
-	vi.useFakeTimers();
-	onTestFinished(() => {
-		vi.useRealTimers();
-	});
-	const { host, room, life, store } = channel_fixture();
-	const unsubscribe = vi.fn();
-
-	const feed = room_channel(
-		host,
-		room,
-		(show) => {
-			show(room);
-
-			return unsubscribe;
-		},
-		new AbortController().signal,
-	);
-
-	const show = vi.fn<(rows?: readonly ExtensionFeedRow[]) => void>();
-	const close = feed.subscribe(show);
-	const detail = () => show.mock.calls.at(-1)?.[0]?.[0].detail;
-	await vi.advanceTimersByTimeAsync(0);
-	expect(detail()).toContain('@api: session │ online');
-	host.peers = async () => [];
-	await vi.advanceTimersToNextTimerAsync();
-	expect(detail()).toContain('@api: session │ disconnected');
-	host.peers = async () => room.members;
-	await vi.advanceTimersToNextTimerAsync();
-	expect(detail()).toContain('@api: session │ online');
-	life.abort();
-	expect(detail()).toBeUndefined();
-	close();
-	expect(unsubscribe).toHaveBeenCalledTimes(1);
-	expect(vi.getTimerCount()).toBe(0);
-	expect(store.pending).not.toHaveBeenCalled();
-	expect(host.deliver).not.toHaveBeenCalled();
 });

@@ -1,5 +1,4 @@
 import type { ExtensionContext, ExtensionMessage } from 'svarness';
-import { post_update, room_channel } from '../channel.ts';
 import { send_room } from '../delivery.ts';
 import {
 	create_room,
@@ -7,9 +6,8 @@ import {
 	edit_members,
 } from '../participants.ts';
 import { plan_command } from '../plan/editor.ts';
-import type { RoomHost, RoomRecord } from '../types.ts';
+import type { RoomHost, RoomRecord, RoomWatch } from '../types.ts';
 import { open_workspace } from '../workspace.ts';
-import type { RoomWatch } from './feed.ts';
 import {
 	message_option,
 	room_actions,
@@ -18,6 +16,47 @@ import {
 	room_option,
 	room_roster,
 } from './view.ts';
+
+export function post_quiet(
+	host: RoomHost,
+	room: RoomRecord,
+	body: string,
+) {
+	// A room-wide post with no recipients is visible but never enqueued.
+	host.store.post(room.id, host.self().id, host.everyone, body, [], {
+		role: 'user',
+	});
+
+	return `Posted to ${room.name}. Nobody was notified.`;
+}
+
+async function post_update(
+	host: RoomHost,
+	room: RoomRecord,
+	text: string,
+	{ ui, signal }: ExtensionContext,
+) {
+	const self = host.self().id;
+	const lifetime = host.lifetime();
+
+	const body =
+		text ||
+		(
+			await ui.panel({
+				kind: 'input',
+				title: `Post to ${room.name} (no notification)`,
+				placeholder:
+					'Shared with room members. Mentions here are plain text.',
+			})
+		)?.trim();
+
+	if (!body || signal.aborted || lifetime.aborted) return;
+
+	if (host.self().id !== self || host.store.active(self) !== room.id)
+		return 'Room changed. Open the room and post again.';
+
+	return post_quiet(host, room, body);
+}
 
 function room_request(input: string) {
 	const [action] = input.split(/\s+/, 1);
@@ -193,9 +232,7 @@ export async function manage_rooms(
 
 	const open = () => open_workspace(host, watch, ctx);
 
-	if (!args.trim() && ui.view) return open();
-
-	if (!args.trim() && current) action = 'history';
+	if (!args.trim()) return open();
 
 	const show = async (room: RoomRecord) =>
 		room_roster(
@@ -214,7 +251,7 @@ export async function manage_rooms(
 		if (selected) {
 			store.select(self.id, selected.id);
 
-			return ui.view ? open() : show(selected);
+			return open();
 		}
 
 		({ action, rest } = room_request(picked));
@@ -239,7 +276,7 @@ export async function manage_rooms(
 
 		if (!selected || signal.aborted) return;
 
-		return ui.view ? open() : show(selected);
+		return open();
 	}
 
 	if (!current) return 'Open a room with /room first.';
@@ -342,11 +379,7 @@ export async function manage_rooms(
 			ctx,
 		);
 
-	if (action === 'history') {
-		await ui.panel(room_channel(host, current, watch, signal));
-
-		return;
-	}
+	if (action === 'history') return open();
 
 	if (action === 'reply') return reply(host, current, rest, ctx);
 

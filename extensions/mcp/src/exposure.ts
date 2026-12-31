@@ -1,26 +1,11 @@
 import type { ExtensionTool } from 'svarness';
 import * as v from 'valibot';
 
-export type McpExposure =
-	| 'direct'
-	| 'codemode'
-	| 'deferred'
-	| 'hidden';
+export type McpExposure = 'direct' | 'codemode' | 'hidden';
 
 const default_exposure: McpExposure = 'codemode';
 
-const exposure_schema = v.pipe(
-	v.picklist([
-		'direct',
-		'codemode',
-		'deferred',
-		'hidden',
-		'codemode-deferred',
-	]),
-	v.transform((value): McpExposure =>
-		value === 'codemode-deferred' ? 'codemode' : value,
-	),
-);
+const exposure_schema = v.picklist(['direct', 'codemode', 'hidden']);
 
 export type Exposures = {
 	exposure: McpExposure;
@@ -80,7 +65,5 @@ export function widest(
 ): McpExposure {
 	if (exposures.includes('direct')) return 'direct';
 
-	return exposures.some((e) => e === 'codemode' || e === 'deferred')
-		? 'codemode'
-		: 'hidden';
+	return exposures.includes('codemode') ? 'codemode' : 'hidden';
 }

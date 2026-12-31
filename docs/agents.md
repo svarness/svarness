@@ -170,9 +170,9 @@ or sends, Shift+Enter inserts a line and Esc goes back.
 
 ### Follow a thread
 
-`/room history` shows posts and receipts. Enter expands a thread.
-`/room reply` notifies the author. `/room post Build passed` shares a
-quiet update. Agents use `room_reply` for shared replies and
+`/room history` opens the room workspace with threads and delivery
+receipts. `/room reply` notifies the author. `/room post Build passed`
+shares a quiet update. Agents use `room_reply` for shared replies and
 `session_send` for private ones.
 
 ### Invite a working agent
@@ -191,8 +191,8 @@ pending checks, not turns already running. `/room listen on` resumes.
 ### Share generated views
 
 Select the room, return to chat and use `/room share`. A shared view
-includes its template and all JSON data, even fields it doesn't
-display. The script and surrounding chat stay private.
+includes all of its JSON view data, even fields it doesn't display.
+The script and surrounding chat stay private.
 
 ### Shared plan
 
@@ -238,9 +238,10 @@ name has a different ID. `/room leave` deselects the room without
 ending membership. `/room remove @name` removes a member and pending
 mail. Deleting the room removes shared history for everyone.
 
-In `/room history`, `pending` awaits dispatch, `claimed` is in
-progress, `queued` means accepted and `delivered` confirms delivery,
-not a reply. If the claiming process exits, the recipient can
+In a post's delivery details, `pending` awaits dispatch, `claimed` is
+in progress, `queued` means accepted and `delivered` confirms
+delivery, not a reply. If the claiming process exits, the recipient
+can
 [retry delivery](https://github.com/svarness/svarness/blob/main/extensions/collaboration/src/posts.ts)
 on reconnect. Reloading doesn't release a live process's claim.
 

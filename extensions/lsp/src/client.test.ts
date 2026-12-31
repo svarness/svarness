@@ -4,7 +4,7 @@ import { afterEach, assert, expect, test, vi } from 'vite-plus/test';
 import { LspClient, StartError } from './client.ts';
 
 const fake = fileURLToPath(
-	new URL('./fake-server.ts', import.meta.url),
+	new URL('../test/fake-server.ts', import.meta.url),
 );
 
 const uri = 'file:///work/a.ts';

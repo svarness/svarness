@@ -7,7 +7,7 @@ import {
 	writeFileSync,
 } from 'node:fs';
 import { expect, onTestFinished, test } from 'vite-plus/test';
-import { start_fake_oauth_server } from '../fake-oauth-server.ts';
+import { start_fake_oauth_server } from '../../test/fake-oauth-server.ts';
 import type { McpSession } from '../session.ts';
 import {
 	oauth_dir,

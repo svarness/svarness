@@ -24,6 +24,8 @@ export function create_room(host: RoomHost, name: string) {
 	});
 }
 
+export type Directory = ReadonlyMap<string, RoomParticipant>;
+
 export async function directory(host: RoomHost, signal: AbortSignal) {
 	const peers = await host.peers(signal);
 	signal.throwIfAborted();
@@ -35,6 +37,41 @@ export async function directory(host: RoomHost, signal: AbortSignal) {
 	for (const agent of host.agents()) live.set(agent.id, agent);
 
 	return live;
+}
+
+// Reachability can change without a write to the room database.
+export function watch_directory(
+	host: RoomHost,
+	signal: AbortSignal,
+	publish: (live?: Directory) => void,
+) {
+	let timer: ReturnType<typeof setTimeout> | undefined;
+	let snapshot: string | undefined;
+
+	async function refresh() {
+		const live = await directory(host, signal).catch(() => undefined);
+
+		if (signal.aborted) return;
+		const next = live && JSON.stringify([...live.values()]);
+
+		if (next !== snapshot) {
+			snapshot = next;
+			publish(live);
+		}
+
+		if (!signal.aborted) timer = setTimeout(poll, 1000);
+	}
+
+	function poll() {
+		void refresh().catch((error) => {
+			if (!signal.aborted) host.notify(String(error));
+		});
+	}
+
+	signal.addEventListener('abort', () => clearTimeout(timer), {
+		once: true,
+	});
+	poll();
 }
 
 export function invitation_choices(

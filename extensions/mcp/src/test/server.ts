@@ -1,10 +1,7 @@
 import type { ExtensionJsonObject } from 'svarness';
 import * as v from 'valibot';
 import { json_object } from '../config.ts';
-import type {
-	McpTransport,
-	TransportHandlers,
-} from '../transport.ts';
+import type { McpTransport, TransportHandlers } from '../rpc.ts';
 
 export type Answer = (
 	method: string,

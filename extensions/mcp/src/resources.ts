@@ -9,7 +9,7 @@ import type {
 	ResourceTemplate,
 } from './client.ts';
 import { error_text } from './config.ts';
-import { McpHttpError } from './transport.ts';
+import { McpHttpError } from './rpc.ts';
 
 type ResourceClient = Pick<
 	McpConnection,

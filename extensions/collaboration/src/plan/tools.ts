@@ -6,8 +6,8 @@ import {
 	discussion,
 	room_members,
 	share_answer,
+	threads,
 } from '../room/discussion.ts';
-import { threads } from '../room/feed.ts';
 import {
 	field,
 	member_room,

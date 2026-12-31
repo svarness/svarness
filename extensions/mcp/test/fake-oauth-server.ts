@@ -1,10 +1,10 @@
-import type { ExtensionJsonObject, ExtensionJson } from 'svarness';
 import {
 	createServer,
 	type IncomingMessage,
 	type Server,
 	type ServerResponse,
 } from 'node:http';
+import type { ExtensionJson, ExtensionJsonObject } from 'svarness';
 
 const fake_json = (
 	res: ServerResponse,

@@ -2,26 +2,21 @@ import { createInterface } from 'node:readline';
 import { Readable } from 'node:stream';
 import type { ReadableStream } from 'node:stream/web';
 import * as v from 'valibot';
-import { object_value, type Fields } from './fields.ts';
-import type { rpc_frame } from './rpc.ts';
-import type { McpTransport, TransportHandlers } from './transport.ts';
-import { STATELESS_PROTOCOL_VERSION } from './versions.ts';
+import {
+	McpHttpError,
+	object_value,
+	STATELESS_PROTOCOL_VERSION,
+	type Fields,
+	type McpTransport,
+	type rpc_frame,
+	type TransportHandlers,
+} from './rpc.ts';
 
 type Options = {
 	url: string;
 	headers: Record<string, string>;
 	fetch?: typeof globalThis.fetch;
 };
-
-export class McpHttpError extends Error {
-	readonly status: number;
-
-	constructor(status: number, message: string) {
-		super(message);
-		this.name = 'McpHttpError';
-		this.status = status;
-	}
-}
 
 // Stateless requests mirror their method and tool, prompt or resource
 // name in HTTP headers. Non-ASCII or ambiguous values use MCP's base64 form.

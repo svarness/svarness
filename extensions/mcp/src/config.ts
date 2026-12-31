@@ -3,8 +3,7 @@ import { resolve } from 'node:path';
 import type { ExtensionJson } from 'svarness';
 import * as v from 'valibot';
 import { exposure_fields, type Exposures } from './exposure.ts';
-import { object_value } from './fields.ts';
-import { STATELESS_PROTOCOL_VERSION } from './versions.ts';
+import { object_value, STATELESS_PROTOCOL_VERSION } from './rpc.ts';
 
 export type McpFiles = { user: string; project: string };
 

@@ -131,28 +131,26 @@ Same values and rules as Pi's `mcp.json`.
 | ---------- | ----------------------------------------------------------------------------------------------- |
 | `direct`   | is declared the tool and can call it, also from codemode.                                       |
 | `codemode` | is not declared the tool; codemode scripts call it as `tools.extensions.<name>(args)`. Default. |
-| `deferred` | as `codemode`; svarness has no `tool_search` to load it for direct calls.                       |
 | `hidden`   | cannot reach the tool.                                                                          |
 
-`codemode-deferred` is read as `codemode`. A connected server is
-listed in the system prompt by its namespace (`mcp__<server>`) and one
-line: the first line of `description`, else of the instructions the
-server sent when it connected, cut at 250 characters. For a server
-with `codemode` or `deferred` tools the list says how to call them
-from codemode. A server with both kinds of tool is listed only there.
-A server whose tools are all `direct` is listed under "These tool
-groups are declared to you; what each is for", only when it has such a
-line, so the model learns what the server is for without its tools'
-descriptions being repeated. The line appears once the server is
-connected, so the system prompt changes then.
+A connected server is listed in the system prompt by its namespace
+(`mcp__<server>`) and one line: the first line of `description`, else
+of the instructions the server sent when it connected, cut at 250
+characters. For a server with `codemode` tools the list says how to
+call them from codemode. A server with both kinds of tool is listed
+only there. A server whose tools are all `direct` is listed under
+"These tool groups are declared to you; what each is for", only when
+it has such a line, so the model learns what the server is for without
+its tools' descriptions being repeated. The line appears once the
+server is connected, so the system prompt changes then.
 
 The default is `codemode`, so a server costs one line in the system
 prompt, not the schema of every tool in each request.
 
 ## Codemode
 
-The model's `codemode` tool can call every tool with `direct`,
-`codemode` or `deferred` exposure as
+The model's `codemode` tool can call every tool with `direct` or
+`codemode` exposure as
 `await tools.extensions.mcp__<server>__<tool>({...})`. The call
 resolves to the server's `structuredContent` when the result carries
 one, and to the result text otherwise. The model sees any images
@@ -257,6 +255,5 @@ server. To stop the server reconnecting, use `/mcp disable <server>`.
 
 ## Not supported yet
 
-`tool_search` (so `deferred` tools are only reached from codemode),
-`describeNamespace()` in scripts, the full `CallToolResult` in
-scripts, and prompts.
+`tool_search`, `describeNamespace()` in scripts, the full
+`CallToolResult` in scripts, and prompts.

@@ -1,12 +1,12 @@
 import * as v from 'valibot';
 import { expect, test, vi } from 'vite-plus/test';
-import { object_value } from './fields.ts';
+import { StreamableHttpTransport } from './http.ts';
 import {
 	McpHttpError,
-	StdioTransport,
-	StreamableHttpTransport,
-} from './transport.ts';
-import { STATELESS_PROTOCOL_VERSION } from './versions.ts';
+	object_value,
+	STATELESS_PROTOCOL_VERSION,
+} from './rpc.ts';
+import { StdioTransport } from './stdio.ts';
 
 const node = (source: string) =>
 	new StdioTransport({

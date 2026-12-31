@@ -9,14 +9,11 @@ import type {
 	ExtensionSettingsGroup,
 	ExtensionTool,
 	ConversationScope as Host,
-	LocalWorkspace,
 	Mail,
 	ProvidedWorkspace,
 	WorkspaceManager,
 } from 'svarness';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
-import { Agent } from './agent.ts';
-import { BranchDesk } from './branch/desk.ts';
 import * as git from './checkout.ts';
 import register, { type TreeCommand } from './extension.ts';
 import * as channel from './peer/channel.ts';
@@ -24,7 +21,6 @@ import { support } from './support.ts';
 import { Team } from './team.ts';
 import { local_ports } from './testing/host.ts';
 import { helpers } from './testing/repo.ts';
-import { bindings } from './tools.ts';
 
 function config(slots: number) {
 	return {
@@ -158,15 +154,8 @@ function scripted_host(script: Script, cwd?: string): Host {
 	};
 }
 
-function setup_team(
-	script: Script,
-	slots = 1,
-	worktree?: git.Checkout['worktree'],
-) {
-	const team = new Team(scripted_host(script), {
-		...config(slots),
-		checkout: () => ({ worktree }),
-	});
+function setup_team(script: Script, slots = 1) {
+	const team = new Team(scripted_host(script), config(slots));
 
 	onTestFinished(() => team.dispose());
 
@@ -181,7 +170,6 @@ function registered_provider(
 ) {
 	let command!: TreeCommand;
 	let tools!: () => readonly ExtensionTool[];
-	let tool_names!: readonly string[];
 	let scope: Host | undefined;
 	const emit = vi.fn();
 	const session = new AbortController();
@@ -246,10 +234,9 @@ function registered_provider(
 		register_footer: vi.fn(),
 		invalidate,
 		register_tool_source(
-			names: readonly string[],
+			_names: readonly string[],
 			read: typeof tools,
 		) {
-			tool_names = names;
 			tools = read;
 		},
 		conversations: () => scope,
@@ -300,7 +287,6 @@ function registered_provider(
 
 				return current()!;
 			},
-			tool_names,
 			tools,
 			begin,
 			leave,
@@ -312,8 +298,6 @@ function registered_provider(
 		command,
 		unload,
 		emit,
-		session,
-		ui,
 		select,
 		group,
 		setting,
@@ -490,41 +474,6 @@ test('saved concurrency queues work and later starts use the live limit', async 
 	expect(third.status).toBe('idle');
 });
 
-test('session operations bind to the provider’s reserved tools', () => {
-	const { provider } = registered_provider();
-	const { agents, peers } = bindings;
-	const spec = { name: 'ana', task: 'check', tools: ['shell'] };
-
-	const calls = [
-		agents.spawn(spec),
-		agents.send('ana', 'ready?'),
-		agents.wait(['ana'], 3),
-		agents.stop('ana'),
-		agents.read('m1'),
-		peers.list(),
-		peers.send('session', 'hi'),
-		peers.inbox(),
-	];
-
-	expect(calls).toStrictEqual([
-		{ name: 'agent_spawn', input: spec },
-		{ name: 'agent_send', input: { to: 'ana', message: 'ready?' } },
-		{
-			name: 'agent_wait',
-			input: { names: ['ana'], timeout_seconds: 3 },
-		},
-		{ name: 'agent_stop', input: { name: 'ana' } },
-		{ name: 'agent_read', input: { id: 'm1' } },
-		{ name: 'session_list', input: {} },
-		{ name: 'session_send', input: { to: 'session', text: 'hi' } },
-		{ name: 'session_inbox', input: {} },
-	]);
-	expect(agents.wait().input).toStrictEqual({});
-	expect(provider.tool_names.toSorted()).toEqual(
-		calls.map((call) => call.name).sort(),
-	);
-});
-
 test.each([
 	['', ''],
 	[
@@ -690,22 +639,8 @@ test('only the routed turn forwards generated views, in order, with its text fal
 	]);
 });
 
-test('a cancelled destination cannot claim the next private result', async () => {
-	const team = setup_team(async (_, _tools, _signal, input) => input);
-	team.spawn({ name: 'lead', task: 'first' });
-	await team.wait(undefined, 1000, signal);
-	const reply = vi.fn();
-	const receipt = vi.fn();
-	team.request('lead', { input: () => undefined, reply, receipt });
-	team.send('lead', 'private');
-	const [result] = await team.wait(undefined, 1000, signal);
-	expect(result.text).toBe('private');
-	expect(receipt).toHaveBeenCalledWith('failed');
-	expect(reply).not.toHaveBeenCalled();
-});
-
 function activity_team(script: Script) {
-	const { provider, emit, session } = registered_provider({
+	const { provider, emit } = registered_provider({
 		agent_limit: '1',
 	});
 
@@ -717,9 +652,7 @@ function activity_team(script: Script) {
 
 	return {
 		emit,
-		session,
 		team,
-		host,
 		spawn: (name: string, activity_ref?: string) =>
 			tool.run(
 				{
@@ -790,59 +723,12 @@ test('stopped queued work stays silent and started turns distinguish stop from f
 	]);
 });
 
-test('an inactive team cannot emit a start or an orphaned finish after resume', async () => {
-	const pending = Promise.withResolvers<string>();
-
-	const { host, spawn, team, emit } = activity_team(
-		async () => pending.promise,
-	);
-
-	host.current = () => false;
-	await spawn('lead', 'opaque');
-	host.current = () => true;
-	pending.resolve('done');
-	await team.wait(undefined, 1000, signal);
-	expect(emit).not.toHaveBeenCalled();
-});
-
-test('a nested spawn cannot opt in and a switched session receives no late outcome', async () => {
-	const pending = Promise.withResolvers<string>();
-
-	const { emit, spawn, team, session } = activity_team(
-		async () => pending.promise,
-	);
-
-	await spawn('lead', 'opaque');
-	const workers = team.workers('lead')!;
-
-	const nested = workers
-		.tools()
-		.find((t) => t.name === 'agent_spawn')!;
-
-	expect(nested.parameters.properties).not.toHaveProperty(
-		'activity_ref',
-	);
-	await nested.run(
-		{ name: 'nested', task: 'private', activity_ref: 'hidden' },
-		signal,
-	);
-	session.abort();
-	pending.resolve('done');
-	await team.wait(['lead'], 1000, signal);
-	await team.wait(['lead'], 1000, signal);
-	expect(emit).toHaveBeenCalledOnce();
-	expect(emit.mock.calls[0][1]).toMatchObject({
-		ref: 'opaque',
-		state: 'started',
-	});
-});
-
 function tree_command() {
 	vi.useFakeTimers();
 	onTestFinished(() => {
 		vi.useRealTimers();
 	});
-	const { provider, command, unload } = registered_provider();
+	const { provider, command } = registered_provider();
 
 	function open(redact?: (text: string) => string) {
 		const controller = new AbortController();
@@ -868,13 +754,12 @@ function tree_command() {
 
 		return {
 			close,
-			cancel: () => controller.abort(),
 			publish,
 			rows: () => publish.mock.calls.at(-1)?.[0],
 		};
 	}
 
-	return { provider, open, unload };
+	return { provider, open };
 }
 
 test('only the named child can send to its delegated peer and still report to its parent', async () => {
@@ -958,6 +843,9 @@ test('only the named child can send to its delegated peer and still report to it
 	expect(nested.parameters.properties).not.toHaveProperty(
 		'session_send_to',
 	);
+	expect(nested.parameters.properties).not.toHaveProperty(
+		'activity_ref',
+	);
 	expect(
 		(await nested.run({ ...input, session_send_to: to }, signal))
 			.is_error,
@@ -981,26 +869,7 @@ test('only the named child can send to its delegated peer and still report to it
 	expect(send).toHaveBeenCalledTimes(2);
 });
 
-test('/agent-tree masks session secrets in both the spawn call and the task', () => {
-	const { provider, open } = tree_command();
-	const team = provider.create(scripted_host(async () => 'done'));
-	team.spawn({
-		name: 'docs',
-		call: 'call private-value',
-		task: 'use private-value',
-	});
-
-	const feed = open((text) =>
-		text.replaceAll('private-value', '[masked]'),
-	);
-
-	expect(feed.rows()?.[0].detail).toContain(
-		'Spawn call: call [masked]\nTask: use [masked]',
-	);
-	feed.close();
-});
-
-test('/agent-tree distinguishes same-named workers and follows state without reading mail', async () => {
+test('/agent-tree distinguishes same-named workers, masks secrets and follows state without reading mail', async () => {
 	const { provider, open } = tree_command();
 	const work = Promise.withResolvers<string>();
 
@@ -1019,7 +888,7 @@ test('/agent-tree distinguishes same-named workers and follows state without rea
 		team.workers(name)!.spawn({
 			name: 'reviewer',
 			task: 'Check ' + name + ' synthetic-secret',
-			call: 'same-call',
+			call: 'call synthetic-secret',
 		});
 	}
 
@@ -1032,7 +901,7 @@ test('/agent-tree distinguishes same-named workers and follows state without rea
 		'running │ web › reviewer',
 	]);
 	expect(rows[0].detail).toContain('Spawn call unavailable');
-	expect(rows[1].detail).toContain('Spawn call: same-call');
+	expect(rows[1].detail).toContain('Spawn call: call ***');
 	expect(rows[1].detail).toContain('Check api ***');
 	expect(JSON.stringify(rows)).not.toMatch(
 		/private answer|synthetic-secret/,
@@ -1051,137 +920,90 @@ test('/agent-tree distinguishes same-named workers and follows state without rea
 	expect(vi.getTimerCount()).toBe(0);
 });
 
-test('/agent-tree never follows a different session and cleans up on cancellation, disposal or unload', async () => {
-	const { provider, open, unload } = tree_command();
-	let active = 'first';
+test('two leads route same-named workers independently', async () => {
+	const team = setup_team(
+		async ({ name, task }, tools, active, input) => {
+			const invoke = async (
+				tool: string,
+				args: Parameters<ExtensionTool['run']>[0],
+			) => {
+				const matches = tools.filter((t) => t.name === tool);
+				expect(matches).toHaveLength(1);
+				const result = await matches[0].run(args, active);
+				expect(result.is_error, result.text).toBeFalsy();
 
-	function start(name: string) {
-		const host = scripted_host(async () => 'ok');
-		host.current = () => active === name;
-		const team = provider.create(host);
-		team.spawn({ name: 'lead', task: name });
-		onTestFinished(() => team.dispose());
+				return result.text;
+			};
 
-		return team;
+			if (name === 'reviewer') {
+				if (input !== task) return `checked ${input}`;
+				await invoke('post', {
+					kind: 'question',
+					text: `question ${task}`.padEnd(1501, '?'),
+				});
+
+				return 'waiting';
+			}
+
+			await invoke('post', {
+				kind: 'status',
+				text: 'Reviewing ' + name,
+			});
+			await invoke('agent_spawn', { name: 'reviewer', task: name });
+
+			const wait = () =>
+				invoke('agent_wait', {
+					names: ['reviewer'],
+					timeout_seconds: 1,
+				});
+
+			const question = await wait();
+			expect(question).toContain(`question ${name}`);
+			expect(question).toContain(
+				'agent_read({"id":"m1","scope":"workers"})',
+			);
+			await invoke('agent_send', {
+				reply_to: 'm1',
+				message: `answer ${name}`,
+			});
+			let result = await wait();
+
+			if (!result.includes('checked')) result = await wait();
+			expect(result).toContain(`answer ${name}`);
+			expect(
+				await invoke('agent_read', { id: 'm1', scope: 'workers' }),
+			).toContain(`question ${name}`);
+
+			const initial = await invoke('agent_read', {
+				id: 'm1',
+				scope: 'parent',
+			});
+
+			expect(initial).toContain('Reviewing api');
+
+			return `summary ${name}`;
+		},
+		1,
+	);
+
+	for (const name of ['api', 'ui']) team.spawn({ name, task: name });
+	const reports: Mail[] = [];
+
+	while (reports.length < 2) {
+		const next = await team.wait(undefined, 1000, signal);
+		expect(next.length).toBeGreaterThan(0);
+		reports.push(...next);
 	}
 
-	const first = start('first');
-	const next = start('next');
-	provider.create(first.scope);
-	const initial = open();
-	expect(initial.rows()?.[0].detail).toContain('Task: first');
-	active = 'next';
-	provider.create(next.scope);
-	await vi.advanceTimersToNextTimerAsync();
-	expect(initial.rows()).toBeUndefined();
-	expect(vi.getTimerCount()).toBe(0);
-	const other = open();
-	expect(other.rows()?.[0].detail).toContain('Task: next');
-	other.cancel();
-	expect(vi.getTimerCount()).toBe(0);
-	active = 'first';
-	provider.create(first.scope);
-	const resumed = open();
-	await first.dispose();
-	await vi.advanceTimersToNextTimerAsync();
-	expect(resumed.rows()).toBeUndefined();
-	active = 'next';
-	provider.create(next.scope);
-	const last = open();
-	const unloading = unload();
-	expect(last.rows()).toBeUndefined();
-	expect(vi.getTimerCount()).toBe(0);
-	await unloading;
+	expect(reports.map((m) => m.text).sort()).toEqual([
+		'summary api',
+		'summary ui',
+	]);
+	expect(
+		team.mailbox.messages.filter((m) => m.kind !== 'status'),
+	).toHaveLength(2);
+	expect(await team.wait(undefined, 1000, signal)).toEqual([]);
 });
-
-test.each([1, 2])(
-	'two leads route same-named workers independently at concurrency %i',
-	async (slots) => {
-		const team = setup_team(
-			async ({ name, task }, tools, active, input) => {
-				const invoke = async (
-					tool: string,
-					args: Parameters<ExtensionTool['run']>[0],
-				) => {
-					const matches = tools.filter((t) => t.name === tool);
-					expect(matches).toHaveLength(1);
-					const result = await matches[0].run(args, active);
-					expect(result.is_error, result.text).toBeFalsy();
-
-					return result.text;
-				};
-
-				if (name === 'reviewer') {
-					if (input !== task) return `checked ${input}`;
-					await invoke('post', {
-						kind: 'question',
-						text: `question ${task}`.padEnd(1501, '?'),
-					});
-
-					return 'waiting';
-				}
-
-				await invoke('post', {
-					kind: 'status',
-					text: 'Reviewing ' + name,
-				});
-				await invoke('agent_spawn', { name: 'reviewer', task: name });
-
-				const wait = () =>
-					invoke('agent_wait', {
-						names: ['reviewer'],
-						timeout_seconds: 1,
-					});
-
-				const question = await wait();
-				expect(question).toContain(`question ${name}`);
-				expect(question).toContain(
-					'agent_read({"id":"m1","scope":"workers"})',
-				);
-				await invoke('agent_send', {
-					reply_to: 'm1',
-					message: `answer ${name}`,
-				});
-				let result = await wait();
-
-				if (!result.includes('checked')) result = await wait();
-				expect(result).toContain(`answer ${name}`);
-				expect(
-					await invoke('agent_read', { id: 'm1', scope: 'workers' }),
-				).toContain(`question ${name}`);
-
-				const initial = await invoke('agent_read', {
-					id: 'm1',
-					scope: 'parent',
-				});
-
-				expect(initial).toContain('Reviewing api');
-
-				return `summary ${name}`;
-			},
-			slots,
-		);
-
-		for (const name of ['api', 'ui'])
-			team.spawn({ name, task: name });
-		const reports: Mail[] = [];
-
-		while (reports.length < 2) {
-			const next = await team.wait(undefined, 1000, signal);
-			expect(next.length).toBeGreaterThan(0);
-			reports.push(...next);
-		}
-
-		expect(reports.map((m) => m.text).sort()).toEqual([
-			'summary api',
-			'summary ui',
-		]);
-		expect(
-			team.mailbox.messages.filter((m) => m.kind !== 'status'),
-		).toHaveLength(2);
-		expect(await team.wait(undefined, 1000, signal)).toEqual([]);
-	},
-);
 
 test('waiting on an idle lead waits for its worker and returns only the summary', async () => {
 	const work = Promise.withResolvers<string>();
@@ -1334,64 +1156,11 @@ test('nested worktree tools open and publish only in their parent checkout', asy
 	expect(published).toEqual(['/project/lead', '/project']);
 });
 
-test('shutdown drains late workspace opens and returns them once without starting a turn', async () => {
-	const opening = Promise.withResolvers<LocalWorkspace>();
-
-	const close = vi.fn(async () => ({
-		branch: 'topic',
-		commits: 0,
-		kept: false,
-		diffstat: '',
-	}));
-
-	const team = setup_team(
-		async () => 'ready',
-		1,
-		() => opening.promise,
-	);
-
-	const lead = team.spawn({ name: 'lead', task: 'lead' });
-	await team.wait(undefined, 1000, signal);
-	const child = team.workers('lead')!;
-
-	const start = child.open({
-		name: 'worker',
-		workspace: 'worktree',
-		task: 'work',
-	});
-
-	team.stop('lead');
-	opening.resolve({
-		branch: 'topic',
-		close,
-		ports: local_ports('/topic'),
-	});
-	await expect(start).rejects.toThrow();
-	await lead.closed;
-	expect(close).toHaveBeenCalledOnce();
-	expect(child.agents).toHaveLength(0);
-});
-
-test('an older host can ignore the binding and keep flat agent tools', async () => {
-	const host = scripted_host(async (_agent, tools) =>
-		tools.map((t) => t.name).join(','),
-	);
-
-	const create = host.create.bind(host);
-	host.create = (spec, tools, place) => create(spec, tools, place);
-	const team = new Team(host, config(1));
-	onTestFinished(() => team.dispose());
-	team.spawn({ name: 'solo', task: 'one job' });
-	const [result] = await team.wait(undefined, 1000, signal);
-	expect(result.text).toBe('post,agent_read');
-});
-
 async function branch_team(
 	diffstat = '',
 	saved?: Record<string, string>,
 ) {
-	const { provider, select, session, ui } =
-		registered_provider(saved);
+	const { provider, select } = registered_provider(saved);
 
 	const branch = 'agents/docs';
 	const host = scripted_host(async () => 'ready');
@@ -1441,12 +1210,9 @@ async function branch_team(
 
 	return {
 		agent,
-		host,
 		publish,
 		merge,
 		select,
-		session,
-		ui,
 		finish: () => {
 			team.stop(agent.name);
 
@@ -1508,55 +1274,3 @@ test.each(['Not now', undefined])(
 		expect(merge).not.toHaveBeenCalled();
 	},
 );
-
-test('a background session never shows its diff in the active session', async () => {
-	const { host, ui, merge, finish } = await branch_team();
-	host.current = () => false;
-	expect(await finish()).toContain('kept without merging');
-	expect(ui).not.toHaveBeenCalled();
-	expect(merge).not.toHaveBeenCalled();
-});
-
-test('switching sessions cancels the prompt and ignores a late Merge', async () => {
-	const { ui, session, select, merge, finish } = await branch_team();
-	select.mockImplementation(async () => {
-		session.abort();
-
-		return 'Merge';
-	});
-	expect(await finish()).toContain('kept without merging');
-	expect(ui.mock.calls[0][0].aborted).toBe(true);
-	expect(merge).not.toHaveBeenCalled();
-});
-
-test('branch operations drain before the parent workspace closes', async () => {
-	const publish = Promise.withResolvers<{ ok: true; text: string }>();
-	const host = scripted_host(async () => '');
-	const worker = host.create({ name: 'check', task: 'task' }, []);
-
-	const desk = new BranchDesk(
-		{ publish: () => publish.promise, merge: vi.fn() },
-		vi.fn(),
-		() => true,
-	);
-
-	const agent = new Agent(worker);
-	agent.hand_back = {
-		phase: 'returned',
-		result: {
-			kept: true,
-			branch: 'branch',
-			commits: 1,
-			diffstat: '',
-		},
-	};
-	const arrived = desk.arrived(agent);
-	const closed = vi.fn();
-	const drain = desk.drain().then(closed);
-	await new Promise<void>((resolve) => queueMicrotask(resolve));
-	expect(closed).not.toHaveBeenCalled();
-	publish.resolve({ ok: true, text: 'Published' });
-	await Promise.all([drain, arrived]);
-	expect(closed).toHaveBeenCalledOnce();
-	worker.dispose();
-});

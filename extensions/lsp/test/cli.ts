@@ -59,7 +59,7 @@ await test('LSP tools and changed-file diagnostics follow the extension switch',
 	using tmp = mkdtempDisposableSync(join(tmpdir(), 'svarness-lsp-'));
 	const cwd = tmp.path;
 	copyFileSync(
-		join(import.meta.dirname, '../src/fake-server.ts'),
+		join(import.meta.dirname, 'fake-server.ts'),
 		join(cwd, 'server.ts'),
 	);
 	writeFileSync(

@@ -7,6 +7,21 @@ import type {
 } from '../types.ts';
 import { preview } from './view.ts';
 
+export function threads(posts: RoomPost[]) {
+	const by_id = new Map<string, RoomPost[]>();
+	const latest = new Set<RoomPost[]>();
+
+	for (const post of posts) {
+		const thread = (post.reply_to && by_id.get(post.reply_to)) || [];
+		thread.push(post);
+		by_id.set(post.id, thread);
+		latest.delete(thread);
+		latest.add(thread);
+	}
+
+	return [...latest].reverse();
+}
+
 // Only shared text travels with a room turn. Never include private sessions,
 // direct messages, view data or a worker's transcript.
 export function discussion(

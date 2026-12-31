@@ -6,6 +6,8 @@ import type {
 } from 'svarness';
 import { clean_sandboxes } from './clean.ts';
 import { error_text } from './files.ts';
+import { collect_job, list_jobs } from './jobs/runner.ts';
+import { format_collect_result } from './jobs/tools.ts';
 import { image_report } from './probe/report.ts';
 import { image_text, network_text } from './setup/describe.ts';
 import type { SandboxSetup } from './setup/session.ts';
@@ -13,12 +15,12 @@ import type { SandboxSetup } from './setup/session.ts';
 export const sandbox_command_info = {
 	name: 'sandbox',
 	description:
-		'Sandbox providers for agents: key, forget, clean, probe, status',
+		'Sandbox providers and detached jobs: key, forget, clean, probe, jobs, collect, status',
 	takes_args: true,
 } as const;
 
 const sandbox_usage =
-	'/sandbox • /sandbox key [provider] • /sandbox forget <provider> • /sandbox clean • /sandbox probe';
+	'/sandbox • /sandbox key [provider] • /sandbox forget <provider> • /sandbox clean • /sandbox probe • /sandbox jobs • /sandbox collect <id>';
 
 function sandbox_status(setup: SandboxSetup): CommandReport {
 	const plan = setup.plan();
@@ -101,8 +103,99 @@ function sandbox_status(setup: SandboxSetup): CommandReport {
 				command: '/sandbox probe',
 				description: 'Check configured images',
 			},
+			{
+				command: '/sandbox jobs',
+				description: 'List detached sandbox jobs',
+			},
+			{
+				command: '/sandbox collect <id>',
+				description: 'Collect a finished job',
+			},
 		],
 	};
+}
+
+async function jobs_report(
+	setup: SandboxSetup,
+	signal: AbortSignal,
+): Promise<CommandReport | string> {
+	const results = await list_jobs(setup, { signal });
+
+	if (!results.length)
+		return 'No detached sandbox jobs for this workspace.';
+
+	const rows: ReportRow[] = results.map(({ job, error }) => {
+		const details = [
+			job.provider,
+			job.status,
+			...(job.exit_code !== undefined && job.exit_code !== null
+				? [`exit ${job.exit_code}`]
+				: []),
+			...(job.cost_usd !== undefined
+				? [
+						`$${job.cost_usd < 0.01 ? job.cost_usd.toFixed(4) : job.cost_usd.toFixed(2)}`,
+					]
+				: []),
+			...(job.branch ? [job.branch] : []),
+			...(error ? [`error: ${error}`] : []),
+		];
+
+		return {
+			label: `${job.id} (${job.name})`,
+			value: details.join(' │ '),
+			tone:
+				job.status === 'done' || job.status === 'collected'
+					? 'success'
+					: job.status === 'failed' || error
+						? 'warning'
+						: 'muted',
+		};
+	});
+
+	return {
+		title: 'Sandbox jobs',
+		summary: `${results.length} detached job${results.length === 1 ? '' : 's'}`,
+		sections: [{ rows }],
+		actions: [
+			{
+				command: '/sandbox collect <id>',
+				description: 'Pull branch and clean up a finished job',
+			},
+		],
+	};
+}
+
+async function collect_command(
+	setup: SandboxSetup,
+	tokens: readonly string[],
+	signal: AbortSignal,
+) {
+	let id: string | undefined;
+	let keep = false;
+	let force = false;
+
+	for (const token of tokens) {
+		if (token === '--keep') keep = true;
+		else if (token === '--force') force = true;
+		else if (token.startsWith('-'))
+			throw new Error(
+				'Usage: /sandbox collect <id> [--keep] [--force]',
+			);
+		else if (!id) id = token;
+		else
+			throw new Error(
+				'Usage: /sandbox collect <id> [--keep] [--force]',
+			);
+	}
+
+	if (!id)
+		throw new Error(
+			'Usage: /sandbox collect <id> [--keep] [--force]',
+		);
+
+	return format_collect_result(
+		await collect_job(setup, id, { signal, keep, force }),
+	);
 }
 
 function probe_now(setup: SandboxSetup) {
@@ -180,7 +273,8 @@ export function sandbox_command(
 	panel: ExtensionContext['ui']['panel'],
 	signal: AbortSignal,
 ) {
-	const [action = '', id = ''] = args.trim().split(/\s+/);
+	const tokens = args.trim().split(/\s+/).filter(Boolean);
+	const [action = '', id = ''] = tokens;
 
 	switch (action) {
 		case '':
@@ -202,6 +296,10 @@ export function sandbox_command(
 			return clean_sandboxes(setup, panel, signal);
 		case 'probe':
 			return probe_now(setup);
+		case 'jobs':
+			return jobs_report(setup, signal);
+		case 'collect':
+			return collect_command(setup, tokens.slice(1), signal);
 		default:
 			throw new Error(`Usage: ${sandbox_usage}`);
 	}

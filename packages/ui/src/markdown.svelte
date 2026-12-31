@@ -8,7 +8,6 @@
 		type MarkdownNode,
 	} from '@svarness/markdown';
 	import {
-		cell_padding,
 		code_label,
 		href_of,
 		inline_directive,
@@ -16,7 +15,6 @@
 		markup_colors,
 		nodes_of,
 		table_layout,
-		table_rule,
 		text_pieces,
 		type CodeColors,
 	} from '@svarness/presentation';
@@ -236,32 +234,6 @@
 	</Link>
 {/snippet}
 
-{#snippet table_row(
-	cells: MarkdownNode[],
-	widths: number[],
-	used: ReadonlyMap<MarkdownNode, number>,
-	alignments: unknown[],
-	bold: boolean,
-)}
-	<Text fg={table_text} pre>
-		<Span fg={theme.border}>│</Span>{#each widths as width, c (c)}
-			{const cell = $derived(cells[c])}
-			{const pad = $derived(
-				cell_padding(used.get(cell) ?? 0, width, alignments[c]),
-			)}
-			{pad[0]}{#if cell}
-				{#if bold}
-					<Span bold>
-						{@render inline(cell.children, cell, true)}
-					</Span>
-				{:else}
-					{@render inline(cell.children, cell, true)}
-				{/if}
-			{/if}{pad[1]}<Span fg={theme.border}>│</Span>
-		{/each}
-	</Text>
-{/snippet}
-
 {#snippet long_block(
 	item: 'code' | 'table',
 	kind: string,
@@ -311,49 +283,16 @@
 	layout: ReturnType<typeof table_layout>,
 	alignments: unknown[],
 )}
-	{#if fits(layout)}
-		<Box flexShrink={0}>
-			<Text
-				fg={theme.border}
-				content={table_rule('┌', '┬', '┐', layout.widths)}
-			/>
-			{#each layout.head as cells, r (r)}
-				{@render table_row(
-					cells,
-					layout.widths,
-					layout.used,
-					alignments,
-					true,
-				)}
-				<Text
-					fg={theme.border}
-					content={table_rule('├', '┼', '┤', layout.widths)}
-				/>
-			{/each}
-			{#each layout.body as cells, r (r)}
-				{@render table_row(
-					cells,
-					layout.widths,
-					layout.used,
-					alignments,
-					false,
-				)}
-			{/each}
-			<Text
-				fg={theme.border}
-				content={table_rule('└', '┴', '┘', layout.widths)}
-			/>
-		</Box>
-	{:else}
-		<WrappedTable
-			head={layout.head}
-			body={layout.body}
-			widths={layout.widths}
-			border={theme.border}
-			text={table_text}
-			{colors}
-		/>
-	{/if}
+	<WrappedTable
+		head={layout.head}
+		body={layout.body}
+		widths={layout.widths}
+		{alignments}
+		wrapped={!fits(layout)}
+		border={theme.border}
+		text={table_text}
+		{colors}
+	/>
 {/snippet}
 
 {#snippet list(n: MarkdownNode)}

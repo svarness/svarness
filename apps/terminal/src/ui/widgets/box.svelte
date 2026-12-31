@@ -26,7 +26,7 @@
 		text_width,
 	} from '../../primitives/index.ts';
 	import CheckOutput from '../check/output.svelte';
-	import { directive_data } from '../directives/data.ts';
+	import { directive_data } from '../context.ts';
 	import StyledText from '../styled-text.svelte';
 	import { ticker } from '../ticker.ts';
 

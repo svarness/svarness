@@ -30,8 +30,7 @@
 		text_width,
 	} from '../primitives/index.ts';
 	import ActivityRow from './activity-row.svelte';
-	import { ui_preferences } from './context.ts';
-	import { directive_data } from './directives/data.ts';
+	import { directive_data, ui_preferences } from './context.ts';
 	import Directive from './directives/directive.svelte';
 	import { foldable_rows, is_activity } from './folds.ts';
 	import {

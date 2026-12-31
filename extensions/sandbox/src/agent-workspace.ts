@@ -24,10 +24,14 @@ type SandboxOpenOptions = {
 
 type SandboxResult = Awaited<ReturnType<SandboxWorkspace['close']>>;
 
-const base_ref = (name: string) => `refs/svarness/sandboxes/${name}`;
+export const sandbox_base_ref = (name: string) =>
+	`refs/svarness/sandboxes/${name}`;
 
-const head_ref = (name: string) =>
+export const sandbox_head_ref = (name: string) =>
 	`refs/svarness/sandbox-heads/${name}`;
+
+const base_ref = sandbox_base_ref;
+const head_ref = sandbox_head_ref;
 
 const returned_ref = (name: string) =>
 	`refs/svarness/returned/${name}`;

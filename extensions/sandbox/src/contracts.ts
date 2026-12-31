@@ -16,6 +16,7 @@ export type ShellOptions = {
 	signal?: AbortSignal;
 	timeout_ms?: number;
 	on_output?: (text: string) => void;
+	env?: Readonly<Record<string, string>>;
 };
 
 export type Sandbox = {
@@ -36,6 +37,10 @@ export type Sandbox = {
 		signal?: AbortSignal,
 	): Promise<void>;
 	download?(path: string, signal?: AbortSignal): Promise<Uint8Array>;
+	auto_stop_on_exit?(
+		pid: number,
+		signal?: AbortSignal,
+	): Promise<void>;
 	stop(): Promise<void>;
 	destroy(): Promise<void>;
 };
@@ -75,6 +80,7 @@ export type ProviderOptions = {
 	size?: SandboxSize;
 	network?: SandboxNetwork;
 	longest_life_ms?: number;
+	secrets?: readonly string[];
 };
 
 export type NetworkKind = 'open' | 'none' | 'allow';

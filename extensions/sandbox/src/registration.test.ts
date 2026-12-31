@@ -134,6 +134,7 @@ async function install({
 	let started!: (event: { id: string }) => void;
 	let ended!: () => void;
 	let usage!: (name: string) => string | undefined;
+	const tools: string[] = [];
 
 	const list = vi.fn(async () => [
 		{ name: sandbox_name(cwd, 'worker'), session: 'session' },
@@ -184,6 +185,9 @@ async function install({
 		},
 		notify: vi.fn(),
 		register_command() {},
+		register_tools(list) {
+			tools.push(...list.map((tool) => tool.name));
+		},
 		register_usage_detail(read) {
 			usage = read;
 		},
@@ -211,6 +215,7 @@ async function install({
 		open,
 		panel,
 		usage,
+		tools,
 		ended,
 		started,
 		list,
@@ -236,8 +241,13 @@ test('registration reads saved provider keys from the secrets store', async () =
 		former: 'old',
 	});
 
-	const { manager } = await install({ secrets });
+	const { manager, tools } = await install({ secrets });
 	expect(manager.providers()).toEqual(['daytona']);
+	expect(tools).toEqual([
+		'sandbox_run',
+		'sandbox_status',
+		'sandbox_collect',
+	]);
 	expect(secrets.values.size).toBe(2);
 });
 

@@ -31,6 +31,31 @@ your machine. The provider receives your files, including any
 When the agent stops, its changes come back on `agents/<name>`. See
 [how Agents lands the branch](agents.md#landing-a-branch).
 
+## Detached autonomous jobs
+
+Unlike tethered subagents (where the model connection stays on your
+machine), a detached sandbox job runs `svarness` autonomously inside
+the sandbox so you can keep working locally or close your terminal.
+
+- **`sandbox_run`**: uploads the repository snapshot, launches
+  `svarness --approve --no-session --mode json` detached in the
+  sandbox, and returns immediately with a job ID. Pass `max_cost` to
+  cap spending via `--max-cost <usd>`, `secrets` to attach Daytona
+  project secrets (proxy-injected), or `env_keys` to forward specific
+  host environment variable names into the job process without writing
+  them to disk. On Daytona v2, svarness arms `process-exit-action` so
+  the sandbox stops automatically the moment the job exits.
+- **`sandbox_status`** / **`/sandbox jobs`**: checks running jobs,
+  shows status, cost, reply summary and stderr tail, and stops
+  finished sandboxes so they do not sit idle.
+- **`sandbox_collect`** / **`/sandbox collect <id>`**: pulls the
+  finished job's reply and commits onto `agents/<name>` (excluding
+  `.svarness-job` metadata) and deletes the sandbox (or stops and
+  keeps it with `keep: true` / `--keep`).
+
+Job metadata is stored locally in `sandbox-jobs.json` in your svarness
+config directory. Secret values are never stored there.
+
 ## Providers
 
 | Provider ID                                                                                                           | Key                                                      | Image          |

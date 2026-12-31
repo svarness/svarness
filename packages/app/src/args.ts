@@ -33,6 +33,7 @@ Options:
   --no-session                    don't save the session (cannot resume)
   -p, --print                     print the reply and exit
   --mode text|json                choose the output format (implies --print)
+  --max-cost USD                  stop once session cost reaches USD
 
 A prompt starts the conversation. Use -- before a prompt starting with -
 or a command name, e.g. svarness -- list recent changes.
@@ -65,6 +66,7 @@ export type LiveLaunch = {
 	mode?: 'text' | 'json';
 	model?: string;
 	thinking?: (typeof thinking_values)[number];
+	max_cost?: number;
 	no_session?: boolean;
 	resume?: string | true;
 };
@@ -249,7 +251,9 @@ export function parse_launch(args: string[], cwd: string): Launch {
 			live.thinking = thinking_values.find((v) => v === level);
 
 			if (!live.thinking) throw new Error(usage);
-		} else if (arg === '-r' || arg === '--resume') {
+		} else if (arg === '--max-cost')
+			live.max_cost = launch_max_cost(required(arg, args[++i]));
+		else if (arg === '-r' || arg === '--resume') {
 			if (live.resume) throw new Error(usage);
 			const next = args[i + 1];
 			live.resume =
@@ -274,6 +278,14 @@ function launch_model(model: string) {
 	if (!parse_model_id(model)) throw new Error(usage);
 
 	return model;
+}
+
+function launch_max_cost(raw: string) {
+	const value = Number(raw);
+
+	if (!Number.isFinite(value) || value <= 0) throw new Error(usage);
+
+	return value;
 }
 
 function live_launch(live: LiveLaunch, words: string[]) {

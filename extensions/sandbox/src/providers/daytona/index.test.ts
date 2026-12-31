@@ -42,9 +42,15 @@ const process_request_schema = v.object({
 	kind: v.optional(v.string()),
 	shellCommand: v.string(),
 	cwd: v.optional(v.string()),
+	env: v.optional(v.record(v.string(), v.string())),
 	stdin: v.optional(v.string()),
 	keepLogs: v.optional(v.string()),
 	timeoutMs: v.optional(v.number()),
+});
+
+const exit_action_request_schema = v.object({
+	pid: v.number(),
+	action: v.string(),
 });
 
 const create_request_schema = v.looseObject({
@@ -69,6 +75,8 @@ function fake_daytona() {
 	const valid_tokens = new Map<string, Set<string>>();
 	const processes = new Map<string, ProcRecord>();
 	const created: Created[] = [];
+	const exit_actions: { id: string; pid: number; action: string }[] =
+		[];
 	const calls: string[] = [];
 	let next = 1;
 	let next_proc = 1;
@@ -125,7 +133,7 @@ function fake_daytona() {
 
 				const run = spawnSync('sh', ['-c', body.shellCommand], {
 					cwd: body.cwd ?? home,
-					env: { PATH: process.env.PATH, HOME: home },
+					env: { PATH: process.env.PATH, HOME: home, ...body.env },
 					encoding: 'utf8',
 				});
 
@@ -380,6 +388,29 @@ function fake_daytona() {
 		if (action === 'access-token' && request.method === 'POST')
 			return Response.json(mint_token(remote.id), { status: 201 });
 
+		if (
+			action === 'process-exit-action' &&
+			request.method === 'POST'
+		) {
+			const body = v.parse(
+				exit_action_request_schema,
+				await request.json(),
+			);
+
+			exit_actions.push({ id: remote.id, ...body });
+
+			return Response.json(
+				{
+					id: 'pea_1',
+					pid: body.pid,
+					action: body.action,
+					delay_seconds: 0,
+					status: 'armed',
+				},
+				{ status: 201 },
+			);
+		}
+
 		if (request.method === 'DELETE') {
 			remotes.delete(remote.id);
 
@@ -420,6 +451,7 @@ function fake_daytona() {
 		remotes,
 		valid_tokens,
 		created,
+		exit_actions,
 		calls,
 		fetch: send,
 		freeze: () => {
@@ -903,4 +935,66 @@ test('a 408 timeout from POST /processes is timed out, not failed', async () => 
 		exit_code: null,
 		timed_out: true,
 	});
+});
+
+test('secrets, process env (scrubbed on error), and auto_stop_on_exit use Daytona v2 endpoints', async () => {
+	const daytona = fake_daytona();
+	const env_secret = 'sk-super-secret-env-value';
+
+	const sandbox = await provider_for(daytona, {
+		secrets: ['GEMINI_API_KEY', 'NPM_TOKEN'],
+	}).open('ada');
+
+	expect(daytona.created[0]).toMatchObject({
+		secrets: ['GEMINI_API_KEY', 'NPM_TOKEN'],
+		persistent: true,
+		lifecycle_policy: {
+			idle_expiry_seconds: 900,
+			on_idle_timeout: 'stop',
+		},
+	});
+
+	const echoed = await sandbox.shell('printf "%s" "$MY_TOKEN"', {
+		env: { MY_TOKEN: env_secret },
+	});
+
+	expect(echoed.stdout).toBe(env_secret);
+
+	await sandbox.auto_stop_on_exit?.(4321);
+	expect(daytona.exit_actions).toEqual([
+		{ id: 'sbx_1', pid: 4321, action: 'stop' },
+	]);
+	expect(daytona.calls).toContain(
+		'POST /sandboxes/sbx_1/process-exit-action',
+	);
+
+	// Env values are scrubbed if POST /processes fails and echoes them.
+	const leaking: DaytonaFetch = (url, init) =>
+		url.pathname.endsWith('/processes') &&
+		init.method === 'POST' &&
+		typeof init.body === 'string' &&
+		init.body.includes(env_secret)
+			? Promise.resolve(
+					Response.json(
+						{
+							code: 'BAD_REQUEST',
+							message: `rejected env ${env_secret}`,
+							source: 'DAYTONA_DAEMON',
+						},
+						{ status: 400 },
+					),
+				)
+			: daytona.fetch(url, init);
+
+	const sandbox2 = await provider_for(daytona, {
+		fetch: leaking,
+	}).open('ada');
+
+	const err = await failure(
+		sandbox2.shell('echo hi', { env: { MY_TOKEN: env_secret } }),
+	);
+
+	expect(err).toContain('(400)');
+	expect(err).toContain('[redacted]');
+	expect(err).not.toContain(env_secret);
 });

@@ -8,9 +8,11 @@ import {
 import type {
 	ExtensionSandboxProvider,
 	ProviderEntry,
+	SandboxProvider,
 } from '../contracts.ts';
 import { error_text } from '../files.ts';
 import type { GitHelpers } from '../git.ts';
+import { jobs_store_path, load_jobs } from '../jobs/store.ts';
 import { Probes } from '../probe/probes.ts';
 import { sandbox_probes_path } from '../probe/results.ts';
 import type { ProbeRun } from '../probe/run.ts';
@@ -46,11 +48,12 @@ export class SandboxSetup {
 	readonly #store: SandboxKeyStore;
 	readonly #changed?: () => void;
 	readonly #live = new Set<string>();
-	readonly #helpers: GitHelpers;
 	readonly #builtins: readonly ProviderEntry[];
 	readonly folder: string;
 	readonly owners: string;
-	readonly #cwd: string;
+	readonly config_dir: string;
+	readonly cwd: string;
+	readonly helpers: GitHelpers;
 	readonly session: () => string | undefined;
 	readonly #settings?: () => SandboxSettings | undefined;
 	registered_providers: () => readonly ExtensionSandboxProvider[] =
@@ -69,12 +72,13 @@ export class SandboxSetup {
 	}) {
 		this.#store = live.store;
 		this.#changed = live.changed;
-		this.#helpers = live.helpers;
+		this.helpers = live.helpers;
 		this.#builtins = live.builtins ?? sandbox_providers;
 		const { config_dir } = live;
+		this.config_dir = config_dir;
 		this.folder = join(config_dir, 'sandboxes');
 		this.owners = join(config_dir, 'sandbox-owners');
-		this.#cwd = live.cwd;
+		this.cwd = live.cwd;
 		this.session = live.session ?? (() => undefined);
 		this.#settings = live.sandbox;
 		this.probes = new Probes({
@@ -109,7 +113,7 @@ export class SandboxSetup {
 	readonly #closed = new Map<string, number>();
 
 	time_of(agent: string): number | undefined {
-		const prefix = `${workspace_id(this.#cwd)}-`;
+		const prefix = `${workspace_id(this.cwd)}-`;
 
 		const running = this.limits
 			.running()
@@ -182,7 +186,7 @@ export class SandboxSetup {
 
 				const unclaim = claim_owner(
 					this.owners,
-					sandbox_name(this.#cwd, name),
+					sandbox_name(this.cwd, name),
 				);
 
 				this.#live.add(name);
@@ -194,10 +198,10 @@ export class SandboxSetup {
 
 				try {
 					const opened = await open_sandbox_workspace(
-						this.#cwd,
+						this.cwd,
 						built.provider,
 						name,
-						this.#helpers,
+						this.helpers,
 						{
 							user_files,
 							image: found.options.image
@@ -219,6 +223,85 @@ export class SandboxSetup {
 				}
 			},
 		};
+	}
+
+	async open_provider(
+		id?: string,
+		options?: { secrets?: readonly string[] },
+	): Promise<{
+		id: string;
+		label: string;
+		provider: SandboxProvider;
+	}> {
+		const plan = this.plan();
+
+		if (!plan || !plan.ready.length) {
+			const hint = id
+				? plan?.skipped.find((s) => s.entry.id === id)?.reason
+				: undefined;
+
+			throw new Error(
+				hint
+					? `Sandbox provider ${id} is not ready: ${hint}.`
+					: 'No sandbox provider is ready. Run /sandbox to check setup, or /sandbox key <provider> to add a key.',
+			);
+		}
+
+		const found = id
+			? plan.ready.find((r) => r.entry.id === id)
+			: plan.ready[0];
+
+		if (!found) {
+			const skipped = plan.skipped.find((s) => s.entry.id === id);
+
+			if (skipped)
+				throw new Error(
+					`Sandbox provider ${id} is not ready: ${skipped.reason}.`,
+				);
+
+			throw new Error(
+				`Sandbox provider ${id} is not ready. Ready providers: ${plan.ready.map((r) => r.entry.id).join(', ')}.`,
+			);
+		}
+
+		const create = await found.entry.load();
+
+		return {
+			id: found.entry.id,
+			label: found.entry.label,
+			provider: create({
+				folder: this.folder,
+				...found.options,
+				...(options?.secrets?.length && {
+					secrets: options.secrets,
+				}),
+			}),
+		};
+	}
+
+	async provider_for(id: string): Promise<SandboxProvider> {
+		const providers = await this.#cleanup();
+		const built = providers.find((p) => p.entry.id === id);
+
+		if (built && !('reason' in built)) return built.provider;
+
+		if (built && 'reason' in built)
+			throw new Error(
+				`Sandbox provider ${id} is unavailable: ${built.reason}.`,
+			);
+
+		const entry = this.providers.find((p) => p.id === id);
+
+		if (!entry) throw new Error(`Unknown sandbox provider ${id}.`);
+
+		if (entry.key)
+			throw new Error(
+				`Sandbox provider ${id} has no stored key: /sandbox key ${id}.`,
+			);
+
+		const create = await entry.load();
+
+		return create({ folder: this.folder });
 	}
 
 	async save(id: string, key: string) {
@@ -256,11 +339,21 @@ export class SandboxSetup {
 	}
 
 	async left_over(session?: string): Promise<LeftOver> {
+		const running_jobs = new Set(
+			(
+				await load_jobs(jobs_store_path(this.config_dir)).catch(
+					() => [],
+				)
+			)
+				.filter((job) => job.status === 'running')
+				.map((job) => job.sandbox_name),
+		);
+
 		return left_over(
 			await this.#cleanup(),
-			this.#cwd,
+			this.cwd,
 			this.#live,
-			this.#in_other_window,
+			(name) => this.#in_other_window(name) || running_jobs.has(name),
 			this.probes.running,
 			session,
 		);
@@ -284,10 +377,10 @@ export class SandboxSetup {
 
 		if (!sandbox.probe)
 			return recover_sandbox(
-				this.#cwd,
+				this.cwd,
 				built.provider,
 				sandbox,
-				this.#helpers,
+				this.helpers,
 			);
 
 		try {

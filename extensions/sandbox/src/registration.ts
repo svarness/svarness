@@ -6,6 +6,7 @@ import type {
 import { clean_sandboxes } from './clean.ts';
 import { sandbox_command, sandbox_command_info } from './commands.ts';
 import type { GitHelpers } from './git.ts';
+import { sandbox_job_tools } from './jobs/tools.ts';
 import { image_report } from './probe/report.ts';
 import { builtin_providers } from './providers/index.ts';
 import { registered_providers } from './providers/registered.ts';
@@ -32,6 +33,7 @@ type SandboxApi = Pick<
 	| 'provided'
 	| 'register_usage_detail'
 	| 'register_command'
+	| 'register_tools'
 > &
 	PreferenceApi & {
 		helpers: GitHelpers &
@@ -146,6 +148,7 @@ export default async function sandbox_registration(api: SandboxApi) {
 	);
 
 	provide_workspaces(api, setup, preferences.user_files);
+	api.register_tools(sandbox_job_tools(setup));
 	api.register_command({
 		...sandbox_command_info,
 		run: (args, { ui, signal }) =>

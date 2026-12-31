@@ -198,10 +198,10 @@ test.each([
 	expect(() => package_spec(spec)).toThrow();
 });
 
-test('model and thinking overrides work with a one-shot prompt', () => {
+test('model, thinking and max-cost overrides work with a one-shot prompt', () => {
 	expect(
 		launch(
-			'-p check changes --model provider/org/model --thinking xhigh --no-session',
+			'-p check changes --model provider/org/model --thinking xhigh --max-cost 1.50 --no-session',
 		),
 	).toMatchObject({
 		kind: 'live',
@@ -209,6 +209,7 @@ test('model and thinking overrides work with a one-shot prompt', () => {
 		print: true,
 		model: 'provider/org/model',
 		thinking: 'xhigh',
+		max_cost: 1.5,
 		no_session: true,
 	});
 });
@@ -252,19 +253,24 @@ test.each([
 test('help describes prompts, print and resume without exposing smoke', () => {
 	expect(usage).toContain('[prompt');
 	expect(usage).toContain('--mode text|json');
+	expect(usage).toContain('--max-cost USD');
 	expect(usage).toContain('--resume [id]');
 	expect(usage).toContain('install npm:name[@exact-version]');
 	expect(usage).toContain('--project');
 	expect(usage).not.toContain('--smoke');
 });
 
-test.each(['--workspace', '-e', '--model', '--thinking', '--mode'])(
-	'%s needs a value and cannot consume the next option',
-	(flag) => {
-		expect(() => launch(flag)).toThrow('Usage');
-		expect(() => launch(`${flag} --print`)).toThrow('Usage');
-	},
-);
+test.each([
+	'--workspace',
+	'-e',
+	'--model',
+	'--thinking',
+	'--mode',
+	'--max-cost',
+])('%s needs a value and cannot consume the next option', (flag) => {
+	expect(() => launch(flag)).toThrow('Usage');
+	expect(() => launch(`${flag} --print`)).toThrow('Usage');
+});
 
 test.each([
 	'--ask',
@@ -282,6 +288,11 @@ test.each([
 	'--model provider/',
 	'--thinking loud',
 	'--mode html',
+	'--max-cost 0',
+	'--max-cost -1',
+	'--max-cost NaN',
+	'--max-cost Infinity',
+	'--max-cost nope',
 	'--no-session --resume abc',
 	'-r --no-session',
 	'-r -- not-an-id',

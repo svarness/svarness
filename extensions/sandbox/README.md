@@ -43,6 +43,14 @@ back, use
 [`/sandbox clean`](https://github.com/svarness/svarness/blob/main/docs/sandboxes.md#clean-up)
 from the original workspace before disabling the extension.
 
+## Detached jobs
+
+Use `sandbox_run`, `sandbox_status`, and `sandbox_collect` (or
+`/sandbox jobs` and `/sandbox collect <id>`) to run `svarness`
+autonomously inside a sandbox with `--max-cost`, Daytona project
+secrets, and automatic stop on process exit. See
+[Detached autonomous jobs](https://github.com/svarness/svarness/blob/main/docs/sandboxes.md#detached-autonomous-jobs).
+
 ## Providers
 
 To register another provider, follow

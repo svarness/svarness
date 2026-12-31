@@ -22,6 +22,8 @@ import { shell_read_file } from '../transfer.ts';
 type OfflineTestOptions = ProviderOptions & {
 	transfer?: 'api' | 'shell';
 	path?: string;
+	on_auto_stop?: (name: string, pid: number) => void;
+	on_stop?: (name: string) => void;
 };
 
 function run_offline(
@@ -31,7 +33,7 @@ function run_offline(
 	command: string,
 	options: ShellOptions = {},
 ): Promise<ShellResult> {
-	const { signal, timeout_ms, on_output } = options;
+	const { signal, timeout_ms, on_output, env } = options;
 
 	return new Promise((resolve, reject) => {
 		signal?.throwIfAborted();
@@ -43,6 +45,7 @@ function run_offline(
 				HOME: home,
 				LANG: 'C.UTF-8',
 				GIT_CONFIG_NOSYSTEM: '1',
+				...env,
 			},
 			stdio: ['ignore', 'pipe', 'pipe'],
 			detached: true,
@@ -112,9 +115,18 @@ export function create_offline_test_provider(
 				run_offline(root, home, path, command, shell_options),
 			read_file: (path, max_bytes, signal) =>
 				shell_read_file(sandbox, path, max_bytes, signal),
-			stop: async () => {},
+			stop: async () => {
+				options.on_stop?.(name);
+			},
 			destroy: () => rm(folder, { recursive: true, force: true }),
 		};
+
+		if (options.on_auto_stop) {
+			const record = options.on_auto_stop;
+			sandbox.auto_stop_on_exit = async (pid) => {
+				record(name, pid);
+			};
+		}
 
 		if (transfer === 'api') {
 			sandbox.upload = async (path, content) => {

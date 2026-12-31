@@ -52,6 +52,18 @@ import {
 import { Widget } from './widget.svelte.ts';
 
 const redirect = new DOMException('Send now', 'AbortError');
+const budget_stop = new DOMException(
+	'Cost limit reached',
+	'AbortError',
+);
+
+function format_cost(usd: number) {
+	return `$${usd < 0.01 ? usd.toFixed(4) : usd.toFixed(2)}`;
+}
+
+function budget_note(max_cost: number) {
+	return `Stopped: reached --max-cost ${format_cost(max_cost)}.`;
+}
 
 export class Conversation {
 	messages = $state<ChatMessage[]>([]);
@@ -160,7 +172,7 @@ export class Conversation {
 		replies: ChatMessage[],
 		attachment?: TurnAttachment,
 	): Promise<boolean | undefined> {
-		const { report } = this.#options;
+		const { report, max_cost } = this.#options;
 		const first = this.#append(user, replies);
 
 		const attached = attachment && {
@@ -180,6 +192,17 @@ export class Conversation {
 		const { signal } = turn;
 		const live = () => this.#turn === turn && !this.#disposed;
 
+		if (max_cost !== undefined && this.#spent() >= max_cost) {
+			first.text = budget_note(max_cost);
+			this.#settle(turn, {
+				status: 'stopped',
+				changed_files: 0,
+				text: first.text,
+			});
+
+			return true;
+		}
+
 		try {
 			await this.#model.reply({
 				messages: $state.snapshot(history),
@@ -195,14 +218,18 @@ export class Conversation {
 					return [model_message(update)];
 				},
 				compact: this.#compact_turn(live, signal, attached),
-				...reply_ports(
-					this,
-					this.#options,
-					at,
-					live,
-					signal,
+				...reply_ports(this, this.#options, at, live, signal, {
 					attached,
-				),
+					on_request: () => {
+						if (
+							max_cost !== undefined &&
+							live() &&
+							!signal.aborted &&
+							this.#spent() >= max_cost
+						)
+							turn.abort(budget_stop);
+					},
+				}),
 			});
 			signal.throwIfAborted();
 		} catch (error) {
@@ -222,9 +249,14 @@ export class Conversation {
 
 			status = 'failed';
 
-			if (signal.aborted)
-				reply.text += reply.text ? '\n\n_Stopped._' : '_Stopped._';
-			else if (this.messages.at(-2)?.compaction) {
+			if (signal.aborted) {
+				const note =
+					signal.reason === budget_stop && max_cost !== undefined
+						? budget_note(max_cost)
+						: '_Stopped._';
+
+				reply.text += reply.text ? `\n\n${note}` : note;
+			} else if (this.messages.at(-2)?.compaction) {
 				// The message holds the summary of the turns before it, so it
 				// stays.
 				reply.text ||= '_The request failed._';
@@ -259,6 +291,18 @@ export class Conversation {
 		});
 
 		return true;
+	}
+
+	#spent() {
+		if (this.#options.session_cost)
+			return this.#options.session_cost();
+		let total = 0;
+
+		for (const message of this.messages)
+			for (const request of message.telemetry?.requests ?? [])
+				total += request.cost_usd ?? 0;
+
+		return total;
 	}
 
 	context_breakdown() {

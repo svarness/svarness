@@ -65,6 +65,7 @@ function fake_docker(
 	const calls: { method: string; url: string; auth?: string }[] = [];
 	const files = new Map<string, Buffer>();
 	const commands: string[] = [];
+	const argvs: string[][] = [];
 	const killed: string[] = [];
 	const state = { sign_ins: 0, credentials: 0, refuse_next: false };
 	let next = 1;
@@ -108,7 +109,11 @@ function fake_docker(
 			}
 
 			if (path === '/v1/processes' && method === 'POST') {
-				commands.push(body.cmd[4] ?? '');
+				argvs.push(body.cmd);
+				const sh_index = body.cmd.indexOf('sh');
+				commands.push(
+					(sh_index >= 0 ? body.cmd[sh_index + 4] : undefined) ?? '',
+				);
 
 				return json(200, { name: `processes/p${commands.length}` });
 			}
@@ -245,7 +250,16 @@ function fake_docker(
 		return routes(init.method, url, body);
 	};
 
-	return { fetch, stored, calls, files, commands, killed, state };
+	return {
+		fetch,
+		stored,
+		calls,
+		files,
+		commands,
+		argvs,
+		killed,
+		state,
+	};
 }
 
 const provider_for = (
@@ -630,4 +644,41 @@ test('errors never carry the key', async () => {
 
 	expect(quoted).toContain('Sandbox list failed: bad token');
 	expect(quoted).not.toContain(secret);
+});
+
+test('shell forwards env safely and scrubs env values from start errors', async () => {
+	const docker = fake_docker();
+	const sandbox = await provider_for(docker).open('alice');
+	const token = 'env-secret-value-123';
+
+	await sandbox.shell('echo ok', { env: { API_TOKEN: token } });
+	expect(docker.argvs[0]?.slice(0, 3)).toEqual([
+		'env',
+		`API_TOKEN=${token}`,
+		'sh',
+	]);
+
+	await expect(
+		sandbox.shell('echo ok', { env: { 'BAD=KEY': 'x' } }),
+	).rejects.toThrow('Invalid environment variable name');
+
+	const leaking = fake_docker();
+	const original = leaking.fetch;
+
+	leaking.fetch = async (address, init) =>
+		address.endsWith('/v1/processes')
+			? json(400, { message: `bad env ${token}` })
+			: original(address, init);
+
+	const sandbox2 = await provider_for(leaking).open('alice');
+
+	const err = await sandbox2
+		.shell('echo ok', { env: { API_TOKEN: token } })
+		.then(
+			() => '',
+			(cause: Error) => cause.message,
+		);
+
+	expect(err).toContain('[redacted]');
+	expect(err).not.toContain(token);
 });

@@ -20,27 +20,58 @@ const slowest_poll_ms = 2000;
 
 const poll_failures = 5;
 
+const env_name = /^[A-Za-z_][A-Za-z0-9_]*$/;
+
+function scrub_env(cause: unknown, values: readonly string[]) {
+	if (!values.length || !(cause instanceof Error)) return cause;
+	let message = cause.message;
+
+	for (const value of values)
+		if (value) message = message.replaceAll(value, '[redacted]');
+
+	if (message === cause.message) return cause;
+
+	return new Error(message);
+}
+
 export async function run_in_sandbox(
 	endpoint: Endpoint,
 	cwd: string,
 	command: string,
 	options: ShellOptions = {},
 ): Promise<ShellResult> {
-	const { signal, timeout_ms, on_output } = options;
+	const { signal, timeout_ms, on_output, env } = options;
 
 	signal?.throwIfAborted();
 
-	const process_name = await endpoint.start(
-		[
-			'sh',
-			'-c',
-			wrapper,
-			'sh',
-			command,
-			String(docker_cloud_output_bytes),
-		],
-		cwd,
-	);
+	const env_pairs: string[] = [];
+	const env_values: string[] = [];
+
+	for (const [key, value] of Object.entries(env ?? {})) {
+		if (!env_name.test(key))
+			throw new Error(`Invalid environment variable name: ${key}`);
+		env_pairs.push(`${key}=${value}`);
+
+		if (value) env_values.push(value);
+	}
+
+	const cmd = [
+		...(env_pairs.length ? ['env', ...env_pairs] : []),
+		'sh',
+		'-c',
+		wrapper,
+		'sh',
+		command,
+		String(docker_cloud_output_bytes),
+	];
+
+	let process_name: string;
+
+	try {
+		process_name = await endpoint.start(cmd, cwd);
+	} catch (cause) {
+		throw scrub_env(cause, env_values);
+	}
 
 	const until =
 		timeout_ms === undefined ? undefined : Date.now() + timeout_ms;

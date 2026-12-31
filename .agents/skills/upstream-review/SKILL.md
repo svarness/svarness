@@ -18,7 +18,7 @@ start with models.dev and report which sources you checked.
 - [MCP](references/mcp.md): protocol and transport compatibility.
 
 For dependency alerts use
-[security-response](../security-response/SKILL.md).
+[release](../release/SKILL.md#security-alerts-and-enterprise-review).
 
 Compare the requested revision or latest published change with the
 local version or recorded baseline. Trace relevant changes to a local

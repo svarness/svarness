@@ -1,10 +1,10 @@
 import { randomUUID } from 'node:crypto';
-import type { ExtensionFeedRow, ExtensionJson } from 'svarness';
+import type { ExtensionJson } from 'svarness';
 import { expect, test, vi } from 'vite-plus/test';
 import { plan_tools } from './plan/tools.ts';
-import { room_feed } from './room/feed.ts';
 import { room_fixture } from './room/fixture.ts';
 import { worker_activity } from './worker-activity.ts';
+import { channel_snapshot } from './workspace.ts';
 
 async function setup() {
 	const fixture = room_fixture();
@@ -162,19 +162,11 @@ test.each(['finished', 'failed', 'stopped'])(
 		expect(JSON.stringify(replies)).not.toMatch(/private|verified/);
 		expect(JSON.stringify(replies)).not.toContain(ref);
 		expect(JSON.stringify(replies)).not.toContain(run);
-		let rows: readonly ExtensionFeedRow[] = [];
-		room_feed(store, room, (show) => {
-			show(room);
-
-			return () => {};
-		}).subscribe((next) => {
-			rows = next ?? [];
-		});
-		expect(rows[0].label.startsWith('Worker ' + outcome + '.')).toBe(
-			true,
-		);
-		expect(rows[0].detail).toContain('Check release');
-		expect(rows[2].label).toContain('assigned');
+		const snapshot = channel_snapshot(store, room);
+		const last = snapshot.entries.at(-1)!;
+		expect(last.post.text).toBe('Worker ' + outcome + '.');
+		expect(last.detail).toContain('Check release');
+		expect(snapshot.tasks.get(task.id)?.status).toBe('assigned');
 	},
 );
 

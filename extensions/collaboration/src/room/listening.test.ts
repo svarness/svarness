@@ -1,10 +1,10 @@
 import { expect, test, vi } from 'vite-plus/test';
-import { post_quiet } from '../channel.ts';
 import { receive_pending, send_room } from '../delivery.ts';
 import { plan_tools } from '../plan/tools.ts';
 import { store_fixture } from '../store/fixture.ts';
 import type { ListenClassifier, RoomHost } from '../types.ts';
 import { room_fixture } from './fixture.ts';
+import { post_quiet } from './manager.ts';
 
 function team() {
 	const db = store_fixture();

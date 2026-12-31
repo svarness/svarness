@@ -6,35 +6,167 @@ import type {
 	ViewCompletions,
 	ViewContext,
 } from 'svarness';
-import { watch_directory, type Directory } from './channel.ts';
+import {
+	room_activity,
+	task_activity,
+	type TaskActivity,
+} from './activity.ts';
 import { error_text, send_room } from './delivery.ts';
 import { room_sender } from './identity.ts';
 import {
 	create_room,
 	directory,
 	invitation_choices,
+	watch_directory,
+	type Directory,
 } from './participants.ts';
+import { room_plan } from './plan/index.ts';
+import { threads } from './room/discussion.ts';
 import {
 	member_query,
 	post_body,
 	RoomDrafts,
 	type Draft,
 } from './room/draft.ts';
-import { channel_snapshot, type RoomWatch } from './room/feed.ts';
 import { room_names } from './room/layout.ts';
 import {
+	compact_id,
 	invite_prompt,
 	member_detail,
+	post_detail,
+	question_label,
+	room_help,
 	room_name_prompt,
+	task_summary,
 } from './room/view.ts';
 import type {
 	DirectMessage,
 	RoomHost,
 	RoomParticipant,
+	RoomPost,
 	RoomRecord,
+	RoomStore,
+	RoomWatch,
 	Unread,
 } from './types.ts';
 import { workspace_layout } from './workspace-layout.ts';
+
+function overview_text(
+	room: RoomRecord,
+	tasks: ReadonlyMap<string, TaskActivity>,
+	open: RoomPost[],
+	self: string,
+	live?: Directory,
+) {
+	const members = room_activity(room, self, live);
+
+	const detail = members.map((member, i) => {
+		const { id, alias, kind, presence, agent_status } = member;
+
+		return [
+			`@${alias}: ${kind} │ ${presence} • ${compact_id(id)}`,
+			room.members[i].responsibility,
+			agent_status && 'Local agent: ' + agent_status,
+		]
+			.filter(Boolean)
+			.join(' │ ');
+	});
+
+	detail.push(
+		'',
+		'Listening: ' +
+			(room.listening ? 'on' : 'off') +
+			' │ /room listen',
+		'Online means reachable. Only room posts and reports show work.',
+	);
+
+	if (open.length) {
+		detail.push('', 'Open questions');
+
+		for (const post of open) detail.push(question_label(room, post));
+	}
+
+	if (tasks.size) {
+		detail.push('', 'Tasks (shared reports only)');
+
+		for (const activity of tasks.values())
+			detail.push(task_summary(activity, 'overview'));
+	}
+
+	detail.push('', room_help, '/room reply to notify the author');
+
+	return detail.join('\n');
+}
+
+export function channel_snapshot(
+	store: Pick<RoomStore, 'history' | 'room_outcomes'>,
+	current: RoomRecord,
+) {
+	const posts = store.history(current.id, { structured: true });
+	const outcomes = store.room_outcomes(current.id);
+	const plan = room_plan(posts);
+	const tasks = task_activity(current, plan, outcomes);
+	const answered = new Set(posts.map((post) => post.reply_to));
+
+	const open = new Set(
+		posts.filter((post) =>
+			post.metadata
+				? plan.items.get(post.id)?.kind === 'question'
+				: post.text.trimEnd().endsWith('?') && !answered.has(post.id),
+		),
+	);
+
+	// Share one expansion per thread, even when its posts are interleaved.
+	const details = new Map<
+		string,
+		{ detail: string; thread: RoomPost[] }
+	>();
+
+	for (const thread of threads(posts)) {
+		const linked = new Set<TaskActivity>();
+
+		const history = thread.map((post) => {
+			const activity = tasks.get(post.metadata?.item ?? post.id);
+
+			if (activity) linked.add(activity);
+
+			return post_detail(current, post, outcomes.get(post.id) ?? []);
+		});
+
+		const detail = [
+			...Array.from(linked, (activity) =>
+				task_summary(activity, 'thread'),
+			),
+			...history,
+		].join('\n\n');
+
+		const shared = { detail, thread };
+
+		for (const post of thread) details.set(post.id, shared);
+	}
+
+	const entries = posts.map((post) => {
+		const activity = tasks.get(post.metadata?.item ?? post.id);
+		const results = outcomes.get(post.id) ?? [];
+
+		return {
+			post,
+			results,
+			activity,
+			open: open.has(post),
+			...details.get(post.id)!,
+		};
+	});
+
+	return {
+		entries,
+		tasks,
+		plan,
+		questions: open.size,
+		overview: (self: string, live?: Directory) =>
+			overview_text(current, tasks, [...open], self, live),
+	};
+}
 
 const leading_address = /^\s*@(\S*)/;
 
@@ -70,7 +202,6 @@ export class Workspace {
 	show_thread = false;
 	notice = '';
 	view!: ViewContext;
-	pending?: Dialog;
 
 	constructor(host: RoomHost) {
 		this.host = host;
@@ -344,9 +475,6 @@ export class Workspace {
 		const { panel, signal } = this.view;
 
 		if (panel) return this.prompt(action, panel, signal);
-		// A top-level panel waits for the view to close on older hosts.
-		this.pending = action;
-		this.view.close();
 	}
 
 	async prompt(
@@ -532,18 +660,10 @@ export async function open_workspace(
 	watch: RoomWatch,
 	ctx: ExtensionContext,
 ) {
+	if (!ctx.ui.view) return;
 	const state = new Workspace(host);
 	const signal = AbortSignal.any([ctx.signal, host.lifetime()]);
-	const spec = room_workspace(state, watch);
-
-	while (!signal.aborted && ctx.ui.view) {
-		await ctx.ui.view(spec, signal);
-		const action = state.pending;
-
-		if (!action || signal.aborted) return;
-		state.pending = undefined;
-		await state.prompt(action, ctx.ui.panel.bind(ctx.ui), signal);
-	}
+	await ctx.ui.view(room_workspace(state, watch), signal);
 }
 
 export function room_workspace(

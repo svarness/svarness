@@ -1,5 +1,5 @@
 import { expect, test } from 'vite-plus/test';
-import { threads } from '../room/feed.ts';
+import { threads } from '../room/discussion.ts';
 import type { PlanChange, RoomPost, RoomRecord } from '../types.ts';
 import { plan_recipients, plan_rows, room_plan } from './index.ts';
 

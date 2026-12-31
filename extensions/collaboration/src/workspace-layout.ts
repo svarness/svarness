@@ -580,7 +580,7 @@ export function workspace_layout(state: Workspace): ViewNode {
 						type: 'column',
 						width: sidebar,
 						height: '100%',
-						border: view.panel ? ['right'] : false,
+						border: ['right'],
 						children: [navigation(state, sidebar - 1, members)],
 					},
 					content,

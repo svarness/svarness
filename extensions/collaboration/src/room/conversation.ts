@@ -228,9 +228,7 @@ export function conversation(
 		];
 
 	if (page.kind === 'overview')
-		return [
-			text(channel.overview({ self, live: () => state.live }).detail),
-		];
+		return [text(channel.overview(self, state.live))];
 
 	if (page.kind === 'plan') return shared_plan(state, channel);
 	const rows: ViewNode[] = [];

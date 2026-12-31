@@ -66,8 +66,8 @@ Command results can use the same public block directives as replies. A
 [notice](../packages/presentation/src/notice.ts) can mix text lines
 with blocks containing `directive`, `args` and an optional `body`
 (literal text or a list of strings).
-[The renderer](../apps/terminal/src/ui/notice/box.svelte) does not
-parse names or command output as Markdown. See
+[The renderer](../apps/terminal/src/transcript/notice-box.svelte) does
+not parse names or command output as Markdown. See
 [`/usage`](../packages/app/src/usage-text.ts) for charts, progress
 bars and expandable details.
 

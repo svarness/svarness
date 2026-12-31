@@ -1832,9 +1832,12 @@ test('↑/↓ in the composer recall earlier prompts, newest first', async () =>
 	}
 
 	await chat.send_batch([
-		{ text: 'team report', delivery: { team: true } },
+		{ text: 'team report', delivery: { prompt: false } },
 		{ text: 'typed during reply' },
-		{ text: 'room instructions', delivery: { peer: true } },
+		{
+			text: 'room instructions',
+			delivery: { display: { sender: 'member', body: 'hi' } },
+		},
 	]);
 	await keys.typeText('draft');
 

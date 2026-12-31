@@ -22,7 +22,7 @@ export class Mailbox {
 
 	constructor(history?: ConversationScope['mail_history']) {
 		this.#history = history;
-		this.messages = history?.load({ include_legacy: true }) ?? [];
+		this.messages = history?.load() ?? [];
 
 		for (const mail of this.messages) {
 			this.#next = Math.max(this.#next, Number(mail.id.slice(1)) + 1);

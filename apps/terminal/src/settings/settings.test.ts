@@ -213,7 +213,6 @@ test('compaction uses the saved token budget only while enabled', () => {
 
 test('Speed follows the model without carrying paid requests to other targets', () => {
 	const store = memory();
-	store.setSetting('codex_speed', 'fast');
 	const settings = new Settings(store);
 	const codex = { provider: 'openai-codex', model: 'gpt-6.3-astra' };
 	const claude = { provider: 'anthropic', model: 'claude-opus-5' };
@@ -225,6 +224,8 @@ test('Speed follows the model without carrying paid requests to other targets', 
 
 	settings.session_model.select(codex);
 	expect(visible()).toBe(true);
+	expect(settings.speed).toBe('standard');
+	settings.set('speed', 'fast');
 	expect(settings.speed).toBe('fast');
 	settings.session_model.select({ ...codex, provider: 'openai' });
 	expect(visible()).toBe(true);
@@ -301,7 +302,7 @@ test('Hidden env vars starts empty and persists explicit globs', () => {
 	const store = memory();
 	const settings = new Settings(store);
 	expect(settings.hidden_env).toEqual([]);
-	settings.set('shell_env', '*_DSN, !*PASSWORD*, *TOKEN*');
+	settings.set('shell_env', '*_DSN, *TOKEN*');
 	const saved = new Settings(store);
 	expect(saved.hidden_env).toEqual(['*_DSN', '*TOKEN*']);
 });

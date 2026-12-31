@@ -436,10 +436,10 @@ test('prompts lists user messages from other sessions in the workspace, oldest f
 			role: 'user',
 			text: 'agent\n\nsecond\n\nroom',
 			delivery: [
-				{ team: true, length: 5, commands: 0 },
-				{ team: false, length: 6, commands: 0 },
+				{ prompt: false, length: 5, commands: 0 },
+				{ prompt: true, length: 6, commands: 0 },
 				{
-					peer: { sender: 'member', body: 'post' },
+					display: { sender: 'member', body: 'post' },
 					length: 4,
 					commands: 0,
 				},
@@ -449,7 +449,7 @@ test('prompts lists user messages from other sessions in the workspace, oldest f
 		{
 			role: 'user',
 			text: 'private',
-			delivery: [{ peer: true, length: 7, commands: 0 }],
+			delivery: [{ prompt: false, length: 7, commands: 0 }],
 		},
 	]);
 	history.save('/w', 'current', turn('now'));

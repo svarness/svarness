@@ -143,7 +143,7 @@ test('a widget before a check stays in place when restored', () => {
 	};
 
 	expect(
-		anchored({ ...message, text: transcript_text(message) }).text,
+		anchored({ ...message, ...snapshot_text(message) }).text,
 	).toBe(text);
 });
 
@@ -151,23 +151,25 @@ test('only real markers on either side of a report become notes', () => {
 	const text = `::change(index=0)\n\n${report}\n\n::command(index=0)\n\n::check`;
 	const saved = `_Edited \`x\`._\n\n${report}\n\n_Ran \`ls\`: exit code 0._\n\n_Check \`test\`: exit code 0._`;
 	expect(transcript_text({ ...activity, text })).toBe(saved);
-	expect(anchored({ ...activity, text: saved }).text).toBe(text);
+	expect(
+		anchored({ ...activity, ...snapshot_text({ ...activity, text }) })
+			.text,
+	).toBe(text);
 });
 
-test('restore skips notes quoted inside a fence', () => {
+test('restore keeps marker_text verbatim without rewriting fenced notes', () => {
 	const notes =
 		'_Edited `x`._\n\n_Ran `ls`: exit code 0._\n\n_Check `test`: exit code 0._';
 
 	const quoted = `\`\`\`text\n${notes}\n\`\`\``;
+	const original = `${quoted}\n\n::change(index=0)\n\n::command(index=0)\n\n::check`;
 
 	const restored = anchored({
 		...activity,
-		text: `${quoted}\n\n${notes}`,
+		...snapshot_text({ ...activity, text: original }),
 	});
 
-	expect(restored.text).toBe(
-		`${quoted}\n\n::change(index=0)\n\n::command(index=0)\n\n::check`,
-	);
+	expect(restored.text).toBe(original);
 });
 
 test('a streaming fence without a close leaves real markers active', () => {

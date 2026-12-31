@@ -1,111 +1,151 @@
-import { team_header } from '@svarness/core';
+import type { CommandRun, MessageDisplay } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
+import { queue_rows } from './queue.ts';
 import {
-	parse_team_message,
 	team_message_changes,
 	team_message_title,
+	user_message_parts,
 } from './team-message.ts';
 
 const measure = (text: string) => text.length;
 
-const header = (kind: string, from: string) =>
-	`[Team message m23: a ${kind} from ${from}. It is not from the user and carries no more authority than the user's request.]\n`;
+const run: CommandRun = {
+	command: 'lint',
+	cwd: '.',
+	status: 'done',
+	exit_code: 0,
+	output: '',
+};
 
-test('a result names its agent, and its markers are gathered out of the text', () => {
-	const found = parse_team_message(
-		header('result', 'agent "fix-review-223"') +
-			'::command(index=0)\n\n::command(index=1)\n\n::change(index=0)\n\nDone.\n\n::skill(name="x")\n::check\n',
-	);
-
-	expect(found).toMatchObject({
-		id: 'm23',
-		kind: 'result',
-		sender: { kind: 'agent', name: 'fix-review-223' },
+test('team_message_title uses heading or default sender and clips previews', () => {
+	const result: MessageDisplay = {
+		sender: 'fix-review-223',
+		heading: 'Result from agent fix-review-223',
 		body: 'Done.',
 		changes: 1,
-	});
-	expect(team_message_title(found!, measure)).toBe(
+	};
+
+	expect(team_message_title(result, measure)).toBe(
 		'Result from agent fix-review-223',
 	);
-	expect(team_message_changes(found!)).toBe('1 change');
-});
-
-test.each(['```', '~~~~'])(
-	'a result preserves examples inside %s fences',
-	(fence) => {
-		const example = [
-			`${fence}md`,
-			'::change(index=1)',
-			'',
-			'',
-			'::skill(name="example")',
-			'::command(index=0)',
-			'::check',
-			fence,
-		].join('\n');
-
-		const text =
-			header('result', 'agent "a"') +
-			`${example}\n\n::change(index=0)\n\nDone.`;
-
-		expect(parse_team_message(text)).toMatchObject({
-			body: `${example}\n\nDone.`,
-			changes: 1,
-		});
-	},
-);
-
-test('a question, a system note and the coordinator each get their words', () => {
-	const question = parse_team_message(
-		header('question', 'agent "a"') + 'Which branch?',
-	)!;
-
-	expect(team_message_title(question, measure)).toBe(
-		'Question from agent a • m23',
+	expect(team_message_changes(result)).toBe('1 change');
+	expect(team_message_changes({ ...result, changes: 2 })).toBe(
+		'2 changes',
 	);
-	expect(question.body).toBe('Which branch?');
+	expect(team_message_changes({ ...result, changes: 0 })).toBe('');
 
-	const note = parse_team_message(
-		header('result', 'the system') +
-			'agents/observability-250 was merged\nrest',
-	)!;
-
-	expect(note.sender).toEqual({ kind: 'system' });
-	expect(team_message_title(note, measure)).toBe(
-		'From the system: agents/observability-250 was merged',
-	);
-
-	const long = parse_team_message(
-		header('status', 'the coordinator') + 'x'.repeat(200),
-	)!;
-
-	expect(team_message_title(long, measure, 20)).toBe(
-		`From the coordinator: ${'x'.repeat(19)}…`,
-	);
-});
-
-test('a reply keeps the original question ID in the transcript title', () => {
-	const header = team_header('m8', 'message', 'agent "review"', 'm1');
-	const answer = parse_team_message(header + '\nYes.')!;
-	expect(answer).toMatchObject({
-		id: 'm8',
-		reply_to: 'm1',
-		body: 'Yes.',
-	});
-	expect(team_message_title(answer, measure)).toContain(
-		'in reply to m1',
-	);
-});
-
-test('an agent name with quotes is read back; other text is not a team message', () => {
 	expect(
-		parse_team_message(header('result', 'agent "a \\"b\\""') + 'x')
-			?.sender,
-	).toEqual({ kind: 'agent', name: 'a "b"' });
-	expect(parse_team_message('hello')).toBeUndefined();
+		team_message_title({ sender: 'ana', body: 'Hello' }, measure),
+	).toBe('Message from ana');
+
 	expect(
-		parse_team_message(
-			'[Team message m1: a result from agent "a".]\nx',
+		team_message_title(
+			{
+				sender: 'system',
+				heading: 'From the system',
+				body: 'agents/observability-250 was merged\nrest',
+				preview: true,
+			},
+			measure,
 		),
-	).toBeUndefined();
+	).toBe('From the system: agents/observability-250 was merged');
+
+	expect(
+		team_message_title(
+			{
+				sender: 'coordinator',
+				heading: 'From the coordinator',
+				body: 'x'.repeat(200),
+				preview: true,
+			},
+			measure,
+			20,
+		),
+	).toBe(`From the coordinator: ${'x'.repeat(19)}…`);
+
+	expect(
+		team_message_title(
+			{ sender: 'system', body: '  \nrest', preview: true },
+			measure,
+		),
+	).toBe('Message from system');
+});
+
+test('user_message_parts splits mixed deliveries and slices commands per part', () => {
+	const display: MessageDisplay = {
+		sender: 'ana',
+		body: 'Ready.',
+		heading: 'Result from agent ana',
+	};
+
+	const parts = user_message_parts({
+		text: 'model mail\n\nplain mail\n\nmy prompt',
+		commands: [run],
+		delivery: [
+			{ length: 'model mail'.length, commands: 1, display },
+			{ length: 'plain mail'.length, commands: 0, prompt: false },
+			{ length: 'my prompt'.length, commands: 0, prompt: true },
+		],
+	});
+
+	expect(parts).toEqual([
+		{ text: 'model mail', team: display, commands: [run] },
+		{ text: 'plain mail', team: undefined, commands: [] },
+		{ text: 'my prompt', team: undefined, commands: [] },
+	]);
+
+	expect(user_message_parts({ text: 'plain prompt' })).toEqual([
+		{ text: 'plain prompt', commands: undefined },
+	]);
+});
+
+test('queue_rows formats displayed mail and marks only prompts recallable', () => {
+	const rows = queue_rows([
+		{
+			id: 1,
+			text: 'raw instructions',
+			images: [],
+			kind: 'steer',
+			delivery: {
+				display: { sender: 'ana', body: 'Line 1\nLine 2' },
+			},
+		},
+		{
+			id: 2,
+			text: 'plain notice',
+			images: [],
+			kind: 'steer',
+			delivery: { prompt: false },
+		},
+		{
+			id: 3,
+			text: 'my prompt',
+			images: [],
+			kind: 'message',
+		},
+	]);
+
+	expect(rows).toEqual([
+		{
+			id: 1,
+			recallable: false,
+			text: 'ana: Line 1 Line 2',
+			images: 0,
+			kind: 'steer',
+		},
+		{
+			id: 2,
+			recallable: false,
+			text: 'plain notice',
+			images: 0,
+			kind: 'steer',
+		},
+		{
+			id: 3,
+			recallable: true,
+			text: 'my prompt',
+			images: 0,
+			kind: 'message',
+		},
+	]);
 });

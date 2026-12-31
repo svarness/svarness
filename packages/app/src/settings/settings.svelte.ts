@@ -176,14 +176,9 @@ export class Settings {
 	fast_for = (provider: string, model: string) => {
 		const key = speed_key(provider, model);
 
-		const saved =
-			this.#speeds.get(key) ?? this.#store?.getSetting(key);
-
-		if (saved !== undefined) return saved === 'fast';
-
 		return (
-			provider === 'openai-codex' &&
-			this.#store?.getSetting('codex_speed') === 'fast'
+			(this.#speeds.get(key) ?? this.#store?.getSetting(key)) ===
+			'fast'
 		);
 	};
 	get speed() {
@@ -236,11 +231,7 @@ export class Settings {
 	folds = new SectionFolds();
 	shell_env = $state('');
 	database?: DatabaseView;
-	hidden_env = $derived(
-		comma_list(this.shell_env).filter(
-			(entry) => !entry.startsWith('!'),
-		),
-	);
+	hidden_env = $derived(comma_list(this.shell_env));
 	turn_options = turn_options_of(this);
 	requests = () => request_settings(this);
 

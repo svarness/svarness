@@ -1,12 +1,11 @@
 <script lang="ts">
 	import { commands_summary } from '@svarness/core';
-	import type { CommandRun } from '@svarness/domain';
+	import type { CommandRun, MessageDisplay } from '@svarness/domain';
 	import {
 		mention_parts,
 		team_message_changes,
 		team_message_title,
 		type CodeColors,
-		type TeamMessage,
 	} from '@svarness/presentation';
 	import type { Snippet } from 'svelte';
 	import { Span, text_width } from '../primitives/index.ts';
@@ -19,17 +18,13 @@
 		theme,
 		body,
 	}: {
-		message: TeamMessage;
+		message: MessageDisplay;
 		commands?: readonly CommandRun[];
 		theme: CodeColors;
 		body: Snippet<[string]>;
 	} = $props();
 
-	const initially_open = $derived(
-		message.kind === 'peer'
-			? (message.expanded ?? false)
-			: message.kind === 'question' || message.kind === 'message',
-	);
+	const initially_open = $derived(message.expanded ?? false);
 
 	const summary = $derived.by(() => {
 		const title = team_message_title(message, text_width);
@@ -60,11 +55,7 @@
 
 <ActivityRow
 	item="team_message"
-	label={
-		message.kind === 'peer' && !message.heading
-			? peer_label
-			: undefined
-	}
+	label={!message.heading ? peer_label : undefined}
 	{summary}
 	{theme}
 	open={initially_open}

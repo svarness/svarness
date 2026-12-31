@@ -26,7 +26,13 @@ test.each([60, 140])(
 		});
 
 		chat.restore([
-			{ role: 'assistant', text: 'Edited seven files', changes },
+			{
+				role: 'assistant',
+				text:
+					'Edited seven files\n\n' +
+					changes.map((_, i) => `::change(index=${i})`).join('\n\n'),
+				changes,
+			},
 		]);
 		const ui = await render_app(chat, { width, height: 32 });
 		const keys = ui.mockInput;

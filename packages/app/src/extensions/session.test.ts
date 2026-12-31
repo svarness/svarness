@@ -89,6 +89,12 @@ test('structured history preserves view positions, masks snapshots and leaves th
 				'secret text',
 				'_View "Missing" (data recorded)_',
 			].join('\n\n'),
+			marker_text: [
+				quoted,
+				'::view(index=0)',
+				'secret text',
+				'::view(index=1)',
+			].join('\n\n'),
 			views: [
 				record,
 				{

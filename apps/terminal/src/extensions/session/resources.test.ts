@@ -170,9 +170,6 @@ test('same message IDs keep separate content and receipts across extensions', as
 
 	expect(first.load()).toEqual([letter('a')]);
 	expect(second.load()).toEqual([letter('b')]);
-	expect(
-		first.load({ include_legacy: true }).map((m) => m.text),
-	).toEqual(['legacy', 'a']);
 });
 
 test('shutdown waits for nested resources without a separate unload listener', async () => {

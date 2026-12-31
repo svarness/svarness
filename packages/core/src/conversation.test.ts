@@ -209,7 +209,7 @@ test('a change saved as declined, blocked or pending still loads and is noted', 
 	]);
 
 	expect(transcript_text(chat.messages[1])).toBe(
-		'_Declined change to `a`._\n\n_A rule blocked a change to `b`._\n\n_Failed to change `c`._',
+		'_Declined change to `a`._\n_A rule blocked a change to `b`._\n_Failed to change `c`._',
 	);
 	expect(chat.turns[0].changes_applied).toBe(0);
 });
@@ -486,13 +486,14 @@ test('restore puts markers back where the notes were, and at the end when a note
 		{
 			role: 'assistant',
 			text: 'Hi.\n\n_Edited `a`._\n\nMid.\n\n_Check `pnpm test`: exit code 0._',
+			marker_text: 'Hi.\n\n::change(index=0)\n\nMid.\n\n::check',
 			changes,
 			check,
 		},
 	]);
 	const message = chat.messages[0];
 	expect(message.text).toBe(
-		'Hi.\n\n::change(index=0)\n\nMid.\n\n::check\n\n::change(index=1)\n',
+		'Hi.\n\n::change(index=0)\n\nMid.\n\n::check',
 	);
 	expect(message.changes).toEqual(changes);
 	expect(transcript_text(message)).toBe(

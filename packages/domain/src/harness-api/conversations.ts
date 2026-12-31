@@ -107,8 +107,7 @@ export type ConversationScope = {
 		root: string,
 	) => Promise<LocalWorkspace['ports']>;
 	readonly mail_history?: {
-		/** Include messages saved before extensions had individual mailboxes. */
-		load(options?: { include_legacy?: boolean }): Mail[];
+		load(): Mail[];
 		save(mail: Mail, delivery: Mail['deliveries'][number]): void;
 	};
 	models?(): ChildModels;

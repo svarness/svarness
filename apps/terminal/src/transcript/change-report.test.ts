@@ -2,7 +2,7 @@ import { test_stores } from '@svarness/app/test/stores';
 import {
 	loaded_skills,
 	model_message,
-	transcript_text,
+	snapshot_text,
 } from '@svarness/core';
 import type { ChatMessage } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
@@ -50,8 +50,7 @@ async function saved_report() {
 	};
 
 	const { history } = test_stores();
-	const text = transcript_text(message);
-	history.save('w', 's', [{ ...message, text }]);
+	history.save('w', 's', [{ ...message, ...snapshot_text(message) }]);
 
 	return history.load('w', 's')!;
 }

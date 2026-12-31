@@ -73,7 +73,7 @@ function recording_mail(
 	}
 
 	return {
-		load(options?: { include_legacy?: boolean }) {
+		load() {
 			const id = session();
 
 			if (!id) return [];
@@ -81,14 +81,11 @@ function recording_mail(
 
 			if (!prefix) return entries;
 
-			return entries.flatMap((entry) => {
-				if (entry.id.startsWith(prefix))
-					return [{ ...entry, id: entry.id.slice(prefix.length) }];
-
-				return options?.include_legacy && !entry.id.startsWith('@')
-					? [entry]
-					: [];
-			});
+			return entries.flatMap((entry) =>
+				entry.id.startsWith(prefix)
+					? [{ ...entry, id: entry.id.slice(prefix.length) }]
+					: [],
+			);
 		},
 		save,
 		flush() {

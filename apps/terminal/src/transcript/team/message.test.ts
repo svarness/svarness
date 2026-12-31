@@ -1,4 +1,3 @@
-import { team_header } from '@svarness/core';
 import type { ChatMessage } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
 import { click_on, render_transcript } from '../test-transcript.ts';
@@ -11,15 +10,25 @@ const run = {
 	ended_at: 2000,
 };
 
-const result =
-	team_header('m23', 'result', 'agent "fix-review-223"') +
-	'\n::command(index=0)\n\n::command(index=1)\n\n::change(index=0)\n\nFixed the review.';
+const result = 'model result instructions';
+const question = 'model question instructions';
 
 const messages: ChatMessage[] = [
 	{
 		role: 'user',
 		text: result,
-		delivery: [{ length: result.length, commands: 2, team: true }],
+		delivery: [
+			{
+				length: result.length,
+				commands: 2,
+				display: {
+					sender: 'fix-review-223',
+					heading: 'Result from agent fix-review-223',
+					body: 'Fixed the review.',
+					changes: 1,
+				},
+			},
+		],
 		commands: [
 			{ ...run, command: 'pnpm run lint', exit_code: 0 },
 			{ ...run, command: 'pnpm run test', exit_code: 1 },
@@ -27,12 +36,19 @@ const messages: ChatMessage[] = [
 	},
 	{
 		role: 'user',
-		text:
-			team_header(
-				'm23',
-				'question',
-				'agent "session-messaging-261"',
-			) + '\nShould the mailbox be saved?',
+		text: question,
+		delivery: [
+			{
+				length: question.length,
+				commands: 0,
+				display: {
+					sender: 'session-messaging-261',
+					heading: 'Question from agent session-messaging-261 • m23',
+					body: 'Should the mailbox be saved?',
+					expanded: true,
+				},
+			},
+		],
 	},
 	{ role: 'assistant', text: 'Thanks.' },
 ];
@@ -48,9 +64,8 @@ test('a team result is one collapsed row that a click opens; a question shows it
 	expect(frame).toContain(
 		'› Result from agent fix-review-223: 2 commands run, 1 failed, 1 change',
 	);
-	expect(frame).not.toContain('Team message');
+	expect(frame).not.toContain('model result instructions');
 	expect(frame).not.toContain('Fixed the review.');
-	expect(frame).not.toContain('::command');
 	expect(frame).toContain(
 		'Question from agent session-messaging-261',
 	);
@@ -59,32 +74,47 @@ test('a team result is one collapsed row that a click opens; a question shows it
 	await click_on(ui, frame, 'Result from');
 	const open = await ui.frame('Fixed the review.');
 	expect(open).toContain('2 commands run, 1 failed');
-	expect(open).not.toContain('::command');
-	expect(open).not.toContain('::change');
 	expect(open).not.toContain('pnpm run lint');
 });
 
 test.each([44, 110])(
 	'agent questions and messages start open, fold separately and follow Ctrl+T at %i columns',
 	async (width) => {
-		const question =
-			team_header('m1', 'question', 'agent "workflows"') +
-			'\nWhich shape do you want?';
-
-		const note =
-			team_header('m2', 'message', 'agent "review"') +
-			'\nReady for review.';
+		const question_text = 'question model text';
+		const note_text = 'note model text';
 
 		await using ui = await render_transcript({
 			width,
 			messages: [
 				{
 					role: 'user',
-					text: [question, note, 'My prompt'].join('\n\n'),
+					text: [question_text, note_text, 'My prompt'].join('\n\n'),
 					delivery: [
-						{ length: question.length, commands: 0, team: true },
-						{ length: note.length, commands: 0, team: true },
-						{ length: 'My prompt'.length, commands: 0, team: false },
+						{
+							length: question_text.length,
+							commands: 0,
+							display: {
+								sender: 'workflows',
+								heading: 'Question from agent workflows • m1',
+								body: 'Which shape do you want?',
+								expanded: true,
+							},
+						},
+						{
+							length: note_text.length,
+							commands: 0,
+							display: {
+								sender: 'review',
+								heading: 'Message from agent review',
+								body: 'Ready for review.',
+								expanded: true,
+							},
+						},
+						{
+							length: 'My prompt'.length,
+							commands: 0,
+							prompt: true,
+						},
 					],
 				},
 			],

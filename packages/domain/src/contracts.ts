@@ -170,8 +170,7 @@ export type { MessageDisplay };
 
 export type DeliverySource =
 	| { display: MessageDisplay }
-	| { team: boolean }
-	| { peer: true | MessageDisplay };
+	| { prompt: boolean };
 
 export type ReadActivity = { path: string; failed: boolean };
 
@@ -187,7 +186,6 @@ export type ChatMessage = {
 	text: string;
 	// History keeps the original activity positions when text contains plain notes.
 	marker_text?: string;
-	display_text?: string;
 	skill?: { name: string; prompt: string };
 	images?: ImageAttachment[];
 	delivery?: (DeliverySource & {

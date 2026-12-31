@@ -11,7 +11,6 @@ import {
 	composer_command,
 	shared_command,
 } from './composer-shell.svelte.ts';
-import { restored_report_display } from './diagnostics-report.ts';
 import {
 	change_marker,
 	check_marker,
@@ -228,13 +227,10 @@ export function read_activity(message: ChatMessage, index: number) {
 export function display_reply(message: ChatMessage) {
 	if (composer_command(message)) return command_marker(0);
 
-	return (
-		message.display_text ??
-		with_activity_markers(
-			message.text,
-			message.reads,
-			message.thinking,
-		)
+	return with_activity_markers(
+		message.text,
+		message.reads,
+		message.thinking,
 	);
 }
 
@@ -354,26 +350,6 @@ export function restore_transcript(saved: readonly ChatMessage[]) {
 	return { messages, next_widget: Math.max(0, ...used) + 1 };
 }
 
-function legacy_marker_text(message: ChatMessage) {
-	const notes = transcript_notes(message);
-
-	if (!notes.size) return message.text;
-	const by_note = Map.groupBy(notes, ([, note]) => note_text(note));
-
-	const lines = transcript_lines(message.text).map((line) => {
-		const entry = by_note.get(line)?.shift();
-
-		if (!entry) return line;
-		notes.delete(entry[0]);
-
-		return entry[0];
-	});
-
-	for (const key of notes.keys()) lines.push('', key, '');
-
-	return lines.join('\n');
-}
-
 export function anchored(message: ChatMessage): ChatMessage {
 	const {
 		role,
@@ -406,16 +382,11 @@ export function anchored(message: ChatMessage): ChatMessage {
 	const { tool_context, saved_request, reads } = message;
 
 	const restored =
-		message.marker_text ??
-		tool_context?.marker_text ??
-		legacy_marker_text(message);
+		message.marker_text ?? tool_context?.marker_text ?? text;
 
 	return {
 		role,
 		text: restored,
-		display_text: restored_report_display(
-			with_activity_markers(restored, reads, thinking),
-		),
 		reads: reads?.map((read) => ({ ...read })),
 		saved_request,
 		tool_context: tool_context && {

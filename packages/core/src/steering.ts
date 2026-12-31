@@ -5,7 +5,6 @@ import type {
 } from '@svarness/domain';
 import { chip_token, replace_chips } from './image-chips.ts';
 import { skill_marker } from './markers.ts';
-import { team_header_pattern } from './team-header.ts';
 
 export function joined_message(
 	taken: readonly UserInput[],
@@ -35,13 +34,11 @@ export function joined_message(
 	if (commands.length)
 		user.commands = commands.map((c) => ({ ...c }));
 
-	const has_mail = taken.some((item) => item.delivery);
-
-	if (has_mail || team_header_pattern.test(text))
+	if (taken.some((item) => item.delivery))
 		user.delivery = taken.map((item, i) => ({
 			length: texts[i].length,
 			commands: item.commands?.length ?? 0,
-			...(item.delivery ?? { team: false }),
+			...(item.delivery ?? { prompt: true }),
 		}));
 
 	return user;

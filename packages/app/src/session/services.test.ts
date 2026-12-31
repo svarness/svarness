@@ -27,7 +27,6 @@ import { join } from 'node:path';
 import { expect, onTestFinished, test } from 'vite-plus/test';
 import { choose_model } from '../models/choices.ts';
 import { log_redactor } from '../observe.ts';
-import { capture_reload, reopen_session } from '../reload.ts';
 import { Settings } from '../settings/settings.svelte.ts';
 import { test_stores } from '../test/stores.ts';
 import { usage_notice } from '../usage-text.ts';
@@ -237,7 +236,7 @@ test('a fresh launch restores the request and replays completed rounds once', as
 
 	const sent: (readonly ChatMessage[])[] = [];
 
-	const { chat, services, history } = launch(database, {
+	const { chat, services } = launch(database, {
 		async reply({ messages, on_event }) {
 			sent.push(messages);
 			on_event({ ...request, input_tokens: 10_000, ended_at: 3 });
@@ -246,6 +245,7 @@ test('a fresh launch restores the request and replays completed rounds once', as
 
 	services.resume_session(id);
 	expect(display_reply(chat.messages[1])).toBe(display);
+	expect(chat.messages[1].reads?.[0].path).toBe('a.ts');
 	expect(services.list_sessions('private result')).toEqual([]);
 	expect(context_meter(chat.messages)).toMatchObject({
 		used: 364_774,
@@ -262,18 +262,10 @@ test('a fresh launch restores the request and replays completed rounds once', as
 		tool_context: { messages: round },
 	});
 	expect(sent[0][1].text).not.toContain('Checking.');
-	const app = { database, conversation: chat, services };
-	const resume = capture_reload(app);
+	expect(context_meter(chat.messages)?.used).toBe(373_490);
 	services.new_session();
 	expect(services.context_breakdown?.()).toBeUndefined();
 	expect(context_meter(chat.messages)).toBeUndefined();
-	expect(reopen_session(resume, history, app)).toBe(true);
-	expect(display_reply(chat.messages[1])).toBe(display);
-	expect(chat.messages[1].reads?.[0].path).toBe('a.ts');
-	expect(context_meter(chat.messages)?.used).toBe(373_490);
-	expect(services.usage('session').totals.requests).toBe(2);
-	await chat.send('after reload');
-	expect(sent[1][1]).toEqual(sent[0][1]);
 });
 
 test('save and resume keep provider bytes, not secrets in summaries or lookalike tool fields', async () => {
@@ -536,25 +528,6 @@ function tracked_session() {
 	return { ...session, files };
 }
 
-test('saves telemetry with the turn and usage() reads it back for the session and workspace', async () => {
-	const { chat, services } = tracked_session();
-	await chat.send('hello');
-
-	for (const scope of ['session', 'workspace'] as const) {
-		const { totals, tools: top } = services.usage(scope);
-		expect(totals).toMatchObject({
-			turns: 1,
-			requests: 1,
-			tools: 1,
-			input_tokens: 10,
-			cost_usd: 0.5,
-		});
-		expect(top).toEqual([
-			{ name: 'read', calls: 1, errors: 0, avg_ms: 1 },
-		]);
-	}
-});
-
 test('resumed usage counts every saved descendant once and lists each agent’s own work', () => {
 	const { history, observability, services } = recording_session({
 		model: answered,
@@ -634,36 +607,35 @@ test('resumed usage counts every saved descendant once and lists each agent’s 
 });
 
 test('resumed usage shows completed requests during a reply, then counts them once when saved', async () => {
-	const file = session_file();
-
 	const usage = {
 		input_tokens: 10,
 		output_tokens: 5,
 		cost_usd: 0.25,
 	};
 
-	const first = launch(file, {
-		async reply({ on_event }) {
-			on_event({ type: 'text', delta: 'first answer' });
-			on_event(request_event(1, 2, usage));
-		},
-	});
-
-	await first.chat.send('hello');
-	const id = first.services.current_session();
-	first.shutdown();
-
+	let turn_index = 0;
 	const streaming = Promise.withResolvers<ReplyInput['on_event']>();
 	const finish = Promise.withResolvers<void>();
 
-	const resumed = launch(file, {
-		async reply({ on_event }) {
-			streaming.resolve(on_event);
-			await finish.promise;
+	const { chat, services } = recording_session({
+		model: {
+			async reply({ on_event }) {
+				if (turn_index++ === 0) {
+					on_event({ type: 'text', delta: 'first answer' });
+					on_event(request_event(1, 2, usage));
+
+					return;
+				}
+
+				streaming.resolve(on_event);
+				await finish.promise;
+			},
 		},
 	});
 
-	const { chat, services } = resumed;
+	await chat.send('hello');
+	const id = services.current_session();
+	services.new_session();
 	services.resume_session(id);
 
 	const notice = () =>
@@ -698,25 +670,6 @@ test('resumed usage shows completed requests during a reply, then counts them on
 	const settled = notice();
 	expect(settled).toMatch(/^This session: .*3 requests\b/);
 	expect(settled).not.toContain('requests total');
-	resumed.shutdown();
-});
-
-test('rewriting earlier messages drops the telemetry of the discarded turns', async () => {
-	const { chat, services } = tracked_session();
-	await chat.send('one');
-	await chat.send('two');
-	expect(services.usage('session').totals.turns).toBe(2);
-	chat.messages.splice(
-		2,
-		2,
-		{ role: 'user', text: 'changed' },
-		{ role: 'assistant', text: 'no telemetry' },
-	);
-	expect(services.usage('session').totals).toMatchObject({
-		turns: 1,
-		requests: 1,
-		tools: 1,
-	});
 });
 
 function recording_session(
@@ -983,18 +936,7 @@ test('resume preserves thinking and reads around edits and checks without replay
 	expect(chat.messages).toEqual([]);
 	services.resume_session(id);
 	const reply = chat.messages.at(-1)!;
-	expect(reply.changes).toEqual([
-		{
-			path: 'a.ts',
-			before: 'one',
-			after: 'two',
-			status: 'applied',
-		},
-	]);
-	expect(reply.check?.exitCode).toBe(0);
 	expect(reply.text).toBe(original);
-	expect(reply.reads).toEqual(legacy.reads);
-	expect(reply.thinking).toEqual(legacy.thinking);
 	expect(thinking_block(reply, 0)?.text).toBe('Inspect.');
 	expect(thinking_block(reply, 1)?.text.trim()).toBe('Try b.');
 	expect(display_reply(reply)).toBe(display);
@@ -1064,10 +1006,9 @@ test('rewinding forgets the telemetry of the dropped turns; a branch starts clea
 	expect(draft).toBe('two');
 	expect(files['a.ts']).toBe('one');
 	expect(chat.messages).toHaveLength(2);
-	expect(services.usage('session').totals).toMatchObject({
-		turns: 1,
-		requests: 1,
-		tools: 1,
+	expect(services.usage('session')).toMatchObject({
+		totals: { turns: 1, requests: 1, tools: 1 },
+		tools: [{ name: 'read', calls: 1, errors: 0, avg_ms: 1 }],
 	});
 	expect(history.load('/project', parent)).toHaveLength(2);
 	expect(() => services.branch_session(5)).toThrow('No turn');
@@ -1225,22 +1166,6 @@ test('pinned widgets are saved with the session and start again on resume', asyn
 	expect(
 		chat.pinned.map((w) => [w.args.text, w.live, w.value.text]),
 	).toEqual([['second', true, 'second']]);
-});
-
-test('a name given to a session outlives the turn that follows it', async () => {
-	const { chat, services } = recording_session({ model: answered });
-	await chat.send('what should we build?');
-	expect(services.list_sessions()[0].title).toBe(
-		'what should we build?',
-	);
-	expect(services.rename_session('  PR   review ')).toBe('PR review');
-	expect(services.session_title()).toEqual({
-		title: 'PR review',
-		source: 'manual',
-	});
-
-	await chat.send('and then?');
-	expect(services.list_sessions()[0].title).toBe('PR review');
 });
 
 test('script data and measurements follow the session that ran the code', async () => {

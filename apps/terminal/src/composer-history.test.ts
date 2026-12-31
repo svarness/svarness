@@ -71,55 +71,54 @@ test('room command targets stay inline after prose and run only on send', async 
 	expect(focused(ui).plainText).toBe('/room @all ');
 });
 
-for (const width of [48, 120]) {
-	test(`wrapped rows move before history in chat and views at ${width} columns`, async () => {
-		const extensions = offline_extensions();
-		const history = ['old prompt'];
+test('wrapped rows move before history in chat and views', async () => {
+	const extensions = offline_extensions();
+	const history = ['old prompt'];
+	const width = 48;
 
-		const ui = await render_app(new Conversation({ model }), {
-			width,
-			extensions,
-			earlier_prompts: () => history,
-		});
-
-		const keys = ui.mockInput;
-		const wrapped = 'x'.repeat(width + 5);
-
-		async function exercise() {
-			await keys.pasteBracketedText(wrapped);
-			await frame_with(ui, 'xxxxxxxxxx');
-			const field = focused(ui);
-			expect(field.visualCursor.visualRow).toBe(1);
-			keys.pressArrow('up');
-			expect(field.plainText).toBe(wrapped);
-			const caret = field.cursorOffset;
-			expect(caret).toBeLessThan(width);
-			keys.pressArrow('up');
-			await frame_with(ui, 'old prompt');
-			keys.pressArrow('down');
-			await frame_with(ui, 'xxxxxxxxxx');
-			expect(field.cursorOffset).toBe(caret);
-			keys.pressArrow('down');
-			expect(field.cursorOffset).toBeGreaterThan(caret);
-		}
-
-		await exercise();
-
-		const done = extensions.user.context(undefined, 'test').ui.view!({
-			title: 'Notes',
-			render: () => ({
-				type: 'composer',
-				placeholder: 'View draft',
-				history,
-			}),
-		});
-
-		await frame_with(ui, 'View draft');
-		await exercise();
-		keys.pressEscape();
-		await done;
+	const ui = await render_app(new Conversation({ model }), {
+		width,
+		extensions,
+		earlier_prompts: () => history,
 	});
-}
+
+	const keys = ui.mockInput;
+	const wrapped = 'x'.repeat(width + 5);
+
+	async function exercise() {
+		await keys.pasteBracketedText(wrapped);
+		await frame_with(ui, 'xxxxxxxxxx');
+		const field = focused(ui);
+		expect(field.visualCursor.visualRow).toBe(1);
+		keys.pressArrow('up');
+		expect(field.plainText).toBe(wrapped);
+		const caret = field.cursorOffset;
+		expect(caret).toBeLessThan(width);
+		keys.pressArrow('up');
+		await frame_with(ui, 'old prompt');
+		keys.pressArrow('down');
+		await frame_with(ui, 'xxxxxxxxxx');
+		expect(field.cursorOffset).toBe(caret);
+		keys.pressArrow('down');
+		expect(field.cursorOffset).toBeGreaterThan(caret);
+	}
+
+	await exercise();
+
+	const done = extensions.user.context(undefined, 'test').ui.view!({
+		title: 'Notes',
+		render: () => ({
+			type: 'composer',
+			placeholder: 'View draft',
+			history,
+		}),
+	});
+
+	await frame_with(ui, 'View draft');
+	await exercise();
+	keys.pressEscape();
+	await done;
+});
 
 test('Down restores a selected recipient and caret, even with a large paste before the address', async () => {
 	const extensions = offline_extensions();

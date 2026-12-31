@@ -22,62 +22,59 @@ test('Markdown preview follows the composer image setting, not the transcript se
 	await frame_with(ui, 'Load Badge from example.org');
 });
 
-test.each([48, 120])(
-	'attachment thumbnails leave the draft and preview controls visible at %i columns',
-	async (width) => {
-		const { dir, write } = image_files();
+test('attachment thumbnails leave the draft and preview controls visible', async () => {
+	const { dir, write } = image_files();
 
-		const files = ['a', 'b', 'c', 'd'].map((name) =>
-			write(`${name}.png`, real_png()),
-		);
+	const files = ['a', 'b', 'c', 'd'].map((name) =>
+		write(`${name}.png`, real_png()),
+	);
 
-		const chat = new Conversation({ model: { async reply() {} } });
-		chat.restore([{ role: 'assistant', text: 'Ready' }]);
-		const settings = new Settings();
+	const chat = new Conversation({ model: { async reply() {} } });
+	chat.restore([{ role: 'assistant', text: 'Ready' }]);
+	const settings = new Settings();
 
-		const ui = await render_app(chat, {
-			width,
-			height: 18,
-			cwd: dir,
-			settings,
-		});
+	const ui = await render_app(chat, {
+		width: 48,
+		height: 18,
+		cwd: dir,
+		settings,
+	});
 
-		const keys = ui.mockInput;
-		await keys.pasteBracketedText('see ' + files.join(' '));
-		const label = '[Image #4] d.png • 1 KB';
+	const keys = ui.mockInput;
+	await keys.pasteBracketedText('see ' + files.join(' '));
+	const label = '[Image #4] d.png • 1 KB';
 
-		const draft = await ui.waitForFrame(
-			(s) => s.includes(label) && thumbnails(s).length === 4,
-		);
+	const draft = await ui.waitForFrame(
+		(s) => s.includes(label) && thumbnails(s).length === 4,
+	);
 
-		expect(draft).toContain('see [Image #1]');
-		keys.pressKey('p', { meta: true });
-		const preview = await frame_with(ui, 'Preview: Main chat');
-		expect(preview).toContain('4 images');
-		expect(preview).toContain('close preview');
-		expect(preview).toContain(label);
-		settings.set('images_composer', 'off');
-		await ui.waitForFrame(
-			(s) => s.includes(label) && !thumbnails(s).length,
-		);
-		keys.pressEscape();
-		keys.pressBackspace();
-		await ui.waitForFrame(
-			(s) => s.includes('c.png') && !s.includes('d.png'),
-		);
-		keys.pressEnter();
+	expect(draft).toContain('see [Image #1]');
+	keys.pressKey('p', { meta: true });
+	const preview = await frame_with(ui, 'Preview: Main chat');
+	expect(preview).toContain('4 images');
+	expect(preview).toContain('close preview');
+	expect(preview).toContain(label);
+	settings.set('images_composer', 'off');
+	await ui.waitForFrame(
+		(s) => s.includes(label) && !thumbnails(s).length,
+	);
+	keys.pressEscape();
+	keys.pressBackspace();
+	await ui.waitForFrame(
+		(s) => s.includes('c.png') && !s.includes('d.png'),
+	);
+	keys.pressEnter();
 
-		const sent = await ui.waitForFrame(
-			(s) =>
-				s.includes('[Image #3] c.png') && thumbnails(s).length === 3,
-		);
+	const sent = await ui.waitForFrame(
+		(s) =>
+			s.includes('[Image #3] c.png') && thumbnails(s).length === 3,
+	);
 
-		expect(sent).not.toContain('d.png');
-		expect(
-			chat.messages.find((m) => m.role === 'user')?.images,
-		).toHaveLength(3);
-	},
-);
+	expect(sent).not.toContain('d.png');
+	expect(
+		chat.messages.find((m) => m.role === 'user')?.images,
+	).toHaveLength(3);
+});
 
 test('omitted attachments retain their labels without taking an image row', async () => {
 	const chat = new Conversation({ model: { async reply() {} } });

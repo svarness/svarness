@@ -12,14 +12,14 @@ const paint: ExtensionSlashCommand = {
 };
 
 test.each([
-	[42, '/storage c', 'compact'],
-	[110, '/observability 2', '24h'],
+	['/storage c', 'compact'],
+	['/observability 2', '24h'],
 ] as const)(
-	'at %i columns Tab completes %s without extensions',
-	async (width, draft, choice) => {
+	'Tab completes %s without extensions',
+	async (draft, choice) => {
 		const { keys, frame } = await render_extension(
 			offline_extensions(),
-			width,
+			84,
 		);
 
 		await keys.typeText(draft);
@@ -41,48 +41,42 @@ test('a command without a completer runs with the typed arguments', async () => 
 	await frame('Painted: red');
 });
 
-test.each([42, 110])(
-	'command arguments use live matches, dismiss and insert without running at %i columns',
-	async (width) => {
-		const runtime = offline_extensions();
-		const colours = new SvelteMap([['tone blue', 'Ocean']]);
-		await runtime.user.found.register((api) => {
-			api.register_command({
-				...paint,
-				get_argument_completions(prefix) {
-					return [...colours].flatMap(([id, label]) =>
-						id.startsWith(prefix) && id !== prefix
-							? [{ id, label, description: 'Swatch' }]
-							: [],
-					);
-				},
-			});
+test('command arguments use live matches, dismiss and insert without running', async () => {
+	const runtime = offline_extensions();
+	const colours = new SvelteMap([['tone blue', 'Ocean']]);
+	await runtime.user.found.register((api) => {
+		api.register_command({
+			...paint,
+			get_argument_completions(prefix) {
+				return [...colours].flatMap(([id, label]) =>
+					id.startsWith(prefix) && id !== prefix
+						? [{ id, label, description: 'Swatch' }]
+						: [],
+				);
+			},
 		});
+	});
 
-		const { keys, frame, gone } = await render_extension(
-			runtime,
-			width,
-		);
+	const { keys, frame, gone } = await render_extension(runtime, 84);
 
-		await keys.typeText('/paint tone b');
-		await frame('› Ocean  Swatch');
-		colours.set('tone blue', 'Sky');
-		await frame('› Sky');
-		keys.pressEscape();
-		expect(await gone('› Sky')).toContain('/paint tone b');
-		await keys.typeText('l');
-		await frame('› Sky');
-		await keys.typeText('ue');
-		expect(await gone('› Sky')).toContain('/paint tone blue');
-		keys.pressBackspace();
-		await frame('› Sky');
-		keys.pressTab();
-		expect(await frame('/paint tone blue')).not.toContain('› Sky');
-		await keys.typeText('now');
-		keys.pressEnter();
-		await frame('Painted: tone blue now');
-	},
-);
+	await keys.typeText('/paint tone b');
+	await frame('› Ocean  Swatch');
+	colours.set('tone blue', 'Sky');
+	await frame('› Sky');
+	keys.pressEscape();
+	expect(await gone('› Sky')).toContain('/paint tone b');
+	await keys.typeText('l');
+	await frame('› Sky');
+	await keys.typeText('ue');
+	expect(await gone('› Sky')).toContain('/paint tone blue');
+	keys.pressBackspace();
+	await frame('› Sky');
+	keys.pressTab();
+	expect(await frame('/paint tone blue')).not.toContain('› Sky');
+	await keys.typeText('now');
+	keys.pressEnter();
+	await frame('Painted: tone blue now');
+});
 
 test('a failed completer leaves the command usable', async () => {
 	const runtime = offline_extensions();

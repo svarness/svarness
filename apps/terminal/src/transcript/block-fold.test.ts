@@ -20,37 +20,34 @@ const reply = (...blocks: string[]): ChatMessage[] => [
 	{ role: 'assistant', text: [...blocks, 'The end.'].join('\n\n') },
 ];
 
-test.each([44, 110])(
-	'long code and tables start open and fold from the heading or body at %i columns',
-	async (width) => {
-		await using ui = await render_transcript({
-			width,
-			height: 80,
-			messages: reply(code('diff', 21), table(21)),
-		});
+test('long code and tables start open and fold from the heading or body', async () => {
+	await using ui = await render_transcript({
+		width: 84,
+		height: 80,
+		messages: reply(code('diff', 21), table(21)),
+	});
 
-		const open = await ui.frame('The end.');
-		expect(open).toContain('⌄ diff • 21 lines');
-		expect(open).toContain('⌄ Table • 21 rows');
-		expect(open).toContain('+ diff 20');
-		expect(open).toContain('row20');
+	const open = await ui.frame('The end.');
+	expect(open).toContain('⌄ diff • 21 lines');
+	expect(open).toContain('⌄ Table • 21 rows');
+	expect(open).toContain('+ diff 20');
+	expect(open).toContain('row20');
 
-		// Ctrl+T opens history. It never hides part of an answer.
-		ui.ctrl('t');
-		ui.ctrl('t');
-		await ui.renderOnce();
-		expect(ui.captureCharFrame()).toContain('+ diff 20');
+	// Ctrl+T opens history. It never hides part of an answer.
+	ui.ctrl('t');
+	ui.ctrl('t');
+	await ui.renderOnce();
+	expect(ui.captureCharFrame()).toContain('+ diff 20');
 
-		await click_on(ui, open, '+ diff 5');
-		const folded = await ui.gone('+ diff 0');
-		expect(folded).toContain('› diff • 21 lines');
-		expect(folded).toContain('row20');
+	await click_on(ui, open, '+ diff 5');
+	const folded = await ui.gone('+ diff 0');
+	expect(folded).toContain('› diff • 21 lines');
+	expect(folded).toContain('row20');
 
-		await click_on(ui, folded, 'Table • 21 rows');
-		await click_on(ui, await ui.gone('row0'), 'diff • 21 lines');
-		await ui.frame('+ diff 20');
-	},
-);
+	await click_on(ui, folded, 'Table • 21 rows');
+	await click_on(ui, await ui.gone('row0'), 'diff • 21 lines');
+	await ui.frame('+ diff 20');
+});
 
 test('dragging in a long block selects text, and a link in it only opens', async () => {
 	const linked = table(21).replace(

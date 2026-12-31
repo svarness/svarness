@@ -306,6 +306,23 @@ test.each([140, 84])(
 	},
 );
 
+test('Ctrl+P pins an inline reply widget and Ctrl+X returns it as ended', async () => {
+	const { ui } = await mount(120, {
+		async reply({ on_event, widgets }) {
+			on_event({ type: 'text', delta: 'Watching:' });
+			await widgets!.watch('note', { text: 'inline' });
+		},
+	});
+
+	await ui.mockInput.typeText('hello');
+	ui.mockInput.pressEnter();
+	await ui.waitForFrame((s) => s.includes('pin ^P'));
+	ui.mockInput.pressKey('p', { ctrl: true });
+	await ui.waitForFrame((s) => /live  note text=inline.*×/.test(s));
+	ui.mockInput.pressKey('x', { ctrl: true });
+	await ui.waitForFrame((s) => s.includes('ended  note text=inline'));
+});
+
 test('newest_in_reply picks the newest widget that is not pinned', () => {
 	expect(
 		newest_in_reply([

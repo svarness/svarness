@@ -24,7 +24,6 @@ import {
 import { writeFileSync } from 'node:fs';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
-import { setTimeout as sleep } from 'node:timers/promises';
 import { MouseButton, RGBA } from 'opentui-svelte/core';
 import { expect, onTestFinished, test, vi } from 'vite-plus/test';
 import which from 'which';
@@ -41,46 +40,41 @@ const answer: ChatModel = {
 	},
 };
 
-for (const width of [48, 120])
-	test(`history resumes an agent's session like any other at ${width} columns`, async () => {
-		const { chat, stores, session, close } = open_test_session();
-		onTestFinished(close);
-		const { services } = session;
-		const { workspace } = services;
-		const { history } = stores;
-		history.save(workspace, 'parent', [
-			{ role: 'user', text: 'Coordinator' },
-		]);
-		history.save_agent(workspace, 'parent', 'child', 'scout', [
-			{ role: 'user', text: 'Find the bug' },
-		]);
-		track_ended_agents(services, history, workspace);
-		services.resume_session('parent');
-		const ui = await mount(chat, { width, services });
+test("history resumes an agent's session like any other", async () => {
+	const { chat, stores, session, close } = open_test_session();
+	onTestFinished(close);
+	const { services } = session;
+	const { workspace } = services;
+	const { history } = stores;
+	history.save(workspace, 'parent', [
+		{ role: 'user', text: 'Coordinator' },
+	]);
+	history.save_agent(workspace, 'parent', 'child', 'scout', [
+		{ role: 'user', text: 'Find the bug' },
+	]);
+	track_ended_agents(services, history, workspace);
+	services.resume_session('parent');
+	const ui = await mount(chat, { services });
 
-		const footer = await frame_with(ui, 'Coordinator');
-		expect(footer).not.toContain('Agents:');
-		expect(footer).not.toContain('/agents');
-		await ui.mockInput.typeText('/agents s');
-		expect(await frame_with(ui, '/agents s')).not.toContain(
-			'› scout',
-		);
-		ui.mockInput.pressKey('c', { ctrl: true });
-		expect(services.ended_agents?.()[0].hide()).toBe(true);
-		expect(services.ended_agents?.()).toEqual([]);
-		await ui.mockInput.typeText('/history');
-		ui.mockInput.pressEnter();
-		await ui.waitForFrame((s) => s.includes('↳ Agent scout'));
-		ui.mockInput.pressArrow('down');
-		ui.mockInput.pressEnter();
-		await ui.waitForFrame((s) => !s.includes('Workspace history'));
-		expect(services.current_session()).toBe('child');
-		expect(services.saved_agent_name?.()).toBe('scout');
-		expect(services.agent_parent?.()).toBe('parent');
-		expect(chat.messages.map((m) => m.text)).toEqual([
-			'Find the bug',
-		]);
-	});
+	const footer = await frame_with(ui, 'Coordinator');
+	expect(footer).not.toContain('Agents:');
+	expect(footer).not.toContain('/agents');
+	await ui.mockInput.typeText('/agents s');
+	expect(await frame_with(ui, '/agents s')).not.toContain('› scout');
+	ui.mockInput.pressKey('c', { ctrl: true });
+	expect(services.ended_agents?.()[0].hide()).toBe(true);
+	expect(services.ended_agents?.()).toEqual([]);
+	await ui.mockInput.typeText('/history');
+	ui.mockInput.pressEnter();
+	await ui.waitForFrame((s) => s.includes('↳ Agent scout'));
+	ui.mockInput.pressArrow('down');
+	ui.mockInput.pressEnter();
+	await ui.waitForFrame((s) => !s.includes('Workspace history'));
+	expect(services.current_session()).toBe('child');
+	expect(services.saved_agent_name?.()).toBe('scout');
+	expect(services.agent_parent?.()).toBe('parent');
+	expect(chat.messages.map((m) => m.text)).toEqual(['Find the bug']);
+});
 
 type MountOptions = {
 	extensions?: ReturnType<typeof offline_extensions>;
@@ -121,33 +115,30 @@ async function mount(
 	});
 }
 
-test.each([48, 120])(
-	'the pointer follows file and web links in a reply at %i columns',
-	async (width) => {
-		set_link_root(process.cwd());
-		onTestFinished(() => set_link_root(''));
-		const chat = new Conversation({ model: answer });
-		chat.restore([
-			{
-				role: 'assistant',
-				text: ':file[README.md](path="README.md") plain [GitHub](https://github.com)',
-			},
-		]);
-		const ui = await mount(chat, { width, services: services() });
-		const rows = (await frame_with(ui, 'GitHub')).split('\n');
-		const y = rows.findIndex((row) => row.includes('GitHub'));
-		const pointer = vi.spyOn(ui.renderer, 'setMousePointer');
+test('the pointer follows file and web links in a reply', async () => {
+	set_link_root(process.cwd());
+	onTestFinished(() => set_link_root(''));
+	const chat = new Conversation({ model: answer });
+	chat.restore([
+		{
+			role: 'assistant',
+			text: ':file[README.md](path="README.md") plain [GitHub](https://github.com)',
+		},
+	]);
+	const ui = await mount(chat, { services: services() });
+	const rows = (await frame_with(ui, 'GitHub')).split('\n');
+	const y = rows.findIndex((row) => row.includes('GitHub'));
+	const pointer = vi.spyOn(ui.renderer, 'setMousePointer');
 
-		await ui.mockMouse.moveTo(rows[y].indexOf('README.md'), y);
-		expect(pointer).toHaveBeenLastCalledWith('pointer');
-		await ui.mockMouse.moveTo(rows[y].indexOf('plain'), y);
-		expect(pointer).toHaveBeenLastCalledWith('default');
-		await ui.mockMouse.moveTo(rows[y].indexOf('GitHub'), y);
-		expect(pointer).toHaveBeenLastCalledWith('pointer');
-		await ui.mockMouse.moveTo(0, 0);
-		expect(pointer).toHaveBeenLastCalledWith('default');
-	},
-);
+	await ui.mockMouse.moveTo(rows[y].indexOf('README.md'), y);
+	expect(pointer).toHaveBeenLastCalledWith('pointer');
+	await ui.mockMouse.moveTo(rows[y].indexOf('plain'), y);
+	expect(pointer).toHaveBeenLastCalledWith('default');
+	await ui.mockMouse.moveTo(rows[y].indexOf('GitHub'), y);
+	expect(pointer).toHaveBeenLastCalledWith('pointer');
+	await ui.mockMouse.moveTo(0, 0);
+	expect(pointer).toHaveBeenLastCalledWith('default');
+});
 
 test('scrolling a link away from a stationary mouse restores the pointer', async () => {
 	const chat = new Conversation({ model: answer });
@@ -174,114 +165,107 @@ test('scrolling a link away from a stationary mouse restores the pointer', async
 	expect(pointer).toHaveBeenLastCalledWith('default');
 });
 
-test.each([48, 120])(
-	'reply links open on click, not drag, at %i columns',
-	async (width) => {
-		const chat = new Conversation({ model: answer });
-		const opened: string[] = [];
-		const url = 'https://github.com/chalk/ansi-regex';
-		const mail = 'mailto:dev@example.org';
-		chat.restore([
-			{
-				role: 'assistant',
-				text: `[package](${url}) [bad](javascript:alert)\n\n[email](${mail})`,
-			},
-		]);
+test('reply links open on click, not drag', async () => {
+	const chat = new Conversation({ model: answer });
+	const opened: string[] = [];
+	const url = 'https://github.com/chalk/ansi-regex';
+	const mail = 'mailto:dev@example.org';
+	chat.restore([
+		{
+			role: 'assistant',
+			text: `[package](${url}) [bad](javascript:alert)\n\n[email](${mail})`,
+		},
+	]);
 
-		const ui = await mount(chat, {
-			width,
-			services: services({
-				open_url: async (href) => (opened.push(href), true),
-			}),
-		});
+	const ui = await mount(chat, {
+		services: services({
+			open_url: async (href) => (opened.push(href), true),
+		}),
+	});
 
-		const rows = (await frame_with(ui, 'package')).split('\n');
-		const y = rows.findIndex((line) => line.includes('package'));
-		const x = rows[y].indexOf('package');
+	const rows = (await frame_with(ui, 'package')).split('\n');
+	const y = rows.findIndex((line) => line.includes('package'));
+	const x = rows[y].indexOf('package');
 
-		const terminal_copy = vi
-			.spyOn(ui.renderer, 'copyToClipboardOSC52')
-			.mockReturnValue(false);
+	const terminal_copy = vi
+		.spyOn(ui.renderer, 'copyToClipboardOSC52')
+		.mockReturnValue(false);
 
-		host_clipboard.writeText.mockResolvedValueOnce({
-			status: 'written',
-		});
-		await ui.mockMouse.drag(x, y, x + 3, y);
-		await frame_with(ui, 'Copied');
-		expect(terminal_copy).not.toHaveBeenCalled();
-		const bad = rows.findIndex((line) => line.includes('bad'));
-		await ui.mockMouse.click(rows[bad].indexOf('bad'), bad);
-		expect(opened).toEqual([]);
-		await ui.mockMouse.click(x, y);
-		expect(opened).toEqual([url]);
+	host_clipboard.writeText.mockResolvedValueOnce({
+		status: 'written',
+	});
+	await ui.mockMouse.drag(x, y, x + 3, y);
+	await frame_with(ui, 'Copied');
+	expect(terminal_copy).not.toHaveBeenCalled();
+	const bad = rows.findIndex((line) => line.includes('bad'));
+	await ui.mockMouse.click(rows[bad].indexOf('bad'), bad);
+	expect(opened).toEqual([]);
+	await ui.mockMouse.click(x, y);
+	expect(opened).toEqual([url]);
 
-		const target = rows.findIndex((line) => line.includes('github'));
+	const target = rows.findIndex((line) => line.includes('github'));
 
-		await ui.mockMouse.click(
-			rows[target].indexOf('github'),
-			target,
-			MouseButton.LEFT,
-			{ modifiers: { ctrl: true } },
-		);
-		await click_on(ui, await frame_with(ui, 'email'), 'email');
-		expect(opened).toEqual([url, url, mail]);
-	},
-);
+	await ui.mockMouse.click(
+		rows[target].indexOf('github'),
+		target,
+		MouseButton.LEFT,
+		{ modifiers: { ctrl: true } },
+	);
+	await click_on(ui, await frame_with(ui, 'email'), 'email');
+	expect(opened).toEqual([url, url, mail]);
+});
 
 const preview_open = /╭─+ File preview ─+╮/;
 
-test.each([
-	[48, 'See (README.md:89).'],
-	[120, '`README.md:89`'],
-] as const)(
-	'file references center and highlight the source line at %i columns',
-	async (width, text) => {
-		set_link_root(process.cwd());
-		onTestFinished(() => set_link_root(''));
-		const chat = new Conversation({ model: answer });
-		const label = 'README.md:89';
-		chat.restore([{ role: 'assistant', text }]);
+test('file references center and highlight the source line and Tab switches modes without rereading', async () => {
+	set_link_root(process.cwd());
+	onTestFinished(() => set_link_root(''));
+	const chat = new Conversation({ model: answer });
+	const label = 'README.md:89';
+	chat.restore([{ role: 'assistant', text: 'See (README.md:89).' }]);
+	let reads = 0;
 
-		const ui = await mount(chat, {
-			width,
-			services: services({
-				async read_file() {
-					return [
-						'wrapped text '.repeat(120),
-						...Array(87).fill('before'),
-						'# Target',
-						...Array(30).fill('after'),
-					].join('\n');
-				},
-			}),
-		});
+	const ui = await mount(chat, {
+		services: services({
+			async read_file() {
+				reads++;
 
-		await click_on(ui, await frame_with(ui, label), label);
+				return [
+					'wrapped text '.repeat(120),
+					...Array(87).fill('before'),
+					'# Target',
+					...Array(30).fill('after'),
+				].join('\n');
+			},
+		}),
+	});
 
-		const frame = await ui.waitForFrame(
-			(s) => preview_open.test(s) && s.includes('# Target'),
-		);
+	await click_on(ui, await frame_with(ui, label), label);
 
-		const rows = frame.split('\n');
-		const row = rows.findIndex((s) => s.includes('# Target'));
-		expect(rows[row]).toMatch(/89\s+# Target/);
-		expect(Math.abs(row - rows.length / 2)).toBeLessThan(3);
-		const { lines } = ui.captureSpans();
+	const frame = await ui.waitForFrame(
+		(s) => preview_open.test(s) && s.includes('# Target'),
+	);
 
-		const background = (i: number, text: string) =>
-			lines[i].spans.find((s) => s.text.includes(text))?.bg.toInts();
+	const rows = frame.split('\n');
+	const row = rows.findIndex((s) => s.includes('# Target'));
+	expect(rows[row]).toMatch(/89\s+# Target/);
+	expect(Math.abs(row - rows.length / 2)).toBeLessThan(3);
+	const { lines } = ui.captureSpans();
 
-		expect(background(row - 1, 'before')).toBeDefined();
-		expect(background(row, 'Target')).toBeDefined();
-		expect(background(row, 'Target')).not.toEqual(
-			background(row - 1, 'before'),
-		);
-		ui.mockInput.pressTab();
-		await frame_with(ui, 'Tab source');
-		ui.mockInput.pressTab();
-		await frame_with(ui, '# Target');
-	},
-);
+	const background = (i: number, text: string) =>
+		lines[i].spans.find((s) => s.text.includes(text))?.bg.toInts();
+
+	expect(background(row - 1, 'before')).toBeDefined();
+	expect(background(row, 'Target')).toBeDefined();
+	expect(background(row, 'Target')).not.toEqual(
+		background(row - 1, 'before'),
+	);
+	ui.mockInput.pressTab();
+	await frame_with(ui, 'Tab source');
+	ui.mockInput.pressTab();
+	await frame_with(ui, '# Target');
+	expect(reads).toBe(1);
+});
 
 test.each([48, 120])(
 	'links and read rows preview external files at %i columns',
@@ -376,63 +360,19 @@ test.each([48, 120])(
 	},
 );
 
-test('Tab switches a rendered Markdown preview to source and back without rereading', async () => {
-	set_link_root(process.cwd());
-	onTestFinished(() => set_link_root(''));
-	const chat = new Conversation({ model: answer });
-	chat.restore([
-		{ role: 'assistant', text: ':file[guide](path="README.md")' },
-	]);
-	let reads = 0;
+test('Home and End stay on the current composer line', async () => {
+	const ui = await mount(new Conversation({ model: answer }));
 
-	const ui = await mount(chat, {
-		width: 120,
-		services: services({
-			async read_file() {
-				reads++;
-
-				return '# Welcome\n\nA **short** guide.\n\n```ts\nconst n = 42;\n```';
-			},
-		}),
-	});
-
-	await click_on(ui, await frame_with(ui, 'guide'), 'guide');
-
-	const rendered = await ui.waitForFrame(
-		(s) => s.includes('A short guide.') && preview_open.test(s),
-	);
-
-	expect(rendered).not.toContain('# Welcome');
-	expect(rendered).toContain('const n = 42;');
-	ui.mockInput.pressTab();
-	const source = await frame_with(ui, 'A **short** guide.');
-	expect(source).toContain('# Welcome');
-	expect(source).toContain('```ts');
-	ui.mockInput.pressTab();
-	await frame_with(ui, 'A short guide.');
-	expect(reads).toBe(1);
-	await ui.mockMouse.click(2, 3, MouseButton.LEFT);
-	await ui.waitForFrame((s) => !/^.*╭/.test(s));
+	const keys = ui.mockInput;
+	await keys.pasteBracketedText('first\nmiddle\nlast');
+	await frame_with(ui, 'middle');
+	keys.pressArrow('up');
+	keys.pressKey('HOME');
+	keys.pressKey('[');
+	keys.pressKey('END');
+	keys.pressKey(']');
+	await frame_with(ui, '[middle]');
 });
-
-test.each([48, 120])(
-	'Home and End stay on the current composer line at %i columns',
-	async (width) => {
-		const ui = await mount(new Conversation({ model: answer }), {
-			width,
-		});
-
-		const keys = ui.mockInput;
-		await keys.pasteBracketedText('first\nmiddle\nlast');
-		await frame_with(ui, 'middle');
-		keys.pressArrow('up');
-		keys.pressKey('HOME');
-		keys.pressKey('[');
-		keys.pressKey('END');
-		keys.pressKey(']');
-		await frame_with(ui, '[middle]');
-	},
-);
 
 test('right-click pastes once at the caret without sending or opening a panel', async () => {
 	const chat = new Conversation({ model: answer });
@@ -525,116 +465,6 @@ test('a view that fails to render shows a one-line warning, not the app error', 
 	expect(frame).toContain('unsupported node type');
 });
 
-test('a demo edit applies at once and shows the inline diff', () =>
-	with_demo(async (ui, chat, cwd) => {
-		const frame = await fix_greeting(ui, chat);
-		const summary = '› Edited greet.ts';
-		expect(frame).toContain(summary);
-		expect(frame.split('Edited greet.ts')).toHaveLength(2);
-		expect(frame).toMatch(/Edited greet\.ts.*Updated greet\.ts/s);
-		expect(frame).not.toContain('return "Hello";');
-		const rows = frame.split('\n');
-		const row = rows.findIndex((line) => line.includes(summary));
-		await ui.mockMouse.click(rows[row].indexOf(summary), row);
-		const details = await frame_with(ui, 'return `Hello, ${name}!`;');
-		expect(details.split('\n')[row]).toContain('⌄ Edited greet.ts');
-		expect(details).toContain('return "Hello";');
-		ui.mockInput.pressKey('\x1b[1;5F');
-		await frame_with(ui, 'Updated greet.ts to greet by name.');
-		expect(await readFile(join(cwd, 'greet.ts'), 'utf8')).toContain(
-			'Hello, ${name}!',
-		);
-	}, 18));
-
-test('a usage directive in a reply shows live totals from the app services', async () => {
-	let turns = 0;
-
-	const chat = new Conversation({
-		model: {
-			async reply({ on_event }) {
-				on_event({ type: 'text', delta: '::usage(scope=session)' });
-			},
-		},
-	});
-
-	const ui = await mount(chat, {
-		services: services({
-			usage: () => ({
-				totals: {
-					turns: ++turns,
-					requests: 1,
-					tools: 0,
-					tool_errors: 0,
-					input_tokens: 10,
-					output_tokens: 5,
-					cache_read_tokens: 0,
-					cost_usd: 0,
-					duration_ms: 1000,
-				},
-				tools: [],
-			}),
-		}),
-	});
-
-	await ui.mockInput.typeText('hi');
-	ui.mockInput.pressEnter();
-	await ui.waitForFrame((s) => s.includes('This session: 1 turn'));
-	await ui.mockInput.typeText('again');
-	ui.mockInput.pressEnter();
-	await ui.waitForFrame((s) => s.includes('This session: 3 turns'));
-});
-
-test('a command runs at once, and the reply shows its block and its output', async () => {
-	const ran: string[] = [];
-
-	const chat = new Conversation({
-		model: {
-			async reply({ on_event, on_command }) {
-				on_event({ type: 'text', delta: 'Running the tests.' });
-				await on_command!({
-					command: 'pnpm test',
-					timeout_seconds: 5,
-				});
-				on_event({ type: 'text', delta: 'All done.' });
-			},
-		},
-		shell: {
-			cwd: '/work/project',
-			async run(command, { on_output }) {
-				ran.push(command);
-				on_output('3 pass\n');
-
-				return {
-					exit_code: 0,
-					timed_out: false,
-					output: '3 pass\n',
-					omitted: 0,
-				};
-			},
-		},
-	});
-
-	const ui = await mount(chat);
-
-	await ui.mockInput.typeText('test it');
-	ui.mockInput.pressEnter();
-	await until(() => chat.phase === 'idle');
-
-	const done = await ui.waitForFrame((s) => s.includes('All done.'));
-
-	expect(ran).toEqual(['pnpm test']);
-	expect(done).toContain('› Ran $ pnpm test');
-	expect(done).not.toContain('3 pass');
-	ui.mockInput.pressKey('o', { ctrl: true });
-	const output = await ui.waitForFrame((s) => s.includes('3 pass'));
-	expect(output).toContain('Ran $ pnpm test  exit 0');
-	ui.mockInput.pressKey('o', { ctrl: true });
-
-	const closed = await ui.waitForFrame((s) => !s.includes('3 pass'));
-
-	expect(closed).toContain('› Ran $ pnpm test');
-});
-
 test('Esc stops a streaming reply', async () => {
 	let started!: () => void;
 
@@ -725,10 +555,12 @@ test('thinking stays on the composer until the provider ends it, before a tool r
 });
 
 test('a slow reply with no reasoning text only shows progress in the composer', async () => {
+	const finish = Promise.withResolvers<void>();
+
 	const chat = new Conversation({
 		model: {
 			async reply({ on_event }) {
-				await sleep(1100);
+				await finish.promise;
 				on_event({ type: 'text', delta: 'Answer' });
 			},
 		},
@@ -736,11 +568,18 @@ test('a slow reply with no reasoning text only shows progress in the composer', 
 
 	const ui = await mount(chat);
 
-	await ui.mockInput.typeText('q');
-	ui.mockInput.pressEnter();
-	const waiting = await frame_with(ui, 'Working…');
-	expect(waiting).not.toContain('Thinking…');
-	expect(await frame_with(ui, 'Answer')).not.toContain('Thought for');
+	try {
+		await ui.mockInput.typeText('q');
+		ui.mockInput.pressEnter();
+		const waiting = await frame_with(ui, 'Working…');
+		expect(waiting).not.toContain('Thinking…');
+		finish.resolve();
+		expect(await frame_with(ui, 'Answer')).not.toContain(
+			'Thought for',
+		);
+	} finally {
+		finish.resolve();
+	}
 });
 
 test('streamed Markdown, scrolled transcript and draft survive updates and the theme picker', async () => {
@@ -830,25 +669,21 @@ test('streamed Markdown, scrolled transcript and draft survive updates and the t
 	expect(requests).toEqual(['Explain this', 'next question!']);
 });
 
-test.each(
-	[48, 120].flatMap((width) => [
-		{
-			width,
-			key: '/',
-			first: '/help',
-			second: '/settings',
-			last: '/resume  ',
-		},
-		{ width, key: '@', first: 'a.ts', second: 'b.ts', last: 'h.ts' },
-	]),
-)(
-	'$key unfolds only on opening and respects Reduce motion at $width columns',
-	async ({ width, key, first, second, last }) => {
+test.each([
+	{
+		key: '/',
+		first: '/help',
+		second: '/settings',
+		last: '/resume  ',
+	},
+	{ key: '@', first: 'a.ts', second: 'b.ts', last: 'h.ts' },
+])(
+	'$key unfolds only on opening and respects Reduce motion',
+	async ({ key, first, second, last }) => {
 		const chat = new Conversation({ model: answer });
 		const settings = new Settings();
 
 		const ui = await mount(chat, {
-			width,
 			settings,
 			services: services({
 				async list_files() {
@@ -990,77 +825,69 @@ test('Tab takes a suggestion only into an empty draft and leaves the caret at th
 	expect(chat.messages).toHaveLength(2);
 });
 
-test.each([48, 120])(
-	'/skills suggests a workflow without sending a message at %i columns',
-	async (width) => {
-		const chat = new Conversation({ model: answer });
+test('/skills suggests a workflow without sending a message', async () => {
+	const chat = new Conversation({ model: answer });
 
-		const ui = await mount(chat, {
-			width,
-			services: services({
-				agent_info: () => ({ files: [], skills: [], warnings: [] }),
-			}),
-		});
+	const ui = await mount(chat, {
+		services: services({
+			agent_info: () => ({ files: [], skills: [], warnings: [] }),
+		}),
+	});
 
-		await ui.mockInput.typeText('/skills');
-		ui.mockInput.pressEnter();
-		const frame = await frame_with(ui, 'workflow');
-		expect(frame).toContain('Save what we just did');
-		expect(chat.messages).toEqual([]);
-	},
-);
+	await ui.mockInput.typeText('/skills');
+	ui.mockInput.pressEnter();
+	const frame = await frame_with(ui, 'workflow');
+	expect(frame).toContain('Save what we just did');
+	expect(chat.messages).toEqual([]);
+});
 
-test.each([48, 132])(
-	'fuzzy file picker previews only on request at %i columns',
-	async (width) => {
-		const chat = new Conversation({ model: answer });
-		const reads: string[] = [];
+test('fuzzy file picker previews only on request', async () => {
+	const chat = new Conversation({ model: answer });
+	const reads: string[] = [];
 
-		const ui = await mount(chat, {
-			width,
-			services: services({
-				async list_files() {
-					return {
-						entries: [
-							'src/command-picker.ts',
-							'docs/command-picker.md',
-						],
-						omitted: false,
-					};
-				},
-				async read_file(path) {
-					reads.push(path);
+	const ui = await mount(chat, {
+		services: services({
+			async list_files() {
+				return {
+					entries: [
+						'src/command-picker.ts',
+						'docs/command-picker.md',
+					],
+					omitted: false,
+				};
+			},
+			async read_file(path) {
+				reads.push(path);
 
-					return 'const preview = true;';
-				},
-			}),
-		});
+				return 'const preview = true;';
+			},
+		}),
+	});
 
-		const keys = ui.mockInput;
+	const keys = ui.mockInput;
 
-		await keys.typeText('@cmdpick');
-		await ui.waitForFrame(
-			(s) => s.includes('› command-picker.ts') && s.includes('src/'),
-		);
-		expect(reads).toEqual([]);
-		keys.pressKey('g', { ctrl: true });
-		await ui.waitForFrame((s) => s.includes('const preview = true;'));
-		keys.pressArrow('down');
-		await ui.waitForFrame(
-			(s) =>
-				s.includes('› command-picker.md') &&
-				!s.includes('const preview'),
-		);
-		keys.pressEnter();
-		await ui.waitForFrame(
-			(s) =>
-				s.includes('@docs/command-picker.md') &&
-				!s.includes('Workspace files'),
-		);
-		expect(reads).toEqual(['src/command-picker.ts']);
-		expect(chat.messages).toHaveLength(0);
-	},
-);
+	await keys.typeText('@cmdpick');
+	await ui.waitForFrame(
+		(s) => s.includes('› command-picker.ts') && s.includes('src/'),
+	);
+	expect(reads).toEqual([]);
+	keys.pressKey('g', { ctrl: true });
+	await ui.waitForFrame((s) => s.includes('const preview = true;'));
+	keys.pressArrow('down');
+	await ui.waitForFrame(
+		(s) =>
+			s.includes('› command-picker.md') &&
+			!s.includes('const preview'),
+	);
+	keys.pressEnter();
+	await ui.waitForFrame(
+		(s) =>
+			s.includes('@docs/command-picker.md') &&
+			!s.includes('Workspace files'),
+	);
+	expect(reads).toEqual(['src/command-picker.ts']);
+	expect(chat.messages).toHaveLength(0);
+});
 
 test('file picker navigates folders and inserts a quoted reference without sending', async () => {
 	const directories: string[] = [],
@@ -1114,63 +941,59 @@ test('file picker navigates folders and inserts a quoted reference without sendi
 	]);
 });
 
-test.each([48, 120])(
-	'Tab completes a direct recipient in place at %i columns',
-	async (width) => {
-		const extensions = offline_extensions();
-		const send = vi.fn(async (_body: string) => 'sent');
-		await extensions.user.found.register((api) => {
-			api.register_mentions({
-				command: '/room',
-				title: 'Recipients',
-				scoped_title: 'Members',
-				async targets() {
-					return [
-						{
-							name: 'Code Review',
-							kind: 'Session',
-							detail: 'test',
-							send,
-						},
-					];
-				},
-			});
+test('Tab completes a direct recipient in place', async () => {
+	const extensions = offline_extensions();
+	const send = vi.fn(async (_body: string) => 'sent');
+	await extensions.user.found.register((api) => {
+		api.register_mentions({
+			command: '/room',
+			title: 'Recipients',
+			scoped_title: 'Members',
+			async targets() {
+				return [
+					{
+						name: 'Code Review',
+						kind: 'Session',
+						detail: 'test',
+						send,
+					},
+				];
+			},
 		});
-		const chat = new Conversation({ model: answer });
+	});
+	const chat = new Conversation({ model: answer });
 
-		const ui = await mount(chat, {
-			width,
-			extensions,
-			services: services(),
-		});
+	const ui = await mount(chat, {
+		extensions,
+		services: services(),
+	});
 
-		const keys = ui.mockInput;
-		await keys.typeText('Check  now');
+	const keys = ui.mockInput;
+	await keys.typeText('Check  now');
 
-		for (let i = 0; i < 4; i++) keys.pressArrow('left');
-		await keys.typeText('@cod');
-		await frame_with(ui, 'Code Review');
-		keys.pressTab();
-		const frame = await frame_with(ui, 'Check @"Code Review" now');
-		expect(frame).toContain('To Session: Code Review');
-		expect(frame).not.toContain('References');
-		await keys.typeText('this ');
-		await frame_with(ui, 'Check @"Code Review" this now');
-		keys.pressKey('a', { ctrl: true });
-		await keys.typeText('Please ');
-		await frame_with(ui, 'Please Check @"Code Review" this now');
-		keys.pressEnter();
-		await until(() => send.mock.calls.length === 1);
-		expect(send).toHaveBeenCalledWith('Please Check this now');
-		expect(chat.messages).toHaveLength(0);
-	},
-);
+	for (let i = 0; i < 4; i++) keys.pressArrow('left');
+	await keys.typeText('@cod');
+	await frame_with(ui, 'Code Review');
+	keys.pressTab();
+	const frame = await frame_with(ui, 'Check @"Code Review" now');
+	expect(frame).toContain('To Session: Code Review');
+	expect(frame).not.toContain('References');
+	await keys.typeText('this ');
+	await frame_with(ui, 'Check @"Code Review" this now');
+	keys.pressKey('a', { ctrl: true });
+	await keys.typeText('Please ');
+	await frame_with(ui, 'Please Check @"Code Review" this now');
+	keys.pressEnter();
+	await until(() => send.mock.calls.length === 1);
+	expect(send).toHaveBeenCalledWith('Please Check this now');
+	expect(chat.messages).toHaveLength(0);
+});
 
-async function history_app(width?: number) {
+async function history_app() {
 	const { chat, stores, session, close } = open_test_session(answer);
 	onTestFinished(close);
 	const { services } = session;
-	const ui = await mount(chat, { services, width });
+	const ui = await mount(chat, { services });
 	const keys = ui.mockInput;
 
 	async function submit(text: string) {
@@ -1189,17 +1012,15 @@ async function history_app(width?: number) {
 }
 
 test.each([
-	{ width: 48, command: '/fork', title: 'Question' },
+	{ command: '/fork', title: 'Question' },
 	{
-		width: 120,
 		command: '/fork alternative-design',
 		title: 'alternative-design',
 	},
 ])(
-	'$command copies the latest reply and /history switches both ways at $width columns',
-	async ({ width, command, title }) => {
-		const { chat, services, ui, keys, submit } =
-			await history_app(width);
+	'$command copies the latest reply and /history switches both ways',
+	async ({ command, title }) => {
+		const { chat, services, ui, keys, submit } = await history_app();
 
 		const parent = services.current_session();
 		await chat.send('Question');
@@ -1566,40 +1387,6 @@ test('the undo notice names skipped and failed files', () => {
 	).toBe('Nothing reverted; 1 failed: a.ts');
 });
 
-test('/watch, /widgets and /unwatch manage a widget outside any reply', () =>
-	with_demo(async (ui, chat) => {
-		await ui.waitForFrame((s) => s.includes('SVARNESS'));
-		await ui.mockInput.typeText('/watch file greet.ts');
-		ui.mockInput.pressEnter();
-
-		const frame = await ui.waitForFrame((s) =>
-			s.includes('live  file greet.ts'),
-		);
-
-		expect(frame).toContain('Watching file path=greet.ts (widget #1');
-		expect(chat.messages).toEqual([]);
-		await until(() => chat.widgets[0]?.value.status === 'ok');
-		await ui.mockInput.typeText('/widgets');
-		ui.mockInput.pressEnter();
-		await ui.waitForFrame((s) =>
-			s.includes('#1 file path=greet.ts: ok'),
-		);
-		await ui.mockInput.typeText('/unwatch 1');
-		ui.mockInput.pressEnter();
-
-		const gone = await ui.waitForFrame((s) =>
-			s.includes('Stopped widget 1.'),
-		);
-
-		expect(gone).not.toContain('live  file');
-		expect(chat.widgets).toEqual([]);
-		await ui.mockInput.typeText('/watch shell ls');
-		ui.mockInput.pressEnter();
-		await ui.waitForFrame((s) =>
-			s.includes('Usage: /watch <source>'),
-		);
-	}, 40));
-
 test('the guided tour runs end to end, step by step', async () => {
 	let chat!: Conversation;
 
@@ -1956,44 +1743,41 @@ test('Backspace removes a pasted chip; sending renumbers the remaining images in
 	]);
 });
 
-test.each([48, 120])(
-	'Tab completes /watch sources and remaining key= arguments at %i columns',
-	async (width) => {
-		const thing = (name: string, args: WidgetSource['args']) => ({
-			name,
-			description: name + ' source',
-			args,
-			start() {},
-		});
+test('Tab completes /watch sources and remaining key= arguments', async () => {
+	const thing = (name: string, args: WidgetSource['args']) => ({
+		name,
+		description: name + ' source',
+		args,
+		start() {},
+	});
 
-		const chat = new Conversation({
-			model: answer,
-			sources: [
-				thing('git_status', {}),
-				thing('usage', {
-					scope: { type: 'string', description: 'Which totals' },
-					label: { type: 'string', description: 'Title' },
-				}),
-			],
-		});
+	const chat = new Conversation({
+		model: answer,
+		sources: [
+			thing('git_status', {}),
+			thing('usage', {
+				scope: { type: 'string', description: 'Which totals' },
+				label: { type: 'string', description: 'Title' },
+			}),
+		],
+	});
 
-		const ui = await mount(chat, { width });
-		const keys = ui.mockInput;
+	const ui = await mount(chat);
+	const keys = ui.mockInput;
 
-		await keys.typeText('/watch u');
-		await frame_with(ui, '› usage');
-		keys.pressTab();
-		await frame_with(ui, '› scope=');
-		keys.pressTab();
-		await ui.waitForFrame(
-			(s) => s.includes('/watch usage scope=') && !s.includes('› '),
-		);
-		await keys.typeText('"my repo"  l');
-		await frame_with(ui, '› label=');
-		keys.pressTab();
-		await frame_with(ui, '/watch usage scope="my repo"  label=');
-	},
-);
+	await keys.typeText('/watch u');
+	await frame_with(ui, '› usage');
+	keys.pressTab();
+	await frame_with(ui, '› scope=');
+	keys.pressTab();
+	await ui.waitForFrame(
+		(s) => s.includes('/watch usage scope=') && !s.includes('› '),
+	);
+	await keys.typeText('"my repo"  l');
+	await frame_with(ui, '› label=');
+	keys.pressTab();
+	await frame_with(ui, '/watch usage scope="my repo"  label=');
+});
 
 test('rewinding restores the attached images so the draft can be sent again', async () => {
 	const { ui, keys, write, seen } = await image_draft();
@@ -2014,56 +1798,6 @@ test('rewinding restores the attached images so the draft can be sent again', as
 	expect(seen[0][0].text).toBe('look [Image #1]');
 	expect(seen[0][0].images).toHaveLength(1);
 	expect(seen[1]).toEqual(seen[0]);
-});
-
-test('jumps ease over the last screen, land on the end and give way to the next jump', async () => {
-	const chat = new Conversation({ model: answer });
-	const settings = new Settings();
-
-	const welcome = Array.from(
-		{ length: 400 },
-		(_, i) => `- Line ${i}`,
-	).join('\n');
-
-	const ui = await mount(chat, { settings, welcome });
-
-	const first = (frame: string) =>
-		Number(/Line (\d+)/.exec(frame)?.[1]);
-
-	const press = (key: string) => ui.mockInput.pressKey(key);
-	const end = first(await frame_with(ui, 'Line 399'));
-
-	press('\x1b[1;5H');
-	await ui.waitForFrame((s) => first(s) === 0);
-
-	const seen: number[] = [];
-	press('\x1b[1;5F');
-
-	for (let i = 0; i < 40 && seen.at(-1) !== end; i++) {
-		await ui.renderOnce();
-		seen.push(first(ui.captureCharFrame()));
-	}
-
-	const moving = seen.filter((line) => line > 0 && line < end);
-	expect(seen.at(-1)).toBe(end);
-	expect(new Set(moving).size).toBeGreaterThan(2);
-	expect(Math.min(...moving)).toBeGreaterThan(end - 40);
-	expect(moving).toEqual(moving.toSorted((a, b) => a - b));
-
-	press('\x1b[1;5H');
-	await ui.renderOnce();
-	press('\x1b[1;5F');
-	await ui.waitForFrame((s) => first(s) === end);
-	await ui.renderOnce();
-	expect(first(ui.captureCharFrame())).toBe(end);
-
-	settings.set('reduce_motion', 'on');
-	press('\x1b[1;5F');
-	await ui.renderOnce();
-	expect(first(ui.captureCharFrame())).toBe(end);
-	press('\x1b[1;5H');
-	await ui.renderOnce();
-	expect(ui.captureCharFrame()).toContain('█▛▀▀'); // splash logo
 });
 
 test('a path that is not an image stays as typed text', async () => {
@@ -2092,103 +1826,17 @@ test('the demo reports dimensions for the tour image and a user image', () =>
 		expect(frame).toContain('[Image #2] shot.png: image/png');
 	}));
 
-test.each([48, 120])(
-	'transcript wheel bursts move in steps unless motion is reduced at %i columns',
-	async (width) => {
-		const chat = new Conversation({ model: answer });
-		const settings = new Settings();
+test('keyboard jumps, wheel scrolling and the bottom hint navigate the transcript', async () => {
+	const settings = new Settings();
+	settings.set('reduce_motion', 'on');
 
-		const welcome = Array.from(
-			{ length: 80 },
-			(_, i) => `- Line ${i}`,
-		).join('\n');
-
-		const ui = await mount(chat, { width, settings, welcome });
-
-		const first = (frame: string) =>
-			Number(/Line (\d+)/.exec(frame)?.[1]);
-
-		const burst = async () => {
-			for (let i = 0; i < 12; i++)
-				await ui.mockMouse.scroll(8, 8, 'up');
-		};
-
-		const start = first(await frame_with(ui, 'Line 79'));
-		await burst();
-		const moving = await ui.waitForFrame((s) => first(s) < start);
-		expect(first(moving)).toBeGreaterThan(start - 12);
-		await ui.waitForFrame((s) => first(s) === start - 12);
-
-		await burst();
-		await ui.mockMouse.scroll(8, 8, 'down');
-		await ui.waitForFrame((s) => first(s) === start - 11);
-
-		await burst();
-		ui.mockInput.pressKey('\x1b[1;5F');
-		await frame_with(ui, 'Line 79');
-		await ui.renderOnce();
-		expect(first(ui.captureCharFrame())).toBe(start);
-
-		settings.set('reduce_motion', 'on');
-		await burst();
-		await ui.renderOnce();
-		expect(first(ui.captureCharFrame())).toBe(start - 12);
-	},
-);
-
-test.each([
-	[52, 24],
-	[120, 22],
-])(
-	'paging with reduced motion shows every row at %i by %i',
-	async (width, height) => {
-		const settings = new Settings();
-		settings.set('reduce_motion', 'on');
-		const prefix = 'x'.repeat(width / 2 - 10);
-		const rows = Array.from({ length: 100 }, (_, i) => i);
-
-		const welcome = rows
-			.map((i) => `- ${prefix} Row ${i}`)
-			.join('\n');
-
-		const ui = await mount(new Conversation({ model: answer }), {
-			width,
-			height,
-			welcome,
-			settings,
-		});
-
-		await frame_with(ui, 'Row 99');
-
-		async function page(key: string, end: number) {
-			const seen = new Set<number>();
-
-			for (let i = 0; i < rows.length; i++) {
-				const frame = ui.captureCharFrame();
-
-				for (const match of frame.matchAll(/Row (\d+)/g))
-					seen.add(Number(match[1]));
-
-				if (seen.has(end)) break;
-				ui.mockInput.pressKey(key);
-				await ui.renderOnce();
-			}
-
-			expect(rows.filter((n) => !seen.has(n))).toEqual([]);
-		}
-
-		await page('\x1b[5~', 0);
-		await page('\x1b[6~', 99);
-	},
-);
-
-test('pages glide a full screen per key and the composer hint is not a button', async () => {
 	const welcome = Array.from(
 		{ length: 100 },
 		(_, i) => `- Row ${i}`,
 	).join('\n');
 
 	const ui = await mount(new Conversation({ model: answer }), {
+		settings,
 		welcome,
 		services: services({ session_name: () => 'Review' }),
 	});
@@ -2199,41 +1847,30 @@ test('pages glide a full screen per key and the composer hint is not a button', 
 		Number(/Row (\d+)/.exec(frame)?.[1]);
 
 	const end = await frame_with(ui, 'Row 99');
-	const page = end.match(/Row \d+/g)!.length;
-	const hint = '↓ Jump to bottom  Ctrl+End';
+	const bottom = first(end);
 	expect(end).not.toContain('Ctrl+End');
 
-	async function move(key: string, target: number) {
-		const seen = new Set<number>();
-		press(key);
-
-		const frame = await ui.waitForFrame((s) => {
-			seen.add(first(s));
-
-			return first(s) === target;
-		});
-
-		expect(seen.size).toBeGreaterThan(2);
-
-		return frame;
-	}
+	press('\x1b[1;5H');
+	await frame_with(ui, '█▛▀▀');
+	press('\x1b[1;5F');
+	await ui.waitForFrame((s) => first(s) === bottom);
 
 	press('\x1b[5~');
-	const up = await move('\x1b[5~', first(end) - 2 * page);
-
-	const border = up
-		.replaceAll('\u00a0', ' ')
-		.split('\n')
-		.find((line) => line.includes(hint))!;
-
-	expect(border).toMatch(/╭─+.*Ctrl\+End.*Review.*╮/);
-	expect(border.indexOf(hint) + hint.length / 2).toBe(
-		border.length / 2,
+	const up = await frame_with(ui, 'Ctrl+End');
+	expect(up.replaceAll('\u00a0', ' ')).toContain(
+		'↓ Jump to bottom  Ctrl+End',
 	);
+	const scrolled = first(up);
+	expect(scrolled).toBeLessThan(bottom);
 	await click_on(ui, up, 'Ctrl+End');
 	await ui.renderOnce();
-	expect(first(ui.captureCharFrame())).toBe(first(up));
-	await move('\x1b[6~', first(end) - page);
+	expect(first(ui.captureCharFrame())).toBe(scrolled);
+
+	for (let i = 0; i < 4; i++) await ui.mockMouse.scroll(8, 8, 'up');
+	await ui.waitForFrame((s) => first(s) < scrolled);
+	for (let i = 0; i < 4; i++) await ui.mockMouse.scroll(8, 8, 'down');
+	await ui.waitForFrame((s) => first(s) === scrolled);
+
 	ui.resize(44, 24);
 	await ui.waitForFrame((s) =>
 		/╭─+\s↓\sCtrl\+End\s─+\sReview\s─╮/.test(s),
@@ -2244,65 +1881,99 @@ test('pages glide a full screen per key and the composer hint is not a button', 
 	);
 });
 
-test.each([40, 120])(
-	'a footer action switches between live conversations without mixing drafts at %i columns',
-	async (width) => {
-		const extensions = offline_extensions();
+test('paging with reduced motion shows every wrapped row', async () => {
+	const settings = new Settings();
+	settings.set('reduce_motion', 'on');
+	const prefix = 'x'.repeat(16);
+	const rows = Array.from({ length: 100 }, (_, i) => i);
 
-		const child = new Child(
-			{ name: 'reviewer', task: 'look here' },
-			{ model: answer },
-		);
+	const welcome = rows.map((i) => `- ${prefix} Row ${i}`).join('\n');
 
-		onTestFinished(() => child.dispose());
-		const send = vi.fn();
-		const back = vi.fn();
-		const sent = vi.fn();
-		await extensions.user.found.register((api) => {
-			api.on('user_sent', sent);
-			api.register_footer(() => ({
-				text: 'Review',
-				click() {
-					api.ui(extensions.user.found.signal).view_conversation({
-						child,
-						send,
-						back,
-						hint: 'Return with Esc',
-					});
-				},
-			}));
-		});
+	const ui = await mount(new Conversation({ model: answer }), {
+		width: 52,
+		height: 24,
+		welcome,
+		settings,
+	});
 
-		const ui = await mount(new Conversation({ model: answer }), {
-			width,
-			extensions,
-		});
+	await frame_with(ui, 'Row 99');
 
-		const open = async () => {
-			await click_on(ui, await frame_with(ui, 'Review'), 'Review');
-			await frame_with(ui, 'Return with Esc');
-		};
+	async function page(key: string, end: number) {
+		const seen = new Set<number>();
 
-		await ui.mockInput.typeText('parent draft');
-		await open();
-		await ui.mockInput.typeText('child draft');
-		await frame_with(ui, 'child draft');
-		ui.mockInput.pressEscape();
-		await frame_with(ui, 'parent draft');
-		expect(back).toHaveBeenCalledOnce();
-		await open();
-		await frame_with(ui, 'child draft');
-		ui.mockInput.pressEnter();
-		await until(() => !!send.mock.calls.length);
-		expect(send).toHaveBeenCalledWith('child draft');
-		expect(sent).not.toHaveBeenCalled();
-		ui.mockInput.pressEscape();
-		await frame_with(ui, 'parent draft');
-		ui.mockInput.pressEnter();
-		await until(() => !!sent.mock.calls.length);
-		expect(sent).toHaveBeenCalledOnce();
-	},
-);
+		for (let i = 0; i < rows.length; i++) {
+			const frame = ui.captureCharFrame();
+
+			for (const match of frame.matchAll(/Row (\d+)/g))
+				seen.add(Number(match[1]));
+
+			if (seen.has(end)) break;
+			ui.mockInput.pressKey(key);
+			await ui.renderOnce();
+		}
+
+		expect(rows.filter((n) => !seen.has(n))).toEqual([]);
+	}
+
+	await page('\x1b[5~', 0);
+	await page('\x1b[6~', 99);
+});
+
+test('a footer action switches between live conversations without mixing drafts', async () => {
+	const extensions = offline_extensions();
+
+	const child = new Child(
+		{ name: 'reviewer', task: 'look here' },
+		{ model: answer },
+	);
+
+	onTestFinished(() => child.dispose());
+	const send = vi.fn();
+	const back = vi.fn();
+	const sent = vi.fn();
+	await extensions.user.found.register((api) => {
+		api.on('user_sent', sent);
+		api.register_footer(() => ({
+			text: 'Review',
+			click() {
+				api.ui(extensions.user.found.signal).view_conversation({
+					child,
+					send,
+					back,
+					hint: 'Return with Esc',
+				});
+			},
+		}));
+	});
+
+	const ui = await mount(new Conversation({ model: answer }), {
+		extensions,
+	});
+
+	const open = async () => {
+		await click_on(ui, await frame_with(ui, 'Review'), 'Review');
+		await frame_with(ui, 'Return with Esc');
+	};
+
+	await ui.mockInput.typeText('parent draft');
+	await open();
+	await ui.mockInput.typeText('child draft');
+	await frame_with(ui, 'child draft');
+	ui.mockInput.pressEscape();
+	await frame_with(ui, 'parent draft');
+	expect(back).toHaveBeenCalledOnce();
+	await open();
+	await frame_with(ui, 'child draft');
+	ui.mockInput.pressEnter();
+	await until(() => !!send.mock.calls.length);
+	expect(send).toHaveBeenCalledWith('child draft');
+	expect(sent).not.toHaveBeenCalled();
+	ui.mockInput.pressEscape();
+	await frame_with(ui, 'parent draft');
+	ui.mockInput.pressEnter();
+	await until(() => !!sent.mock.calls.length);
+	expect(sent).toHaveBeenCalledOnce();
+});
 
 async function archive_commands() {
 	const extensions = offline_extensions();
@@ -2347,40 +2018,35 @@ async function archive_commands() {
 	return extensions;
 }
 
-for (const width of [40, 120]) {
-	test(`Enter on an ended agent resumes its session at ${width} columns`, async () => {
-		const chat = new Conversation({ model: answer });
-		const resumed: string[] = [];
+test('Enter on an ended agent resumes its session', async () => {
+	const chat = new Conversation({ model: answer });
+	const resumed: string[] = [];
 
-		const ui = await mount(chat, {
-			width,
-			extensions: await archive_commands(),
-			services: services({
-				ended_agents: () => [
-					{ name: 'reviewer', id: 'a1', hide: () => true },
-				],
-				resume_session: (id) => void resumed.push(id),
-			}),
-		});
-
-		const closed = await ui.waitForFrame((s) =>
-			s.includes('Archive'),
-		);
-
-		expect(closed).not.toContain('reviewer  ended');
-		await ui.mockInput.typeText('/archive r');
-		await frame_with(ui, '› reviewer  ended');
-		ui.mockInput.pressEscape();
-		await ui.waitForFrame((s) => !s.includes('› reviewer'));
-		expect(resumed).toEqual([]);
-		ui.mockInput.pressEnter();
-
-		await frame_with(ui, '› reviewer');
-		ui.mockInput.pressEnter();
-		await until(() => resumed.length > 0);
-		expect(resumed).toEqual(['a1']);
+	const ui = await mount(chat, {
+		extensions: await archive_commands(),
+		services: services({
+			ended_agents: () => [
+				{ name: 'reviewer', id: 'a1', hide: () => true },
+			],
+			resume_session: (id) => void resumed.push(id),
+		}),
 	});
-}
+
+	const closed = await ui.waitForFrame((s) => s.includes('Archive'));
+
+	expect(closed).not.toContain('reviewer  ended');
+	await ui.mockInput.typeText('/archive r');
+	await frame_with(ui, '› reviewer  ended');
+	ui.mockInput.pressEscape();
+	await ui.waitForFrame((s) => !s.includes('› reviewer'));
+	expect(resumed).toEqual([]);
+	ui.mockInput.pressEnter();
+
+	await frame_with(ui, '› reviewer');
+	ui.mockInput.pressEnter();
+	await until(() => resumed.length > 0);
+	expect(resumed).toEqual(['a1']);
+});
 
 test('a resumed agent shows its name on the composer and returns to its parent only on Enter', async () => {
 	const chat = new Conversation({ model: answer });

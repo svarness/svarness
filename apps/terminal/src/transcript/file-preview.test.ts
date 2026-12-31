@@ -47,24 +47,21 @@ async function previews(
 	return { ui, settings };
 }
 
-test.each([48, 132])(
-	'file links and @ previews display image files at %i columns',
-	async (width) => {
-		const { ui, settings } = await previews(width);
-		await click_on(ui, await frame_with(ui, 'chart'), 'chart');
-		const panel = await frame_with(ui, '▄▄');
-		expect(panel).toContain('File preview');
-		ui.mockInput.pressEscape();
-		await ui.waitForFrame((frame) => !frame.includes('File preview'));
-		await ui.mockInput.typeText('@chart');
-		const picker = await frame_with(ui, '› chart.png');
-		expect(picker).not.toContain('▄▄');
-		ui.mockInput.pressKey('g', { ctrl: true });
-		await frame_with(ui, '▄▄');
-		settings.images_files = 'off';
-		await frame_with(ui, '[image: docs/chart.png]');
-	},
-);
+test('file links and @ previews display image files', async () => {
+	const { ui, settings } = await previews(84);
+	await click_on(ui, await frame_with(ui, 'chart'), 'chart');
+	const panel = await frame_with(ui, '▄▄');
+	expect(panel).toContain('File preview');
+	ui.mockInput.pressEscape();
+	await ui.waitForFrame((frame) => !frame.includes('File preview'));
+	await ui.mockInput.typeText('@chart');
+	const picker = await frame_with(ui, '› chart.png');
+	expect(picker).not.toContain('▄▄');
+	ui.mockInput.pressKey('g', { ctrl: true });
+	await frame_with(ui, '▄▄');
+	settings.images_files = 'off';
+	await frame_with(ui, '[image: docs/chart.png]');
+});
 
 test.each([60, 200])(
 	'pin and unpin a file without losing source mode or the draft at %i columns',

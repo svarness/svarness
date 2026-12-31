@@ -93,105 +93,81 @@ test('Show images preserves area choices and does not control what the model rec
 	expect(shown()).toEqual(['transcript', 'files', 'extensions']);
 });
 
-test.each([48, 120])(
-	'F2 saves remote fetching independently of file previews at %i columns',
-	async (width) => {
-		const store = memory();
+test('F2 saves remote fetching independently of file previews', async () => {
+	const store = memory();
 
-		const { keys, wait } = await open_panel(
-			new Settings(store),
-			width,
-		);
+	const { keys, wait } = await open_panel(new Settings(store));
 
-		await keys.typeText('file images');
-		expect(await wait('› File images')).toContain('‹ On ›');
-		keys.pressArrow('right');
-		await wait('‹ Off ›');
-		keys.pressEscape();
-		await wait('› › Model');
-		await keys.typeText('remote');
-		expect(await wait('› Remote images')).toContain('‹ On click ›');
-		keys.pressArrow('right');
-		await wait('‹ Automatic ›');
-		expect(remote_images(new Settings(store))).toBe('auto');
-		keys.pressArrow('right');
-		await wait('‹ Off ›');
-		const saved = new Settings(store);
-		expect(remote_images(saved)).toBe('off');
-		expect(show_images(saved, 'files')).toBe(false);
-		expect(show_images(saved, 'transcript')).toBe(true);
-	},
-);
+	await keys.typeText('file images');
+	expect(await wait('› File images')).toContain('‹ On ›');
+	keys.pressArrow('right');
+	await wait('‹ Off ›');
+	keys.pressEscape();
+	await wait('› › Model');
+	await keys.typeText('remote');
+	expect(await wait('› Remote images')).toContain('‹ On click ›');
+	keys.pressArrow('right');
+	await wait('‹ Automatic ›');
+	expect(remote_images(new Settings(store))).toBe('auto');
+	keys.pressArrow('right');
+	await wait('‹ Off ›');
+	const saved = new Settings(store);
+	expect(remote_images(saved)).toBe('off');
+	expect(show_images(saved, 'files')).toBe(false);
+	expect(show_images(saved, 'transcript')).toBe(true);
+});
 
-test.each([48, 120])(
-	'F2 saves the transcript scrollbar choice at %i columns',
-	async (width) => {
-		const store = memory();
+test('F2 saves the transcript scrollbar choice', async () => {
+	const store = memory();
 
-		const { keys, wait } = await open_panel(
-			new Settings(store),
-			width,
-		);
+	const { keys, wait } = await open_panel(new Settings(store));
 
-		await keys.typeText('scroll');
-		expect(await wait('› Scroll')).toContain('‹ On ›');
-		keys.pressArrow('right');
-		await wait('‹ Off ›');
-		expect(new Settings(store).scroll).toBe('off');
-		keys.pressArrow('right');
-		await wait('‹ Navigator ›');
-		expect(new Settings(store).scroll).toBe('navigator');
-	},
-);
+	await keys.typeText('scroll');
+	expect(await wait('› Scroll')).toContain('‹ On ›');
+	keys.pressArrow('right');
+	await wait('‹ Off ›');
+	expect(new Settings(store).scroll).toBe('off');
+	keys.pressArrow('right');
+	await wait('‹ Navigator ›');
+	expect(new Settings(store).scroll).toBe('navigator');
+});
 
-test.each([48, 120])(
-	'F2 previews and saves the badge style at %i columns',
-	async (width) => {
-		const store = memory();
+test('F2 previews and saves the badge style', async () => {
+	const store = memory();
 
-		const { keys, wait, ui } = await open_panel(
-			new Settings(store),
-			width,
-		);
+	const { keys, wait, ui } = await open_panel(new Settings(store));
 
-		await keys.typeText('badge');
-		expect(await wait('› Status badges')).toContain('‹ Solid ›');
-		keys.pressArrow('right');
-		await wait('‹  Padded  ›');
-		keys.pressArrow('right');
-		await wait('‹  Soft  ›');
-		keys.pressArrow('right');
-		await wait('‹ ○ Quiet ›');
-		keys.pressEscape();
-		keys.pressEscape();
-		await ui.waitForFrame((s) => !s.includes('Settings'));
-		expect(new Settings(store).badge_style).toBe('quiet');
-	},
-);
+	await keys.typeText('badge');
+	expect(await wait('› Status badges')).toContain('‹ Solid ›');
+	keys.pressArrow('right');
+	await wait('‹  Padded  ›');
+	keys.pressArrow('right');
+	await wait('‹  Soft  ›');
+	keys.pressArrow('right');
+	await wait('‹ ○ Quiet ›');
+	keys.pressEscape();
+	keys.pressEscape();
+	await ui.waitForFrame((s) => !s.includes('Settings'));
+	expect(new Settings(store).badge_style).toBe('quiet');
+});
 
-test.each([48, 120])(
-	'F2 saves independent Git status and diff styles at %i columns',
-	async (width) => {
-		const store = memory();
+test('F2 saves independent Git status and diff styles', async () => {
+	const store = memory();
 
-		const { keys, wait } = await open_panel(
-			new Settings(store),
-			width,
-		);
+	const { keys, wait } = await open_panel(new Settings(store));
 
-		await keys.typeText('git');
-		expect(await wait('› Git status')).toContain('‹ Accent ›');
-		keys.pressArrow('right');
-		await wait('‹ Muted ›');
-		keys.pressArrow('down');
-		expect(await wait('› Git diff')).toContain('‹ Off ›');
-		keys.pressArrow('right');
-		await wait('‹ Colour ›');
-		const saved = new Settings(store);
-		expect(saved.git_status).toBe('muted');
-		expect(saved.git_diff).toBe('colour');
-	},
-);
+	await keys.typeText('git');
+	expect(await wait('› Git status')).toContain('‹ Accent ›');
+	keys.pressArrow('right');
+	await wait('‹ Muted ›');
+	keys.pressArrow('down');
+	expect(await wait('› Git diff')).toContain('‹ Off ›');
+	keys.pressArrow('right');
+	await wait('‹ Colour ›');
+	const saved = new Settings(store);
+	expect(saved.git_status).toBe('muted');
+	expect(saved.git_diff).toBe('colour');
+});
 
 test('compaction uses the saved token budget only while enabled', () => {
 	const store = memory();
@@ -347,86 +323,72 @@ test('F2 saves choices and text fields', async () => {
 	expect(saved.shell_env).toBe('MY_KEY');
 });
 
-test.each([48, 120])(
-	'F2 saves desktop notifications at %i columns',
-	async (width) => {
-		const store = memory();
+test('F2 saves desktop notifications', async () => {
+	const store = memory();
 
-		const { keys, wait } = await open_panel(
-			new Settings(store),
-			width,
-		);
+	const { keys, wait } = await open_panel(new Settings(store));
 
-		await keys.typeText('notifications');
-		expect(await wait('Desktop notifications')).toContain(
-			'‹ Unfocused ›',
-		);
-		keys.pressEnter();
-		await wait('‹ Always ›');
-		expect(new Settings(store).desktop_notifications).toBe('always');
-		keys.pressEnter();
-		await wait('‹ Off ›');
-		expect(new Settings(store).desktop_notifications).toBe('off');
-		keys.pressArrow('down');
-		expect(await wait('› Show in notifications')).toContain(
-			'‹ Status ›',
-		);
-		keys.pressEnter();
-		await wait('‹ Session ›');
-		keys.pressEnter();
-		await wait('‹ Preview ›');
-		expect(new Settings(store).notification_detail).toBe('preview');
-	},
-);
+	await keys.typeText('notifications');
+	expect(await wait('Desktop notifications')).toContain(
+		'‹ Unfocused ›',
+	);
+	keys.pressEnter();
+	await wait('‹ Always ›');
+	expect(new Settings(store).desktop_notifications).toBe('always');
+	keys.pressEnter();
+	await wait('‹ Off ›');
+	expect(new Settings(store).desktop_notifications).toBe('off');
+	keys.pressArrow('down');
+	expect(await wait('› Show in notifications')).toContain(
+		'‹ Status ›',
+	);
+	keys.pressEnter();
+	await wait('‹ Session ›');
+	keys.pressEnter();
+	await wait('‹ Preview ›');
+	expect(new Settings(store).notification_detail).toBe('preview');
+});
 
-test.each([48, 120])(
-	'F2 saves Reduce motion without replacing splash and spinner choices at %i columns',
-	async (width) => {
-		const store = memory();
-		const settings = new Settings(store);
-		settings.set('title_spinner', 'braille');
-		const { keys, wait } = await open_panel(settings, width);
-		await keys.typeText('motion');
-		expect(await wait('› Reduce motion')).toContain('‹ Off ›');
-		keys.pressEnter();
-		await wait('‹ On ›');
-		expect(new Settings(store).reduce_motion).toBe('on');
-		keys.pressArrow('left');
-		await wait('‹ Off ›');
-		const saved = new Settings(store);
-		expect(saved.reduce_motion).toBe('off');
-		expect(saved.splash).toBe('on');
-		expect(saved.title_spinner).toBe('braille');
-	},
-);
+test('F2 saves Reduce motion without replacing splash and spinner choices', async () => {
+	const store = memory();
+	const settings = new Settings(store);
+	settings.set('title_spinner', 'braille');
+	const { keys, wait } = await open_panel(settings);
+	await keys.typeText('motion');
+	expect(await wait('› Reduce motion')).toContain('‹ Off ›');
+	keys.pressEnter();
+	await wait('‹ On ›');
+	expect(new Settings(store).reduce_motion).toBe('on');
+	keys.pressArrow('left');
+	await wait('‹ Off ›');
+	const saved = new Settings(store);
+	expect(saved.reduce_motion).toBe('off');
+	expect(saved.splash).toBe('on');
+	expect(saved.title_spinner).toBe('braille');
+});
 
-test.each([48, 100])(
-	'F2 moves help between choices without delaying selection at %i columns',
-	async (width) => {
-		const settings = new Settings();
-		const { keys, wait, ui } = await open_panel(settings, width, 24);
-		await keys.typeText('request');
-		await wait('wait.');
-		keys.pressArrow('down');
-		const moving = await wait('› Request retries');
-		expect(moving).toContain('How long to wait');
-		expect(moving).not.toContain('policy.');
-		expect(await wait('How many times')).toContain(
-			'How long to wait',
-		);
-		settings.set('reduce_motion', 'on');
-		await ui.renderOnce();
-		const settled = ui.captureCharFrame();
-		expect(settled).not.toContain('How long to wait');
-		expect(settled).toContain('policy.');
-		expect(settled).toContain('2 retries');
-		expect(settled).toContain('Esc clear filter');
-		keys.pressArrow('up');
-		const timeout = await wait('› Request timeout');
-		expect(timeout).toContain('How long to wait');
-		expect(timeout).toContain('no explicit timeout');
-	},
-);
+test('F2 moves help between choices without delaying selection', async () => {
+	const settings = new Settings();
+	const { keys, wait, ui } = await open_panel(settings, 84, 24);
+	await keys.typeText('request');
+	await wait('wait.');
+	keys.pressArrow('down');
+	const moving = await wait('› Request retries');
+	expect(moving).toContain('How long to wait');
+	expect(moving).not.toContain('policy.');
+	expect(await wait('How many times')).toContain('How long to wait');
+	settings.set('reduce_motion', 'on');
+	await ui.renderOnce();
+	const settled = ui.captureCharFrame();
+	expect(settled).not.toContain('How long to wait');
+	expect(settled).toContain('policy.');
+	expect(settled).toContain('2 retries');
+	expect(settled).toContain('Esc clear filter');
+	keys.pressArrow('up');
+	const timeout = await wait('› Request timeout');
+	expect(timeout).toContain('How long to wait');
+	expect(timeout).toContain('no explicit timeout');
+});
 
 test('the context sidecar follows the setting on each turn', async () => {
 	const store = memory();

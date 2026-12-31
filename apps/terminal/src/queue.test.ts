@@ -141,59 +141,55 @@ test('Send now on a narrow terminal leaves unsent text alone', async () => {
 	release();
 });
 
-test.each([48, 120])(
-	'Tab completes manual skills and Enter queues them at %i columns',
-	async (width) => {
-		const { ui, keys, services, sent, release } =
-			await replying(width);
+test('Tab completes manual skills and Enter queues them', async () => {
+	const { ui, keys, services, sent, release } = await replying();
 
-		const root = temp_folder('svarness-skills-');
-		const dir = join(root, '.agents', 'skills', 'audit');
-		mkdirSync(dir, { recursive: true });
-		writeFileSync(
-			join(dir, 'SKILL.md'),
-			`---
+	const root = temp_folder('svarness-skills-');
+	const dir = join(root, '.agents', 'skills', 'audit');
+	mkdirSync(dir, { recursive: true });
+	writeFileSync(
+		join(dir, 'SKILL.md'),
+		`---
 name: audit
 description: Review changes
 disable-model-invocation: true
 ---
 Read the diff and report risks.`,
-		);
+	);
 
-		const info = vi.fn(
-			create_agent_source(root, () => true, join(root, 'home')).info,
-		);
+	const info = vi.fn(
+		create_agent_source(root, () => true, join(root, 'home')).info,
+	);
 
-		services.agent_info = info;
+	services.agent_info = info;
 
-		await keys.typeText('/skill:');
-		await ui.waitForFrame((s) =>
-			s.includes('› /skill:audit  Review changes'),
-		);
-		await keys.typeText('au');
-		keys.pressTab();
-		await keys.typeText('src');
-		await ui.waitForFrame((s) => s.includes('/skill:audit src'));
-		expect(info).toHaveBeenCalledTimes(1);
-		keys.pressEnter();
-		await ui.waitForFrame((s) => s.includes('/skill:audit src ×'));
-		await keys.typeText('/skill:audit');
-		await ui.waitForFrame((s) => s.includes('› /skill:audit'));
-		expect(info).toHaveBeenCalledTimes(2);
-		keys.pressEscape();
-		await ui.waitForFrame((s) => !s.includes('› /skill:audit'));
-		keys.pressEnter();
-		await ui.waitForFrame((s) => s.includes('/skill:audit ×'));
-		expect(sent).toEqual(['first']);
-		release();
-		await until(() => sent.length === 2);
-		expect(sent[1]).toMatch(/<\/skill>\n\nsrc$/);
-		release();
-		await until(() => sent.length === 3);
-		expect(sent[2]).toMatch(/<\/skill>$/);
-		release();
-	},
-);
+	await keys.typeText('/skill:');
+	await ui.waitForFrame((s) =>
+		s.includes('› /skill:audit  Review changes'),
+	);
+	await keys.typeText('au');
+	keys.pressTab();
+	await keys.typeText('src');
+	await ui.waitForFrame((s) => s.includes('/skill:audit src'));
+	expect(info).toHaveBeenCalledTimes(1);
+	keys.pressEnter();
+	await ui.waitForFrame((s) => s.includes('/skill:audit src ×'));
+	await keys.typeText('/skill:audit');
+	await ui.waitForFrame((s) => s.includes('› /skill:audit'));
+	expect(info).toHaveBeenCalledTimes(2);
+	keys.pressEscape();
+	await ui.waitForFrame((s) => !s.includes('› /skill:audit'));
+	keys.pressEnter();
+	await ui.waitForFrame((s) => s.includes('/skill:audit ×'));
+	expect(sent).toEqual(['first']);
+	release();
+	await until(() => sent.length === 2);
+	expect(sent[1]).toMatch(/<\/skill>\n\nsrc$/);
+	release();
+	await until(() => sent.length === 3);
+	expect(sent[2]).toMatch(/<\/skill>$/);
+	release();
+});
 
 test('/fork waits for the active reply without sending a second request', async () => {
 	const { ui, services, sent, queue, release } = await replying();

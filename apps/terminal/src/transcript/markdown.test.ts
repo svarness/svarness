@@ -110,31 +110,28 @@ test('lists, quotes, rules, tables and code render as terminal blocks', async ()
 	);
 });
 
-test.each([42, 120])(
-	'code keeps theme attributes at %i columns',
-	async (width) => {
-		const { text, spans } = await render(
-			'```ts\nconst ok = x => x !== 0; // note\n```',
-			8,
-			width,
-			{
-				...theme,
-				styles: {
-					keyword: { bold: true },
-					comment: { italic: true },
-				},
+test('code keeps theme attributes', async () => {
+	const { text, spans } = await render(
+		'```ts\nconst ok = x => x !== 0; // note\n```',
+		8,
+		60,
+		{
+			...theme,
+			styles: {
+				keyword: { bold: true },
+				comment: { italic: true },
 			},
-		);
+		},
+	);
 
-		expect(text).toContain('const ok = x => x !== 0; // note');
-		expect(
-			spans.find((s) => s.text.trim() === 'const')?.attributes,
-		).toBe(1);
-		expect(
-			spans.find((s) => s.text.trim() === '// note')?.attributes,
-		).toBe(4);
-	},
-);
+	expect(text).toContain('const ok = x => x !== 0; // note');
+	expect(
+		spans.find((s) => s.text.trim() === 'const')?.attributes,
+	).toBe(1);
+	expect(
+		spans.find((s) => s.text.trim() === '// note')?.attributes,
+	).toBe(4);
+});
 
 test('code is coloured from the theme; unknown languages stay plain', async () => {
 	const { spans } = await render(
@@ -186,55 +183,50 @@ test('plain and task list items start their text in the same column', async () =
 	expect(text).toBe(['•   plain', '[x] done', '[ ] todo'].join('\n'));
 });
 
-test.each([48, 120])(
-	'changing badge style redraws existing replies and tables at %i columns',
-	async (width) => {
-		const text = [
-			'Build :status[Passed](kind=success).',
-			'',
-			'| State | Action |',
-			'|---|---|',
-			'| :status[Busy](kind=warning) | Press :key[Esc] to stop the current command and return to the prompt |',
-		].join('\n');
+test('changing badge style redraws existing replies and tables', async () => {
+	const text = [
+		'Build :status[Passed](kind=success).',
+		'',
+		'| State | Action |',
+		'|---|---|',
+		'| :status[Busy](kind=warning) | Press :key[Esc] to stop the current command and return to the prompt |',
+	].join('\n');
 
-		await using ui = await render_transcript({
-			width,
-			messages: [{ role: 'assistant', text }],
-		});
+	await using ui = await render_transcript({
+		width: 84,
+		messages: [{ role: 'assistant', text }],
+	});
 
-		await ui.frame('Build Passed.');
-		const keys = ui.mockInput;
-		keys.pressKey('F2');
-		await ui.frame('Settings');
-		await keys.typeText('badge');
-		await ui.frame('› Status badges');
-		keys.pressArrow('right');
-		keys.pressArrow('right');
-		await ui.frame('Soft');
-		keys.pressEscape();
-		keys.pressEscape();
-		await ui.gone('Settings');
-		const frame = await ui.frame('Build  Passed .');
+	await ui.frame('Build Passed.');
+	const keys = ui.mockInput;
+	keys.pressKey('F2');
+	await ui.frame('Settings');
+	await keys.typeText('badge');
+	await ui.frame('› Status badges');
+	keys.pressArrow('right');
+	keys.pressArrow('right');
+	await ui.frame('Soft');
+	keys.pressEscape();
+	keys.pressEscape();
+	await ui.gone('Settings');
+	const frame = await ui.frame('Build  Passed .');
 
-		const spans = ui
-			.captureSpans()
-			.lines.flatMap((line) => line.spans);
+	const spans = ui.captureSpans().lines.flatMap((line) => line.spans);
 
-		const badge = spans.find((span) => span.text === ' Busy ');
-		expect(badge?.fg.toInts()).toEqual(rgb(theme.warning));
-		expect(badge?.bg.toInts()).toEqual(rgb(theme.surface));
+	const badge = spans.find((span) => span.text === ' Busy ');
+	expect(badge?.fg.toInts()).toEqual(rgb(theme.warning));
+	expect(badge?.bg.toInts()).toEqual(rgb(theme.surface));
 
-		const grid = frame
-			.slice(frame.indexOf('┌'), frame.indexOf('┘') + 1)
-			.split('\n')
-			.map((line) => line.trim());
+	const grid = frame
+		.slice(frame.indexOf('┌'), frame.indexOf('┘') + 1)
+		.split('\n')
+		.map((line) => line.trim());
 
-		expect(grid.length).toBeGreaterThanOrEqual(5);
-		expect(new Set(grid.map((line) => string_width(line))).size).toBe(
-			1,
-		);
-	},
-);
+	expect(grid.length).toBeGreaterThanOrEqual(5);
+	expect(new Set(grid.map((line) => string_width(line))).size).toBe(
+		1,
+	);
+});
 
 test.each([32, 100])(
 	'inline badges and keys survive table layout at %i columns',

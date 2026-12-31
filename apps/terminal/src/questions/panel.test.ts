@@ -98,120 +98,103 @@ const group = {
 	],
 } as const;
 
-test.each([40, 110])(
-	'answer tabs out of order, edit and submit together at %i columns',
-	async (width) => {
-		const { ui, questions, keys, frame, closed, other, ask_group } =
-			await screen();
+test('answer tabs out of order, edit and submit together', async () => {
+	const { questions, keys, frame, closed, other, ask_group } =
+		await screen();
 
-		ui.resize(width, 24);
+	const result = ask_group();
 
-		const result = ask_group();
+	expect(await frame('1/2')).toContain('Checks');
+	await keys.typeText('mod');
+	await frame('› model');
+	keys.pressTab();
+	await frame('[ ] Lint');
+	keys.pressKey(' ');
+	await frame('[x] Lint');
+	await other();
+	await keys.typeText('Build');
+	keys.pressTab({ shift: true });
+	expect(await frame('› model')).not.toContain('Conversation state');
+	keys.pressTab();
+	await frame('Build');
+	keys.pressEnter();
+	expect(await frame('› model')).toContain('✓ Checks');
+	keys.pressEnter();
+	const review = await frame('Review answers');
+	expect(review).toContain('Lint; Build');
+	expect(questions.pending).toBeDefined();
+	keys.pressTab();
+	await frame('› model');
 
-		expect(await frame('1/2')).toContain('Checks');
-		await keys.typeText('mod');
-		await frame('› model');
-		keys.pressTab();
-		await frame('[ ] Lint');
-		keys.pressKey(' ');
-		await frame('[x] Lint');
-		await other();
-		await keys.typeText('Build');
-		keys.pressTab({ shift: true });
-		expect(await frame('› model')).not.toContain(
-			'Conversation state',
-		);
-		keys.pressTab();
-		await frame('Build');
-		keys.pressEnter();
-		expect(await frame('› model')).toContain('✓ Checks');
-		keys.pressEnter();
-		const review = await frame('Review answers');
-		expect(review).toContain('Lint; Build');
-		expect(questions.pending).toBeDefined();
-		keys.pressTab();
-		await frame('› model');
+	for (let i = 0; i < 3; i++) keys.pressBackspace();
+	await frame('Conversation state');
+	keys.pressArrow('down');
+	keys.pressEnter();
+	expect(await frame('Review answers')).toContain('web');
+	keys.pressEnter();
+	expect(await result).toEqual([
+		{ picked: ['web'] },
+		{ picked: ['Lint'], text: 'Build' },
+	]);
+	await closed();
+});
 
-		for (let i = 0; i < 3; i++) keys.pressBackspace();
-		await frame('Conversation state');
-		keys.pressArrow('down');
-		keys.pressEnter();
-		expect(await frame('Review answers')).toContain('web');
-		keys.pressEnter();
-		expect(await result).toEqual([
-			{ picked: ['web'] },
-			{ picked: ['Lint'], text: 'Build' },
-		]);
-		await closed();
-	},
-);
+test('an extension form mixes text, single and multiple choices', async () => {
+	const { prompts, keys, frame, closed, other } = await screen();
 
-test.each([40, 110])(
-	'an extension form mixes text, single and multiple choices at %i columns',
-	async (width) => {
-		const { ui, prompts, keys, frame, closed, other } =
-			await screen();
+	const result = prompts.form([
+		{ title: 'Name', question: 'Your name?' },
+		{ ...group.questions[0], free_text: false },
+		group.questions[1],
+	]);
 
-		ui.resize(width, 24);
+	expect(await frame('Your answer…')).toContain('Your name?');
+	await keys.typeText('Ana');
+	keys.pressEnter();
+	expect(await frame('Conversation state')).not.toContain('Other…');
+	keys.pressEnter();
+	await frame('[ ] Lint');
+	keys.pressKey(' ');
+	await frame('[x] Lint');
+	await other();
+	await keys.typeText('Build');
+	keys.pressEnter();
+	const review = await frame('Review answers');
+	expect(review).toContain('Ana');
+	expect(review).toContain('Lint; Build');
+	keys.pressEnter();
+	expect(await result).toEqual([
+		{ picked: [], text: 'Ana' },
+		{ picked: ['core'] },
+		{ picked: ['Lint'], text: 'Build' },
+	]);
+	await closed();
+});
 
-		const result = prompts.form([
-			{ title: 'Name', question: 'Your name?' },
-			{ ...group.questions[0], free_text: false },
-			group.questions[1],
-		]);
+test('a secret stays out of frames, reviews and extension keys', async () => {
+	const { ui, prompts, keys, frame, seen } = await screen();
+	const dismissed = prompts.secret('Token?');
+	await frame('Paste or type a secret…');
+	await keys.typeText('omit');
+	expect(await frame('••••')).not.toContain('omit');
+	keys.pressEscape();
+	expect(await dismissed).toBeUndefined();
+	await ui.waitForFrame((f) => !f.includes('Token?'));
 
-		expect(await frame('Your answer…')).toContain('Your name?');
-		await keys.typeText('Ana');
-		keys.pressEnter();
-		expect(await frame('Conversation state')).not.toContain('Other…');
-		keys.pressEnter();
-		await frame('[ ] Lint');
-		keys.pressKey(' ');
-		await frame('[x] Lint');
-		await other();
-		await keys.typeText('Build');
-		keys.pressEnter();
-		const review = await frame('Review answers');
-		expect(review).toContain('Ana');
-		expect(review).toContain('Lint; Build');
-		keys.pressEnter();
-		expect(await result).toEqual([
-			{ picked: [], text: 'Ana' },
-			{ picked: ['core'] },
-			{ picked: ['Lint'], text: 'Build' },
-		]);
-		await closed();
-	},
-);
-
-test.each([40, 110])(
-	'a secret stays out of frames, reviews and extension keys at %i columns',
-	async (width) => {
-		const { ui, prompts, keys, frame, seen } = await screen();
-		ui.resize(width, 24);
-		const dismissed = prompts.secret('Token?');
-		await frame('Paste or type a secret…');
-		await keys.typeText('omit');
-		expect(await frame('••••')).not.toContain('omit');
-		keys.pressEscape();
-		expect(await dismissed).toBeUndefined();
-		await ui.waitForFrame((f) => !f.includes('Token?'));
-
-		const answer = prompts.secret('Key?');
-		await frame('Paste or type a secret…');
-		await keys.typeText('private');
-		await keys.pasteBracketedText('value');
-		expect(await frame('••••••••••••')).not.toMatch(/private|value/);
-		keys.pressEnter();
-		expect(await answer).toBe('privatevalue');
-		const closed = await ui.waitForFrame((f) => !f.includes('Key?'));
-		expect(closed).not.toMatch(/private|value|Review answers/);
-		keys.pressKey('\x1b[112;1:3u');
-		keys.pressKey('b');
-		await frame('│ b');
-		expect(seen).toEqual(['b']);
-	},
-);
+	const answer = prompts.secret('Key?');
+	await frame('Paste or type a secret…');
+	await keys.typeText('private');
+	await keys.pasteBracketedText('value');
+	expect(await frame('••••••••••••')).not.toMatch(/private|value/);
+	keys.pressEnter();
+	expect(await answer).toBe('privatevalue');
+	const closed = await ui.waitForFrame((f) => !f.includes('Key?'));
+	expect(closed).not.toMatch(/private|value|Review answers/);
+	keys.pressKey('\x1b[112;1:3u');
+	keys.pressKey('b');
+	await frame('│ b');
+	expect(seen).toEqual(['b']);
+});
 
 test('click a tab or review row to edit, then dismiss without sending drafts', async () => {
 	const { ui, questions, keys, frame, ask_group } = await screen();

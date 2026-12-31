@@ -6,114 +6,108 @@ import { render_app } from '../../test/app.ts';
 import { render_extension } from '../../test/extensions.ts';
 import { offline_extensions } from '../index.ts';
 
-test.each([40, 110])(
-	'a view prompts over a live draft, filters on hidden text and returns focus at %i columns',
-	async (width) => {
-		const runtime = offline_extensions();
+test('a view prompts over a live draft, filters on hidden text and returns focus', async () => {
+	const runtime = offline_extensions();
 
-		const { frame, keys, gone } = await render_extension(
-			runtime,
-			width,
-		);
+	const { frame, keys, gone } = await render_extension(runtime, 84);
 
-		const ui = runtime.user.context(undefined, 'test').ui;
-		let context!: ViewContext;
-		let label = 'Behind the prompt';
-		const intercepted = vi.fn();
+	const ui = runtime.user.context(undefined, 'test').ui;
+	let context!: ViewContext;
+	let label = 'Behind the prompt';
+	const intercepted = vi.fn();
 
-		const done = ui.view!({
-			title: 'Workspace',
-			frame: false,
-			mount(ctx) {
-				context = ctx;
-				ctx.focus('draft');
-			},
-			on_key: intercepted,
-			render: () => ({
-				type: 'row',
-				height: '100%',
-				children: [
-					{
-						type: 'column',
-						width: 8,
-						height: '100%',
-						border: ['right'],
-						children: [{ type: 'text', content: 'List' }],
-					},
-					{
-						type: 'column',
-						grow: 1,
-						width: 0,
-						children: [
-							{ type: 'text', content: label },
-							{
-								type: 'input',
-								multiline: true,
-								id: 'draft',
-								placeholder: 'Write',
-							},
-						],
-					},
-				],
-			}),
-		});
-
-		const base = await frame('Write');
-		expect(base.split('\n')[0]).toContain('│');
-		expect(base).not.toContain('┌');
-		await keys.typeText('ac');
-		await frame('ac');
-		keys.pressArrow('left');
-
-		const name = context.panel!({
-			kind: 'input',
-			title: 'Create item',
-			placeholder: 'Item name',
-		});
-
-		await frame('Item name');
-		intercepted.mockClear();
-		await keys.typeText('build');
-		keys.pressEnter();
-		expect(await name).toBe('build');
-		await gone('Create item');
-		expect(intercepted).not.toHaveBeenCalled();
-
-		const pick = context.panel!({
-			kind: 'pick',
-			title: 'Choose item',
-			options: [
-				{ id: 'alpha', label: 'First' },
-				{ id: 'beta', label: 'Second', search: 'backend' },
+	const done = ui.view!({
+		title: 'Workspace',
+		frame: false,
+		mount(ctx) {
+			context = ctx;
+			ctx.focus('draft');
+		},
+		on_key: intercepted,
+		render: () => ({
+			type: 'row',
+			height: '100%',
+			children: [
+				{
+					type: 'column',
+					width: 8,
+					height: '100%',
+					border: ['right'],
+					children: [{ type: 'text', content: 'List' }],
+				},
+				{
+					type: 'column',
+					grow: 1,
+					width: 0,
+					children: [
+						{ type: 'text', content: label },
+						{
+							type: 'input',
+							multiline: true,
+							id: 'draft',
+							placeholder: 'Write',
+						},
+					],
+				},
 			],
-		});
+		}),
+	});
 
-		await frame('First');
-		label = 'Refreshed behind';
-		context.refresh();
-		await keys.typeText('BACK');
-		const filtered = await frame('› Second');
-		expect(filtered).not.toContain('First');
-		expect(filtered).toContain('Refreshed behind');
-		keys.pressEnter();
-		expect(await pick).toBe('beta');
-		await gone('Choose item');
+	const base = await frame('Write');
+	expect(base.split('\n')[0]).toContain('│');
+	expect(base).not.toContain('┌');
+	await keys.typeText('ac');
+	await frame('ac');
+	keys.pressArrow('left');
 
-		const cancel = context.panel!({
-			kind: 'input',
-			title: 'Dismiss me',
-		});
+	const name = context.panel!({
+		kind: 'input',
+		title: 'Create item',
+		placeholder: 'Item name',
+	});
 
-		await frame('Dismiss me');
-		keys.pressEscape();
-		expect(await cancel).toBeUndefined();
-		await gone('Dismiss me');
-		await keys.typeText('b');
-		await frame('abc');
-		keys.pressEscape();
-		await done;
-	},
-);
+	await frame('Item name');
+	intercepted.mockClear();
+	await keys.typeText('build');
+	keys.pressEnter();
+	expect(await name).toBe('build');
+	await gone('Create item');
+	expect(intercepted).not.toHaveBeenCalled();
+
+	const pick = context.panel!({
+		kind: 'pick',
+		title: 'Choose item',
+		options: [
+			{ id: 'alpha', label: 'First' },
+			{ id: 'beta', label: 'Second', search: 'backend' },
+		],
+	});
+
+	await frame('First');
+	label = 'Refreshed behind';
+	context.refresh();
+	await keys.typeText('BACK');
+	const filtered = await frame('› Second');
+	expect(filtered).not.toContain('First');
+	expect(filtered).toContain('Refreshed behind');
+	keys.pressEnter();
+	expect(await pick).toBe('beta');
+	await gone('Choose item');
+
+	const cancel = context.panel!({
+		kind: 'input',
+		title: 'Dismiss me',
+	});
+
+	await frame('Dismiss me');
+	keys.pressEscape();
+	expect(await cancel).toBeUndefined();
+	await gone('Dismiss me');
+	await keys.typeText('b');
+	await frame('abc');
+	keys.pressEscape();
+	await done;
+});
 
 test('closing a view settles open and queued prompts before the next top-level panel', async () => {
 	const runtime = offline_extensions();

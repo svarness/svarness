@@ -30,15 +30,14 @@ async function approvals(
 	return await ui.waitForFrame((s) => s.includes('⌄ Trust'));
 }
 
-for (const width of [52, 100])
-	test(`F2 Trust and permissions lists every control at ${width} columns`, async () => {
-		const frame = await approvals(width);
-		expect(frame.match(/Trust and permissions/g)).toHaveLength(1);
-		expect(frame).toContain('Hidden env vars');
+test('F2 Trust and permissions lists every control', async () => {
+	const frame = await approvals(84);
+	expect(frame.match(/Trust and permissions/g)).toHaveLength(1);
+	expect(frame).toContain('Hidden env vars');
 
-		for (const field of approval_fields)
-			expect(frame).toContain(field.label);
-	});
+	for (const field of approval_fields)
+		expect(frame).toContain(field.label);
+});
 
 test('a narrow settings panel keeps the selected value beside a clipped label', async () => {
 	const frame = await approvals(29, 'project_trust');

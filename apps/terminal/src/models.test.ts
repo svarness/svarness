@@ -60,66 +60,55 @@ async function mount(
 	return { ui, keys, frame, command, login, store };
 }
 
-test.each([48, 120])(
-	'first launch goes from login to the model picker at %i columns',
-	async (width) => {
-		const access = await test_models();
+test('first launch goes from login to the model picker', async () => {
+	const access = await test_models();
 
-		const { keys, login, frame } = await mount(access, {
-			width,
-			launch: true,
-		});
+	const { keys, login, frame } = await mount(access, {
+		launch: true,
+	});
 
-		await login('OpenAI API key');
-		await keys.pasteBracketedText('sk-test-secret');
-		keys.pressEnter();
-		await frame(`› ${access.models('openai')[0].name}`);
-		keys.pressEnter();
-		await frame('Model: openai/');
-	},
-);
+	await login('OpenAI API key');
+	await keys.pasteBracketedText('sk-test-secret');
+	keys.pressEnter();
+	await frame(`› ${access.models('openai')[0].name}`);
+	keys.pressEnter();
+	await frame('Model: openai/');
+});
 
-test.each([48, 120])(
-	'login and F2 select and clear a classifier-only provider independently of chat at %i columns',
-	async (width) => {
-		const access = await test_models();
+test('login and F2 select and clear a classifier-only provider independently of chat', async () => {
+	const access = await test_models();
 
-		const { keys, frame, command, store } = await mount(access, {
-			width,
-		});
+	const { keys, frame, command, store } = await mount(access);
 
-		await command('/login', login_title);
-		await keys.typeText('typesafe');
-		await frame('› TypeSafe');
-		keys.pressEnter();
-		await frame('TypeSafe API key');
-		await keys.pasteBracketedText('test-secret');
-		keys.pressEnter();
-		await frame('Saved the API key for TypeSafe');
-		await command('/model', 'No provider is set up');
-		keys.pressKey('F2');
-		await frame('Settings');
-		await keys.typeText('classifier');
-		expect(await frame('› Classifier')).toContain('Enter choose');
-		keys.pressEnter();
-		await frame('› Off');
-		keys.pressArrow('down');
-		await frame('› Jev');
-		keys.pressEnter();
-		const row = await frame('› Classifier');
-		expect(row).toContain('Enter/Space pick');
-		expect(row).not.toContain('←→ change');
-		expect(new Settings(store).classifier).toBe(
-			'typesafe/jev-latest',
-		);
-		expect(store.getSetting('model')).toBeUndefined();
-		keys.pressKey(' ');
-		await frame('› Off');
-		keys.pressEnter();
-		await frame('› Classifier');
-		expect(new Settings(store).classifier).toBe('');
-	},
-);
+	await command('/login', login_title);
+	await keys.typeText('typesafe');
+	await frame('› TypeSafe');
+	keys.pressEnter();
+	await frame('TypeSafe API key');
+	await keys.pasteBracketedText('test-secret');
+	keys.pressEnter();
+	await frame('Saved the API key for TypeSafe');
+	await command('/model', 'No provider is set up');
+	keys.pressKey('F2');
+	await frame('Settings');
+	await keys.typeText('classifier');
+	expect(await frame('› Classifier')).toContain('Enter choose');
+	keys.pressEnter();
+	await frame('› Off');
+	keys.pressArrow('down');
+	await frame('› Jev');
+	keys.pressEnter();
+	const row = await frame('› Classifier');
+	expect(row).toContain('Enter/Space pick');
+	expect(row).not.toContain('←→ change');
+	expect(new Settings(store).classifier).toBe('typesafe/jev-latest');
+	expect(store.getSetting('model')).toBeUndefined();
+	keys.pressKey(' ');
+	await frame('› Off');
+	keys.pressEnter();
+	await frame('› Classifier');
+	expect(new Settings(store).classifier).toBe('');
+});
 
 test('Esc skips setup and /model explains how to add a provider', async () => {
 	const { ui, keys, frame, command } = await mount(

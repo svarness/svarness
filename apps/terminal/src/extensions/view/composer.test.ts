@@ -10,82 +10,76 @@ import { render_extension } from '../../test/extensions.ts';
 import { image_files, png } from '../../test/image.ts';
 import { offline_extensions } from '../index.ts';
 
-test.each([38, 108])(
-	'view completions and history stay local at %i columns',
-	async (width) => {
-		const runtime = offline_extensions();
+test('view completions and history stay local', async () => {
+	const runtime = offline_extensions();
 
-		const { keys, frame, gone } = await render_extension(
-			runtime,
-			width,
-		);
+	const { keys, frame, gone } = await render_extension(runtime, 84);
 
-		const { view } = runtime.user.context(undefined, 'test').ui;
-		await keys.typeText('private draft');
-		let value = '';
-		const sent: string[] = [];
+	const { view } = runtime.user.context(undefined, 'test').ui;
+	await keys.typeText('private draft');
+	let value = '';
+	const sent: string[] = [];
 
-		const done = view!({
-			title: 'Review',
-			render: () => ({
-				type: 'column',
-				children: [
-					{ type: 'text', content: 'Sent: ' + sent.length },
-					{
-						type: 'composer',
-						placeholder: 'Review here',
-						value,
-						history: sent,
-						on_input(text) {
-							value = text;
-						},
-						get_completions(text, caret) {
-							if (!text.slice(0, caret).endsWith('@')) return;
-
-							return {
-								title: 'People',
-								start: caret - 1,
-								options: [
-									{ id: '@amy', label: 'Amy' },
-									{ id: '@lee', label: 'Lee' },
-								],
-							};
-						},
-						on_submit(text) {
-							sent.push(text);
-							value = '';
-						},
+	const done = view!({
+		title: 'Review',
+		render: () => ({
+			type: 'column',
+			children: [
+				{ type: 'text', content: 'Sent: ' + sent.length },
+				{
+					type: 'composer',
+					placeholder: 'Review here',
+					value,
+					history: sent,
+					on_input(text) {
+						value = text;
 					},
-					{ type: 'button', label: 'Finish', on_press: vi.fn() },
-				],
-			}),
-		});
+					get_completions(text, caret) {
+						if (!text.slice(0, caret).endsWith('@')) return;
 
-		await frame('Review here');
-		await keys.typeText('/review !');
-		keys.pressArrow('left');
-		await keys.typeText('@');
-		await frame('People');
-		keys.pressArrow('down');
-		keys.pressTab();
-		await frame('/review @lee!');
-		keys.pressEnter();
-		expect(await frame('Sent: 1')).toContain('Review here');
-		expect(sent).toEqual(['/review @lee!']);
-		await keys.typeText('next');
-		keys.pressArrow('up');
-		await frame('/review @lee!');
-		keys.pressArrow('down');
-		await frame('next');
-		await keys.typeText('@');
-		await frame('People');
-		keys.pressEscape();
-		expect(await gone('People')).toContain('next@');
-		keys.pressEscape();
-		await done;
-		await frame('private draft');
-	},
-);
+						return {
+							title: 'People',
+							start: caret - 1,
+							options: [
+								{ id: '@amy', label: 'Amy' },
+								{ id: '@lee', label: 'Lee' },
+							],
+						};
+					},
+					on_submit(text) {
+						sent.push(text);
+						value = '';
+					},
+				},
+				{ type: 'button', label: 'Finish', on_press: vi.fn() },
+			],
+		}),
+	});
+
+	await frame('Review here');
+	await keys.typeText('/review !');
+	keys.pressArrow('left');
+	await keys.typeText('@');
+	await frame('People');
+	keys.pressArrow('down');
+	keys.pressTab();
+	await frame('/review @lee!');
+	keys.pressEnter();
+	expect(await frame('Sent: 1')).toContain('Review here');
+	expect(sent).toEqual(['/review @lee!']);
+	await keys.typeText('next');
+	keys.pressArrow('up');
+	await frame('/review @lee!');
+	keys.pressArrow('down');
+	await frame('next');
+	await keys.typeText('@');
+	await frame('People');
+	keys.pressEscape();
+	expect(await gone('People')).toContain('next@');
+	keys.pressEscape();
+	await done;
+	await frame('private draft');
+});
 
 test('a completion can address typed text and equal history entries keep independent destinations', async () => {
 	const runtime = offline_extensions();

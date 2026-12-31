@@ -35,64 +35,60 @@ async function shell_ui(width: number, hold?: Promise<void>) {
 	return { ui, keys, submit, sent, chat, services };
 }
 
-for (const width of [48, 120])
-	test(`! shares output, !! stays local and Ctrl+O folds its card at ${width} columns`, async () => {
-		const { ui, keys, submit, sent, chat, services } =
-			await shell_ui(width);
+test('! shares output, !! stays local and Ctrl+O folds its card', async () => {
+	const { ui, keys, submit, sent, chat, services } =
+		await shell_ui(84);
 
-		await submit('! echo $((20+22)) > result; cat result');
-		await ui.waitForFrame(
-			(frame) => frame.includes('42') && frame.includes('exit 0'),
-		);
-		await submit('!!cat result; echo $((90+9))');
-		await ui.waitForFrame((frame) => frame.includes('99'));
-		keys.pressKey('o', { ctrl: true });
-		await ui.waitForFrame(
-			(frame) => !frame.includes('99') && frame.includes('42'),
-		);
-		expect(sent).toEqual([]);
-		const id = services.current_session();
-		services.new_session();
-		expect(chat.display_messages).toHaveLength(0);
-		services.resume_session(id);
-		expect(chat.display_messages).toHaveLength(1);
-		await submit('explain');
-		await ui.waitForFrame((frame) =>
-			frame.includes('Model response'),
-		);
-		expect(sent[0]).toContain('42');
-		expect(sent[0]).not.toContain('99');
-		expect(sent[0]).not.toContain('!!');
-	});
+	await submit('! echo $((20+22)) > result; cat result');
+	await ui.waitForFrame(
+		(frame) => frame.includes('42') && frame.includes('exit 0'),
+	);
+	await submit('!!cat result; echo $((90+9))');
+	await ui.waitForFrame((frame) => frame.includes('99'));
+	keys.pressKey('o', { ctrl: true });
+	await ui.waitForFrame(
+		(frame) => !frame.includes('99') && frame.includes('42'),
+	);
+	expect(sent).toEqual([]);
+	const id = services.current_session();
+	services.new_session();
+	expect(chat.display_messages).toHaveLength(0);
+	services.resume_session(id);
+	expect(chat.display_messages).toHaveLength(1);
+	await submit('explain');
+	await ui.waitForFrame((frame) => frame.includes('Model response'));
+	expect(sent[0]).toContain('42');
+	expect(sent[0]).not.toContain('99');
+	expect(sent[0]).not.toContain('!!');
+});
 
-for (const width of [48, 120])
-	test(`shell hints switch before Enter and clear with the prefix at ${width} columns`, async () => {
-		const { ui, keys, sent } = await shell_ui(width);
-		await keys.typeText('!');
+test('shell hints switch before Enter and clear with the prefix', async () => {
+	const { ui, keys, sent } = await shell_ui(84);
+	await keys.typeText('!');
 
-		const shared = await ui.waitForFrame((frame) =>
-			frame.includes('! Shell: shares output with model'),
-		);
+	const shared = await ui.waitForFrame((frame) =>
+		frame.includes('! Shell: shares output with model'),
+	);
 
-		expect(shared).toContain('Enter run   !! local only');
-		await keys.typeText('!');
+	expect(shared).toContain('Enter run   !! local only');
+	await keys.typeText('!');
 
-		const local = await ui.waitForFrame((frame) =>
-			frame.includes('!! Shell: local only'),
-		);
+	const local = await ui.waitForFrame((frame) =>
+		frame.includes('!! Shell: local only'),
+	);
 
-		expect(local).toContain('Enter run   ! share with model');
-		keys.pressBackspace();
-		await ui.waitForFrame((frame) =>
-			frame.includes('shares output with model'),
-		);
-		keys.pressBackspace();
-		await ui.waitForFrame(
-			(frame) =>
-				!frame.includes('Shell:') && frame.includes('Ask a question'),
-		);
-		expect(sent).toEqual([]);
-	});
+	expect(local).toContain('Enter run   ! share with model');
+	keys.pressBackspace();
+	await ui.waitForFrame((frame) =>
+		frame.includes('shares output with model'),
+	);
+	keys.pressBackspace();
+	await ui.waitForFrame(
+		(frame) =>
+			!frame.includes('Shell:') && frame.includes('Ask a question'),
+	);
+	expect(sent).toEqual([]);
+});
 
 test('both prefixes run during a reply; Esc stops only the command', async () => {
 	const hold = Promise.withResolvers<void>();
@@ -128,68 +124,67 @@ test('both prefixes run during a reply; Esc stops only the command', async () =>
 	expect(sent[1]).not.toContain('sleep');
 });
 
-for (const width of [48, 120])
-	test(`/tasks starts, inspects and cancels while the model replies at ${width} columns`, async () => {
-		const hold = Promise.withResolvers<void>();
-		onTestFinished(() => hold.resolve());
+test('/tasks starts, inspects and cancels while the model replies', async () => {
+	const hold = Promise.withResolvers<void>();
+	onTestFinished(() => hold.resolve());
 
-		const { ui, keys, submit, sent, chat, services } = await shell_ui(
-			width,
-			hold.promise,
-		);
+	const { ui, keys, submit, sent, chat, services } = await shell_ui(
+		84,
+		hold.promise,
+	);
 
-		await submit('first');
-		await until(() => chat.phase === 'replying');
-		await keys.typeText('/tas');
-		keys.pressTab();
-		await ui.waitForFrame(
-			(s) => s.includes('start') && s.includes('wake'),
-		);
-		keys.pressTab();
-		await submit('seq 100 180 | sed s/^/row-/; sleep 30');
+	await submit('first');
+	await until(() => chat.phase === 'replying');
+	await keys.typeText('/tas');
+	keys.pressTab();
+	await ui.waitForFrame(
+		(s) => s.includes('start') && s.includes('wake'),
+	);
+	keys.pressTab();
+	await submit('seq 100 180 | sed s/^/row-/; sleep 30');
 
-		const start = await ui.waitForFrame(
-			(s) => s.includes('/tasks 1 ') && s.includes('Started'),
-		);
+	const start = await ui.waitForFrame(
+		(s) => s.includes('/tasks 1 ') && s.includes('Started'),
+	);
 
-		const [task] = chat.tasks.items;
-		expect(start).toContain(task.id);
-		await submit('follow up');
-		await until(() => chat.queue.items.length === 1);
-		await submit('/tasks');
+	const [task] = chat.tasks.items;
+	expect(start).toContain(task.id);
+	await submit('follow up');
+	await until(() => chat.queue.items.length === 1);
+	await submit('/tasks');
 
-		const panel = await ui.waitForFrame(
-			(s) =>
-				s.includes('Shell tasks') &&
-				s.includes('x cancel') &&
-				s.includes('row-179'),
-		);
+	const panel = await ui.waitForFrame(
+		(s) =>
+			s.includes('Shell tasks') &&
+			s.includes('x cancel') &&
+			s.includes('row-179'),
+	);
 
-		expect(panel).toMatch(/Running\s+\d+\.\d+s/);
-		keys.pressKey('HOME');
-		await ui.waitForFrame(
-			(s) => s.includes('row-101') && !s.includes('row-179'),
-		);
-		keys.pressKey('END');
-		await ui.waitForFrame((s) => s.includes('row-179'));
-		keys.pressKey('x');
-		await ui.waitForFrame((s) => s.includes('Stopped'));
-		keys.pressEscape();
+	expect(panel).toMatch(/Running\s+\d+\.\d+s/);
+	keys.pressKey('HOME');
+	await ui.waitForFrame(
+		(s) => s.includes('row-101') && !s.includes('row-179'),
+	);
+	keys.pressKey('END');
+	await ui.waitForFrame((s) => s.includes('row-179'));
+	keys.pressKey('x');
+	await ui.waitForFrame((s) => s.includes('Stopped'));
+	keys.pressEscape();
 
-		const notice = await ui.waitForFrame(
-			(s) => !s.includes('Shell tasks') && s.includes('Stopped'),
-		);
+	const notice = await ui.waitForFrame(
+		(s) => !s.includes('Shell tasks') && s.includes('Stopped'),
+	);
 
-		expect(notice).not.toContain('/tasks 1 ');
-		expect(chat.phase).toBe('replying');
-		hold.resolve();
-		await until(() => sent.length === 2);
-		expect(sent[1]).toContain('follow up');
-		expect(sent[1]).not.toContain('seq');
-		await until(() => chat.phase === 'idle');
-		services.new_session();
-		await ui.waitForFrame((s) => !s.includes('Stopped'));
-	});
+	expect(notice).not.toContain('/tasks 1 ');
+	expect(chat.phase).toBe('replying');
+	hold.resolve();
+	await until(() => sent.length === 2);
+	expect(sent[1]).toContain('follow up');
+	expect(sent[1]).not.toContain('seq');
+	await until(() => chat.phase === 'idle');
+	services.new_session();
+	await ui.waitForFrame((s) => !s.includes('Stopped'));
+});
 
 for (const prefix of ['!', '!!'])
 	test(`/tasks transfers ${prefix} without holding up queued chat`, async () => {

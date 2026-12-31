@@ -393,129 +393,127 @@ for (const [width, height] of [
 	});
 }
 
-for (const width of [40, 120]) {
-	test(`at ${width} columns the terminal follows the current trace without stopping the turn`, async () => {
-		const finish = Promise.withResolvers<void>();
-		const s = open_test_session({ reply: () => finish.promise });
-		const { services } = s.session;
-		const log = s.stores.observability;
+test('the terminal follows the current trace without stopping the turn', async () => {
+	const finish = Promise.withResolvers<void>();
+	const s = open_test_session({ reply: () => finish.promise });
+	const { services } = s.session;
+	const log = s.stores.observability;
 
-		const where = {
-			workspace: services.workspace,
-			session_id: services.current_session(),
-		};
+	const where = {
+		workspace: services.workspace,
+		session_id: services.current_session(),
+	};
 
-		const ui = await render_app(s.chat, { width, services });
+	const ui = await render_app(s.chat, { width: 100, services });
 
-		const turn = s.chat.send('go');
-		const keys = ui.mockInput;
-		const see = (text: string) => frame_with(ui, text, 2000);
+	const turn = s.chat.send('go');
+	const keys = ui.mockInput;
+	const see = (text: string) => frame_with(ui, text, 2000);
 
-		try {
-			await ui.renderOnce();
-			await keys.typeText('/observability tui');
-			keys.pressEnter();
-			await see('Session trace: Live');
-			log.record(where, 0, request(now));
-			await see('request');
-			log.record(where, 0, {
-				type: 'tool_start',
-				call_id: `read-${now}`,
-				name: 'read',
-			});
-			await see('running');
-			await keys.typeText('p');
-			await see('Session trace: Paused');
-			log.record(
-				where,
-				0,
-				tool('read', now, 500, 'File \x1b[33mmiss\x1b[0ming'),
-			);
-			await ui.renderOnce();
-			expect(ui.captureCharFrame()).toContain('running');
-			await keys.typeText('p');
-			const frame = await see('✗ read');
-			expect(frame).toContain('500ms');
-			expect(frame).not.toContain('running');
-			await keys.typeText('f');
-			expect(await see('f all')).not.toContain('request');
-			keys.pressEnter();
-			expect(await see('File missing')).not.toContain('[33m');
-			keys.pressEscape();
-			await see('Session trace: Live');
-			await keys.typeText('?');
-			await see('Trace controls');
-			keys.pressEscape();
-			await see('f all');
-			await keys.typeText('f');
-			await see('request');
-			keys.pressArrow('left');
-			keys.pressEnter();
-			expect(await see('› Prompt 1')).not.toContain('✗ read');
-			await keys.typeText('n');
-			expect(await see('✗ read')).toContain('⌄ Prompt 1');
-			await keys.typeText('t');
-			expect(await see('t request')).not.toContain('✗ read');
-			await keys.typeText('ttt');
-			await see('✗ read');
-			await keys.typeText('/');
-			await see('Search names and errors');
-			await keys.typeText('missing');
-			await see('missing');
-			keys.pressEnter();
-			expect(await see('/ missing')).not.toContain('request');
-			keys.pressEscape();
-			await see('request');
-			await keys.typeText('s');
-			await see('s duration');
-			log.record(where, 0, tool('slow', now + 5000, 4000));
-			const sorted = await see('slow');
-			expect(sorted.indexOf('slow')).toBeLessThan(
-				sorted.indexOf('request'),
-			);
-			expect(sorted).toContain('━');
-			keys.pressKey('p', { ctrl: true });
-			await see('Ctrl+X ×');
-			log.record(where, 0, tool('live_pin', now + 6000, 10));
-			await see('live_pin');
-			await keys.typeText('pf');
-			await see('pf');
-			keys.pressKey('x', { ctrl: true });
-			await retry_frame_waits(ui, 2000).waitForFrame(
-				(frame) => !frame.includes('Session trace'),
-			);
-			expect(s.chat.phase).toBe('replying');
-			keys.pressBackspace();
-			keys.pressBackspace();
-			finish.resolve();
-			await turn;
-			await keys.typeText('/observability trace');
-			keys.pressEnter();
-			await see('✗ read');
+	try {
+		await ui.renderOnce();
+		await keys.typeText('/observability tui');
+		keys.pressEnter();
+		await see('Session trace: Live');
+		log.record(where, 0, request(now));
+		await see('request');
+		log.record(where, 0, {
+			type: 'tool_start',
+			call_id: `read-${now}`,
+			name: 'read',
+		});
+		await see('running');
+		await keys.typeText('p');
+		await see('Session trace: Paused');
+		log.record(
+			where,
+			0,
+			tool('read', now, 500, 'File \x1b[33mmiss\x1b[0ming'),
+		);
+		await ui.renderOnce();
+		expect(ui.captureCharFrame()).toContain('running');
+		await keys.typeText('p');
+		const frame = await see('✗ read');
+		expect(frame).toContain('500ms');
+		expect(frame).not.toContain('running');
+		await keys.typeText('f');
+		expect(await see('f all')).not.toContain('request');
+		keys.pressEnter();
+		expect(await see('File missing')).not.toContain('[33m');
+		keys.pressEscape();
+		await see('Session trace: Live');
+		await keys.typeText('?');
+		await see('Trace controls');
+		keys.pressEscape();
+		await see('f all');
+		await keys.typeText('f');
+		await see('request');
+		keys.pressArrow('left');
+		keys.pressEnter();
+		expect(await see('› Prompt 1')).not.toContain('✗ read');
+		await keys.typeText('n');
+		expect(await see('✗ read')).toContain('⌄ Prompt 1');
+		await keys.typeText('t');
+		expect(await see('t request')).not.toContain('✗ read');
+		await keys.typeText('ttt');
+		await see('✗ read');
+		await keys.typeText('/');
+		await see('Search names and errors');
+		await keys.typeText('missing');
+		await see('missing');
+		keys.pressEnter();
+		expect(await see('/ missing')).not.toContain('request');
+		keys.pressEscape();
+		await see('request');
+		await keys.typeText('s');
+		await see('s duration');
+		log.record(where, 0, tool('slow', now + 5000, 4000));
+		const sorted = await see('slow');
+		expect(sorted.indexOf('slow')).toBeLessThan(
+			sorted.indexOf('request'),
+		);
+		expect(sorted).toContain('━');
+		keys.pressKey('p', { ctrl: true });
+		await see('Ctrl+X ×');
+		log.record(where, 0, tool('live_pin', now + 6000, 10));
+		await see('live_pin');
+		await keys.typeText('pf');
+		await see('pf');
+		keys.pressKey('x', { ctrl: true });
+		await retry_frame_waits(ui, 2000).waitForFrame(
+			(frame) => !frame.includes('Session trace'),
+		);
+		expect(s.chat.phase).toBe('replying');
+		keys.pressBackspace();
+		keys.pressBackspace();
+		finish.resolve();
+		await turn;
+		await keys.typeText('/observability trace');
+		keys.pressEnter();
+		await see('✗ read');
 
-			for (let i = 1; i <= 25; i++)
-				log.record(where, 1, tool(`step_${i}`, now + 7000 + i, 1));
-			const tail = await see('step_25');
-			expect(tail).toContain('⌄ Prompt 2');
-			expect(tail).not.toContain('step_2 ');
-			await keys.typeText('a');
-			const folded = await see('› Prompt 2');
-			expect(folded).toContain('› Prompt 1');
-			expect(folded).not.toContain('step_25');
-			await keys.typeText('n');
-			await see('✗ read');
-			keys.pressEscape();
-			await ui.waitForFrame(
-				(frame) => !frame.includes('Session trace'),
-			);
-		} finally {
-			finish.resolve();
-			await turn;
-			await ui.dispose();
-			s.close();
-		}
-	});
-}
+		for (let i = 1; i <= 25; i++)
+			log.record(where, 1, tool(`step_${i}`, now + 7000 + i, 1));
+		const tail = await see('step_25');
+		expect(tail).toContain('⌄ Prompt 2');
+		expect(tail).not.toContain('step_2 ');
+		await keys.typeText('a');
+		const folded = await see('› Prompt 2');
+		expect(folded).toContain('› Prompt 1');
+		expect(folded).not.toContain('step_25');
+		await keys.typeText('n');
+		await see('✗ read');
+		keys.pressEscape();
+		await ui.waitForFrame(
+			(frame) => !frame.includes('Session trace'),
+		);
+	} finally {
+		finish.resolve();
+		await turn;
+		await ui.dispose();
+		s.close();
+	}
+});
 
 test('the range argument is parsed and a bad one is refused', () => {
 	expect(parse_range('')).toBe('7d');

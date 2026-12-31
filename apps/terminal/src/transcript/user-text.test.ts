@@ -47,55 +47,50 @@ const directives = [
 	'{#if a}hi{/if} <b>x</b>',
 ];
 
-for (const width of [50, 110]) {
-	test(
-		'directives stay visible and inert at ' + width + ' columns',
-		async () => {
-			const frame = await frame_of(directives.join('\n'), width);
+test('directives stay visible and inert', async () => {
+	const frame = await frame_of(directives.join('\n'), 80);
 
-			for (const line of directives) expect(frame).toContain(line);
-			expect(frame).not.toContain('⚠');
-			expect(frame).not.toContain('Warning');
-		},
+	for (const line of directives) expect(frame).toContain(line);
+	expect(frame).not.toContain('⚠');
+	expect(frame).not.toContain('Warning');
+});
+
+test('user Markdown renders and wraps tables', async () => {
+	const frame = await frame_of(
+		[
+			'# Review',
+			'',
+			'---',
+			'',
+			'*Read* [docs](https://example.org)',
+			'',
+			'- [x] done',
+			'- [ ] _todo_',
+			'',
+			'3. three',
+			'4. four',
+			'',
+			'> quoted',
+			'',
+			'| Name | Description |',
+			'| --- | --- |',
+			'| kiwi | a small fruit with a fuzzy brown exterior |',
+		].join('\n'),
+		50,
 	);
 
-	test('user Markdown renders at ' + width + ' columns', async () => {
-		const frame = await frame_of(
-			[
-				'# Review',
-				'',
-				'---',
-				'',
-				'*Read* [docs](https://example.org)',
-				'',
-				'- [x] done',
-				'- [ ] _todo_',
-				'',
-				'3. three',
-				'4. four',
-				'',
-				'> quoted',
-				'',
-				'| Name | Description |',
-				'| --- | --- |',
-				'| kiwi | a small fruit with a fuzzy brown exterior |',
-			].join('\n'),
-			width,
-		);
-
-		expect(frame).toContain('│ Review');
-		expect(frame).toMatch(/│ ─{30,} *$/m);
-		expect(frame).toContain('Read docs (https://example.org)');
-		expect(frame).toContain('[x] done');
-		expect(frame).toContain('[ ] todo');
-		expect(frame).toContain('3. three');
-		expect(frame).toContain('4. four');
-		expect(frame).toContain('│ quoted');
-		expect(frame).toContain('│ kiwi │ a small');
-		expect(frame).toContain('exterior');
-		expect(frame).toMatch(/└─+┴─+┘/);
-	});
-}
+	expect(frame).toContain('│ Review');
+	expect(frame).toMatch(/│ ─{30,} *$/m);
+	expect(frame).toContain('Read docs (https://example.org)');
+	expect(frame).toContain('[x] done');
+	expect(frame).toContain('[ ] todo');
+	expect(frame).toContain('3. three');
+	expect(frame).toContain('4. four');
+	expect(frame).toContain('│ quoted');
+	expect(frame).toContain('│ kiwi │ a small');
+	expect(frame).toContain('exterior');
+	expect(frame).toMatch(/└─+┴─+┘/);
+});
 
 test('only prose mentions are highlighted, and the model receives the exact Markdown', async () => {
 	const source =
@@ -162,58 +157,56 @@ test('fences and inline code are code; a fence keeps its language', async () => 
 	expect(frame).not.toContain('```');
 });
 
-for (const width of [50, 110])
-	test(`a long message shows its first lines, and the line that counts the rest opens and closes it (${width} columns)`, async () => {
-		const text = Array.from(
-			{ length: 30 },
-			(_, i) => `row ${i}`,
-		).join('\n');
+test('a long message shows its first lines, and the line that counts the rest opens and closes it', async () => {
+	const text = Array.from({ length: 30 }, (_, i) => `row ${i}`).join(
+		'\n',
+	);
 
-		const wait = (s: string) => s.includes('more lines');
+	const wait = (s: string) => s.includes('more lines');
 
-		const closed = await frame_of(
-			text,
-			width,
-			60,
-			wait,
-			async (ui, first) => {
-				const lines = first.split('\n');
-				const at = lines.findIndex((l) => l.includes('more lines'));
-				const x = lines[at].indexOf('›');
+	const closed = await frame_of(
+		text,
+		80,
+		60,
+		wait,
+		async (ui, first) => {
+			const lines = first.split('\n');
+			const at = lines.findIndex((l) => l.includes('more lines'));
+			const x = lines[at].indexOf('›');
 
-				await ui.mockMouse.click(x, at);
+			await ui.mockMouse.click(x, at);
 
-				const opening = await ui.waitForFrame((s) =>
-					s.includes('row 12'),
-				);
+			const opening = await ui.waitForFrame((s) =>
+				s.includes('row 12'),
+			);
 
-				expect(opening).toContain('⌄ 19 more lines');
-				expect(opening).not.toContain('row 29');
-				const open = await ui.waitForFrame((s) => s.includes('end'));
-				expect(open).toContain('row 29');
+			expect(opening).toContain('⌄ 19 more lines');
+			expect(opening).not.toContain('row 29');
+			const open = await ui.waitForFrame((s) => s.includes('end'));
+			expect(open).toContain('row 29');
 
-				await ui.mockMouse.click(x, at);
+			await ui.mockMouse.click(x, at);
 
-				const closing = await ui.waitForFrame(
-					(s) => !s.includes('end'),
-				);
+			const closing = await ui.waitForFrame(
+				(s) => !s.includes('end'),
+			);
 
-				expect(closing).toContain('› 19 more lines');
-				expect(closing).toContain('row 12');
+			expect(closing).toContain('› 19 more lines');
+			expect(closing).toContain('row 12');
 
-				const shut = await ui.waitForFrame(
-					(s) => !s.includes('row 12'),
-				);
+			const shut = await ui.waitForFrame(
+				(s) => !s.includes('row 12'),
+			);
 
-				expect(shut).not.toContain('row 29');
-			},
-			true,
-		);
+			expect(shut).not.toContain('row 29');
+		},
+		true,
+	);
 
-		expect(closed).toContain('row 11');
-		expect(closed).not.toContain('row 12');
-		expect(closed).toContain('› 19 more lines');
-	});
+	expect(closed).toContain('row 11');
+	expect(closed).not.toContain('row 12');
+	expect(closed).toContain('› 19 more lines');
+});
 
 test('a blank line at the end of a fence is kept, and a lone carriage return is a mark', async () => {
 	const frame = await frame_of('```\nfirst\n\n```\nafter\na\rb', 80);

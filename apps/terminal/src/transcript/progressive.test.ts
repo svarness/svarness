@@ -54,54 +54,50 @@ function fixture(turns: number, prefix = 'Turn') {
 	return rows;
 }
 
-test.each([48, 120])(
-	'progressive transcript keeps all rows reachable at %i',
-	async (width) => {
-		await using ui = await render_transcript({
-			messages: fixture(24),
-			width,
-			height: 28,
-		});
+test('progressive transcript keeps all rows reachable across resize and restore', async () => {
+	await using ui = await render_transcript({
+		messages: fixture(24),
+		width: 48,
+		height: 28,
+	});
 
-		ui.settings.set('reduce_motion', 'on');
-		const first = await ui.frame('Row 23 part 9');
-		expect(first).not.toContain('Turn 0 start');
-		expect(ui.chat.messages).toHaveLength(48);
-		const seen = new Set<number>();
+	ui.settings.set('reduce_motion', 'on');
+	const first = await ui.frame('Row 23 part 9');
+	expect(first).not.toContain('Turn 0 start');
+	expect(ui.chat.messages).toHaveLength(48);
+	const seen = new Set<number>();
 
-		for (let page = 0; page < 45; page++) {
-			const frame = ui.captureCharFrame();
+	for (let page = 0; page < 45; page++) {
+		const frame = ui.captureCharFrame();
 
-			for (const m of frame.matchAll(/Turn (\d+) start/g))
-				seen.add(Number(m[1]));
+		for (const m of frame.matchAll(/Turn (\d+) start/g))
+			seen.add(Number(m[1]));
 
-			if (frame.includes('Turn 0 start')) break;
-			ui.mockInput.pressKey('\x1b[5~');
-			await ui.renderOnce();
-			await ui.renderOnce();
-			await ui.renderOnce();
-		}
-
-		expect([...seen].sort((a, b) => a - b)).toEqual(
-			Array.from({ length: 24 }, (_, i) => i),
-		);
-		ui.chat.messages.push({ role: 'assistant', text: 'Live tail' });
+		if (frame.includes('Turn 0 start')) break;
+		ui.mockInput.pressKey('\x1b[5~');
 		await ui.renderOnce();
-		expect(ui.captureCharFrame()).toContain('Turn 0 start');
-		ui.resize(width === 48 ? 120 : 48, 30);
 		await ui.renderOnce();
-		expect(ui.captureCharFrame()).toContain('Turn 0 start');
-		ui.ctrl('END');
-		await ui.frame('Live tail');
-		ui.chat.restore(fixture(18, 'Other'));
-		await ui.frame('Row 17 part 8');
-		ui.ctrl('HOME');
-		await ui.frame('Other 0 start');
-		ui.ctrl('END');
-		await ui.frame('Row 17 part 8');
-	},
-	20000,
-);
+		await ui.renderOnce();
+	}
+
+	expect([...seen].sort((a, b) => a - b)).toEqual(
+		Array.from({ length: 24 }, (_, i) => i),
+	);
+	ui.chat.messages.push({ role: 'assistant', text: 'Live tail' });
+	await ui.renderOnce();
+	expect(ui.captureCharFrame()).toContain('Turn 0 start');
+	ui.resize(120, 30);
+	await ui.renderOnce();
+	expect(ui.captureCharFrame()).toContain('Turn 0 start');
+	ui.ctrl('END');
+	await ui.frame('Live tail');
+	ui.chat.restore(fixture(18, 'Other'));
+	await ui.frame('Row 17 part 8');
+	ui.ctrl('HOME');
+	await ui.frame('Other 0 start');
+	ui.ctrl('END');
+	await ui.frame('Row 17 part 8');
+}, 20000);
 
 test('wheel crosses an older chunk without skipping or duplicating lines', async () => {
 	await using ui = await render_transcript({

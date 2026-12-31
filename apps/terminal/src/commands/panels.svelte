@@ -4,7 +4,6 @@
 	import { untrack } from 'svelte';
 	import type { AppProps } from '../app-props.ts';
 	import CommandPicker from '../composer/command-picker.svelte';
-	import HistoryPanel from '../history-panel.svelte';
 	import LoginPanel from '../login-panel.svelte';
 	import RewindPanel from '../rewind-panel.svelte';
 	import SettingsPanel from '../settings/panel.svelte';
@@ -93,7 +92,15 @@
 		onclose={close}
 	/>
 {:else if panel === 'history'}
-	<HistoryPanel {history} {theme} onclose={close} />
+	<CommandPicker
+		title="Workspace history"
+		options={history.sessions}
+		onfilter={(query) => history.search(query)}
+		placeholder="Search titles and messages…"
+		{theme}
+		onchoose={(option) => history.open(option)}
+		onclose={close}
+	/>
 {:else if panel === 'help'}
 	<CommandPicker
 		title="Commands"

@@ -50,25 +50,20 @@ const lime = theme.success;
 
 const text_width = card_width - 160;
 
-type TextStyle = { readonly size: number; readonly weight: number };
+const mono_advance = 0.6;
+
+type TextStyle = {
+	readonly size: number;
+	readonly letter_spacing?: number;
+};
 
 function measure(text: string, style: TextStyle) {
-	const renderer = new Resvg(
-		`<svg xmlns="http://www.w3.org/2000/svg" width="2400" height="160"><text y="100" font-size="${style.size}" font-weight="${style.weight}">${xml_text(text)}</text></svg>`,
-		font_options,
+	if (!text.length) return 0;
+
+	return (
+		text.length * style.size * mono_advance +
+		(text.length - 1) * (style.letter_spacing ?? 0)
 	);
-
-	try {
-		const bounds = renderer.getBBox();
-
-		try {
-			return bounds?.width ?? 0;
-		} finally {
-			bounds?.free();
-		}
-	} finally {
-		renderer.free();
-	}
 }
 
 export function wrap_text(text: string, style: TextStyle) {
@@ -114,11 +109,12 @@ const glow = `<filter id="glow" x="-20%" y="-50%" width="140%" height="200%">
 
 export function card_svg(card: Card) {
 	const long_title =
-		wrap_text(card.title, { size: 64, weight: 800 }).length > 2;
+		wrap_text(card.title, { size: 64, letter_spacing: -2 }).length >
+		2;
 
 	const title = long_title
-		? { size: 52, weight: 800, step: 64 }
-		: { size: 64, weight: 800, step: 78 };
+		? { size: 52, letter_spacing: -2, step: 64 }
+		: { size: 64, letter_spacing: -2, step: 78 };
 
 	const title_lines = clamp_lines(wrap_text(card.title, title), 3);
 	const description_top = 300 + title_lines.length * title.step;
@@ -129,7 +125,7 @@ export function card_svg(card: Card) {
 	);
 
 	const description_lines = clamp_lines(
-		wrap_text(card.description, { size: 26, weight: 400 }),
+		wrap_text(card.description, { size: 26 }),
 		Math.min(room, 3),
 	);
 

@@ -1,6 +1,7 @@
 <script lang="ts">
 	import type { Choice } from '@svarness/app/commands/commands';
 	import {
+		check_box,
 		matching_options,
 		picker_footer,
 		picker_rows,
@@ -11,9 +12,11 @@
 	import { onKeyPress } from 'opentui-svelte';
 	import { untrack } from 'svelte';
 	import { use_dimensions } from '../dimensions.ts';
-	import { Input } from '../primitives/index.ts';
-	import SharedPicker from '../ui/commands/picker.svelte';
+	import { Input, Span, Text } from '../primitives/index.ts';
+	import Hints from '../ui/key-hints.svelte';
+	import ListRow from '../ui/list-row.svelte';
 	import PickerFrame from '../ui/picker-frame.svelte';
+	import { opening_rows } from '../ui/reveal-rows.svelte.ts';
 
 	let {
 		title,
@@ -74,15 +77,24 @@
 
 	const toggle = $derived(filter ? undefined : ontoggle);
 
-	let count = $derived(picker_rows(dimensions.height));
+	let rows = $derived(picker_rows(dimensions.height));
 
-	let start = $derived(picker_start(index, count));
+	let start = $derived(picker_start(index, rows));
 
 	let footer_legend = $derived(
 		options.find((option) => option.marker)?.legend,
 	);
 
-	let visible = $derived(matches.slice(start, start + count));
+	let page = $derived(matches.slice(start, start + rows));
+
+	let selected = $derived(index - start);
+
+	const reveal = opening_rows(
+		() => query === '/' && selected === 0,
+		() => page.length,
+	);
+
+	let visible = $derived(page.slice(0, reveal()));
 
 	let grouped = $derived(
 		new Set(options.map((option) => option.group).filter(Boolean))
@@ -129,20 +141,37 @@
 			bg={theme.surface}
 		/>
 	{/if}
-	<SharedPicker
-		animate_open={query === '/'}
-		options={visible}
-		selected={index - start}
+	{#each visible as option, i (option.id)}
+		{#if grouped && (i === 0 || option.group !== page[i - 1].group)}
+			<Text fg={theme.muted} content={option.group ?? ''} />
+		{/if}
+		<ListRow
+			active={i === selected}
+			{theme}
+			onclick={() => onchoose(option)}
+		>
+			{(grouped ? '  ' : '') +
+				check_box(checked?.get(option.id)) +
+				option.label}{option.marker
+				? ' ' + option.marker
+				: ''}{option.description ? '  ' + option.description : ''}{#if
+				option.hint
+			}
+				<Span fg={theme.muted}>
+					{' ' + option.hint}
+				</Span>
+			{/if}
+		</ListRow>
+	{:else}
+		<Text fg={theme.warning} content={empty} />
+	{/each}
+	<Hints
 		{theme}
-		{checked}
-		{grouped}
-		{empty}
-		footer={picker_footer({
+		hints={picker_footer({
 			toggle: !!toggle,
 			complete: can_complete,
 			legend: footer_legend,
 		})}
-		{onchoose}
-		{onclose}
+		onclick={onclose}
 	/>
 </PickerFrame>

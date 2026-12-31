@@ -52,7 +52,6 @@
 		side_panel_width,
 		use_dimensions,
 	} from './dimensions.ts';
-	import { provide_ui_contexts } from './directive-data.ts';
 	import { use_composer } from './extensions/composer.ts';
 	import { extension_panel } from './extensions/extension.ts';
 	import { offline_extensions } from './extensions/index.ts';
@@ -78,6 +77,7 @@
 		type Preview,
 	} from './transcript/preview.svelte.ts';
 	import Transcript from './transcript/transcript.svelte';
+	import { provide_ui_contexts } from './ui/context.ts';
 	import MentionPicker from './ui/mentions/picker.svelte';
 	import Pins from './widgets/pins.svelte';
 

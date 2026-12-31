@@ -2,7 +2,8 @@
 	import { pin_column_text_width } from '@svarness/app/widgets/pins';
 	import type { Widget } from '@svarness/core';
 	import type { Theme } from '@svarness/presentation';
-	import PinnedColumn from '../../ui/widgets/pinned-column.svelte';
+	import { Box, Scroll } from '../../primitives/index.ts';
+	import WidgetBox from '../../ui/widgets/box.svelte';
 
 	let {
 		widgets,
@@ -15,14 +16,27 @@
 		theme: Theme;
 		onclose: (id: number) => void;
 	} = $props();
+
+	const text_width = $derived(pin_column_text_width(width));
 </script>
 
-<PinnedColumn
-	{widgets}
-	{theme}
-	{onclose}
-	background={theme.background}
+<Scroll
 	{width}
-	text_width={pin_column_text_width(width)}
-	indent={1}
-/>
+	marginLeft={1}
+	flexShrink={1}
+	scrollbar={{
+		thumb: theme.muted,
+		track: theme.background,
+	}}
+>
+	{#each widgets as widget (widget.id)}
+		<Box marginTop={1} flexShrink={0}>
+			<WidgetBox
+				{widget}
+				{theme}
+				width={text_width}
+				onclose={() => onclose(widget.id)}
+			/>
+		</Box>
+	{/each}
+</Scroll>

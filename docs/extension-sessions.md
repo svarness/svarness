@@ -215,8 +215,8 @@ Register readers for a clickable footer item (`api.register_footer`),
 a text notice (`api.register_notice`) or a usage detail for a name
 (`api.register_usage_detail`). Call `api.invalidate()` when a dynamic
 contribution changes. Each
-[notice](../packages/ui/src/extension-notice.svelte) shows its first
-line. Click it to reveal any remaining lines as plain text.
+[notice](../apps/terminal/src/ui/extension-notice.svelte) shows its
+first line. Click it to reveal any remaining lines as plain text.
 
 Use `session.enqueue(text, receipt?, display?)` for a steering
 message. The model receives `text`. An optional

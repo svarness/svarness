@@ -48,7 +48,8 @@ available.
 ## Files and folders
 
 The file results show recent references and edits, then top-level
-folders and files. Type `@packages/ui/` to search inside a folder.
+folders and files. Type `@apps/terminal/src/ui/` to search inside a
+folder.
 
 Selecting a path inserts text, not file contents. Paths with spaces
 use `@"my docs/notes.md"`. The composer lists references above the
@@ -64,4 +65,4 @@ typed: press Esc to keep the text.
 Sources: [file discovery](../packages/local/src/mention-files.ts),
 [ranking](../packages/presentation/src/mention-search.ts),
 [paths](../packages/presentation/src/mentions.ts),
-[picker](../packages/ui/src/mentions/picker.svelte).
+[picker](../apps/terminal/src/ui/mentions/picker.svelte).

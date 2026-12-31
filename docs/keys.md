@@ -140,7 +140,7 @@ caret and selected recipient.
 [Preview](../apps/terminal/src/composer/panes.svelte) sits beside the
 editor when there is room, otherwise above it. Alt+P and Alt+M also
 work in room composers. The main
-[transcript](../packages/ui/src/user-text.svelte) renders your
+[transcript](../apps/terminal/src/ui/user-text.svelte) renders your
 Markdown without turning example directives into live components. Use
 Ctrl+G → Copy message as Markdown for the original source.
 

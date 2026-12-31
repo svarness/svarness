@@ -145,7 +145,7 @@ Click the row or press Ctrl+O for the newest output. The row shows
 highlighted JavaScript, then the result with JSON highlighting when
 applicable. Failed calls open automatically. The script and result are
 masked for secrets before being shown and saved. See
-[activity-row.svelte](../packages/ui/src/activity-row.svelte) and
+[activity-row.svelte](../apps/terminal/src/ui/activity-row.svelte) and
 [reply/telemetry.ts](../packages/core/src/reply/telemetry.ts).
 
 ## Unknown commands

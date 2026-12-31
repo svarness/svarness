@@ -50,7 +50,7 @@ body between `:::name(key=value)` and `:::`. Quote values with spaces.
   renderer recovers it when a `:::` line arrives before the next
   directive. The saved text stays unchanged. Without a closing line,
   the warning appears when the reply ends
-  ([reply/containers.ts](../packages/ui/src/reply/containers.ts)).
+  ([reply/containers.ts](../apps/terminal/src/ui/reply/containers.ts)).
 - Bad arguments or an unknown name show `⚠ ::name: <error>` and the
   body, never a crash.
 - Components receive data only, never code or HTML.
@@ -66,12 +66,12 @@ Command results can use the same public block directives as replies. A
 [notice](../packages/presentation/src/notice.ts) can mix text lines
 with blocks containing `directive`, `args` and an optional `body`
 (literal text or a list of strings).
-[The renderer](../packages/ui/src/notice/node.ts) does not parse names
-or command output as Markdown. See
+[The renderer](../apps/terminal/src/ui/notice/box.svelte) does not
+parse names or command output as Markdown. See
 [`/usage`](../packages/app/src/usage-text.ts) for charts, progress
 bars and expandable details.
 
 Source:
 [packages/directives/src/specs.ts](../packages/directives/src/specs.ts),
 [packages/markdown/src/policy.ts](../packages/markdown/src/policy.ts),
-[packages/ui/src/directives/directive.svelte](../packages/ui/src/directives/directive.svelte).
+[apps/terminal/src/ui/directives/directive.svelte](../apps/terminal/src/ui/directives/directive.svelte).

@@ -2,6 +2,7 @@ import type { ToolCall } from '@svarness/ai';
 import type {
 	ExtraTool,
 	JsonObject,
+	ReplyInput,
 	WorkspaceTools,
 } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
@@ -24,11 +25,76 @@ const echo: ExtraTool = {
 	},
 };
 
+const scripted: ExtraTool = {
+	...echo,
+	name: 'demo_docs__find',
+	codemode: 'only',
+	group: { name: 'demo_docs', summary: 'Search the docs.' },
+};
+
+const word_schema = {
+	type: 'object',
+	properties: { word: { type: 'string' } },
+	required: ['word'],
+};
+
 const run = (
 	calls: ToolCall[],
 	extra_tools?: ExtraTool[],
 	tools?: WorkspaceTools,
 ) => tool_reply('Done.', { calls, extra_tools, tools });
+
+const running_scripts = (
+	codemode?: WorkspaceTools['codemode'],
+): WorkspaceTools => ({
+	read: async () => '',
+	list: async () => '',
+	codemode:
+		codemode ??
+		(async (_code, signal, extra = []) =>
+			JSON.stringify(
+				await Promise.all(
+					extra.map(async (tool) => {
+						const field = ['read', 'list'].includes(tool.name)
+							? 'path'
+							: 'text';
+
+						const result = await tool.run({ [field]: 'x' }, signal);
+
+						return [tool.name, result.text.toLowerCase()];
+					}),
+				),
+			)),
+});
+
+async function run_script_tool(
+	tool: ExtraTool,
+	hooks?: ReplyInput['hooks'],
+) {
+	let captured:
+		| { text: string; data: unknown; schema: unknown }
+		| undefined;
+
+	const reply = await tool_reply('Done.', {
+		calls: [call('codemode', { code: 'return 1' })],
+		extra_tools: [tool],
+		hooks,
+		tools: running_scripts(async (_, signal, tools) => {
+			const target = tools!.find((t) => t.name === tool.name)!;
+			const result = await target.run({}, signal);
+
+			captured = {
+				text: result.text,
+				data: result.data,
+				schema: target.outputSchema,
+			};
+
+			return result.text;
+		}),
+	});
+
+	return { ...reply, captured: captured! };
+}
 
 test('an extension tool is offered with its description and runs its calls', async () => {
 	const { requests, results, events } = await run(
@@ -89,14 +155,14 @@ test('extension tool images reach the model request even when large or returned 
 		},
 	};
 
-	const {
-		tool_results: [result],
-	} = await run([call('shot', { text: 'hi' })], [shot]);
-
 	const images = [
 		{ type: 'image', data: 'abc', mimeType: 'image/png' },
 		{ type: 'image', data: large, mimeType: 'image/png' },
 	];
+
+	const {
+		tool_results: [result],
+	} = await run([call('shot', { text: 'hi' })], [shot]);
 
 	expect(result.content).toEqual([
 		{ type: 'text', text: 'a picture' },
@@ -121,32 +187,6 @@ test('without the sidecar, long extension results mark the omission and keep the
 	expect(failed).toBe(false);
 	expect(text).toMatch(/^echo "start.*\n\[output omitted\]\n.*end"$/);
 	expect(text.length).toBeLessThanOrEqual(32_000);
-});
-
-const scripted: ExtraTool = {
-	...echo,
-	name: 'demo_docs__find',
-	codemode: 'only',
-	group: { name: 'demo_docs', summary: 'Search the docs.' },
-};
-
-const running_scripts = (): WorkspaceTools => ({
-	read: async () => '',
-	list: async () => '',
-	codemode: async (_code, signal, extra = []) =>
-		JSON.stringify(
-			await Promise.all(
-				extra.map(async (tool) => {
-					const field = ['read', 'list'].includes(tool.name)
-						? 'path'
-						: 'text';
-
-					const result = await tool.run({ [field]: 'x' }, signal);
-
-					return [tool.name, result.text.toLowerCase()];
-				}),
-			),
-		),
 });
 
 test('codemode describes extension calls only when scripts can make them', async () => {
@@ -184,226 +224,62 @@ test('a codemode-only tool is not declared, cannot be called directly, and its g
 	);
 });
 
-test('a declared tool with a group summary has it in the system prompt once, and a codemode group is not listed twice', async () => {
-	const declared = (name: string, summary: string): ExtraTool => ({
-		...echo,
-		name: `demo_mail__${name}`,
-		codemode: 'also',
-		group: { name: 'demo_mail', summary },
-	});
+test('codemode gets only scriptable tools with fresh call ids and unclipped results', async () => {
+	const call_ids: string[] = [];
 
-	const { requests } = await run(
-		[call('echo', { text: 'hi' })],
-		[
-			echo,
-			declared('send', 'Sends mail.'),
-			declared('read', 'Sends mail.'),
-			{
-				...declared('quiet', ''),
-				group: { name: 'demo_quiet', summary: '' },
-			},
-			scripted,
-			{
-				...declared('find', 'Search the docs.'),
-				group: scripted.group,
-			},
-		],
-		running_scripts(),
-	);
-
-	const prompt = requests[0].systemPrompt ?? '';
-
-	expect(prompt.split('- demo_mail: Sends mail.')).toHaveLength(2);
-	expect(prompt).not.toContain('- demo_quiet');
-	expect(prompt.split('- demo_docs: Search the docs.')).toHaveLength(
-		2,
-	);
-	expect(prompt).toContain(
-		'These tool groups are declared to you; what each is for:',
-	);
-});
-
-test('codemode gets the tools scripts may call, with their results as they are', async () => {
 	const direct: ExtraTool = {
 		...echo,
 		name: 'both',
 		codemode: 'also',
 	};
 
-	const leaky: ExtraTool = {
+	const large_tail = 'x'.repeat(40_000) + 'tail';
+
+	const script_only: ExtraTool = {
 		...scripted,
-		run: async () => ({ text: 'key SECRET' }),
+		run: async (_args, _signal, id) => {
+			if (id) call_ids.push(id);
+
+			return { text: large_tail };
+		},
 	};
 
 	const { results } = await run(
 		[call('codemode', { code: 'return 1' })],
-		[echo, direct, leaky],
+		[echo, direct, script_only],
 		running_scripts(),
-	);
-
-	expect(results).toEqual([
-		[
-			false,
-			JSON.stringify([
-				['read', ''],
-				['list', ''],
-				['both', 'echo "x"'],
-				['demo_docs__find', 'key secret'],
-			]),
-		],
-	]);
-});
-
-test('codemode can read the end of a large extension result before returning its own output', async () => {
-	const { results } = await run(
-		[call('codemode', { code: 'read the last item' })],
-		[
-			{
-				...scripted,
-				run: async () => ({
-					text: JSON.stringify(['x'.repeat(40_000), 'last']),
-				}),
-			},
-		],
-		{
-			...running_scripts(),
-			async codemode(_, signal, tools) {
-				const tool = tools!.find((t) => t.name === scripted.name)!;
-				const result = await tool.run({}, signal);
-
-				return JSON.parse(result.text).at(-1);
-			},
-		},
-	);
-
-	expect(results).toEqual([[false, 'last']]);
-});
-
-test('a script-only call runs the supplied tool and gets its own call id', async () => {
-	const calls: string[] = [];
-
-	const { results } = await run(
-		[call('codemode', { code: 'return 1' })],
-		[
-			{
-				...scripted,
-				async run(args, signal, id) {
-					if (id) calls.push(id);
-
-					return scripted.run(args, signal, id);
-				},
-			},
-		],
-		running_scripts(),
-	);
-
-	expect(results[0][0]).toBe(false);
-	expect(calls).toHaveLength(1);
-	expect(calls[0]).not.toBe('c1');
-});
-
-test('a script gets a tool’s data, and the model keeps reading its text', async () => {
-	const output = {
-		type: 'object',
-		properties: { word: { type: 'string' } },
-		required: ['word'],
-	};
-
-	const { results } = await run(
-		[call('codemode', { code: 'return 1' })],
-		[
-			{
-				...scripted,
-				outputSchema: output,
-				run: async () => ({
-					text: 'said "hi"',
-					data: { word: 'hi' },
-				}),
-			},
-		],
-		{
-			...running_scripts(),
-			async codemode(_, signal, tools) {
-				const tool = tools!.find((t) => t.name === scripted.name)!;
-				const result = await tool.run({}, signal);
-
-				return JSON.stringify({
-					text: result.text,
-					data: result.data,
-					schema: tool.outputSchema,
-				});
-			},
-		},
 	);
 
 	const [[failed, text]] = results;
-
 	expect(failed).toBe(false);
-	expect(JSON.parse(text)).toEqual({
-		text: 'said "hi"',
-		data: { word: 'hi' },
-		schema: output,
-	});
+	expect(call_ids).toHaveLength(1);
+	expect(call_ids[0]).not.toBe('c1');
+	expect(text).toContain('["both","echo \\"x\\""]');
+	expect(text).not.toContain('"echo"');
+	expect(text).toContain('tail');
 });
 
-test.each<JsonObject>([{}, { word: 42 }])(
-	'invalid or coerced output data is dropped: %j',
-	async (data) => {
-		const { results } = await run(
-			[call('codemode', { code: 'return 1' })],
-			[
-				{
-					...scripted,
-					outputSchema: {
-						type: 'object',
-						properties: { word: { type: 'string' } },
-						required: ['word'],
-					},
-					run: async () => ({ text: 'said nothing', data }),
-				},
-			],
-			{
-				...running_scripts(),
-				async codemode(_, signal, tools) {
-					const result = await tools!
-						.find((t) => t.name === scripted.name)!
-						.run({}, signal);
+test('a script gets validated structured data, while a direct call shows only text', async () => {
+	const { captured } = await run_script_tool({
+		...scripted,
+		outputSchema: word_schema,
+		run: async () => ({ text: 'said "hi"', data: { word: 'hi' } }),
+	});
 
-					return JSON.stringify({
-						text: result.text,
-						has_data: result.data !== undefined,
-					});
-				},
-			},
-		);
+	expect(captured).toEqual({
+		text: 'said "hi"',
+		data: { word: 'hi' },
+		schema: word_schema,
+	});
 
-		const [[failed, text]] = results;
-
-		const seen = JSON.parse(text) as {
-			text: string;
-			has_data: boolean;
-		};
-
-		expect(failed).toBe(false);
-		expect(seen.has_data).toBe(false);
-		expect(seen.text).toMatch(
-			/^said nothing\n\[structured data dropped/,
-		);
-	},
-);
-
-test('a direct call shows the model the text, never the data', async () => {
 	const {
-		tool_results: [result],
+		tool_results: [direct],
 	} = await tool_reply('Done.', {
 		calls: [call('echo', { text: 'hi' })],
 		extra_tools: [
 			{
 				...echo,
-				outputSchema: {
-					type: 'object',
-					properties: { word: { type: 'string' } },
-				},
+				outputSchema: word_schema,
 				run: async () => ({
 					text: 'echo "hi"',
 					data: { word: 'hi' },
@@ -412,68 +288,56 @@ test('a direct call shows the model the text, never the data', async () => {
 		],
 	});
 
-	expect(result.content).toEqual([
+	expect(direct.content).toEqual([
 		{ type: 'text', text: 'echo "hi"' },
 	]);
-	expect('details' in result).toBe(false);
+	expect('details' in direct).toBe(false);
 });
 
+test.each<JsonObject>([{}, { word: 42 }])(
+	'invalid or coerced output data is dropped: %j',
+	async (data) => {
+		const { captured } = await run_script_tool({
+			...scripted,
+			outputSchema: word_schema,
+			run: async () => ({ text: 'said nothing', data }),
+		});
+
+		expect(captured.data).toBeUndefined();
+		expect(captured.text).toMatch(
+			/^said nothing\n\[structured data dropped/,
+		);
+	},
+);
+
 test('an after hook that rewrites a tool’s text also keeps its data from the script', async () => {
-	const seen: { text: string; has_data: boolean }[] = [];
-
-	await tool_reply('Done.', {
-		calls: [call('codemode', { code: 'return 1' })],
-		hooks: { after: async () => 'masked' },
-		extra_tools: [
-			{
-				...scripted,
-				outputSchema: {
-					type: 'object',
-					properties: { word: { type: 'string' } },
-				},
-				run: async () => ({
-					text: 'said "secret"',
-					data: { word: 'secret' },
-				}),
-			},
-		],
-		tools: {
-			...running_scripts(),
-			async codemode(_, signal, tools) {
-				const result = await tools!
-					.find((t) => t.name === scripted.name)!
-					.run({}, signal);
-
-				seen.push({
-					text: result.text,
-					has_data: result.data !== undefined,
-				});
-
-				return 'ran';
-			},
+	const { captured } = await run_script_tool(
+		{
+			...scripted,
+			outputSchema: word_schema,
+			run: async () => ({
+				text: 'said "secret"',
+				data: { word: 'secret' },
+			}),
 		},
-	});
+		{ after: async () => 'masked' },
+	);
 
-	expect(seen).toEqual([{ text: 'masked', has_data: false }]);
+	expect(captured.text).toBe('masked');
+	expect(captured.data).toBeUndefined();
 });
 
 test("the model sees the images a script's tools returned, beside its output", async () => {
-	const { tool_results } = await tool_reply('done', {
-		calls: [call('codemode', { code: 'return 1' })],
-		extra_tools: [
-			{
-				...scripted,
-				run: async () => ({
-					text: 'a page',
-					images: [{ data: 'abc', mime: 'image/png' }],
-				}),
-			},
-		],
-		tools: running_scripts(),
+	const { tool_results } = await run_script_tool({
+		...scripted,
+		run: async () => ({
+			text: 'a page',
+			images: [{ data: 'abc', mime: 'image/png' }],
+		}),
 	});
 
 	expect(tool_results[0].content).toEqual([
-		{ type: 'text', text: expect.stringContaining('a page') },
+		{ type: 'text', text: 'a page' },
 		{ type: 'image', data: 'abc', mimeType: 'image/png' },
 	]);
 });

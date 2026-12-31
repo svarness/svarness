@@ -435,7 +435,7 @@ test.each([44, 110])(
 			messages: [
 				{
 					role: 'assistant',
-					text: 'Before.\n\n_Ran `codemode`._\n\nAfter.',
+					text: 'Before.\n\n::command(index=0)\n\nAfter.',
 					commands: [
 						{
 							command: 'codemode',

@@ -11,9 +11,9 @@ import {
 import type { Conversation } from './conversation.svelte.ts';
 
 function delivery_source(mail: QueueMail): DeliverySource {
-	if (mail === 'peer') return { peer: true };
-
-	return mail.display ? { display: mail.display } : { team: true };
+	return mail !== 'peer' && mail.display
+		? { display: mail.display }
+		: { prompt: false };
 }
 
 export class MessageQueue {

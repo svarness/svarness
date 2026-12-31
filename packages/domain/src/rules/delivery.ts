@@ -24,7 +24,7 @@ export function delivery_parts(text: string, delivery: Delivery) {
 }
 
 export function is_prompt(source?: DeliverySource) {
-	return !source || ('team' in source && !source.team);
+	return !source || ('prompt' in source && source.prompt);
 }
 
 export function prompt_texts(

@@ -87,5 +87,3 @@ export {
 	renumber_chips,
 	restore_image_chips,
 } from './image-chips.ts';
-
-export { team_header, team_header_pattern } from './team-header.ts';

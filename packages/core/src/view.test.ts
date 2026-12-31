@@ -4,7 +4,11 @@ import type {
 	ViewRunner,
 } from '@svarness/domain';
 import { expect, test } from 'vite-plus/test';
-import { Conversation, transcript_text } from './index.ts';
+import {
+	Conversation,
+	snapshot_text,
+	transcript_text,
+} from './index.ts';
 
 const lines_node = { type: 'text', text: '3 lines' };
 
@@ -143,8 +147,7 @@ test('restore brings the marker back where the note was', async () => {
 	await chat.send('go');
 
 	const saved = chat.messages.map((m) => ({
-		role: m.role,
-		text: transcript_text(m),
+		...snapshot_text(m),
 		views: m.views && JSON.parse(JSON.stringify(m.views)),
 	}));
 

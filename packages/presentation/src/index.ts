@@ -68,8 +68,6 @@ export {
 	team_message_changes,
 	team_message_title,
 	user_message_parts,
-	type TeamMessage,
-	type TeamSender,
 } from './team-message.ts';
 
 export {

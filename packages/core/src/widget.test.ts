@@ -9,6 +9,7 @@ import {
 	bound_text,
 	Conversation,
 	sent_messages,
+	snapshot_text,
 	transcript_text,
 	Widget,
 	widget_text_bytes,
@@ -229,8 +230,7 @@ test('a user watch has no marker and no reply; unwatch stops it', () => {
 
 function saved_messages(chat: Conversation) {
 	return chat.messages.map((m) => ({
-		role: m.role,
-		text: transcript_text(m),
+		...snapshot_text(m),
 		widgets: m.widgets?.map((w) => ({ ...w, value: { ...w.value } })),
 	}));
 }

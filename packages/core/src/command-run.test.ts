@@ -12,6 +12,7 @@ import {
 	commands_summary,
 	Conversation,
 	report_text,
+	snapshot_text,
 	transcript_text,
 } from './index.ts';
 import { ShellTasks } from './shell-tasks.svelte.ts';
@@ -358,7 +359,7 @@ test('transcripts note commands in place and restore their markers', async () =>
 
 	const saved = chat.messages.map((m) => ({
 		...JSON.parse(JSON.stringify(m)),
-		text: transcript_text(m),
+		...snapshot_text(m),
 	}));
 
 	const restored = new Conversation({ model: commanding().model });

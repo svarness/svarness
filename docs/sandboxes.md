@@ -33,10 +33,10 @@ When the agent stops, its changes come back on `agents/<name>`. See
 
 ## Providers
 
-| Provider ID                                                                                                           | Key                                                      | Image             |
-| --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | ----------------- |
-| [daytona](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/providers/daytona/entry.ts)           | Daytona API key                                          | Optional snapshot |
-| [docker-cloud](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/providers/docker-cloud/entry.ts) | `<Docker ID>:<access token>` with Cloud Sandboxes access | Required          |
+| Provider ID                                                                                                           | Key                                                      | Image          |
+| --------------------------------------------------------------------------------------------------------------------- | -------------------------------------------------------- | -------------- |
+| [daytona](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/providers/daytona/entry.ts)           | Daytona API key                                          | Optional image |
+| [docker-cloud](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/providers/docker-cloud/entry.ts) | `<Docker ID>:<access token>` with Cloud Sandboxes access | Required       |
 
 The Docker Cloud setup prompt lists a Docker Agentic Platform
 subscription as a prerequisite.
@@ -67,10 +67,10 @@ Open F2 → [Extensions](settings.md#extensions) → Sandbox.
 - Sandbox providers: enter comma-separated IDs to limit the choices.
   Leave blank to use built-in providers with stored keys.
 - Sandbox images: enter `provider=name` pairs, for example
-  `daytona=my-snapshot, docker-cloud=node:22, docker-cloud=node:20`.
+  `daytona=my-image, docker-cloud=node:22, docker-cloud=node:20`.
   Repeat an ID to give the [image probe](#image-probe) alternatives.
 - Sandbox size: choose CPUs and memory for Docker Cloud. Daytona uses
-  the snapshot's resources.
+  the image's or platform's default resources.
 
 The same
 [panel](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/setup/preferences.ts)
@@ -101,7 +101,8 @@ needs, such as your package registry and any download hosts.
   `api.github.com` or `codeload.github.com`. Wildcards, ports, URLs,
   IP addresses and CIDR ranges are rejected.
 - [Daytona](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/providers/daytona/index.ts)
-  receives the list as `domainAllowList`, for example `*.npmjs.org`.
+  receives the list as `network_policy.allow_domains`, for example
+  `*.npmjs.org`.
 
 svarness
 [skips providers](https://github.com/svarness/svarness/blob/main/extensions/sandbox/src/setup/plan.ts)

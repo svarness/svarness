@@ -20,27 +20,51 @@ test('only the two keyed remote providers are built in', () => {
 });
 
 test('the lazy Daytona adapter uses the host sender only for commands and forwards cancellation', async () => {
-	using send = vi.spyOn(globalThis, 'fetch').mockResolvedValue(
-		Response.json({
-			id: 'id-1',
-			name: 'svarness-ada',
-			state: 'started',
-			toolboxProxyUrl: 'https://toolbox.example',
-		}),
-	);
+	const remote = {
+		id: 'sbx_1',
+		name: 'svarness-ada',
+		status: 'running',
+		labels: { 'svarness.scope': 'svarness', 'svarness.name': 'ada' },
+		toolbox_proxy_url: 'https://toolbox.example',
+	};
+
+	using send = vi
+		.spyOn(globalThis, 'fetch')
+		.mockImplementation(async (input) => {
+			const url = new URL(
+				input instanceof Request ? input.url : String(input),
+			);
+
+			if (url.pathname === '/sandboxes/search')
+				return Response.json({
+					sandboxes: [remote],
+					next_cursor: null,
+				});
+
+			if (url.pathname === '/sandboxes/sbx_1/access-token')
+				return Response.json({
+					access_token: 'sbx_tok_1',
+					token_type: 'Bearer',
+					expires_at: new Date(Date.now() + 3_600_000).toISOString(),
+					operations: ['toolbox'],
+				});
+
+			return Response.json(remote);
+		});
 
 	const controller = new AbortController();
 
 	const entries = builtin_providers(async (url, init) => {
 		const request = new Request(url, init);
+		const parsed = new URL(request.url);
 
-		expect(request.url).toBe(
-			'https://toolbox.example/id-1/process/execute',
+		expect(`${parsed.origin}${parsed.pathname}`).toBe(
+			'https://toolbox.example/sbx_1/processes',
 		);
 		expect(request.headers.get('Authorization')).toBe(
-			'Bearer synthetic',
+			'Bearer sbx_tok_1',
 		);
-		expect(await request.json()).toMatchObject({ timeout: 60 });
+		expect(await request.json()).toMatchObject({ timeoutMs: 60_000 });
 		controller.abort();
 		request.signal.throwIfAborted();
 
@@ -56,7 +80,7 @@ test('the lazy Daytona adapter uses the host sender only for commands and forwar
 	await expect(
 		provider.open('ada', controller.signal),
 	).rejects.toMatchObject({ name: 'AbortError' });
-	expect(send).toHaveBeenCalledTimes(1);
+	expect(send).toHaveBeenCalledTimes(3);
 });
 
 test.each(sandbox_providers)(

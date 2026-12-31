@@ -1,134 +1,339 @@
+import type * as v from 'valibot';
 import type { ShellOptions, ShellResult } from '../../contracts.ts';
 import {
 	DaytonaError,
-	daytona_execute_schema,
-	type DaytonaApi,
+	daytona_exit_result_schema,
+	daytona_logs_schema,
+	daytona_process_schema,
+	strict_uri_encode,
+	type DaytonaRequestOptions,
 } from './api.ts';
 
 const max_output_bytes = 16 * 1024 * 1024;
 
-const result_marker = '#svarness-result';
-
-const base64_of = (text: string) =>
-	Buffer.from(text, 'utf8').toString('base64');
-
-function wrap(command: string) {
-	const script = [
-		'o=$(mktemp); e=$(mktemp)',
-		`sh -c "$(echo ${base64_of(command)} | base64 -d)" >"$o" 2>"$e" </dev/null`,
-		'c=$?',
-		`printf '\\n%s\\n%s\\n' '${result_marker}' "$c"`,
-		`head -c ${max_output_bytes} "$o" | base64 | tr -d '\\n'; echo`,
-		`head -c ${max_output_bytes} "$e" | base64 | tr -d '\\n'; echo`,
-		'rm -f "$o" "$e"',
-	].join('\n');
-
-	return `sh -c 'echo ${base64_of(script)} | base64 -d | sh'`;
-}
-
-function read_wrapped(result: string): ShellResult | null {
-	const at = result.lastIndexOf(`${result_marker}\n`);
-
-	if (at < 0) return null;
-
-	const [code, out, err] = result
-		.slice(at + result_marker.length + 1)
-		.split('\n');
-
-	if (code === undefined || !/^\d+$/.test(code)) return null;
-
-	const stdout = Buffer.from(out ?? '', 'base64');
-	const stderr = Buffer.from(err ?? '', 'base64');
-
-	const cut =
-		Math.max(stdout.length, stderr.length) >= max_output_bytes;
-
-	return {
-		stdout: stdout.toString(),
-		stderr:
-			stderr.toString() +
-			(cut ? `\n[output cut at ${max_output_bytes} bytes]` : ''),
-		exit_code: Number(code),
-		timed_out: false,
-	};
-}
-
+const process_wait_round_ms = 30_000;
 const reply_slack_ms = 10_000;
 
-export type Toolbox = { api: DaytonaApi; base: string };
+const timed_out_log_page_limit = 8;
+const max_log_pages = 4096;
 
-type ExecuteBody = { command: string; cwd?: string; timeout: number };
+export type ToolboxRequestOptions = Omit<
+	DaytonaRequestOptions,
+	'base' | 'bearer'
+>;
 
-function execute_body(
-	command: string,
-	cwd: string | undefined,
-	timeout_ms: number | undefined,
+export type Toolbox = {
+	readonly base: string;
+	request<Schema extends v.GenericSchema>(
+		method: string,
+		path: string,
+		schema: Schema,
+		options?: ToolboxRequestOptions,
+	): Promise<v.InferOutput<Schema>>;
+	bytes(
+		method: string,
+		path: string,
+		options?: ToolboxRequestOptions,
+	): Promise<Uint8Array>;
+};
+
+type StreamBuffer = {
+	chunks: string[];
+	bytes: number;
+	cut: boolean;
+};
+
+function append_capped(stream: StreamBuffer, chunk: string) {
+	if (!chunk || stream.cut) return;
+
+	const chunk_bytes = Buffer.byteLength(chunk, 'utf8');
+
+	if (stream.bytes + chunk_bytes <= max_output_bytes) {
+		stream.chunks.push(chunk);
+		stream.bytes += chunk_bytes;
+
+		return;
+	}
+
+	const remaining = max_output_bytes - stream.bytes;
+
+	if (remaining > 0) {
+		const sliced = Buffer.from(chunk, 'utf8')
+			.subarray(0, remaining)
+			.toString('utf8')
+			.replace(/\uFFFD+$/, '');
+
+		if (sliced) stream.chunks.push(sliced);
+	}
+
+	stream.bytes = max_output_bytes;
+	stream.cut = true;
+}
+
+const is_timeout_error = (cause: unknown) =>
+	cause instanceof DaytonaError &&
+	(cause.status === 408 ||
+		cause.code === 'PROCESS_EXECUTION_TIMEOUT');
+
+function combine_signals(
+	signal: AbortSignal | undefined,
+	deadline: AbortSignal,
 ) {
-	const body: ExecuteBody = {
-		command: wrap(command),
-		timeout:
-			timeout_ms === undefined ? 0 : Math.ceil(timeout_ms / 1000),
+	return signal ? AbortSignal.any([signal, deadline]) : deadline;
+}
+
+function hold_ms_for(remaining_ms: number | undefined) {
+	return remaining_ms === undefined
+		? process_wait_round_ms
+		: Math.min(
+				Math.max(Math.ceil(remaining_ms), 1),
+				process_wait_round_ms,
+			);
+}
+
+type LogPage = v.InferOutput<typeof daytona_logs_schema>;
+
+async function collect_logs(
+	toolbox: Toolbox,
+	process_id: string,
+	inline: LogPage | null | undefined,
+	settled_inline: boolean,
+	timed_out: boolean,
+	signal: AbortSignal | undefined,
+) {
+	const stdout: StreamBuffer = { chunks: [], bytes: 0, cut: false };
+	const stderr: StreamBuffer = { chunks: [], bytes: 0, cut: false };
+
+	const ingest = (page: LogPage) => {
+		for (const frame of page.frames) {
+			if (frame.channel === 'stderr')
+				append_capped(stderr, frame.data);
+			else if (frame.channel === 'stdout' || frame.channel === 'pty')
+				append_capped(stdout, frame.data);
+		}
 	};
 
-	if (cwd) body.cwd = cwd;
+	let cursor: string | undefined;
+	let need_pages = true;
 
-	return body;
+	if (inline) {
+		ingest(inline);
+
+		if (settled_inline && inline.eof) need_pages = false;
+		else cursor = inline.nextCursor || undefined;
+	}
+
+	if (need_pages && !(stdout.cut && stderr.cut)) {
+		const path = `/processes/${strict_uri_encode(process_id)}/logs`;
+		const page_limit = timed_out
+			? timed_out_log_page_limit
+			: max_log_pages;
+		const seen = new Set<string>();
+
+		for (let pages = 0; pages < page_limit; pages++) {
+			signal?.throwIfAborted();
+
+			const page = await toolbox.request(
+				'GET',
+				path,
+				daytona_logs_schema,
+				{
+					query: { encoding: 'text', cursor },
+					signal,
+				},
+			);
+
+			ingest(page);
+
+			if (cursor !== undefined) seen.add(cursor);
+
+			if (
+				page.eof ||
+				!page.nextCursor ||
+				page.frames.length === 0 ||
+				seen.has(page.nextCursor) ||
+				(stdout.cut && stderr.cut)
+			)
+				break;
+
+			cursor = page.nextCursor;
+		}
+	}
+
+	const cut = stdout.cut || stderr.cut;
+
+	return {
+		stdout: stdout.chunks.join(''),
+		stderr:
+			stderr.chunks.join('') +
+			(cut ? `\n[output cut at ${max_output_bytes} bytes]` : ''),
+	};
 }
 
 export async function daytona_exec(
-	{ api, base }: Toolbox,
+	toolbox: Toolbox,
 	cwd: string | undefined,
 	command: string,
 	{ signal, timeout_ms, on_output }: ShellOptions = {},
 ): Promise<ShellResult> {
-	const deadline =
-		timeout_ms === undefined
-			? undefined
-			: AbortSignal.timeout(timeout_ms + reply_slack_ms);
+	signal?.throwIfAborted();
 
-	const signals = [signal, deadline].filter(
-		(item) => item !== undefined,
+	const deadline_at =
+		timeout_ms === undefined ? undefined : Date.now() + timeout_ms;
+
+	const first_hold = hold_ms_for(timeout_ms);
+	const first_round_deadline = AbortSignal.timeout(
+		first_hold + reply_slack_ms,
 	);
 
-	const reply = await api
-		.request('POST', '/process/execute', daytona_execute_schema, {
-			base,
-			signal: signals.length ? AbortSignal.any(signals) : undefined,
-			no_idle_timeout: true,
-			body: execute_body(command, cwd, timeout_ms),
-		})
-		.catch((cause: unknown) => {
+	const body: Record<string, unknown> = {
+		kind: 'exec',
+		shellCommand: command,
+		stdin: 'closed',
+		keepLogs: 'on_exit_ttl',
+	};
+
+	if (cwd) body.cwd = cwd;
+
+	if (timeout_ms !== undefined)
+		body.timeoutMs = Math.max(1, Math.ceil(timeout_ms));
+
+	let started: v.InferOutput<typeof daytona_process_schema>;
+
+	try {
+		started = await toolbox.request(
+			'POST',
+			'/processes',
+			daytona_process_schema,
+			{
+				query: { waitMs: String(first_hold), logs: 'text' },
+				signal: combine_signals(signal, first_round_deadline),
+				no_idle_timeout: true,
+				body,
+			},
+		);
+	} catch (cause) {
+		if (signal?.aborted) throw cause;
+
+		if (
+			is_timeout_error(cause) ||
+			(timeout_ms !== undefined && first_round_deadline.aborted)
+		)
+			return {
+				stdout: '',
+				stderr: '',
+				exit_code: null,
+				timed_out: true,
+			};
+
+		throw cause;
+	}
+
+	let state = started.state;
+	let reason = started.reason ?? undefined;
+	let exit_code: number | null = started.exitCode ?? null;
+	let timed_out = false;
+	const process_path = `/processes/${strict_uri_encode(started.id)}`;
+
+	while (state !== 'terminal') {
+		signal?.throwIfAborted();
+
+		const remaining =
+			deadline_at === undefined
+				? undefined
+				: deadline_at - Date.now();
+
+		if (remaining !== undefined && remaining <= 0) {
+			timed_out = true;
+			break;
+		}
+
+		const wait_hold = hold_ms_for(remaining);
+		const round_deadline = AbortSignal.timeout(
+			wait_hold + reply_slack_ms,
+		);
+
+		let waited: v.InferOutput<typeof daytona_exit_result_schema>;
+
+		try {
+			waited = await toolbox.request(
+				'GET',
+				`${process_path}/wait`,
+				daytona_exit_result_schema,
+				{
+					query: { timeoutMs: String(wait_hold) },
+					signal: combine_signals(signal, round_deadline),
+					no_idle_timeout: true,
+				},
+			);
+		} catch (cause) {
 			if (signal?.aborted) throw cause;
 
 			if (
-				deadline?.aborted ||
-				(cause instanceof DaytonaError && cause.status === 408)
-			)
-				return null;
+				is_timeout_error(cause) ||
+				(deadline_at !== undefined &&
+					(round_deadline.aborted || Date.now() >= deadline_at))
+			) {
+				timed_out = true;
+				break;
+			}
 
 			throw cause;
-		});
+		}
 
-	const result = read_wrapped(reply?.result ?? '');
+		if (waited.reason !== 'timed_out') {
+			state = 'terminal';
+			reason = waited.reason ?? undefined;
+			exit_code = waited.exitCode ?? null;
+			break;
+		}
 
-	if (result) {
-		on_output?.(result.stdout + result.stderr);
+		const record = await toolbox.request(
+			'GET',
+			process_path,
+			daytona_process_schema,
+			{ signal },
+		);
 
-		return result;
+		state = record.state;
+
+		if (state === 'terminal') {
+			reason = record.reason ?? undefined;
+			exit_code = record.exitCode ?? null;
+			break;
+		}
+
+		if (deadline_at !== undefined && Date.now() >= deadline_at) {
+			timed_out = true;
+			break;
+		}
 	}
 
-	if (timeout_ms !== undefined)
+	const is_timed_out = timed_out || reason === 'timed_out';
+
+	const { stdout, stderr } = await collect_logs(
+		toolbox,
+		started.id,
+		started.logs,
+		started.state === 'terminal',
+		is_timed_out,
+		signal,
+	);
+
+	if (stdout || stderr) on_output?.(stdout + stderr);
+
+	if (is_timed_out)
 		return {
-			stdout: '',
-			stderr: reply?.result ?? '',
+			stdout,
+			stderr,
 			exit_code: null,
 			timed_out: true,
 		};
 
 	return {
-		stdout: '',
-		stderr: reply?.result ?? '',
-		exit_code: reply?.exitCode || reply?.code || 1,
+		stdout,
+		stderr,
+		exit_code: exit_code ?? (reason === 'exited' ? 0 : null),
 		timed_out: false,
 	};
 }

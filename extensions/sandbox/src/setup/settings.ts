@@ -51,7 +51,7 @@ function image_entry(part: string) {
 
 	if (at < 1 || !name)
 		throw new Error(
-			`"${part}" is not provider=image, e.g. daytona=my-snapshot.`,
+			`"${part}" is not provider=image, e.g. daytona=my-image.`,
 		);
 
 	return [part.slice(0, at).trim(), name] as const;

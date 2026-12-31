@@ -11,23 +11,23 @@ export const wire_object = v.pipe(
 export type WireObject = v.InferOutput<typeof wire_object>;
 
 export function is_object<T>(value: T): value is T & WireObject {
-	return v.is(wire_object, value);
+	return (
+		typeof value === 'object' &&
+		value !== null &&
+		!Array.isArray(value)
+	);
 }
 
-const string_value = v.string();
-const number_value = v.pipe(v.number(), v.finite());
-const boolean_value = v.boolean();
-
 export function is_string<T>(value: T): value is T & string {
-	return v.is(string_value, value);
+	return typeof value === 'string';
 }
 
 export function is_number<T>(value: T): value is T & number {
-	return v.is(number_value, value);
+	return typeof value === 'number' && Number.isFinite(value);
 }
 
 export function is_boolean<T>(value: T): value is T & boolean {
-	return v.is(boolean_value, value);
+	return typeof value === 'boolean';
 }
 
 export function text_of<T>(value: T): string | undefined {

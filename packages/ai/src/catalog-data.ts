@@ -73,9 +73,6 @@ function resolve_row<T extends { profile: string }, P extends object>(
 		),
 	);
 
-	// SAFETY: a profile carries every field its row does not, so the merge is
-	// a complete entry. The generator proves it by resolving the generated
-	// tables back to the catalog and comparing the two byte for byte.
 	return resolved as Omit<T, 'profile'> & P;
 }
 

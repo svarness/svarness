@@ -126,7 +126,7 @@ export function parse_command(
 	call: ToolCall,
 ): CommandRequest | undefined {
 	try {
-		const args: CommandRequest = validate_tool_arguments(tool, call);
+		const args = validate_tool_arguments<CommandRequest>(tool, call);
 
 		const seconds = args.timeout_seconds;
 

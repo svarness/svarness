@@ -6,7 +6,6 @@ import type {
 	TextContent,
 } from '@svarness/ai';
 import { Worker } from 'node:worker_threads';
-import * as v from 'valibot';
 import { fit_image } from './resize.ts';
 
 export const blocked_note = '[Image not sent: images are blocked.]';
@@ -30,7 +29,7 @@ function map_attachment(
 	if (block) return { type: 'input_text', text: blocked_note };
 	const url = part.image_url;
 
-	if (!v.is(v.string(), url)) return part;
+	if (typeof url !== 'string') return part;
 	const header = /^data:([^;,]+);base64,/i.exec(url);
 
 	if (!header) return part;

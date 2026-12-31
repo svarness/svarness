@@ -379,7 +379,6 @@ function to_wire_payload(payload: WireObject): WireObject {
 		}
 	}
 
-	// SAFETY: build_payload always sets messages to an array of message objects.
 	wire.messages = (payload.messages as WireObject[]).map(
 		(message) => {
 			const mapped: WireObject = { ...message };
@@ -395,7 +394,6 @@ function to_wire_payload(payload: WireObject): WireObject {
 			}
 
 			if (Array.isArray(mapped.content)) {
-				// SAFETY: a converted content list holds content-part objects only.
 				mapped.content = (mapped.content as WireObject[]).map(
 					(chunk) => {
 						const wire_chunk: WireObject = { ...chunk };

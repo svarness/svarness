@@ -404,7 +404,6 @@ export function is_recoverable_length(
 function plugin_from_commonjs<Plugin>(module: {
 	default: unknown;
 }): Plugin {
-	// SAFETY: each caller below names the plugin type it imports by name.
 	return module.default as Plugin;
 }
 
@@ -505,7 +504,6 @@ function close_reference(
  * dropped, since this package always validates with the same rules.
  */
 function prepare_schema(parameters: Tool['parameters']): JsonValue {
-	// SAFETY: a tool's parameters are the JSON schema document its author wrote.
 	const schema = parameters as JsonValue;
 
 	if (!is_json_object(schema)) return schema;
@@ -831,10 +829,10 @@ function format_validation_path(pointer: string): string {
  * arguments received, so a model can repair the call.
  */
 // The host assigns these to its own argument types, which the schema decides.
-export function validate_tool_arguments(
+export function validate_tool_arguments<T = JsonObject>(
 	tool: Tool,
 	tool_call: ToolCall,
-): any {
+): T {
 	if (tool_call.argumentsError) {
 		throw new Error(
 			`Invalid arguments for tool "${tool_call.name}": ${tool_call.argumentsError}`,
@@ -846,7 +844,7 @@ export function validate_tool_arguments(
 
 	drop_optional_nulls(arguments_copy, schema);
 
-	if (validate(arguments_copy)) return arguments_copy;
+	if (validate(arguments_copy)) return arguments_copy as T;
 
 	const errors = (validate.errors ?? [])
 		.map(

@@ -10,7 +10,7 @@ const store = (saved: Record<string, boolean> = {}) => ({
 
 		return path === undefined
 			? undefined
-			: { path, trusted: saved[path]! };
+			: { path, trusted: saved[path] };
 	},
 	save: () => {},
 });

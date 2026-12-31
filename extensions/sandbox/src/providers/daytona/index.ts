@@ -211,8 +211,8 @@ async function list_names(api: DaytonaApi) {
 	const worker = async () => {
 		while (next < listed.length) {
 			const at = next++;
-			const remote = listed[at]!;
-			const name = remote.labels![daytona_name_label]!;
+			const remote = listed[at];
+			const name = remote.labels![daytona_name_label];
 
 			const current = await find(api, name).then(
 				(found) => found,

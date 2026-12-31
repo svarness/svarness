@@ -85,9 +85,6 @@ jobs:
         if: matrix.task == 'checks'
         run: |
           git sparse-checkout disable
-          if git cat-file -e "$BASE^{commit}" 2>/dev/null; then
-            export SVARNESS_REVIEW_BASE="$BASE"
-          fi
           pnpm run check:boundaries
           pnpm --filter @svarness/site run test
 

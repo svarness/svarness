@@ -1,6 +1,5 @@
 import type { DirectiveArgs } from '@svarness/directives';
 import type { CommandReport, ReportRow } from '@svarness/domain';
-import * as v from 'valibot';
 import type { AnsiSpan } from './ansi-spans.ts';
 
 export type StartupNotice = { restored?: boolean; text: string };
@@ -27,7 +26,7 @@ export const report_value = (value: string | number) =>
 
 export const plain_notice = (
 	notice: NoticeContent,
-): notice is string => v.is(v.string(), notice);
+): notice is string => typeof notice === 'string';
 
 export function is_stat(
 	row: ReportRow,

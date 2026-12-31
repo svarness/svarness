@@ -82,7 +82,7 @@ const svelte_terminal: Plugin[] = [
 		name: 'svelte-terminal',
 		enforce: 'pre',
 		async transform(_code, id) {
-			const path = id.split('?')[0]!;
+			const path = id.split('?')[0];
 
 			if (!path.endsWith('.svelte')) return;
 
@@ -100,7 +100,7 @@ const svelte_terminal: Plugin[] = [
 		name: 'svelte-terminal-modules',
 		enforce: 'post',
 		transform(code, id) {
-			const path = id.split('?')[0]!;
+			const path = id.split('?')[0];
 
 			if (!/\.svelte\.[jt]s$/.test(path)) return;
 
@@ -116,7 +116,7 @@ const sql_as_text: Plugin = {
 	name: 'sql-as-text',
 	enforce: 'pre',
 	async load(id) {
-		const path = id.split('?')[0]!;
+		const path = id.split('?')[0];
 
 		if (!path.endsWith('.sql')) return;
 

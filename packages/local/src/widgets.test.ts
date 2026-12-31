@@ -44,7 +44,15 @@ function start(name: string, args: Record<string, string> = {}) {
 	return widget;
 }
 
-const data = (widget: Widget) => widget.value.data as any;
+type WidgetData = {
+	path?: string;
+	lines?: number;
+	text?: string;
+	branch?: string;
+	entries?: { status: string; path: string }[];
+};
+
+const data = (widget: Widget) => widget.value.data as WidgetData;
 
 const wait_for = (
 	widget: Widget,
@@ -115,7 +123,7 @@ test('file truncates its display data to 200 lines, and the model text to the wi
 	const widget = start('file', { path: 'big.txt' });
 	await widget.ready();
 	expect(data(widget).lines).toBe(lines.length);
-	expect(data(widget).text.split('\n')).toHaveLength(200);
+	expect(data(widget).text?.split('\n')).toHaveLength(200);
 	expect(Buffer.byteLength(widget.value.text)).toBeLessThanOrEqual(
 		16_384,
 	);
@@ -231,7 +239,8 @@ git_test(
 		await writeFile(join(root, 'b.ts'), 'new');
 		await wait_for(
 			widget,
-			(v) => (v.data as any)?.entries.length === 2,
+			(v) =>
+				(v.data as WidgetData | undefined)?.entries?.length === 2,
 		);
 		expect(data(widget).entries).toEqual([
 			{ status: 'M', path: 'a.ts' },
@@ -244,7 +253,8 @@ git_test(
 		git('commit', '-q', '-m', 'two');
 		await wait_for(
 			widget,
-			(v) => (v.data as any)?.entries.length === 0,
+			(v) =>
+				(v.data as WidgetData | undefined)?.entries?.length === 0,
 		);
 	},
 );

@@ -111,7 +111,7 @@ function fixture({ pattern, expected }: Attempt) {
 			case 'room_create':
 				return JSON.stringify({ room: 'r', coordinator: 'root' });
 			case 'room_invite':
-				if (v.is(v.string(), input.member)) {
+				if (typeof input.member === 'string') {
 					invited.add(input.member);
 
 					return '{}';

@@ -24,9 +24,7 @@ export function child_tools(
 	identity: () => string | undefined,
 ) {
 	return api.provided('agents.child-tools').flatMap((factory) => {
-		if (!v.is(v.function(), factory)) return [];
-		// SAFETY: agents.child-tools providers accept an identity callback;
-		// the result must be an array before we include it.
+		if (typeof factory !== 'function') return [];
 		const tools = (factory as ToolFactory)(identity);
 
 		return Array.isArray(tools) ? tools : [];

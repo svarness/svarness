@@ -62,11 +62,9 @@ function wrap_statement<Row>(
 ): Statement<Row, Bindings> {
 	return {
 		get(...params) {
-			// SAFETY: prepare<Row> declares the columns of this SQL query; Node returns a record or undefined.
 			return statement.get(...params) as Row | undefined;
 		},
 		all(...params) {
-			// SAFETY: all uses the same prepared query and column declaration as get.
 			return statement.all(...params) as Row[];
 		},
 		values(...params) {

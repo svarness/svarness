@@ -277,7 +277,7 @@ function session(
 		files,
 		env: {},
 		create_transport: (server: McpServer) =>
-			transports[server.name]!(),
+			transports[server.name](),
 	});
 }
 
@@ -313,14 +313,14 @@ test('session: connected servers offer wrapped tools', async () => {
 			exposure: 'codemode',
 		},
 	]);
-	expect(tool!.name).toBe('mcp__files__sum');
-	expect(tool!.description).toContain('Adds');
-	expect(tool!.parameters).toEqual({
+	expect(tool.name).toBe('mcp__files__sum');
+	expect(tool.description).toContain('Adds');
+	expect(tool.parameters).toEqual({
 		type: 'object',
 		properties: { a: { type: 'number' } },
 	});
 
-	const result = await tool!.run(
+	const result = await tool.run(
 		{ a: 1 },
 		new AbortController().signal,
 	);
@@ -343,9 +343,9 @@ test('session: isError sets is_error; a schema without properties gets them', as
 
 	await s.start();
 	const [tool] = s.tools();
-	const result = await tool!.run({}, new AbortController().signal);
+	const result = await tool.run({}, new AbortController().signal);
 
-	expect(tool!.parameters).toEqual({
+	expect(tool.parameters).toEqual({
 		type: 'object',
 		properties: {},
 	});
@@ -642,15 +642,15 @@ test('session: set_enabled turns a server off and on, saved in its mcp.json', as
 	expect(changes).toBeGreaterThan(0);
 
 	await s.set_enabled('files', false);
-	expect(s.status()[0]!.state).toBe('disabled');
+	expect(s.status()[0].state).toBe('disabled');
 	expect(s.tools()).toEqual([]);
 	expect(JSON.parse(readFileSync(files.user, 'utf8'))).toEqual({
 		mcpServers: { files: { command: 'unused', enabled: false } },
 	});
-	expect(load_mcp(files, dir, {}).servers[0]!.enabled).toBe(false);
+	expect(load_mcp(files, dir, {}).servers[0].enabled).toBe(false);
 
 	await s.set_enabled('files', true);
-	expect(s.status()[0]!.state).toBe('connected');
+	expect(s.status()[0].state).toBe('connected');
 	await s.stop();
 });
 

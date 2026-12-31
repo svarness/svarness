@@ -33,7 +33,7 @@ export function raw_event(
 	if (object_payload(payload)) {
 		for (const [key, value] of Object.entries(payload)) {
 			if (
-				v.is(v.string(), value) &&
+				typeof value === 'string' &&
 				key !== 'output' &&
 				key !== 'arguments'
 			)
@@ -96,7 +96,7 @@ function matches(part: string) {
 			const tool = at_path(event.payload, 'name');
 
 			return (
-				v.is(v.string(), tool) &&
+				typeof tool === 'string' &&
 				tool.toLowerCase().includes(needle.slice(5))
 			);
 		};

@@ -272,11 +272,11 @@ void test(
 		assert.deepEqual(credential.availableModelIds, ['gpt-5']);
 		assert.deepEqual(credential.availableClassifierModelIds, []);
 		assert.equal(
-			transport.requests[0]!.headers.authorization,
+			transport.requests[0].headers.authorization,
 			'Bearer github-token',
 		);
 		assert.equal(
-			transport.requests[1]!.headers.authorization,
+			transport.requests[1].headers.authorization,
 			'Bearer copilot-token',
 		);
 	},
@@ -378,7 +378,7 @@ void test(
 		assert.equal(credential.access, 'kimi-access-2');
 		assert.equal(attempts, 2);
 		assert.equal(
-			form_body(transport.requests[0]!).grant_type,
+			form_body(transport.requests[0]).grant_type,
 			'refresh_token',
 		);
 	},
@@ -586,7 +586,7 @@ void test(
 		assert.equal(credential.gateway, 'https://radius.example.com');
 		assert.equal(credential.client_id, 'our-client');
 
-		const body = form_body(transport.requests[0]!);
+		const body = form_body(transport.requests[0]);
 
 		assert.equal(body.client_id, 'our-client');
 		assert.equal(body.grant_type, 'refresh_token');
@@ -653,7 +653,7 @@ void test(
 			'https://x.ai/device?user_code=XAI-CODE',
 		);
 
-		const device_request = form_body(transport.requests[0]!);
+		const device_request = form_body(transport.requests[0]);
 
 		assert.equal(device_request.referrer, 'test-app');
 		assert.equal(device_request.client_id, 'test-client');
@@ -685,7 +685,7 @@ void test(
 			},
 		);
 
-		const request = form_body(transport.requests[0]!);
+		const request = form_body(transport.requests[0]);
 		assert.ok(request.client_id);
 		assert.equal(request.referrer, 'svarness');
 	},

@@ -117,7 +117,7 @@ export function workspace_input(
 	if (Object.keys(args).length !== 1) return;
 	const { code } = args;
 
-	if (v.is(v.string(), code) && code.trim() && !code.includes('\0'))
+	if (typeof code === 'string' && code.trim() && !code.includes('\0'))
 		return code;
 }
 
@@ -184,7 +184,7 @@ export async function run_tool(
 
 		signal.throwIfAborted();
 
-		if (!v.is(v.string(), output))
+		if (typeof output !== 'string')
 			return tool_result(call, 'Invalid tool output.', true);
 
 		if (data !== undefined) capture?.(data);

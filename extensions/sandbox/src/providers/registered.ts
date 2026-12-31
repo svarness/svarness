@@ -5,7 +5,6 @@ import type {
 } from '../contracts.ts';
 
 const provider_text = v.pipe(v.string(), v.trim(), v.nonEmpty());
-const callable = v.function();
 
 const registration = v.object({
 	id: v.pipe(v.string(), v.regex(/^[a-z0-9]+(-[a-z0-9]+)*$/)),
@@ -20,13 +19,13 @@ const registration = v.object({
 			(kinds) => kinds.includes('none') || kinds.includes('open'),
 		),
 	),
-	check_sites: v.custom<ProviderEntry['check_sites']>((value) =>
-		v.is(callable, value),
+	check_sites: v.custom<ProviderEntry['check_sites']>(
+		(value) => typeof value === 'function',
 	),
 	sites_note: v.optional(provider_text),
 	sizes: v.boolean(),
-	load: v.custom<ProviderEntry['load']>((value) =>
-		v.is(callable, value),
+	load: v.custom<ProviderEntry['load']>(
+		(value) => typeof value === 'function',
 	),
 });
 

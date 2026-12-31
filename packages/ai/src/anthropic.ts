@@ -1479,8 +1479,6 @@ function start_block(state: StreamState, payload: WireObject): void {
 					type: 'toolCall',
 					id: is_string(raw_block.id) ? raw_block.id : '',
 					name: is_string(raw_block.name) ? raw_block.name : '',
-					// SAFETY: a stream frame is parsed JSON, so a non-array
-					// object here holds JSON values only.
 					arguments: is_object(input)
 						? (input as ToolCall['arguments'])
 						: {},
@@ -1817,8 +1815,6 @@ function parse_object(
 	try {
 		const value: unknown = JSON.parse(text);
 
-		// SAFETY: tool argument text is parsed JSON, so a non-array object
-		// holds JSON values only.
 		return is_object(value)
 			? (value as ToolCall['arguments'])
 			: undefined;

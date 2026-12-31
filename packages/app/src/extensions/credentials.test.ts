@@ -69,14 +69,14 @@ test('private updates preserve committed text on failure and release the writer 
 	first.write('old');
 	const before = statSync(path);
 	expect(() =>
-		first.update!((text) => {
+		first.update((text) => {
 			expect(second.read()).toBe(text);
 			throw new Error('synthetic private data');
 		}),
 	).toThrow(`Cannot write ${path}.`);
-	second.update!((text) => text);
+	second.update((text) => text);
 	expect(statSync(path).ino).toBe(before.ino);
-	first.update!((text) => text + '-new');
+	first.update((text) => text + '-new');
 	expect(second.read()).toBe('old-new');
 	expect(statSync(path).mode & 0o777).toBe(0o600);
 	expect(readdirSync(dir)).toEqual(['values.json']);

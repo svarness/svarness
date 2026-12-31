@@ -263,7 +263,6 @@ function queries_of(args: readonly unknown[]) {
 		if (!arg || typeof arg !== 'object' || Array.isArray(arg))
 			continue;
 
-		// SAFETY: the branch above rules out null, arrays and primitives.
 		const value = arg as Record<string, unknown>;
 
 		if (typeof value.limit === 'number') limit = value.limit;

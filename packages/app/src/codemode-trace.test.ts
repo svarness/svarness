@@ -257,8 +257,6 @@ test('a script tool record carries its run metrics and no script text', async ()
 	expect(payload).toMatchObject({
 		metrics: { calls: 2, failures: 1 },
 	});
-	// SAFETY: the match above asserts this event carries a metrics object,
-	// and the trace stores payloads as plain JSON.
 	expect(
 		Object.keys((payload as { metrics: object }).metrics).sort(),
 	).toEqual(

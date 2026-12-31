@@ -32,12 +32,12 @@ export async function open_url(url: string): Promise<boolean> {
 		opener = ['rundll32', 'url.dll,FileProtocolHandler'];
 	else
 		opener = [['xdg-open'], ['gio', 'open']].find(([bin]) =>
-			which.sync(bin!, { nothrow: true }),
+			which.sync(bin, { nothrow: true }),
 		);
 
 	if (!opener) return false;
 
-	const child = spawn(opener[0]!, [...opener.slice(1), url], {
+	const child = spawn(opener[0], [...opener.slice(1), url], {
 		stdio: 'ignore',
 		detached: true,
 	});

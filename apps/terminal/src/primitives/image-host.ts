@@ -3,7 +3,6 @@ import { link_href } from '@svarness/app/transcript/link-href';
 import type { ImageProps } from '@svarness/ui';
 import { fileURLToPath } from 'node:url';
 import { createContext } from 'svelte';
-import * as v from 'valibot';
 
 type ImageHost = {
 	remote(): 'auto' | 'click' | 'off';
@@ -17,7 +16,7 @@ export const [image_host, provide_image_host, has_image_host] =
 	createContext<ImageHost>();
 
 export function image_url(source: ImageProps['source']) {
-	if (!v.is(v.string(), source)) return;
+	if (typeof source !== 'string') return;
 
 	const url = URL.parse(
 		source.startsWith('//') ? 'https:' + source : source,
@@ -36,7 +35,7 @@ export async function image_bytes(
 ) {
 	let bytes: Buffer;
 
-	if (!v.is(v.string(), source))
+	if (typeof source !== 'string')
 		bytes = Buffer.from(source.data, 'base64');
 	else if (remote || /^data:image\//i.test(source)) {
 		const response = await fetch(remote ?? source, { signal });

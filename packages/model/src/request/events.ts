@@ -10,7 +10,6 @@ import {
 	type ScriptMetrics,
 	type ToolDisplay,
 } from '@svarness/domain';
-import * as v from 'valibot';
 import { tool_result_text } from '../tools/dispatch.ts';
 import { workspace_input } from '../tools/workspace.ts';
 
@@ -40,7 +39,7 @@ export const finished_request = (
 	type: 'request',
 	provider: reply.provider,
 	model: reply.model,
-	...(v.is(v.string(), reply.responseModel) &&
+	...(typeof reply.responseModel === 'string' &&
 		reply.responseModel && {
 			response_model: reply.responseModel,
 		}),

@@ -375,8 +375,6 @@ void test('ALL_TOOLS, describe_tool(), search_tools() and api() answer in the wo
 		},
 	);
 
-	// SAFETY: the guest returned the object literal the script above built, and
-	// every field it carries is asserted below.
 	const value = succeeded(outcome).value as {
 		names: string;
 		sample: string;

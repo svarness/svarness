@@ -83,7 +83,7 @@ export function run_context(
 
 			if (
 				keys.length !== 1 ||
-				!v.is(v.string(), query) ||
+				typeof query !== 'string' ||
 				!query.trim() ||
 				query.length > query_limit ||
 				query.includes('\0')
@@ -114,7 +114,7 @@ export function run_context(
 
 		if (
 			!keys.every((k) => k === 'id' || k === 'from' || k === 'to') ||
-			!v.is(v.string(), id) ||
+			typeof id !== 'string' ||
 			!id.trim() ||
 			id.length > id_limit ||
 			id.includes('\0') ||

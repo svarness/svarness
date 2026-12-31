@@ -119,7 +119,6 @@ function script_failure(json: string | undefined): Failure {
 	if (typeof parsed !== 'object' || parsed === null)
 		throw new BridgeError('the script error is not an object');
 
-	// SAFETY: the check above rules out null and every non-object error.
 	const { name, message, stack } = parsed as Record<string, unknown>;
 
 	if (typeof message !== 'string')
@@ -143,7 +142,6 @@ function store_writes(json: string | undefined): Writes {
 	if (typeof parsed !== 'object' || parsed === null)
 		throw new BridgeError('the store writes are not an object');
 
-	// SAFETY: the check above rules out null and every non-object write set.
 	const { set, delete: remove } = parsed as Record<string, unknown>;
 
 	if (typeof set !== 'object' || set === null || Array.isArray(set))
@@ -157,7 +155,6 @@ function store_writes(json: string | undefined): Writes {
 			'the deleted keys are not a list of strings',
 		);
 
-	// SAFETY: the checks above rule out null, arrays and primitives.
 	return { set: set as Store, delete: remove };
 }
 

@@ -23,7 +23,5 @@ separators and folding.
 
 - During development, run relevant tests and
   `pnpm run check:boundaries`.
-- After changing a default, run `pnpm run check:defaults:update` and
-  commit `tools/checks/defaults-snapshot.json` with the change.
 - Before merging, confirm `pnpm run check`, `pnpm run test` and
   `pnpm run build` pass once on the final revision. Passing CI counts.

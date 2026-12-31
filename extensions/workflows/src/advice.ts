@@ -1,5 +1,4 @@
 import type { ExtensionCheckedTool, HarnessApi } from 'svarness';
-import * as v from 'valibot';
 
 export type WorkflowAdvice = Pick<
 	HarnessApi['helpers'],
@@ -77,7 +76,7 @@ export function workflow_advice(
 
 			const text = await recommendation(
 				for_call?.(signal) ?? services,
-				v.is(v.string(), args.case_name) && args.case_name
+				typeof args.case_name === 'string' && args.case_name
 					? args.case_name
 					: undefined,
 			);

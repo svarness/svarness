@@ -15,7 +15,6 @@ import {
 	package_of,
 } from './externals.ts';
 import {
-	eval_fixture,
 	source_files,
 	test_file,
 	type BoundaryIssue,
@@ -24,22 +23,12 @@ import { manifest_schema, type Manifest } from './manifests.ts';
 
 export type { Manifest } from './manifests.ts';
 
-import {
-	package_policy,
-	vendored_paths,
-	type PackagePolicy,
-} from './policy.ts';
+import { package_policy, type PackagePolicy } from './policy.ts';
 import {
 	region_imports,
 	script_regions,
-	type ScriptRegion,
 	type SourceImport,
 } from './source.ts';
-import {
-	test_copy_issues,
-	test_windows,
-	type TestWindow,
-} from './test-copies.ts';
 
 const policies = new Map<string, PackagePolicy>(
 	Object.entries(package_policy),
@@ -109,7 +98,7 @@ function public_entrypoint(manifest: Manifest, subpath: string) {
 
 	if (!entries) return false;
 
-	if (v.is(v.string(), entries)) return subpath === '.';
+	if (typeof entries === 'string') return subpath === '.';
 	const keys = Object.keys(entries);
 
 	if (!keys.some((key) => key.startsWith('.')))
@@ -271,8 +260,6 @@ function package_files(root: string, path: string) {
 type Inspected = {
 	imports: Map<string, SourceImport[]>;
 	issues: BoundaryIssue[];
-	tests: TestWindow[];
-	scripts: Map<string, ScriptRegion[]>;
 };
 
 function inspect_file(
@@ -288,25 +275,15 @@ function inspect_file(
 	};
 
 	const text = readFileSync(file, 'utf8');
-	let regions, imports;
+	let imports;
 
 	try {
-		regions = script_regions(api, file, text);
-		imports = region_imports(regions);
+		imports = region_imports(script_regions(api, file, text));
 		into.imports.set(name, imports);
 	} catch (error) {
 		report(1, `Could not parse imports: ${String(error)}`);
 
 		return;
-	}
-
-	if (
-		!eval_fixture.test(name) &&
-		!vendored_paths.some((prefix) => name.startsWith(prefix))
-	) {
-		if (test_file.test(name))
-			into.tests.push(...test_windows(name, regions[0].parsed));
-		else if (!name.endsWith('.d.ts')) into.scripts.set(name, regions);
 	}
 
 	check_imports(
@@ -328,8 +305,6 @@ export function inspect_boundaries(root: string) {
 	const inspected: Inspected = {
 		imports: new Map(),
 		issues: [],
-		tests: [],
-		scripts: new Map(),
 	};
 
 	let source_count = 0;
@@ -376,11 +351,8 @@ export function inspect_boundaries(root: string) {
 		}
 	}
 
-	const { issues, scripts } = inspected;
-	issues.push(
-		...extension_issues(api, root, inspected.imports, scripts),
-		...test_copy_issues(inspected.tests),
-	);
+	const { issues } = inspected;
+	issues.push(...extension_issues(api, root, inspected.imports));
 
-	return { issues, source_count, scripts };
+	return { issues, source_count };
 }

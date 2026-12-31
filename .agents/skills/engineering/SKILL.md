@@ -18,9 +18,6 @@ same. For shared contracts and limits use `packages/domain`; for
 shared pure decisions use `packages/rules`. Share facts between the
 terminal and dashboard, not necessarily wording or controls.
 
-`pnpm run check:boundaries <source-path>` lists importers. Use it to
-check affected callers, not to expand the task to unrelated findings.
-
 ## Preserve what users can do
 
 When exposing an existing tool, preserve the actions users can combine

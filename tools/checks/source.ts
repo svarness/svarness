@@ -57,22 +57,6 @@ export function script_regions(
 	});
 }
 
-export function tokens_of(statement: ts.Node) {
-	const source = statement.getSourceFile();
-	const tokens: string[] = [];
-
-	function visit(node: ts.Node) {
-		if (ts.isJSDoc(node)) return;
-
-		if (ts.isToken(node)) tokens.push(node.getText(source));
-		else for (const child of node.getChildren(source)) visit(child);
-	}
-
-	visit(statement);
-
-	return tokens;
-}
-
 export function line_of(region: ScriptRegion, node: ts.Node) {
 	return (
 		region.line +

@@ -65,7 +65,6 @@ type RosterRow = Omit<RoomMember, 'owner'> & {
 };
 
 function selection(sql: SQLTagStore, session: string) {
-	// SAFETY: m.* supplies the member columns; the three left joins can return null.
 	const rows = sql.all`
 		SELECT m.*, r.name AS title, r.coordinator, a.room AS selected,
 			l.room AS listening, duty.detail
@@ -205,7 +204,6 @@ export function open_store(
 					(SELECT 1 FROM room_members WHERE room = r.id AND kind = 'human')`;
 
 			for (const { id } of missing) {
-				// SAFETY: room_members.alias is TEXT NOT NULL.
 				const members =
 					sql.all`SELECT alias FROM room_members WHERE room = ${id}` as {
 						alias: string;
@@ -260,7 +258,6 @@ export function open_store(
 				sql.run`INSERT INTO direct_messages (sender, recipient, text, time) VALUES (${sender}, ${recipient}, ${mask(text)}, ${Date.now()})`;
 			},
 			direct_history(self, peer) {
-				// SAFETY: the projection matches the three non-null columns in direct_messages.
 				return sql.all`SELECT sender, time, text FROM direct_messages
 					WHERE (sender = ${self} AND recipient = ${peer})
 					OR (sender = ${peer} AND recipient = ${self}) ORDER BY rowid` as DirectMessage[];
@@ -289,7 +286,6 @@ export function open_store(
 			active(session) {
 				const row = sql.get`SELECT room FROM active_rooms WHERE session = ${session}`;
 
-				// SAFETY: active_rooms.room is TEXT NOT NULL when a row exists.
 				return row?.room as string | undefined;
 			},
 			select,

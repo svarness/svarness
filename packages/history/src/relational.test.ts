@@ -54,7 +54,7 @@ test('the saved mailbox follows its coordinator, not a workspace neighbour or a 
 			...mail,
 			text: 'second workspace',
 		});
-		mail.deliveries[0]!.outcome = 'inbox';
+		mail.deliveries[0].outcome = 'inbox';
 		store.mailbox.save('w', 'c', mail);
 		store.branch('w', 'c', null, 'branch', [user('first')]);
 

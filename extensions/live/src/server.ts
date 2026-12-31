@@ -286,7 +286,7 @@ export async function listen(
 	await once(server, 'listening');
 	const address = server.address();
 
-	if (!address || v.is(v.string(), address))
+	if (!address || typeof address === 'string')
 		throw new Error('No Live address.');
 
 	return {

@@ -75,14 +75,14 @@ test('a base case starts from the commit, passes when the model changes the file
 	vi.stubEnv('GIT_DIR', join(other, '.git'));
 
 	const good = await run_attempt(
-		eval_case!,
+		eval_case,
 		1,
 		writer('new'),
 		options,
 	).finally(() => vi.unstubAllEnvs());
 
 	const bare = await run_attempt(
-		eval_case!,
+		eval_case,
 		1,
 		scripted_source('script/bare', [done]),
 		options,
@@ -128,7 +128,7 @@ test('a base case applies its patch before the turn', async () => {
 	const [eval_case] = await load_cases(root);
 
 	const record = await run_attempt(
-		eval_case!,
+		eval_case,
 		1,
 		scripted_source('script/bare', [done]),
 		options,
@@ -155,14 +155,14 @@ test('a commit the repository lacks fails that case with an error, not the other
 	const [missing, present] = await load_cases(root);
 
 	const failed = await run_attempt(
-		missing!,
+		missing,
 		1,
 		writer('new'),
 		options,
 	);
 
 	const passed = await run_attempt(
-		present!,
+		present,
 		1,
 		writer('new'),
 		options,
@@ -242,13 +242,13 @@ test('defaults.json setup runs before each case setup', async () => {
 
 	const [eval_case] = await load_cases(root);
 
-	expect(eval_case!.setup.map((argv) => argv.at(-1))).toEqual([
+	expect(eval_case.setup.map((argv) => argv.at(-1))).toEqual([
 		"require('node:fs').appendFileSync('order.txt', 'default\\n')",
 		"require('node:fs').appendFileSync('order.txt', 'case\\n')",
 	]);
 
 	const record = await run_attempt(
-		eval_case!,
+		eval_case,
 		1,
 		scripted_source('script/bare', [done]),
 		options,
@@ -301,7 +301,7 @@ test('a project in a subfolder of the repository runs its turn, setup and checks
 
 	const [eval_case] = await load_cases(cases);
 
-	const record = await run_attempt(eval_case!, 1, writer('new'), {
+	const record = await run_attempt(eval_case, 1, writer('new'), {
 		...options,
 		repo: join(root, 'apps', 'site'),
 	});

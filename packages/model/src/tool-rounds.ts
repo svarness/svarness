@@ -59,8 +59,6 @@ function checked_rounds(
 ): readonly RoundMessage[] {
 	if (!messages || !v.is(pi_rounds, messages)) return [];
 
-	// SAFETY: protocol.ts supplies Pi rounds; history preserves their
-	// provider metadata as JSON. The guard checks the blocks read here.
 	return messages as RoundMessage[];
 }
 
@@ -88,7 +86,7 @@ export function stored_tool_rounds(
 ): unknown[] {
 	function copy<T>(input: T): T {
 		const json = JSON.stringify(input, (key, value: JsonValue) => {
-			if (v.is(v.string(), value)) return mask(value);
+			if (typeof value === 'string') return mask(value);
 
 			// Keep credential field names visible to the redactor.
 			if (key === 'arguments' && value)

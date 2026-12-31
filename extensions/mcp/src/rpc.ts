@@ -136,7 +136,7 @@ export class Rpc {
 		if (!frame.success) return;
 		const { id, method, result, error, params } = frame.output;
 
-		if (v.is(v.string(), method)) {
+		if (typeof method === 'string') {
 			if (id !== undefined) {
 				const answer = this.#answer(method);
 
@@ -221,7 +221,7 @@ export class Rpc {
 			([key, request]) => {
 				const answer =
 					v.is(object_value, request) &&
-					v.is(v.string(), request.method)
+					typeof request.method === 'string'
 						? this.#answer(request.method)
 						: undefined;
 

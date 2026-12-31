@@ -26,7 +26,7 @@ export class McpHttpError extends Error {
 // Stateless requests mirror their method and tool, prompt or resource
 // name in HTTP headers. Non-ASCII or ambiguous values use MCP's base64 form.
 function mirror(headers: Headers, { id, method, params }: Fields) {
-	if (id === undefined || !v.is(v.string(), method)) return;
+	if (id === undefined || typeof method !== 'string') return;
 	headers.set('Mcp-Method', method);
 
 	if (!v.is(object_value, params)) return;
@@ -38,7 +38,7 @@ function mirror(headers: Headers, { id, method, params }: Fields) {
 				? params.name
 				: undefined;
 
-	if (!v.is(v.string(), name)) return;
+	if (typeof name !== 'string') return;
 
 	const plain =
 		name.trim() === name &&
@@ -57,7 +57,6 @@ async function* events(
 	body: NonNullable<Response['body']>,
 	signal: AbortSignal,
 ): AsyncGenerator<unknown> {
-	// SAFETY: Node and lib.dom declare different BYOB overloads for the same web stream.
 	const input = Readable.fromWeb(body as ReadableStream, { signal });
 	const lines = createInterface({ input, crlfDelay: Infinity });
 	let event = '';

@@ -11,7 +11,6 @@ import type {
 } from '@svarness/domain/harness-api';
 import type { Theme } from '@svarness/presentation';
 import { createSubscriber } from 'svelte/reactivity';
-import * as v from 'valibot';
 import { ConversationScopes } from '../agent/slot.ts';
 import { ExtensionSettings } from '../settings/extension/settings.svelte.ts';
 import { open_url } from '../system.ts';
@@ -587,9 +586,9 @@ export class UserExtensions {
 					try {
 						const next = handler({ ...event, user, assistant });
 
-						if (v.is(v.string(), next?.user)) user = next.user;
+						if (typeof next?.user === 'string') user = next.user;
 
-						if (v.is(v.string(), next?.assistant))
+						if (typeof next?.assistant === 'string')
 							assistant = next.assistant;
 					} catch (error) {
 						this.notify(
@@ -617,7 +616,8 @@ export class UserExtensions {
 				try {
 					const text = await handler({ files }, ctx);
 
-					if (v.is(v.string(), text) && text.trim()) notes.push(text);
+					if (typeof text === 'string' && text.trim())
+						notes.push(text);
 				} catch (error) {
 					ctx.ui.notify(
 						`Extension report failed: ${file}: ${String(error)}`,

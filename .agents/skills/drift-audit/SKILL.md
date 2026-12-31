@@ -10,9 +10,9 @@ Look for facts or decisions maintained independently in several
 places. Identical labels alone do not establish a shared rule. Report
 first; fix what the user picks.
 
-Check `tools/checks/boundaries.ts` and `tools/checks/review.ts` for
-scope. Look for equivalent logic under different names and conflicting
-answers from separate sources.
+Check `tools/checks/boundaries.ts` for scope. Look for equivalent
+logic under different names and conflicting answers from separate
+sources.
 
 ## What to look for
 
@@ -31,8 +31,8 @@ answers from separate sources.
   defaults or lists that the code has changed. A list copied into a
   doc (denylist, allowlist, env patterns) instead of pointing to its
   file.
-- _One rule under several names:_ compare what callers need. The
-  review detects matching function bodies, not equivalent behaviour.
+- _One rule under several names:_ compare what callers need across
+  modules for equivalent behaviour, not just matching names.
 - **Bare limits:** numbers in components, tools or routes that should
   name a shared constant.
 - **Two ways to do one thing:** two helpers, components or code paths

@@ -117,7 +117,6 @@ function load(cwd: string) {
 				throw new Error('Unexpected panel');
 			},
 		) {
-			// SAFETY: command handlers here only read the panel and abort signal.
 			return command.run(args, {
 				ui: { panel },
 				signal: new AbortController().signal,

@@ -185,19 +185,3 @@ export const package_policy = {
 		apps: ['@svarness/web'],
 	},
 } satisfies Record<string, PackagePolicy>;
-
-export const external_owners: readonly {
-	readonly package: string | RegExp;
-	readonly owners: readonly string[];
-	readonly reason: string;
-}[] = [
-	{
-		package: '@earendil-works/pi-ai',
-		owners: ['@svarness/model', 'svarness'],
-		reason: 'model providers are reached through @svarness/model',
-	},
-];
-
-export const vendored_paths: readonly string[] = [
-	'tools/oxlint/anti-slop/',
-];

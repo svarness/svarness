@@ -105,7 +105,7 @@ test('eval run writes project results without pruning earlier sessions', async (
 
 	const results = v.parse(
 		results_schema,
-		JSON.parse(await readFile(join(results_dir, file!), 'utf8')),
+		JSON.parse(await readFile(join(results_dir, file), 'utf8')),
 	);
 
 	expect(results.runs.map((run) => [run.case, run.passed])).toEqual([

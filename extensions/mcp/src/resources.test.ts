@@ -107,7 +107,7 @@ function session(
 		cwd: dir,
 		files: { user: path, project: join(dir, 'none.json') },
 		env: {},
-		create_transport: (server: McpServer) => servers[server.name]!(),
+		create_transport: (server: McpServer) => servers[server.name](),
 	});
 }
 

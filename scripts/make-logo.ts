@@ -54,7 +54,7 @@ const pngs: [string, string, number][] = [
 for (const [from, to, width] of pngs)
 	writeFileSync(
 		join(out, to),
-		new Resvg(files[from]!, {
+		new Resvg(files[from], {
 			fitTo: { mode: 'width', value: width },
 		})
 			.render()

@@ -11,7 +11,6 @@ import {
 } from '@svarness/local';
 import { process_env } from '@svarness/rules';
 import { resolve } from 'node:path';
-import * as v from 'valibot';
 import { private_file } from './credentials.ts';
 import { form_helpers } from './forms.ts';
 import { declare_private_redactions } from './private/redactions.ts';
@@ -44,7 +43,7 @@ export function extension_helpers(
 			};
 		},
 		form: { ...form_helpers },
-		text: (value) => (v.is(v.string(), value) ? value : ''),
+		text: (value) => (typeof value === 'string' ? value : ''),
 		error_text,
 		has_code,
 		redact: (text) => redact_text(text).text,

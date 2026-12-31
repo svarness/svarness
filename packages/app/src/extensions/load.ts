@@ -179,9 +179,8 @@ export class ExtensionLoader {
 			return undefined;
 		const { path } = call.input;
 
-		const entry = v.is(v.string(), path)
-			? this.#entry(path)
-			: undefined;
+		const entry =
+			typeof path === 'string' ? this.#entry(path) : undefined;
 
 		if (!entry) return undefined;
 		const { file, scope } = entry;

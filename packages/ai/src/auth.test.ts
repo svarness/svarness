@@ -386,8 +386,6 @@ void test('login refuses providers and methods that do not exist', async () => {
 			return true;
 		},
 	);
-	// SAFETY: the login panel must reject a method the `AuthType` union does not
-	// declare, so this test hands the collection one on purpose.
 	await assert.rejects(
 		auth.login('alpha', 'none' as AuthType, typing('sk').interaction),
 		/does not support none login/,

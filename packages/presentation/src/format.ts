@@ -55,12 +55,12 @@ export function compact(n: number) {
 	let index = steps.findLastIndex(([size]) => n >= size);
 
 	if (
-		Math.round(n / steps[index]![0]) >= 1000 &&
+		Math.round(n / steps[index][0]) >= 1000 &&
 		index < steps.length - 1
 	)
 		index++;
 
-	const [size, suffix] = steps[index]!;
+	const [size, suffix] = steps[index];
 	const tenths = Math.round((n * 10) / size);
 
 	return tenths < 100

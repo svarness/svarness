@@ -11,18 +11,9 @@ import {
 	save_result,
 	turn_list,
 } from './capture.ts';
-import { preview_comparison } from './comparison.ts';
 import type { WorkflowSession } from './replay.ts';
 import { eval_turns, save_case, type SaveHost } from './save.ts';
 import { workflow_tool, type WorkflowApi } from './tool.ts';
-
-export { compare_offline, preview_comparison } from './comparison.ts';
-
-const preview = {
-	command: '/eval compare preview [attempts]',
-	description:
-		'Preview offline solo and team checks without starting agents.',
-};
 
 const eval_guide: CommandReport = {
 	title: 'Project evals',
@@ -41,7 +32,6 @@ const eval_guide: CommandReport = {
 			command: '/eval recommend [case]',
 			description: 'Compare models and check session history.',
 		},
-		preview,
 		{
 			command: '/eval help',
 			description: 'Choose a turn and add a check.',
@@ -69,7 +59,6 @@ const save_help: CommandReport = {
 			text: 'Saves the prompt and optional check in .svarness/evals/<name>/case.json without running the check. Keep secrets out.',
 		},
 	],
-	actions: [preview],
 };
 
 export async function eval_command(
@@ -81,22 +70,6 @@ export async function eval_command(
 	const command = args.trim();
 
 	if (command === 'help') return save_help;
-
-	if (/^compare(?:\s|$)/.test(command)) {
-		const match = /^compare\s+preview(?:\s+(\d+))?$/.exec(command);
-
-		if (!match)
-			return {
-				title: 'Offline comparison',
-				sections: [],
-				actions: [preview],
-			};
-
-		return {
-			title: 'Comparison preview',
-			sections: [{ text: preview_comparison(Number(match[1] ?? 1)) }],
-		};
-	}
 
 	if (!host) return eval_guide;
 
@@ -169,7 +142,7 @@ export function register_workflows(api: Api, engine: Evaluation) {
 	api.register_command({
 		name: 'eval',
 		description:
-			'Compare models and save eval cases: compare preview, recommend, save, turns, help',
+			'Compare models and save eval cases: recommend, save, turns, help',
 		changes: true,
 		takes_args: true,
 		run: (args, { signal, session }) =>

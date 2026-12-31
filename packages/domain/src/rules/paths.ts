@@ -57,7 +57,7 @@ export function expand_home(path: string, home: string) {
 	return is_home_path(path) ? home + path.slice(1) : path;
 }
 
-// Without a separator, eval and destructive commands treat even '..notes' as outside.
+// Without a separator, eval treats even '..notes' as outside.
 export const outside_root = (
 	path: string,
 	is_absolute: (path: string) => boolean,

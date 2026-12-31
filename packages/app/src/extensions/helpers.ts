@@ -2,7 +2,6 @@ import { change_report, error_text, has_code } from '@svarness/core';
 import { process_env } from '@svarness/domain';
 import type { HarnessApi } from '@svarness/domain/harness-api';
 import {
-	destructive_reason,
 	git_identity,
 	identity_args,
 	inside,
@@ -47,6 +46,5 @@ export function extension_helpers(
 		error_text,
 		has_code,
 		redact: (text) => redact_text(text).text,
-		destructive: (command, cwd) => destructive_reason(command, cwd),
 	};
 }

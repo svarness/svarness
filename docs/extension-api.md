@@ -88,8 +88,6 @@ assistant pair.
   that stays in history and model replay.
 - `api.helpers.text(value)` returns a string or `''` for a non-string.
   `api.helpers.redact(text)` masks likely secrets.
-  `await api.helpers.destructive(command, cwd)` gives a reason the
-  command may destroy work Git can't restore, or `undefined`.
 
 ### Register a tool
 

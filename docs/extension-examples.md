@@ -371,21 +371,31 @@ export default function (api: HarnessApi) {
 
 ## Confirm destructive commands
 
-Ask when the command could destroy work Git cannot restore. To ask
-about every command instead, use
+Ask before commands matching patterns you want to guard. This checks
+command text, not shell parsing or Git state. To ask about every
+command instead, use
 [the shell confirmation example](custom-extensions.md#ask-before-a-shell-command).
 
 ```ts
 // confirm-destructive.ts
 import type { HarnessApi } from 'svarness';
 
+const risky = [
+	/\brm\s+-(?:[a-z]*r[a-z]*f|[a-z]*f[a-z]*r)\b/,
+	/\bgit\s+reset\s+--hard\b/,
+	/\bgit\s+clean\b/,
+	/\bgit\s+push\b[^\n]*(?:--force\b|-f\b)/,
+];
+
 export default function (api: HarnessApi) {
 	api.on('tool_call', async (call, ctx) => {
 		if (call.name !== 'run_command') return;
 		const command = api.helpers.text(call.input.command);
-		const why = await api.helpers.destructive(command, ctx.cwd);
 
-		if (why && !(await ctx.ui.confirm(`Run it? It ${why}.`, command)))
+		if (
+			risky.some((pattern) => pattern.test(command)) &&
+			!(await ctx.ui.confirm('Run destructive command?', command))
+		)
 			return {
 				block: true,
 				reason: 'The user declined this command.',

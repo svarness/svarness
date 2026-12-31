@@ -203,7 +203,7 @@ jobs:
 
   # Keep the required check stable regardless of the selected matrix.
   ci:
-    needs: [changes, verify, pack]
+    needs: [changes, verify, pack, extensions]
     if: always()
     runs-on: ubuntu-26.04
     steps:
@@ -212,10 +212,15 @@ jobs:
           CHANGES: ${{ needs.changes.result }}
           VERIFY: ${{ needs.verify.result }}
           PACK: ${{ needs.pack.result }}
-          EXPECTED:
+          EXPECTED_PACK:
             ${{ fromJSON(needs.changes.outputs.plan || '{}').pack &&
             'success' || 'skipped' }}
+          EXTENSIONS: ${{ needs.extensions.result }}
+          EXPECTED_EXTENSIONS:
+            ${{ fromJSON(needs.changes.outputs.plan ||
+            '{}').extensions[0] != null && 'success' || 'skipped' }}
         run: |
           test "$CHANGES" = success
           test "$VERIFY" = success
-          test "$PACK" = "$EXPECTED"
+          test "$PACK" = "$EXPECTED_PACK"
+          test "$EXTENSIONS" = "$EXPECTED_EXTENSIONS"

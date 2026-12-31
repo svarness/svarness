@@ -108,21 +108,10 @@ export type RoomStore = ListeningStore & {
 	): void;
 };
 
-export type RoomSnapshot = {
-	format: 1;
-	source: string;
-	rooms: RoomRecord[];
-	selections: { session: string; room: string }[];
-	posts: ChannelPost[];
-	deliveries: (ChannelOutcome & { post: string })[];
-};
-
 export type ListenClassifier = ExtensionSession['classify'];
 
 export type RoomMessaging = {
 	classify?: ListenClassifier;
-	/** Retire legacy writers and return their history. Retry with the same durable destination ID. */
-	handoff: (destination: string) => RoomSnapshot;
 	/** Mask message text with the host's current log redactor before saving it. */
 	redact: (text: string) => string;
 	self: () => SessionPeer;
@@ -157,7 +146,7 @@ export type RoomMessaging = {
 	notify: (message: string) => void;
 };
 
-export type RoomHost = Omit<RoomMessaging, 'handoff' | 'redact'> & {
+export type RoomHost = Omit<RoomMessaging, 'redact'> & {
 	store: RoomStore;
 	coordinator: string;
 	everyone: string;

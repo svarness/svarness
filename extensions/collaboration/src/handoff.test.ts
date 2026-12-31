@@ -1,10 +1,6 @@
 import { fork } from 'node:child_process';
 import { once } from 'node:events';
-import {
-	mkdtempDisposableSync,
-	readdirSync,
-	readFileSync,
-} from 'node:fs';
+import { mkdtempDisposableSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -19,7 +15,7 @@ import {
 	type RoomSession,
 } from './messaging.ts';
 import { room_fixture } from './room/fixture.ts';
-import type { RoomMessaging, RoomSnapshot } from './types.ts';
+import type { RoomMessaging } from './types.ts';
 
 function messaging_api(
 	provided: MessagingApi['provided'],
@@ -32,7 +28,6 @@ function messaging_api(
 			title: vi.fn(),
 			rename: vi.fn(),
 			redact: String,
-			legacy: vi.fn(),
 			record_delivery: vi.fn(),
 			history: () => [],
 			...session,
@@ -40,53 +35,14 @@ function messaging_api(
 	};
 }
 
-function migration() {
+function setup_rooms() {
 	const dir = mkdtempDisposableSync(
-		join(tmpdir(), 'collaboration-import-'),
+		join(tmpdir(), 'collaboration-rooms-'),
 	);
 
 	onTestFinished(() => dir.remove());
 	const { host, room } = room_fixture();
 	const [lead, peer] = room.members;
-
-	const post = {
-		id: 'old',
-		room: room.id,
-		sender: 'removed',
-		author: 'former',
-		target: 'all',
-		text: 'test-secret',
-		time: 2,
-	};
-
-	const snapshot: RoomSnapshot = {
-		format: 1,
-		source: 'first',
-		rooms: [room],
-		selections: [{ session: lead.id, room: room.id }],
-		posts: [
-			post,
-			{
-				...post,
-				id: 'goal',
-				time: 1,
-				reply_to: post.id,
-				text: 'ship',
-				metadata: { kind: 'goal', depends: [] },
-			},
-		],
-		deliveries: [
-			{ post: post.id, recipient: lead.id, state: 'pending' },
-			{ post: post.id, recipient: peer.id, state: 'claimed' },
-			{ post: post.id, recipient: 'away', state: 'queued' },
-			{ post: post.id, recipient: 'gone', state: 'failed' },
-			{ post: 'goal', recipient: lead.id, state: 'delivered' },
-		],
-	};
-
-	const handoff = vi.fn((_destination: string) =>
-		structuredClone(snapshot),
-	);
 
 	const redact = vi.fn((text: string) =>
 		text.replaceAll('test-secret', '***'),
@@ -94,7 +50,6 @@ function migration() {
 
 	const messaging: RoomMessaging = {
 		...host,
-		handoff,
 		redact,
 	};
 
@@ -105,30 +60,41 @@ function migration() {
 		return rooms;
 	}
 
+	function seed() {
+		const opened = connect();
+		const created = opened.host.store.create(room.name, lead);
+		opened.host.store.invite(created.id, peer);
+
+		return { ...opened, room: created };
+	}
+
 	return {
 		connect,
-		handoff,
+		seed,
 		redact,
-		snapshot,
 		dir,
 		lead,
 		peer,
-		room,
 		host,
 		messaging,
-		post,
 	};
 }
 
+function room_database(path: string) {
+	return new DatabaseSync(join(path, 'collaboration', 'rooms.db'));
+}
+
 test('the same profile joins existing and new rooms once across restarts', () => {
-	const { connect, room, lead, peer } = migration();
-	const initial = connect();
+	const { connect, seed, lead, peer } = setup_rooms();
+	const initial = seed();
 	const created = initial.host.store.create('new room', lead);
 	const person = created.members.find((m) => m.kind === 'human')!;
 	expect(person.id).not.toBe(lead.id);
 	initial.close();
 	const next = connect().host.store;
-	const existing = next.list(peer.id).find((r) => r.id === room.id)!;
+	const existing = next
+		.list(peer.id)
+		.find((r) => r.id === initial.room.id)!;
 	expect(
 		existing.members
 			.filter((m) => m.kind === 'human')
@@ -139,16 +105,6 @@ test('the same profile joins existing and new rooms once across restarts', () =>
 	);
 });
 
-function room_database(path: string) {
-	const folder = join(path, 'collaboration');
-
-	const file = readdirSync(folder).find(
-		(name) => name.startsWith('rooms-') && name.endsWith('.db'),
-	)!;
-
-	return new DatabaseSync(join(folder, file));
-}
-
 test.each([
 	{ problem: 'missing data', fields: {} },
 	{
@@ -158,8 +114,12 @@ test.each([
 ])(
 	'a saved view with $problem falls back to the post text',
 	({ fields }) => {
-		const { connect, dir, room, post } = migration();
-		const { store } = connect().host;
+		const { seed, dir, lead } = setup_rooms();
+		const {
+			host: { store },
+			room,
+		} = seed();
+		const post = store.post(room.id, lead.id, 'all', 'hello', []);
 		using db = room_database(dir.path);
 		db.prepare(
 			'INSERT INTO room_post_parts (post, parts_json) VALUES (?, ?)',
@@ -180,11 +140,11 @@ test.each([
 	},
 );
 
-test('upgrade recovers only local package claims and leaves host claims for reconciliation', () => {
-	const { connect, dir, room, lead, peer, post } = migration();
-	const first = connect();
+test('upgrade recovers local package claims after claim_pid migration', () => {
+	const { connect, seed, dir, lead, peer } = setup_rooms();
+	const first = seed();
+	const { room } = first;
 	const recipients = [lead.id, peer.id];
-	const original = first.host.store.outcomes(post.id);
 
 	const draft = first.host.store.post(
 		room.id,
@@ -207,12 +167,12 @@ test('upgrade recovers only local package claims and leaves host claims for reco
 		{ recipient: lead.id, state: 'claimed' },
 		{ recipient: peer.id, state: 'pending' },
 	]);
-	expect(store.outcomes(post.id)).toEqual(original);
 });
 
 test('the upgrade enables existing rooms once and never replays old messages', () => {
-	const { connect, dir, lead, room } = migration();
-	const first = connect();
+	const { connect, seed, dir, lead } = setup_rooms();
+	const first = seed();
+	const { room } = first;
 	first.close();
 	using db = room_database(dir.path);
 	db.exec(
@@ -228,8 +188,9 @@ test('the upgrade enables existing rooms once and never replays old messages', (
 });
 
 test('upgrading a room recognizes old passive replies without relabelling typed replies', () => {
-	const { connect, dir, lead, peer, room } = migration();
-	const first = connect();
+	const { connect, seed, dir, lead, peer } = setup_rooms();
+	const first = seed();
+	const { room } = first;
 	const { store } = first.host;
 
 	const question = store.post(room.id, lead.id, 'all', 'Hi', [
@@ -271,137 +232,11 @@ test('upgrading a room recognizes old passive replies without relabelling typed 
 	expect(reopened.lookup(lead.id, next.id)?.role).toBe('assistant');
 });
 
-test('a failed import rolls back and retry keeps the destination, order, masks and plan version', () => {
-	const {
-		connect,
-		handoff,
-		redact,
-		snapshot,
-		dir,
-		lead,
-		room,
-		post,
-	} = migration();
-
-	redact
-		.mockImplementationOnce(() => '***')
-		.mockImplementationOnce(() => {
-			throw new Error('interrupted');
-		});
-	expect(connect).toThrow('interrupted');
-	const first = connect();
-	const { store } = first.host;
-	const current = store.selection(lead.id).current!;
-	expect(current).toEqual({
-		...room,
-		listening: true,
-		members: [
-			...room.members,
-			expect.objectContaining({ kind: 'human' }),
-		],
-	});
-	expect(store.history(room.id)).toEqual([
-		{ ...post, text: '***' },
-		snapshot.posts[1],
-	]);
-	expect(store.outcomes(post.id).map((d) => d.state)).toEqual([
-		'pending',
-		'claimed',
-		'queued',
-		'failed',
-	]);
-	expect(store.outcomes('goal')[0].state).toBe('delivered');
-	const change = { kind: 'goal' as const, depends: [] };
-	expect(() =>
-		store.post(room.id, lead.id, 'goal', 'stale', [], {
-			update: { change },
-		}),
-	).toThrow('shared data changed');
-
-	const update = store.post(
-		room.id,
-		lead.id,
-		'goal',
-		'test-secret',
-		[],
-		{
-			update: { base: 'goal', change },
-		},
-	);
-
-	expect(update.text).toBe('***');
-	store.select(lead.id, undefined);
-	first.close();
-	const resumed = connect().host.store;
-	expect(resumed.active(lead.id)).toBeUndefined();
-	expect(resumed.history(room.id).at(-1)).toEqual(update);
-	expect(new Set(handoff.mock.calls.map(([id]) => id)).size).toBe(1);
-	const folder = join(dir.path, 'collaboration');
-
-	for (const file of readdirSync(folder))
-		expect(
-			readFileSync(join(folder, file)).includes('test-secret'),
-		).toBe(false);
-});
-
-test('independent connections consume once and only reconcile outstanding legacy claims', async () => {
-	const { connect, handoff, snapshot, lead, peer, host, post } =
-		migration();
-
-	const session = connect();
-	const first = session.host;
-	const second = connect().host;
-	await Promise.all([
-		receive_pending(first),
-		receive_pending(second),
-	]);
-	expect(host.deliver).toHaveBeenCalledTimes(1);
-	const receipt = vi.mocked(host.deliver).mock.calls[0][3]!;
-	session.close();
-	receipt('inbox');
-	expect(second.store.outcomes(post.id)[0].state).toBe('delivered');
-	expect(second.store.claim(peer.id, post.id)).toBe(false);
-	const before = second.store.revision();
-	snapshot.deliveries[1].state = 'pending';
-	expect(second.store.revision()).not.toBe(before);
-	expect(second.store.claim(peer.id, post.id)).toBe(true);
-	const restarted = connect().host.store;
-	expect(restarted.claim(peer.id, post.id)).toBe(false);
-	expect(restarted.pending(lead.id)).toEqual([]);
-	handoff.mockClear();
-	restarted.revision();
-	expect(handoff).not.toHaveBeenCalled();
-});
-
-test('sources with identical keys stay isolated and deleted history is never imported again', () => {
-	const { connect, snapshot, room, lead } = migration();
-	const first = connect();
-	first.host.store.delete(room.id);
-	first.close();
-	snapshot.source = 'second';
-	expect(connect().host.store.list(lead.id)).toMatchObject([
-		{ id: room.id, name: room.name },
-	]);
-	snapshot.source = 'first';
-	expect(connect().host.store.list(lead.id)).toEqual([]);
-});
-
-test('an interrupted handoff fails the connection', () => {
-	const { dir, host, handoff } = migration();
-	handoff.mockImplementation(() => {
-		throw new Error('different destination');
-	});
-	expect(() =>
-		connect_rooms(dir.path, { ...host, handoff, redact: String }),
-	).toThrow('different destination');
-});
-
 test('the listener uses its own session classifier and only queues a turn for relevant shared work', async () => {
-	const { dir, connect, room, lead, peer, messaging, snapshot } =
-		migration();
-
-	snapshot.deliveries = [];
-	const sender = connect().host;
+	const { dir, seed, lead, peer, messaging } = setup_rooms();
+	const opened = seed();
+	const sender = opened.host;
+	const { room } = opened;
 	expect(sender.store.selection(lead.id).current?.listening).toBe(
 		true,
 	);
@@ -425,7 +260,6 @@ test('the listener uses its own session classifier and only queues a turn for re
 				enqueue,
 				classify,
 				redact: messaging.redact,
-				legacy: (_key, dest) => messaging.handoff(dest),
 			},
 		),
 		messaging.lifetime(),
@@ -540,13 +374,7 @@ test('local deliveries use the session queue; peers and workers use Agents', asy
 });
 
 function room_session() {
-	const { dir, messaging, snapshot, lead } = migration();
-	Object.assign(snapshot, {
-		rooms: [],
-		selections: [],
-		posts: [],
-		deliveries: [],
-	});
+	const { dir, messaging, lead } = setup_rooms();
 	const enqueue = vi.fn();
 
 	function load() {
@@ -564,11 +392,6 @@ function room_session() {
 					id: () => lead.id,
 					enqueue,
 					title: () => lead.name,
-					legacy: (key, destination) => {
-						expect(key).toBe('collaboration');
-
-						return messaging.handoff(destination);
-					},
 				},
 			),
 			config_dir: dir.path,
@@ -654,7 +477,7 @@ test('a reconnect recovers interrupted session and agent claims without stealing
 		expect(store.outcomes(post.id)[0].state).toBe('delivered');
 });
 
-test('provider reload closes the store and resumes fresh rooms without opening legacy storage', () => {
+test('provider reload closes the store and resumes fresh rooms', () => {
 	const { dir, messaging, lead, load } = room_session();
 	const initial = load();
 	initial.dispose();

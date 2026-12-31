@@ -4,7 +4,7 @@ import type {
 	SessionPeer,
 } from 'svarness';
 import * as v from 'valibot';
-import type { RoomMessaging, RoomSnapshot } from './types.ts';
+import type { RoomMessaging } from './types.ts';
 
 type Agents = {
 	self(): SessionPeer;
@@ -41,7 +41,6 @@ export type RoomSession = Pick<
 	| 'rename'
 	| 'enqueue'
 	| 'record_delivery'
-	| 'legacy'
 	| 'redact'
 	| 'history'
 > &
@@ -64,8 +63,6 @@ export function room_messaging(
 	return {
 		// Hosts predating classification still support full listening turns.
 		classify: session.classify?.bind(session),
-		handoff: (destination) =>
-			session.legacy('collaboration', destination) as RoomSnapshot,
 		redact: (text) => session.redact(text),
 		notify: (message) => api.notify(message),
 		lifetime: () => lifetime,

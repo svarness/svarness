@@ -2,19 +2,12 @@ import { open_store } from '../store/index.ts';
 
 const [dir, room, session, post] = process.argv.slice(2);
 
-const store = open_store(
-	dir,
-	String,
-	() => ({
-		format: 1,
-		source: 'first',
-		rooms: [],
-		selections: [],
-		posts: [],
-		deliveries: [],
-	}),
-	{ id: 'human:local', name: 'alex', kind: 'human', workspace: '' },
-);
+const store = open_store(dir, String, {
+	id: 'human:local',
+	name: 'alex',
+	kind: 'human',
+	workspace: '',
+});
 
 if (!store.claim('agent', post)) throw new Error('Claim failed.');
 

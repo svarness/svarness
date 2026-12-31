@@ -194,6 +194,11 @@ async function remove_worktree(repo: string, dir: string) {
 	]).catch(() => undefined);
 }
 
+export type CaseOracle = {
+	patch?: string;
+	reply?: string;
+};
+
 export async function run_case(
 	eval_case: EvalCase,
 	options: RunOptions,
@@ -201,6 +206,7 @@ export async function run_case(
 		dir: string,
 		check: (reply: string) => Promise<CheckOutcome[]>,
 	) => ReturnType<typeof strategy_turn>,
+	oracle?: CaseOracle,
 ) {
 	const { signal } = options;
 	signal?.throwIfAborted();
@@ -233,6 +239,15 @@ export async function run_case(
 					worktree = tree;
 				},
 			);
+
+			if (oracle?.patch)
+				await must_run(
+					dir,
+					['git', 'apply', '--whitespace=nowarn', oracle.patch],
+					options,
+					'Oracle patch failed',
+				);
+
 			signal?.throwIfAborted();
 			turn = await run_turn?.(dir, check);
 			error = turn?.error;
@@ -244,7 +259,10 @@ export async function run_case(
 		}
 
 		const duration_ms = Date.now() - started;
-		const checks = turn?.checked ?? (await check(turn?.reply ?? ''));
+
+		const checks =
+			turn?.checked ??
+			(await check(turn?.reply ?? oracle?.reply ?? ''));
 
 		return { turn, checks, duration_ms, error };
 	} finally {

@@ -224,7 +224,10 @@ export async function prepare_eval(
 		const report = defaults.report ?? console.log;
 
 		if (command === 'verify') {
-			report(await verify_cases(original, target.options));
+			const result = await verify_cases(original, target.options);
+			report(result.text);
+
+			if (!result.ok) throw new Error('Eval verification failed.');
 
 			return;
 		}
@@ -355,7 +358,7 @@ async function run_prepared(trial: PreparedTrial) {
 			runs,
 			skill,
 			thinking: values.thinking,
-			suite_hash: suite_hash(original),
+			suite_hash: await suite_hash(original),
 			...(plan.fingerprints.length && {
 				strategies: plan.fingerprints,
 			}),
@@ -404,7 +407,7 @@ export async function compare_command(
 		before.suite_hash !== after.suite_hash
 	)
 		throw new Error(
-			'Case definitions differ. Compare the same prompts, setup, commits and checks.',
+			'Case definitions differ. Compare the same prompts, setup, commits, fixtures and checks.',
 		);
 
 	if (before.skill || after.skill) {

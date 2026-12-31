@@ -12,7 +12,9 @@ import {
 import { join } from 'node:path';
 import * as v from 'valibot';
 import { expect, test } from 'vite-plus/test';
+import { load_cases } from '../cases.ts';
 import { bundled_checks_dir, check_tokens } from '../check-tokens.ts';
+import { suite_hash } from '../experiment.ts';
 import { results_schema } from '../results.ts';
 import { done, scripted_source, writes } from '../scripted.ts';
 import { eval_workspace, fixture_git as git } from '../test/repo.ts';
@@ -322,4 +324,96 @@ test('trust is checked before any cases load', async () => {
 			'help',
 		),
 	).rejects.toThrow(/--approve|not trusted/);
+});
+
+test('suite_hash changes when fixture/ or checks/ change, but ignores oracle files', async () => {
+	const root = await repo({
+		'cases/task/fixture/src/app.ts': 'export const n = 1;\n',
+		'cases/task/checks/verify.ts': 'process.exit(0);\n',
+		'cases/task/case.json': JSON.stringify({
+			prompt: 'Make n equal 2.',
+			checks: [
+				{ name: 'ok', argv: ['node', '{case}/checks/verify.ts'] },
+			],
+		}),
+	});
+
+	const cases_dir = join(root, 'cases');
+	const load_hash = async () =>
+		suite_hash(await load_cases(cases_dir));
+
+	const initial = await load_hash();
+
+	await writeFile(
+		join(cases_dir, 'task', 'solution.patch'),
+		'--- a/src/app.ts\n+++ b/src/app.ts\n@@ -1 +1 @@\n-export const n = 1;\n+export const n = 2;\n',
+	);
+	await writeFile(
+		join(cases_dir, 'task', 'solution.reply.txt'),
+		'Done.\n',
+	);
+	expect(await load_hash()).toBe(initial);
+
+	await writeFile(
+		join(cases_dir, 'task', 'fixture', 'src', 'app.ts'),
+		'export const n = 10;\n',
+	);
+	const after_fixture = await load_hash();
+	expect(after_fixture).not.toBe(initial);
+
+	await writeFile(
+		join(cases_dir, 'task', 'checks', 'verify.ts'),
+		'process.exit(1);\n',
+	);
+	const after_check = await load_hash();
+	expect(after_check).not.toBe(after_fixture);
+	expect(after_check).not.toBe(initial);
+});
+
+test('eval verify rejects when start passes or oracle fails', async () => {
+	const root = await repo({
+		'cases/already-passing/fixture/a.txt': 'ok\n',
+		'cases/already-passing/case.json': JSON.stringify({
+			prompt: 'No-op.',
+			checks: [{ name: 'present', argv: ['test', '-f', 'a.txt'] }],
+		}),
+		'cases/bad-oracle/fixture/a.txt': 'old\n',
+		'cases/bad-oracle/solution.patch':
+			'--- a/a.txt\n+++ b/a.txt\n@@ -1 +1 @@\n-old\n+still-wrong\n',
+		'cases/bad-oracle/case.json': JSON.stringify({
+			prompt: 'Change a.txt to new.',
+			checks: [
+				{ name: 'is new', argv: ['grep', '-q', 'new', 'a.txt'] },
+			],
+		}),
+	});
+
+	const reports: string[] = [];
+	const config = defaults(join(root, 'cases'), {
+		report: (text) => reports.push(text),
+	});
+
+	await expect(
+		run_eval(
+			['--case', 'already-passing'],
+			root,
+			config,
+			'help',
+			'verify',
+		),
+	).rejects.toThrow('Eval verification failed.');
+	expect(reports.at(-1)).toBe(
+		'already-passing: all checks already pass',
+	);
+
+	await expect(
+		run_eval(
+			['--case', 'bad-oracle'],
+			root,
+			config,
+			'help',
+			'verify',
+		),
+	).rejects.toThrow('Eval verification failed.');
+	expect(reports.at(-1)).toBe('bad-oracle: oracle failed: is new');
 });

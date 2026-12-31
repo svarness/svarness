@@ -157,6 +157,31 @@ test('a model in one file only is reported, not compared', () => {
 	expect(result.none_worse).toBe(false);
 });
 
+test('pass@k and pass^k aggregate attempts per case and appear in the summary table', () => {
+	const [summary] = summarize_runs([
+		run('a/m', [true], { case: 'flaky', attempt: 1 }),
+		run('a/m', [false], { case: 'flaky', attempt: 2 }),
+		run('a/m', [false], { case: 'flaky', attempt: 3 }),
+		run('a/m', [true], { case: 'solid', attempt: 1 }),
+		run('a/m', [true], { case: 'solid', attempt: 2 }),
+		run('a/m', [true], { case: 'solid', attempt: 3 }),
+		run('a/m', [false], { case: 'hard', attempt: 1 }),
+		run('a/m', [false], { case: 'hard', attempt: 2 }),
+		run('a/m', [false], { case: 'hard', attempt: 3 }),
+	]);
+
+	expect(summary.all_pass_rate).toBeCloseTo(4 / 9);
+	expect(summary.pass_at_k).toBeCloseTo(2 / 3);
+	expect(summary.pass_pow_k).toBeCloseTo(1 / 3);
+
+	const formatted = summary_table([summary]);
+	expect(formatted).toContain('pass@k');
+	expect(formatted).toContain('pass^k');
+	expect(formatted).toContain('44%');
+	expect(formatted).toContain('67%');
+	expect(formatted).toContain('33%');
+});
+
 test('a results file parses back', () => {
 	const results = file([run('a/m', [true], { error: 'x' })]);
 

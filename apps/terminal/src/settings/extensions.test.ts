@@ -136,20 +136,35 @@ test('F2 toggles extensions and edits their live choices', async () => {
 	const settings = new Settings(store);
 	const read = notes(settings);
 	const { keys, frame } = await open_extensions(settings);
-	expect(await frame('Note mode')).toContain('⌄ Extensions');
+	const open = await frame('Notes');
+	expect(open).toContain('⌄ Extensions');
+	expect(open).not.toContain('Note mode');
 	keys.pressArrow('down');
 	const selected = await frame('› Notes');
-	expect(selected).toContain('‹ On ›');
+	expect(selected).toContain('On ›');
 	expect(selected).toContain('@test/notes@1.0.0');
+	keys.pressEnter();
+	expect(await frame('Settings › Notes')).toContain('Note mode');
+	expect(await frame('› Enabled')).toContain('‹ On ›');
 	keys.pressEnter();
 	expect(await frame('‹ Off* ›')).toContain(
 		'Pending: Off after /reload',
 	);
+	keys.pressEscape();
+	const pending = await frame('Off* ›');
+	expect(pending).toContain('Pending: Off after /reload');
+	keys.pressEnter();
+	await frame('Settings › Notes');
 	keys.pressArrow('left');
 	expect(await frame('‹ On ›')).not.toContain('Pending:');
 	expect(new Settings(store).extensions.active(file)).toBe(true);
+	keys.pressEscape();
+	await frame('› Notes');
 	await keys.typeText('note mode');
-	expect(await frame('‹ Short ›')).not.toContain('⌄ Extensions');
+	const matched = await frame('How to show notes.');
+	expect(matched).toContain('‹ Short ›');
+	expect(matched).not.toContain('⌄ Extensions');
+	expect(matched).not.toContain(file);
 	keys.pressArrow('right');
 	await frame('‹ Full ›');
 	expect(read()).toBe('f');
@@ -227,15 +242,18 @@ test('grouped fields validate, save and refresh one report per edit', async () =
 	const { keys, frame } = await open_extensions(settings);
 	const open = await frame('Other');
 	expect(open).toMatch(
-		/⌄ Extensions.*\n.*Notes +On.*\n.*Notebook +Open ›.*\n.*Other +On/,
+		/⌄ Extensions.*\n.*Notes +On ›.*\n.*Other +On/,
 	);
+	expect(open).not.toContain('Notebook');
 	expect(open).not.toContain('Note mode');
 	await keys.typeText('notebook');
-	await frame('› Notebook');
+	await frame('› Notes');
 	keys.pressEnter();
-	expect(await frame('Settings › Notebook')).toContain('Preview: s');
+	expect(await frame('Settings › Notes')).toContain('Preview: s');
 	await keys.typeText('prefix');
-	expect(await frame('› Note prefix')).not.toContain('Note mode');
+	const filtered = await frame('› Note prefix');
+	expect(filtered).not.toContain('Note mode');
+	expect(filtered).not.toContain('Enabled');
 	keys.pressEnter();
 	await frame('Enter save');
 	await keys.typeText('?');
@@ -247,7 +265,7 @@ test('grouped fields validate, save and refresh one report per edit', async () =
 	keys.pressEnter();
 	await frame('Preview: tag-s');
 	keys.pressEscape();
-	await frame('› Note mode');
+	await frame('› Enabled');
 	keys.pressEscape();
 	await frame('› › Model');
 	await keys.typeText('note mode');
@@ -364,7 +382,14 @@ test('F2 edits and validates extension inputs', async () => {
 	const settings = new Settings(store);
 	const read = await jobs(settings);
 	const { keys, frame } = await open_extensions(settings);
-	expect(await frame('Job limit')).toContain('Job images');
+	expect(await frame('Jobs')).toContain('On ›');
+	keys.pressArrow('down');
+	await frame('› Jobs');
+	keys.pressEnter();
+	expect(await frame('Settings › Jobs')).toContain('Job limit');
+	expect(await frame('Job images')).toContain('Enabled');
+	keys.pressEscape();
+	await frame('› Jobs');
 	await keys.typeText('job');
 	await frame('› Jobs');
 	keys.pressArrow('down');
@@ -407,4 +432,45 @@ test('F2 edits and validates extension inputs', async () => {
 	expect((await jobs(restored))()).toEqual(['dev=base', 3]);
 	expect((await jobs(restored, other))()).toEqual(['', 2]);
 	expect(store.getSetting('theme')).toBeUndefined();
+});
+
+test('collapsed extension pages keep empty-group notices and plain switches toggle inline', async () => {
+	const store = settings_store();
+	const settings = new Settings(store);
+	settings.extensions.add(file, 'Servers', file);
+	settings.extensions.add(other, 'Plain', other);
+	const found = registry(settings);
+
+	await found.register((api) => {
+		api.register_settings_group({
+			key: 'servers',
+			label: 'MCP servers',
+			hint: 'Turn servers on or off.',
+			empty: 'No servers configured.',
+			subscribe: (publish) => {
+				publish([]);
+
+				return () => {};
+			},
+		});
+	}, file);
+
+	const { keys, frame } = await open_extensions(settings);
+	await frame('Plain');
+	keys.pressArrow('down');
+	expect(await frame('› Servers')).toContain(
+		'Turn servers on or off.',
+	);
+	keys.pressEnter();
+	const page = await frame('Settings › Servers');
+	expect(page).toContain('› Enabled');
+	expect(page).toContain('No servers configured.');
+	keys.pressEscape();
+	await frame('› Servers');
+	keys.pressArrow('down');
+	expect(await frame('› Plain')).toContain('‹ On ›');
+	keys.pressArrow('left');
+	expect(await frame('‹ Off* ›')).toContain(
+		'Pending: Off after /reload',
+	);
 });

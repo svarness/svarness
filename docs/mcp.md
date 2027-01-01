@@ -242,9 +242,9 @@ hidden, then the entries that were skipped.
 | `/mcp login <server>`     | Opens the sign-in panel, then connects.                  |
 | `/mcp logout <server>`    | Removes the stored tokens; an enabled server reconnects. |
 
-Enable or disable a server here or in **F2 → Extensions → MCP
-servers**. The choice is saved in the project's `mcp.json` if that
-project's entry or override loaded, otherwise in the user file.
+Enable or disable a server here or in **F2 → Extensions → MCP**. The
+choice is saved in the project's `mcp.json` if that project's entry or
+override loaded, otherwise in the user file.
 
 ## Remove MCP credentials with /mcp logout
 

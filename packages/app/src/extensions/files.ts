@@ -27,6 +27,7 @@ export type ExtensionFile = {
 	file: string;
 	label?: string;
 	display?: string;
+	description?: string;
 	id?: string;
 };
 
@@ -58,6 +59,7 @@ export function extension_files(folder: string): ExtensionFile[] {
 						pkg.extensions.length > 1
 							? `${pkg.display} • ${entry}`
 							: pkg.display,
+					description: pkg.description,
 				}));
 
 			const index = indexes.find((name) =>

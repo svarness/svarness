@@ -97,13 +97,28 @@
 		content={value(f.value || f.placeholder)}
 	/>
 {:else if f.kind === 'extension'}
-	<Text fg={value_color} content={value(f.value)} />
+	<Text
+		fg={active ? theme.text : f.tone ? theme[f.tone] : value_color}
+		content={value(f.value)}
+	/>
 {:else if
 	f.kind === 'group' || f.kind === 'file' || f.kind === 'action'
 }
 	<Text
-		fg={value_color}
-		content={f.kind === 'action' ? 'Enter' : 'Open ›'}
+		fg={
+			active
+				? theme.text
+				: f.kind === 'group' && f.tone
+					? theme[f.tone]
+					: value_color
+		}
+		content={
+			f.kind === 'action'
+				? 'Enter'
+				: f.kind === 'group' && f.value
+					? value(f.value)
+					: 'Open ›'
+		}
 	/>
 {:else if active && f.key === 'badge_style'}
 	{const preview = $derived(

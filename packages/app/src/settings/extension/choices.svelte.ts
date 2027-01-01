@@ -72,7 +72,10 @@ type RowDetails = {
 	hint: string;
 };
 
-export type ExtensionRow = RowDetails & { readonly value: string } & (
+export type ExtensionRow = RowDetails & {
+	readonly value: string;
+	readonly tone?: 'muted';
+} & (
 		| { kind: 'extension'; cycle(step: number): void }
 		| { kind: 'text'; placeholder: string; save(value: string): void }
 	);
@@ -193,8 +196,8 @@ export function extension_choices(
 			id,
 			key,
 			group,
-			label: group ? field.label : `  ${field.label}`,
-			hint: `${field.hint} (${id})`,
+			label: field.label,
+			hint: field.hint,
 		};
 
 		const saved = store?.getSetting(key);

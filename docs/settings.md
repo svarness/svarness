@@ -210,19 +210,20 @@ emulator controls the font and ligatures.
 
 ### Extensions
 
-F2 → Extensions groups each extension's switch with its settings.
-Enter opens a [settings group](extension-ui.md#live-settings-groups),
-Esc goes back. For sandbox choices and image probe results, see
-[Sandboxes](sandboxes.md#settings).
+F2 → Extensions shows one row per extension. Extensions with settings
+display `On ›` and open their settings page on Enter, with an
+`Enabled` switch at the top; Esc goes back. For sandbox choices and
+image probe results, see [Sandboxes](sandboxes.md#settings).
 
 In a live session, F2 → Extensions lists
 [extension files](installing-extensions.md#turn-extensions-on-or-off)
 and
 [installed package entries](installing-extensions.md#install-an-npm-extension).
-All default to On. Left / Right changes a switch. A `*` means the
-change is saved but pending: run `/reload` or restart. Off skips
-startup, including the extension's commands and tools. `/extensions`
-shows both the current and pending states.
+All default to On. Left / Right toggles extensions without settings
+inline, or the `Enabled` switch inside an extension's page. A `*`
+means the change is saved but pending: run `/reload` or restart. Off
+skips startup, including the extension's commands and tools.
+`/extensions` shows both the current and pending states.
 
 Source:
 [switches](../packages/app/src/settings/extension/settings.svelte.ts),

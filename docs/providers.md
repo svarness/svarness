@@ -13,16 +13,15 @@ Start a [live session](getting-started.md#start-your-first-session),
 not `--demo`. The provider list comes from the
 [model catalogue](../packages/ai/src/catalog.ts). It includes
 providers that support authentication and offer chat models or
-[classifiers](settings.md#classifier).
+[classifiers](settings.md#model).
 
 1. Run `/login` in the terminal. Providers with credentials appear
    first, marked `ready` with the credential source.
 2. Pick a provider. If it offers several login methods, choose one.
    For an API key, paste it into the masked prompt, not the chat. For
    a sign-in, follow the link or device-code instructions.
-3. Choose the chat model with `/model` and the optional classifier
-   with F2 → Model → Classifier. Classifier-only providers don't
-   appear in `/model`.
+3. Use `/model` for chat or F2 → Model → Classifier for extension
+   requests. Classifier-only providers don't appear in `/model`.
 
 A row marked `environment only` has no interactive login here.
 [Login methods](../packages/model/src/access/index.ts) include API

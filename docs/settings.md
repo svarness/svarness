@@ -51,29 +51,10 @@ Changing Speed doesn't change Thinking.
 | Speed      | Standard, Fast                                   | Standard     | Only on supported models                                                               |
 | Classifier | Off, provider/model                              | Off          | Shared across sessions and projects                                                    |
 
-### Classifier
-
-F2 → Model → Classifier is independent of the chat model. Leave it
-_Off_ (the default) for local keyword searches and normal room
-listening. If you choose a [connected provider](providers.md), these
-requests go to that provider and can cost money:
-
-- [Context sidecar](context-sidecar.md): When `context_search` finds
-  multiple matches, the classifier can reorder them using only the
-  query, titles and snippets. `context_get` is unchanged.
-- [Codemode](commands.md#find-and-call-tools-in-codemode):
-  `search_tools` can put one tool first based on the query and the
-  paths and descriptions of currently visible tools. Exact path
-  lookups stay local. If the classifier picks nothing or fails, you
-  get the usual keyword results. Search never runs a tool or changes
-  which tools are available.
-- [Room listening](agents.md#let-teammates-read-along): Collaboration
-  can send an indirect post and shared room context to check whether
-  it affects a listener's responsibilities or work. It skips waking
-  the listener for clearly unrelated posts.
-- Extensions can use `ctx.session.classify` to
-  [ask questions](extension-sessions.md#classify-data) about data they
-  supply.
+Choose a classifier from a [connected provider](providers.md) to let
+extensions [ask questions](extension-sessions.md#classify-data) about
+data they supply. These requests can cost money. Choosing _Off_ stops
+new requests without changing the chat model.
 
 ### Personal role
 

@@ -121,7 +121,7 @@ export const fields = [
 	{
 		key: 'classifier',
 		label: 'Classifier',
-		hint: 'Sends search queries, tool names and descriptions, context titles and snippets, and extension data to this model. Can cost money. Shared across sessions.',
+		hint: 'Extensions can send data to this model for classification. Requests may cost money. Use /login to add a provider. Shared across sessions.',
 		kind: 'pick',
 		placeholder: 'Off',
 	},

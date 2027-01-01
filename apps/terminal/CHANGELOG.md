@@ -1,5 +1,188 @@
 # svarness
 
+## 0.30.0
+
+### Minor Changes
+
+- 629f513: Add `--max-cost <usd>` to cap cumulative session spend,
+  stopping cleanly once the limit is reached and reporting `cost_usd`
+  in `--mode json` output.
+- f474194: Replace runtime Svelte template compilation in
+  `create_view` with validated JSON view trees. `create_view` now
+  takes `name` and `script`, and `ViewRecord` carries only `name`,
+  `data` and optional `error` (removing `template` and the on-disk
+  compiled view cache).
+- 6cffe94: Add `solution.patch` and `solution.reply.txt` oracle
+  verification to `svarness eval verify` (exiting non-zero if a case
+  passes at start or fails its oracle), report `pass@k` and `pass^k`
+  in `svarness eval run`, and include `fixture/` and `checks/` files
+  in `suite_hash`.
+- abc9068: Remove `api.helpers.destructive` from `HarnessApi`.
+  Extensions that want to confirm or block risky shell commands can
+  match patterns directly in `api.on('tool_call')`.
+- ffa8c48: Remove legacy transcript, delivery, settings and mailbox
+  compatibility shims (`diagnostics-report`, pre-`MessageDisplay`
+  team/peer message parsing, `legacy_marker_text`, `codex_speed`/`!`
+  settings fallbacks, and `include_legacy` on
+  `ConversationScope.mail_history.load`).
+- ab7500b: Store settings in `settings.json`, durable chat history in
+  `history.db`, and high-churn observability, usage and context data
+  in `observability.db` instead of a single `state.db`. Existing
+  pre-v1 databases rotate safely to `.old`, and the legacy
+  `session.legacy()` extension API has been removed.
+
+  To migrate existing data from `state.db` (or `state.db.old`) after
+  launching the updated CLI once to initialise the new files, save and
+  run this one-off script with Node 26 (`node migrate-state-db.mjs`):
+
+  ```js
+  import {
+  	existsSync,
+  	mkdirSync,
+  	readFileSync,
+  	writeFileSync,
+  } from 'node:fs';
+  import { homedir } from 'node:os';
+  import { dirname, join } from 'node:path';
+  import { DatabaseSync } from 'node:sqlite';
+
+  const stateDir = join(
+  	process.env.XDG_STATE_HOME || join(homedir(), '.local', 'state'),
+  	'svarness',
+  );
+  const configDir = join(
+  	process.env.XDG_CONFIG_HOME || join(homedir(), '.config'),
+  	'svarness',
+  );
+  const oldPath =
+  	process.argv[2] ||
+  	(existsSync(join(stateDir, 'state.db'))
+  		? join(stateDir, 'state.db')
+  		: join(stateDir, 'state.db.old'));
+
+  const hasTable = (db, schema, name) =>
+  	Boolean(
+  		db
+  			.prepare(
+  				`SELECT 1 FROM ${schema}.sqlite_master WHERE type='table' AND name=?`,
+  			)
+  			.get(name),
+  	);
+
+  const copyTable = (db, table) => {
+  	if (!hasTable(db, 'old', table)) return 0;
+  	const cols = db
+  		.prepare(`PRAGMA main.table_info(${table})`)
+  		.all()
+  		.map((c) => c.name);
+  	const oldCols = new Set(
+  		db
+  			.prepare(`PRAGMA old.table_info(${table})`)
+  			.all()
+  			.map((c) => c.name),
+  	);
+  	const shared = cols.filter((c) => oldCols.has(c)).join(', ');
+  	return db
+  		.prepare(
+  			`INSERT OR IGNORE INTO main.${table} (${shared}) SELECT ${shared} FROM old.${table}`,
+  		)
+  		.run().changes;
+  };
+
+  const oldDb = new DatabaseSync(oldPath, { readOnly: true });
+  if (hasTable(oldDb, 'main', 'settings')) {
+  	const file = join(configDir, 'settings.json');
+  	const current = existsSync(file)
+  		? JSON.parse(readFileSync(file, 'utf8'))
+  		: {};
+  	for (const { key, value } of oldDb
+  		.prepare('SELECT key, value FROM settings')
+  		.all())
+  		current[key] ??= value;
+  	mkdirSync(dirname(file), { recursive: true, mode: 0o700 });
+  	writeFileSync(file, `${JSON.stringify(current, null, '\t')}\n`, {
+  		mode: 0o600,
+  	});
+  }
+  oldDb.close();
+
+  const hist = new DatabaseSync(join(stateDir, 'history.db'));
+  hist.exec(
+  	`ATTACH DATABASE '${oldPath.replaceAll("'", "''")}' AS old`,
+  );
+  hist.exec('BEGIN IMMEDIATE');
+  for (const t of [
+  	'sessions',
+  	'turns',
+  	'messages',
+  	'team_mail',
+  	'composer_library',
+  ])
+  	console.log('history', t, copyTable(hist, t));
+  hist.exec('COMMIT');
+  hist.close();
+
+  const obs = new DatabaseSync(join(stateDir, 'observability.db'));
+  obs.exec(
+  	`ATTACH DATABASE '${oldPath.replaceAll("'", "''")}' AS old`,
+  );
+  obs.exec('BEGIN IMMEDIATE');
+  for (const t of [
+  	'context_sources',
+  	'context_chunks',
+  	'events',
+  	'eval_runs',
+  	'message_deliveries',
+  ])
+  	console.log('observability', t, copyTable(obs, t));
+  if (hasTable(obs, 'old', 'side_requests')) {
+  	const n = obs
+  		.prepare(
+  			`INSERT OR IGNORE INTO main.events
+  				(workspace, session_id, turn_id, turn_ordinal, sequence, ts, type, provider, model,
+  				 payload_json, tool_name, is_error, error_text, duration_ms,
+  				 input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, cost_usd)
+  			SELECT workspace, session_id, 'side:legacy:' || id, 0, 0, ended_at, 'side_request', provider, model,
+  				 json_object('kind', kind, 'stop_reason', stop_reason), kind,
+  				 CASE WHEN error IS NOT NULL THEN 1 ELSE 0 END, error, max(0, ended_at - started_at),
+  				 input_tokens, output_tokens, cache_read_tokens, cache_write_tokens, cost_usd
+  			FROM old.side_requests`,
+  		)
+  		.run().changes;
+  	console.log('observability side_requests -> events', n);
+  }
+  obs.exec('COMMIT');
+  obs.close();
+  ```
+
+- 5dbb489: Pin File preview or Diff Review beside chat with Ctrl+P, or
+  unpin it to float over chat. Set their shared width in F2 →
+  Appearance → Panel width without resizing pinned widgets or the live
+  trace.
+
+### Patch Changes
+
+- c9fff05: Speed up repeat CLI launches with Node's built-in compile
+  cache. The first launch can take longer while Node fills the cache.
+- 19fdf1a: The observability dashboard's Tools page shows Code Mode
+  scripts that succeeded despite failed calls, queue and worker
+  startup times, worker reuse and bytes processed and returned.
+- 100c5d1: Collapse configurable extensions into one row under F2 →
+  Extensions showing `On ›` and opening their settings page with an
+  `Enabled` switch at the top. Muted `Off` states and `package.json`
+  descriptions replace raw file paths in extension hints.
+- a7ceeb3: Find Live and Desktop setup, Codemode examples and session
+  cost limits in the offline guides. Correct extension API examples
+  and open source links on GitHub instead of resolving them in your
+  workspace.
+- 3227da3: Open long conversations faster by rendering recent turns
+  first and showing older turns as you scroll up.
+- eb6ec50: Review diff now appears as a clickable badge with a blank
+  line above it to separate it from the reply. It highlights on hover
+  and shows a hand pointer in terminals that support it.
+- e69afb6: Keep long code blocks responsive while replies stream by
+  reusing text and highlighting that haven't changed.
+
 ## 0.29.0
 
 ### Minor Changes

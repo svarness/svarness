@@ -1,5 +1,13 @@
 # @svarness/workflows
 
+## 0.4.0
+
+### Minor Changes
+
+- 8fb50e5: Remove unused `compare_offline` / `preview_comparison`
+  benchmark exports and the static `/eval compare preview` command
+  stub.
+
 ## 0.3.4
 
 ### Patch Changes

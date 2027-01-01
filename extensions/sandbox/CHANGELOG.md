@@ -1,5 +1,23 @@
 # @svarness/sandbox
 
+## 0.5.0
+
+### Minor Changes
+
+- 77de222: Upgrade the Daytona sandbox provider from v0
+  (`https://app.daytona.io/api`) to Daytona v2
+  (`https://api.daytona.com`) with scoped per-sandbox toolbox access
+  tokens, native `/processes` execution, and multipart
+  `/files/upload`.
+- 629f513: Add detached autonomous sandbox jobs (`sandbox_run`,
+  `sandbox_status`, `sandbox_collect`, `/sandbox jobs`,
+  `/sandbox collect`) with Daytona v2 project `secrets`, process-exit
+  auto-stop, and explicit host `env_keys` forwarding.
+- ad4e72c: Add `/sandbox secret` to save detached job secrets in the
+  extension secrets store, resolve `sandbox_run` `env_keys` from saved
+  job secrets before host env, and display saved provider keys and job
+  secret names in `/sandbox` and F2 → Sandbox.
+
 ## 0.4.1
 
 ### Patch Changes

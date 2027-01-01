@@ -1,6 +1,6 @@
 {
 	"name": "@svarness/sandbox",
-	"version": "0.4.1",
+	"version": "0.5.0",
 	"description": "Manage remote workspaces for agents. Turning this off does not stop running sandboxes.",
 	"keywords": [
 		"daytona",

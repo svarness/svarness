@@ -35,7 +35,7 @@
   launching the updated CLI once to initialise the new files, save and
   run this one-off script with Node 26 (`node migrate-state-db.mjs`):
 
-  ```js
+  ```
   import {
   	existsSync,
   	mkdirSync,

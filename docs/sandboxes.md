@@ -37,14 +37,54 @@ Unlike tethered subagents (where the model connection stays on your
 machine), a detached sandbox job runs `svarness` autonomously inside
 the sandbox so you can keep working locally or close your terminal.
 
+### Setup for detached jobs
+
+Because `svarness` runs inside the remote sandbox rather than on your
+host, it needs **Node ≥ 26.4** and `git` in the sandbox image, plus a
+model API key (local `/login` keys stay in `auth.json` on your machine
+and are not copied to detached sandboxes).
+
+- **Daytona v2**:
+  1. Create a named image in Daytona (for example `svarness-node26`)
+     from a Dockerfile with Node 26+ and `svarness` preinstalled
+     (Daytona's default platform image does not include Node or
+     `npx`):
+     ```dockerfile
+     FROM node:26-bookworm
+     RUN npm install -g svarness
+     ```
+  2. Add your model provider key in Daytona Dashboard → **Secrets**
+     with `allowed_domains` set to that provider's API host (for
+     example `FIREWORKS_API_KEY` → `api.fireworks.ai`). Daytona's
+     outbound proxy injects the real key without exposing it inside
+     the sandbox.
+  3. Set `daytona=svarness-node26` in F2 → Extensions → Sandbox →
+     Sandbox images, and verify with `/sandbox`.
+- **Docker Cloud**:
+  1. Set `docker-cloud=node:26` (or a custom `node:26-bookworm` image
+     with `svarness` preinstalled) in F2 → Extensions → Sandbox →
+     Sandbox images, and verify with `/sandbox`.
+  2. Save a spend-capped model API key for detached jobs with
+     `/sandbox secret <NAME>` (for example,
+     `/sandbox secret FIREWORKS_API_KEY`) and enter it in the masked
+     prompt. Pass that name in `env_keys` when launching a job;
+     `env_keys` resolves from `/sandbox secret` first and falls back
+     to the host environment. (Prefer a separate spend-capped key over
+     your primary `/login` key, since Docker Cloud has no built-in
+     secret proxy.)
+
+### Running and collecting jobs
+
 - **`sandbox_run`**: uploads the repository snapshot, launches
   `svarness --approve --no-session --mode json` detached in the
   sandbox, and returns immediately with a job ID. Pass `max_cost` to
   cap spending via `--max-cost <usd>`, `secrets` to attach Daytona
-  project secrets (proxy-injected), or `env_keys` to forward specific
-  host environment variable names into the job process without writing
-  them to disk. On Daytona v2, svarness arms `process-exit-action` so
-  the sandbox stops automatically the moment the job exits.
+  project secrets (proxy-injected), or `env_keys` to forward
+  environment variable names into the job process (resolved from
+  `/sandbox secret <NAME>` first, then the host environment, without
+  writing values to `sandbox-jobs.json`). On Daytona v2, svarness arms
+  `process-exit-action` so the sandbox stops automatically the moment
+  the job exits.
 - **`sandbox_status`** / **`/sandbox jobs`**: checks running jobs,
   shows status, cost, reply summary and stderr tail, and stops
   finished sandboxes so they do not sit idle.
@@ -54,7 +94,9 @@ the sandbox so you can keep working locally or close your terminal.
   keeps it with `keep: true` / `--keep`).
 
 Job metadata is stored locally in `sandbox-jobs.json` in your svarness
-config directory. Secret values are never stored there.
+config directory, and saved job secret names (never values) are
+indexed in `sandbox-secrets.json`. Secret values live only in
+`extension-secrets.json`.
 
 ## Providers
 
@@ -73,17 +115,26 @@ clean-up. These providers don't use `/sandbox key`. Check what
 isolation the extension provides: the extension itself runs on your
 machine.
 
-## Keys: /sandbox
+## Keys and job secrets: /sandbox
 
 Use `/sandbox key daytona` or `/sandbox key docker-cloud` to add or
-replace a key. Enter it in the masked prompt, not in the conversation.
-The host's [extension secrets](extension-api.md#store-a-secret) store
-requires at least eight characters and saves keys in
-`extension-secrets.json` beside `auth.json`.
+replace a provider key. Enter it in the masked prompt, not in the
+conversation. The host's
+[extension secrets](extension-api.md#store-a-secret) store requires at
+least eight characters and saves values in `extension-secrets.json`
+beside `auth.json`.
 
-To remove a saved key, [clean up](#clean-up) first, then run
+To remove a saved provider key, [clean up](#clean-up) first, then run
 `/sandbox forget <provider>`. Without the key, `/sandbox clean` can't
 check that provider.
+
+For detached jobs that need model API keys or other environment
+variables inside the sandbox, run `/sandbox secret <NAME>` (for
+example, `/sandbox secret FIREWORKS_API_KEY`) and enter the value in
+the masked prompt. Run `/sandbox secret` to list saved names and
+`/sandbox secret forget <NAME>` to remove one. Both `/sandbox` and F2
+→ Extensions → Sandbox show which provider keys and job secret names
+are saved (never values).
 
 ## Settings
 
@@ -92,8 +143,8 @@ Open F2 → [Extensions](settings.md#extensions) → Sandbox.
 - Sandbox providers: enter comma-separated IDs to limit the choices.
   Leave blank to use built-in providers with stored keys.
 - Sandbox images: enter `provider=name` pairs, for example
-  `daytona=my-image, docker-cloud=node:22, docker-cloud=node:20`.
-  Repeat an ID to give the [image probe](#image-probe) alternatives.
+  `daytona=svarness-node26, docker-cloud=node:26`. Repeat an ID to
+  give the [image probe](#image-probe) alternatives.
 - Sandbox size: choose CPUs and memory for Docker Cloud. Daytona uses
   the image's or platform's default resources.
 

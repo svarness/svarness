@@ -37,8 +37,8 @@ The composer counts down to
 [OpenAI’s recording limit](https://developers.openai.com/api/docs/guides/audio-understanding#formats-and-limits)
 without cutting the recording short.
 
-Switch providers in F2 → Sandboxes and servers → Talk providers. Use
-`/talk status` to check your settings without recording. See
+Switch providers in F2 → Extensions → Talk. Use `/talk status` to
+check your settings without recording. See
 [Talk](https://github.com/svarness/svarness/blob/main/docs/talk.md)
 for setup and shortcuts.
 

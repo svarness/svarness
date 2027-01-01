@@ -89,7 +89,7 @@ running svarness.
 [File links](../packages/app/src/transcript/link-href.ts) resolve from
 the workspace and can point outside it. Absolute paths, `~/`, symlinks
 and `file:` URLs open in the terminal. The
-[read-only preview](../apps/terminal/src/transcript/file-preview.svelte)
+[read-only preview](../apps/terminal/src/transcript/preview-panel.svelte)
 slides in and out on the right and fills a narrow terminal. Scroll
 with the wheel, arrows or PgUp/PgDn. Files use syntax colours by
 extension. Markdown opens rendered; Tab switches between the rendered

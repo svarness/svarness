@@ -55,11 +55,14 @@ reads `.svarness/evals/` there and writes
 `.svarness/eval-results/<time>.json`. Consider adding the results
 folder to `.gitignore`. Explicit `--cases dir` and `--out file` paths
 are relative to where you started the command, not `--workspace`.
+`--suite NAME` labels the run’s events. It defaults to the name of the
+cases directory and does not select cases.
 
 Setup, checks and model commands run as you. Inspect them first. For
 cases inside the project, verify and live runs check
-[project trust](trust.md). Use `/trust` in chat or `--approve` for one
-invocation.
+[project trust](trust.md). Use `/trust` in chat, or pass `--approve`
+to trust the project or `--no-approve` to withhold trust for this
+invocation only.
 
 ### Compare models in one run
 

@@ -64,5 +64,4 @@ The [tool runner](../packages/model/src/tools/extra.ts) passes the
 model’s arguments to `run`. To opt into schema validation, use a
 [checked tool](extension-api.md#handle-tools-and-results). Large text
 results go to the [context sidecar](context-sidecar.md) after result
-hooks run. The runner skips images over 7 million base64 characters
-and adds a note to the result.
+hooks run.

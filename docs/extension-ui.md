@@ -377,8 +377,8 @@ cancel a queued or open view.
   editor with Shift+Enter for newlines. Its optional `title` and
   `tone` label and colour the border. The editor never sends text to
   the model.
-- Use a [view node](#rich-replies) to display a restricted template
-  with JSON data or replay a generated view.
+- Use a [view node](#display-json-data-in-a-view-node) to display a
+  JSON view tree or replay a generated view.
 - Use a [section](#expandable-sections) to group controls under a
   header that opens and closes.
 - Tab and Shift+Tab move between section headers, buttons, inputs,
@@ -459,13 +459,12 @@ the terminal received a copy request. The terminal cannot confirm that
 the system clipboard changed. In `on_key`, start the copy and return
 `true` synchronously to consume the shortcut.
 
-### Rich replies
+### Display JSON data in a view node
 
-A `view` node takes a `name`, a [restricted template](views.md) and
-JSON `data`. The terminal uses the
-[chat renderer](../apps/terminal/src/directives/view/host.svelte). It
-never runs the original data-gathering script. An invalid template or
-oversized snapshot shows a warning in place of that view.
+A `view` node takes a `name` and a
+[JSON view tree](views.md#json-view-node-types) in `data`. The
+[chat renderer](../apps/terminal/src/directives/view/host.svelte)
+validates the tree and displays it without running a script.
 
 ```ts
 await ctx.ui.view?.({
@@ -473,21 +472,25 @@ await ctx.ui.view?.({
 	render: () => ({
 		type: 'view',
 		name: 'Sunset',
-		template:
-			'<Text><Span fg={data.sky} bg={data.lake}>▀▀▀▀</Span></Text>',
-		data: { sky: '#ff973e', lake: '#014ab8' },
+		data: {
+			type: 'text',
+			text: '▀▀▀▀',
+			fg: '#ff973e',
+			bg: '#014ab8',
+		},
 	}),
 });
 ```
+
+### Rich replies
 
 For assistant replies containing generated views, `parts` holds
 Markdown and view nodes in display order. Read it on `child.report`,
 entries in `child.transcript`, or messages from
 `session.history({ structured: true })`. These are
 [masked copies](../packages/app/src/extensions/reply.ts) without
-scripts, hidden thinking or tool inputs. The data can include fields
-the template doesn't display. Use `text` as a fallback rather than
-rendering both.
+scripts, hidden thinking or tool inputs. Use `text` as a fallback
+rather than rendering both.
 
 ```ts
 const reply = ctx.session

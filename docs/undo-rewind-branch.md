@@ -18,11 +18,13 @@ Each reply records the path and the before and after text of each
   files of that turn and later, `c` rewinds the conversation only, `b`
   branches. Rewinding puts the turn's message back in the composer.
   Usage of the dropped turns is forgotten.
-- `/fork` copies the conversation through the latest reply and
-  switches to the copy. `/fork alternative-design` names the copy.
-  During a reply, the command waits for it to finish. To branch
-  _before_ an earlier turn instead, choose that turn in `/rewind` and
-  press `b`.
+
+## Fork a session or branch from an earlier turn
+
+`/fork` copies the conversation through the latest reply and switches
+to the copy. `/fork alternative-design` names the copy. During a
+reply, the command waits for it to finish. To branch _before_ an
+earlier turn instead, choose that turn in `/rewind` and press `b`.
 
 Both create a saved session and leave the original conversation
 intact. They share the same files: switching sessions does not undo
@@ -30,10 +32,11 @@ edits. Use `/history` to switch between them. Under the original, a
 full copy shows as `↳ title (fork)` and an earlier branch as
 `↳ title (from turn N)`.
 
-After a compaction, `/undo` still works and the next request lists the
-reverted files beside the summary. Rewinding or branching at or before
-the turn that carries a compaction drops it, and the notice says so
-(see compaction).
+## Which edits can undo and rewind restore?
+
+[After compaction](compaction.md#undo-rewind-or-branch-after-compaction),
+`/undo` still works. Rewinding or branching at or before the turn that
+carries a compaction drops the summary.
 
 Reverting is compare-and-swap, newest change first: a file is restored
 only if it still holds what the change wrote. A file you edited since

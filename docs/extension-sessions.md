@@ -233,11 +233,9 @@ show a change count. The same display works with `child.deliver` and
 receipt, not a new message.
 
 [Collaboration](https://github.com/svarness/svarness/blob/main/extensions/collaboration/src/messaging.ts)
-checks the `agents.messaging` value supplied by Agents. It owns room
-storage and imports saved records through
-`session.legacy('collaboration', destination)`. This returns unknown
-data. Retries need the same
-[stored destination ID](https://github.com/svarness/svarness/blob/main/extensions/collaboration/src/handoff.ts).
+checks the `agents.messaging` value supplied by Agents before using it
+to reach other sessions. Collaboration keeps its own
+[room storage](../extensions/collaboration/src/handoff.ts).
 
 ## Turns and replay
 

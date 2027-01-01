@@ -65,10 +65,20 @@ later; the servers reload when the answer changes which load.
 }
 ```
 
+### MCP server transport and protocol
+
 - stdio server: `command`, `args`, `env`, `cwd` (relative to the
   workspace; default the workspace).
 - Streamable HTTP server: `url`, `headers` (static), `oauth` (see
   [Sign-in](#sign-in)).
+- `type` is optional. Use `stdio` with `command`, or `http` or
+  `streamable-http` with `url`. Legacy `sse` is not supported.
+- `protocol` defaults to `auto`. Set it to `"2026-07-28"` to start
+  with [stateless discovery](../extensions/mcp/src/rpc.ts) instead of
+  `initialize`.
+
+### MCP server options
+
 - `enabled: false` lists the server in `/mcp` and does not connect it.
 - `timeout` is the per-request timeout in seconds.
 - `description`: what the server offers, in a sentence. It is the
@@ -147,7 +157,7 @@ server is connected, so the system prompt changes then.
 The default is `codemode`, so a server costs one line in the system
 prompt, not the schema of every tool in each request.
 
-## Codemode
+## Call MCP tools from Codemode
 
 The model's `codemode` tool can call every tool with `direct` or
 `codemode` exposure as

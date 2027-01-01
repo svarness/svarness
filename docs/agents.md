@@ -103,7 +103,7 @@ each team. If message IDs overlap, use `agent_read` with
 F2 → _Agents at once_ controls concurrent work across all levels.
 Extra agents queue. Each active agent makes its own model requests.
 
-## Delivery
+## Team message delivery
 
 Team mail starts a turn when idle or joins the [queue](queue.md).
 Previews show up to 1,500 characters. Use `agent_read` for the full
@@ -158,8 +158,9 @@ can start paid turns even for members you didn't address. Use
 
 ### Workspace
 
-Open `/room` and select a room. Tab moves between panes, Enter selects
-or sends, Shift+Enter inserts a line and Esc goes back.
+Open `/room` or `/room list` and select a room. Use `/room rename` to
+enter a new name for the selected room. Tab moves between panes, Enter
+selects or sends, Shift+Enter inserts a line and Esc goes back.
 
 - In the room, Enter notifies the coordinator unless you address a
   member.
@@ -209,14 +210,16 @@ Assign owners and select the question as a dependency of the task. Use
 `/room plan decide` to record or change the answer. _Review_ flags
 affected work. `/room plan revise` lets you review or reassign it.
 
-### Coordinate tasks from chat
+### Coordinate room tasks in Codemode
 
 > Create a release room. Ask backend to check the API and frontend to
 > review the client against that decision. Collect both reports.
 
-The model can use `room_create`, `room_invite` and `room_assign`.
-`room_plan` shows current versions and dependencies. Use `room_update`
-for decisions and `room_history` for threads.
+Call `room_plan` to see current versions and dependencies. All
+`room_*` tools are available only through
+[Codemode](commands.md#find-and-call-tools-in-codemode). Use
+`room_create`, `room_invite` and `room_assign` to set up the team,
+`room_update` for decisions and `room_history` for threads.
 
 ### Share a private worker's activity
 
@@ -236,7 +239,8 @@ records what the owner checked; it doesn't run tests.
 Resume the original session with `/resume`. A new agent with the same
 name has a different ID. `/room leave` deselects the room without
 ending membership. `/room remove @name` removes a member and pending
-mail. Deleting the room removes shared history for everyone.
+mail. `/room delete` deletes the selected room and its shared history
+for everyone.
 
 In a post's delivery details, `pending` awaits dispatch, `claimed` is
 in progress, `queued` means accepted and `delivered` confirms
@@ -246,5 +250,5 @@ can
 on reconnect. Reloading doesn't release a live process's claim.
 
 Back up the whole `collaboration/` configuration directory with the
-session database. If import reports a different destination, restore
-the original directory including `destination.db`, then run `/reload`.
+session database. Keep `destination.db` with it: it stores your
+[local identity](../extensions/collaboration/src/handoff.ts).

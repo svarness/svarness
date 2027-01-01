@@ -11,9 +11,14 @@ A _replay_ saves a task to try again. A
 [skill](skills.md#save-a-workflow) saves an approach for new tasks.
 Ask in the main conversation of a live session. The
 [Workflows extension](official-extensions.md#workflows-replay-tasks-and-compare-models)
-provides the replay tools and `/eval`. To compare a team with a single
-model and keep the winning approach, see
-[Software factories](software-factories.md).
+provides `/eval` and two chat tools:
+
+- `workflow_advice` reads past results without running a comparison.
+- `workflow` inspects failures, captures a replay, verifies checks,
+  previews a comparison or runs it. Only `run` makes paid model calls.
+
+To compare a team with a single model and keep the winning approach,
+see [Software factories](software-factories.md).
 
 [Update Workflows with the CLI](installing-extensions.md#upgrade-or-roll-back).
 Run `svarness update npm:@svarness/workflows` (add `--project` for a

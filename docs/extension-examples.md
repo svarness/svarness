@@ -1,8 +1,8 @@
 ---
 title: Extension examples
 description:
-  Copy and adapt eight optional rules for file edits, secrets, shell
-  commands and code review.
+  Copy and adapt interactive views, a live feed and hooks for file
+  edits, secrets, shell commands and code review.
 ---
 
 # Extension examples

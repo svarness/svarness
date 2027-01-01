@@ -86,7 +86,7 @@ for example Groq, LM Studio or a local `whisper.cpp` server. Its key
 is optional; a `localhost` or `127.0.0.1` endpoint keeps audio on this
 machine.
 
-## Keys
+## Dictation API keys
 
 Keys typed in `/talk setup` are masked and stored in the host's
 [extension secrets](extension-api.md#store-a-secret), in

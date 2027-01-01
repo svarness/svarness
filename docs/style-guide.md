@@ -1,8 +1,8 @@
 ---
 title: UI style guide
 description:
-  How the terminal interface looks and behaves, and the code that
-  draws each part.
+  Match the terminal’s colours, frames, shortcuts and spacing in an
+  extension, and find the code that draws them.
 ---
 
 # UI style guide
@@ -11,9 +11,15 @@ One pattern covers most of the interface: **a heading with a marker,
 and a line down the side of what it opens.** The marker says what a
 row does. Colour says what happened and where you are.
 
-In this repository, use the function or component linked for each
-part. An [extension](extension-ui.md) gets most of it from the
-terminal: supply plain titles, labels, values and shortcuts.
+## Style an extension view
+
+Supply plain titles, labels, values and shortcuts. The terminal draws
+the frame and controls for
+[interactive views](extension-ui.md#interactive-views). Use
+[theme colours](#colour) for meaning, [separators](#text) between
+items and [the available width](#width) to lay out actions.
+
+The component links below are for work inside the terminal itself.
 
 ## Rows
 
@@ -106,7 +112,7 @@ Colours come from the [theme](settings.md), by role:
 | Counts                | Two spaces   | `12 turns  34 requests`      | [`stats_text`](../packages/presentation/src/format.ts)                                                   |
 | Groups of counts      | `│`          | `34 requests  │  ↑42k  ↓8k`  | `stats_text`                                                                                             |
 | Items, or a detail    | `•`          | `ts • 24 lines`              |                                                                                                          |
-| Screens on a path     | `›`          | `Settings › Personal role`   |                                                                                                          |
+| Screens on a path     | `›`          | `Model › Personal role`      |                                                                                                          |
 | A label and its value | `:`          | `Build failed: missing file` |                                                                                                          |
 
 - A shortcut is a bold key and a muted action. Put the most useful one

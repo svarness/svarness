@@ -1,4 +1,3 @@
-import type { ExtensionJsonObject } from 'svarness';
 import { room_plan } from '../plan/index.ts';
 import type {
 	RoomHost,
@@ -7,35 +6,37 @@ import type {
 	RoomRecord,
 } from '../types.ts';
 import { share_answer } from './discussion.ts';
+import { member_tokens } from './draft.ts';
 import { display_name } from './layout.ts';
 import { room_message } from './view.ts';
 
-// Same decision as WerkerAI's read-along check: only a clear negative
-// skips the turn. Coverage is a separate question for the listener.
 const questions = {
 	about_member: {
 		type: 'bool',
 		instructions:
-			'Does this message concern the listening member, their responsibilities or work? Treat an explicit name or a request for everyone as relevant. If context is missing, stay uncertain.',
+			'Read message.content in light of message.parent. Could this affect a requirement, dependency or behavior of the work described in member.work? If context is missing, stay uncertain.',
 		criteria: {
-			true: 'It addresses the member or could affect their tasks, files, dependencies or decisions.',
-			false: 'It clearly concerns only unrelated work.',
-		},
-	},
-	covered: {
-		type: 'bool',
-		instructions:
-			'Can the addressed members cover it without the listener?',
-		criteria: {
-			true: 'The addressed members cover all affected responsibilities.',
+			true: 'It names the member, makes a request of everyone, or could affect their responsibilities, tasks, files, dependencies or decisions.',
 			false:
-				'The listener has distinct information or affected work.',
+				'It concerns unrelated work and leaves the listener’s responsibilities unchanged. A shared word alone is insufficient.',
 		},
 	},
 } as const;
 
-async function unrelated(host: RoomHost, state: ExtensionJsonObject) {
+async function unrelated(
+	host: RoomHost,
+	state: ReturnType<typeof listening_state>,
+) {
 	if (!host.classify) return false;
+
+	const addresses = [state.member.alias, host.everyone];
+	for (const { raw } of member_tokens(state.message.content)) {
+		if (
+			addresses.includes(raw) ||
+			addresses.includes(raw.replace(/[.,!?:;]+$/u, ''))
+		)
+			return false;
+	}
 
 	const signal = AbortSignal.any([
 		host.lifetime(),

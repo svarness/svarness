@@ -1,3 +1,4 @@
+import { writeFile } from 'node:fs/promises';
 import type {
 	ExtensionInput,
 	ExtensionSetting,
@@ -10,6 +11,7 @@ import register, {
 	usage_detail,
 	type Ready,
 } from './registration.ts';
+import { job_secrets_index_path } from './setup/keys.ts';
 import { register_preferences } from './setup/preferences.ts';
 import { sandbox_name } from './setup/workspace.ts';
 import {
@@ -331,4 +333,38 @@ test('opening consults the live user-files choice and returns the workspace if t
 	await controls.change('sandbox_user_files', 'on');
 	await expect(open()).rejects.toThrow('Unexpected workspace');
 	expect(files).toHaveBeenCalledOnce();
+});
+
+test('F2 Sandbox report shows saved provider keys and job secret names without values', async () => {
+	const empty = await install();
+	expect(empty.report()).toContain(
+		'No provider keys saved (add with /sandbox key)',
+	);
+
+	const config_dir = test_config_dir();
+	const secret_value = 'fw_hidden_secret_987';
+
+	await writeFile(
+		job_secrets_index_path(config_dir),
+		JSON.stringify(['OPENAI_API_KEY', 'FIREWORKS_API_KEY']),
+	);
+
+	const secrets = test_secrets({
+		daytona: 'dtn_hidden_provider_key',
+		'job:FIREWORKS_API_KEY': secret_value,
+		'job:OPENAI_API_KEY': 'sk_hidden_openai_key',
+	});
+
+	const populated = await install({ config_dir, secrets });
+	const lines = populated.report();
+
+	expect(lines).toContain(
+		'Provider keys saved: daytona (manage with /sandbox key)',
+	);
+	expect(lines).toContain(
+		'Job secrets saved: FIREWORKS_API_KEY, OPENAI_API_KEY (manage with /sandbox secret)',
+	);
+	expect(lines.join('\n')).not.toContain('dtn_hidden_provider_key');
+	expect(lines.join('\n')).not.toContain(secret_value);
+	expect(lines.join('\n')).not.toContain('sk_hidden_openai_key');
 });

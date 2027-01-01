@@ -18,7 +18,10 @@ import { sandbox_probes_path } from '../probe/results.ts';
 import type { ProbeRun } from '../probe/run.ts';
 import { sandbox_providers } from '../providers/index.ts';
 import { sandbox_text } from './describe.ts';
-import type { SandboxKeyStore } from './keys.ts';
+import {
+	job_secrets_index_path,
+	type SandboxKeyStore,
+} from './keys.ts';
 import { SandboxLimits } from './managed.ts';
 import { claim_owner, other_owner } from './owners.ts';
 import {
@@ -129,9 +132,42 @@ export class SandboxSetup {
 
 	keys = () => this.#store.keys;
 
-	/** Reads the stored key of every provider that takes one. */
-	load_keys() {
-		return this.#store.load(this.keyed_entries().map((e) => e.id));
+	/** Reads the stored key of every provider that takes one and any saved job secrets. */
+	async load_keys() {
+		await Promise.all([
+			this.#store.load(this.keyed_entries().map((e) => e.id)),
+			this.load_job_secrets(),
+		]);
+	}
+
+	job_secret_names = () => this.#store.job_secret_names();
+
+	job_secret = (name: string) => this.#store.job_secret(name);
+
+	load_job_secrets() {
+		return this.#store.load_job_secrets(
+			job_secrets_index_path(this.config_dir),
+		);
+	}
+
+	async save_job_secret(name: string, value: string) {
+		await this.#store.save_job_secret(
+			job_secrets_index_path(this.config_dir),
+			name,
+			value,
+		);
+		this.#changed?.();
+	}
+
+	async forget_job_secret(name: string) {
+		const removed = await this.#store.forget_job_secret(
+			job_secrets_index_path(this.config_dir),
+			name,
+		);
+
+		this.#changed?.();
+
+		return removed;
 	}
 
 	keyed_entries = () => this.providers.filter((e) => e.key);

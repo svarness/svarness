@@ -51,12 +51,27 @@ type SandboxApi = Pick<
 	};
 
 function report(manager: SandboxSetup) {
+	const keys = manager.keys();
+	const saved = manager
+		.keyed_entries()
+		.filter((entry) => Boolean(keys[entry.id]))
+		.map((entry) => entry.id);
+	const job_secrets = manager.job_secret_names();
+
 	return [
 		...(manager.probes.running ? ['Probing now…'] : []),
 		...image_report(
 			manager.settings()?.images ?? {},
 			manager.probes.results,
 		),
+		saved.length
+			? `Provider keys saved: ${saved.join(', ')} (manage with /sandbox key)`
+			: 'No provider keys saved (add with /sandbox key)',
+		...(job_secrets.length
+			? [
+					`Job secrets saved: ${job_secrets.join(', ')} (manage with /sandbox secret)`,
+				]
+			: []),
 	];
 }
 

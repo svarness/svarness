@@ -10,17 +10,20 @@ import { collect_job, list_jobs } from './jobs/runner.ts';
 import { format_collect_result } from './jobs/tools.ts';
 import { image_report } from './probe/report.ts';
 import { image_text, network_text } from './setup/describe.ts';
+import { env_var_name } from './setup/keys.ts';
 import type { SandboxSetup } from './setup/session.ts';
 
 export const sandbox_command_info = {
 	name: 'sandbox',
 	description:
-		'Sandbox providers and detached jobs: key, forget, clean, probe, jobs, collect, status',
+		'Sandbox providers and detached jobs: key, secret, forget, clean, probe, jobs, collect, status',
 	takes_args: true,
 } as const;
 
 const sandbox_usage =
-	'/sandbox • /sandbox key [provider] • /sandbox forget <provider> • /sandbox clean • /sandbox probe • /sandbox jobs • /sandbox collect <id>';
+	'/sandbox • /sandbox key [provider] • /sandbox forget <provider> • /sandbox secret [NAME | forget <NAME>] • /sandbox clean • /sandbox probe • /sandbox jobs • /sandbox collect <id>';
+
+const secret_usage = 'Usage: /sandbox secret [NAME | forget <NAME>]';
 
 function sandbox_status(setup: SandboxSetup): CommandReport {
 	const plan = setup.plan();
@@ -74,8 +77,20 @@ function sandbox_status(setup: SandboxSetup): CommandReport {
 			title: setup.probes.running ? 'Images (probing now)' : 'Images',
 			rows: images.map((label) => ({ label })),
 		});
+
+	const job_secrets = setup.job_secret_names();
+
+	if (job_secrets.length)
+		sections.push({
+			title: 'Job secrets',
+			rows: job_secrets.map((name) => ({
+				label: name,
+				value: 'saved',
+				tone: 'success',
+			})),
+		});
 	sections.push({
-		text: 'Keys are stored in the extension secrets file.',
+		text: 'Keys and job secrets are stored in the extension secrets file.',
 	});
 
 	return {
@@ -94,6 +109,10 @@ function sandbox_status(setup: SandboxSetup): CommandReport {
 			{
 				command: '/sandbox forget <provider>',
 				description: 'Remove a key',
+			},
+			{
+				command: '/sandbox secret [NAME]',
+				description: 'List or save a detached job secret',
 			},
 			{
 				command: '/sandbox clean',
@@ -267,6 +286,118 @@ async function enter_key(
 	}
 }
 
+async function enter_job_secret(
+	setup: SandboxSetup,
+	name: string,
+	panel: ExtensionContext['ui']['panel'],
+	signal: AbortSignal,
+) {
+	if (!env_var_name.test(name))
+		throw new Error(
+			`Invalid secret name "${name}". Use an environment variable name (e.g. FIREWORKS_API_KEY). ${secret_usage}`,
+		);
+
+	let error: string | undefined;
+
+	while (!signal.aborted) {
+		const value = await panel({
+			kind: 'secret',
+			title: `Sandbox job secret › ${name}`,
+			text: `Value for ${name} in detached sandbox jobs`,
+			detail:
+				'Stored in the extension secrets file (owner-only) and forwarded only when named in sandbox_run env_keys. Never written to sandbox-jobs.json or shown again.',
+			footer: 'Enter save   Esc cancel',
+			placeholder: 'paste or type',
+			error,
+		});
+
+		if (value === undefined || signal.aborted)
+			return `Sandbox job secret ${name} not saved.`;
+
+		try {
+			await setup.save_job_secret(name, value.trim());
+
+			return `Saved job secret ${name} in the extension secrets file. Forward it in detached jobs with env_keys: ["${name}"].`;
+		} catch (cause) {
+			error = error_text(cause);
+		}
+	}
+}
+
+function secret_command(
+	setup: SandboxSetup,
+	tokens: readonly string[],
+	panel: ExtensionContext['ui']['panel'],
+	signal: AbortSignal,
+): CommandReport | string | Promise<string | undefined> {
+	if (!tokens.length) {
+		const names = setup.job_secret_names();
+
+		if (!names.length)
+			return 'No job secrets saved. Save one with /sandbox secret <NAME> (for example: /sandbox secret FIREWORKS_API_KEY).';
+
+		return {
+			title: 'Sandbox job secrets',
+			summary: `${names.length} saved job secret${names.length === 1 ? '' : 's'}`,
+			sections: [
+				{
+					rows: names.map((name) => ({
+						label: name,
+						value: 'saved',
+						tone: 'success',
+					})),
+				},
+				{
+					text: 'Values are stored in the extension secrets file and forwarded when named in sandbox_run env_keys.',
+				},
+			],
+			actions: [
+				{
+					command: '/sandbox secret <NAME>',
+					description: 'Save or update a job secret',
+				},
+				{
+					command: '/sandbox secret forget <NAME>',
+					description: 'Remove a job secret',
+				},
+			],
+		};
+	}
+
+	if (tokens.length === 1) {
+		const [name] = tokens;
+
+		if (name === 'forget' || name === 'set')
+			throw new Error(secret_usage);
+
+		return enter_job_secret(setup, name, panel, signal);
+	}
+
+	if (tokens.length === 2) {
+		const [sub, name] = tokens;
+
+		if (sub === 'set')
+			return enter_job_secret(setup, name, panel, signal);
+
+		if (sub === 'forget') {
+			if (!env_var_name.test(name))
+				throw new Error(
+					`Invalid secret name "${name}". Use an environment variable name (e.g. FIREWORKS_API_KEY). ${secret_usage}`,
+				);
+
+			return setup
+				.forget_job_secret(name)
+				.then((removed) =>
+					removed
+						? `Removed job secret ${name} from the extension secrets file.`
+						: `No job secret ${name} was saved.`,
+				);
+		}
+	}
+
+	throw new Error(secret_usage);
+}
+
 export function sandbox_command(
 	args: string,
 	setup: SandboxSetup,
@@ -292,6 +423,8 @@ export function sandbox_command(
 						? `Removed the stored ${id} key from the extension secrets file.`
 						: `No ${id} key was stored.`,
 				);
+		case 'secret':
+			return secret_command(setup, tokens.slice(1), panel, signal);
 		case 'clean':
 			return clean_sandboxes(setup, panel, signal);
 		case 'probe':

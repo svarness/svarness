@@ -4,7 +4,10 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { assert, expect, test } from 'vite-plus/test';
 import { sandbox_command } from '../commands.ts';
 import type { ExtensionSandboxProvider } from '../contracts.ts';
-import { SandboxKeyStore } from '../setup/keys.ts';
+import {
+	job_secrets_index_path,
+	SandboxKeyStore,
+} from '../setup/keys.ts';
 import { SandboxSetup } from '../setup/session.ts';
 import { parse_sandbox_settings } from '../setup/settings.ts';
 import {
@@ -264,7 +267,7 @@ test('collect with keep=true pulls branch and stops sandbox without deleting it'
 	expect(stops).toContain(started.job.sandbox_name);
 });
 
-test('missing host env_keys fail before creating a sandbox', async () => {
+test('missing env_keys fail before creating a sandbox', async () => {
 	const { setup } = await setup_env();
 
 	await expect(
@@ -273,10 +276,54 @@ test('missing host env_keys fail before creating a sandbox', async () => {
 			{ prompt: 'Check', env_keys: ['UNSET_SECRET_VAR'] },
 			{ host_env: {} },
 		),
-	).rejects.toThrow('UNSET_SECRET_VAR is not set');
+	).rejects.toThrow(
+		'Environment variable UNSET_SECRET_VAR is not saved in /sandbox secret UNSET_SECRET_VAR and is not set in the host environment.',
+	);
 
 	const provider = await setup.provider_for('offline-test');
 	expect(await provider.list()).toEqual([]);
+});
+
+test('start_job resolves env_keys from saved job secrets when host_env is empty and never writes values to json stores', async () => {
+	const { config_dir, setup } = await setup_env();
+	const secret_value = 'saved-job-secret-value-456';
+
+	await setup.save_job_secret('TEST_API_KEY', secret_value);
+
+	const started = await start_job(
+		setup,
+		{
+			prompt: 'Use saved job secret',
+			name: 'from-secret',
+			env_keys: ['TEST_API_KEY'],
+		},
+		{ host_env: {} },
+	);
+
+	const checked = await wait_for_finish(setup, started.job.id);
+	expect(checked.job.status).toBe('done');
+
+	const provider = await setup.provider_for('offline-test');
+	const sandbox = await provider.open(checked.job.sandbox_name);
+	const seen_secret = Buffer.from(
+		(await sandbox.read_file('.svarness-job/seen-secret.txt', 4096))
+			.content,
+	).toString('utf8');
+
+	expect(seen_secret).toBe(secret_value);
+
+	const jobs_raw = await readFile(
+		jobs_store_path(config_dir),
+		'utf8',
+	);
+	expect(jobs_raw).not.toContain(secret_value);
+
+	const secrets_index_raw = await readFile(
+		job_secrets_index_path(config_dir),
+		'utf8',
+	);
+	expect(JSON.parse(secrets_index_raw)).toEqual(['TEST_API_KEY']);
+	expect(secrets_index_raw).not.toContain(secret_value);
 });
 
 test('concurrent list_jobs preserves updates and left_over skips running jobs', async () => {

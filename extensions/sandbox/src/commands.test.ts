@@ -1,8 +1,12 @@
+import { readFile } from 'node:fs/promises';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { assert, expect, test, vi } from 'vite-plus/test';
 import { sandbox_command } from './commands.ts';
 import type { ProviderEntry } from './contracts.ts';
-import { SandboxKeyStore } from './setup/keys.ts';
+import {
+	job_secrets_index_path,
+	SandboxKeyStore,
+} from './setup/keys.ts';
 import { SandboxSetup } from './setup/session.ts';
 import { parse_sandbox_settings } from './setup/settings.ts';
 import {
@@ -315,5 +319,102 @@ test('/sandbox probe probes again what On change would leave', async () => {
 	await idle(s);
 	expect(s.probes.results['docker-cloud'].good.at).toBeGreaterThan(
 		before,
+	);
+});
+
+test('/sandbox secret saves, lists, shows in /sandbox, and forgets without writing values to sandbox-secrets.json', async () => {
+	const secrets = test_secrets();
+	const config_dir = test_config_dir();
+	const s = new SandboxSetup({
+		helpers: git_helpers,
+		store: new SandboxKeyStore(secrets),
+		config_dir,
+		cwd: '/work',
+		sandbox: () => parse_sandbox_settings(stored_settings),
+		probe,
+	});
+
+	expect(run('secret', s)).toContain('/sandbox secret <NAME>');
+
+	const secret_value = 'fw_super_secret_value_123';
+	const prompts: string[] = [];
+
+	const saved = await run(
+		'secret FIREWORKS_API_KEY',
+		s,
+		async (spec) => {
+			prompts.push(spec.kind);
+			expect(spec.kind).toBe('secret');
+
+			return secret_value;
+		},
+	);
+
+	expect(prompts).toEqual(['secret']);
+	expect(saved).toContain('FIREWORKS_API_KEY');
+	expect(saved).not.toContain(secret_value);
+	expect(secrets.values.get('job:FIREWORKS_API_KEY')).toBe(
+		secret_value,
+	);
+	expect(s.job_secret_names()).toEqual(['FIREWORKS_API_KEY']);
+	expect(s.job_secret('FIREWORKS_API_KEY')).toBe(secret_value);
+
+	const index_raw = await readFile(
+		job_secrets_index_path(config_dir),
+		'utf8',
+	);
+	expect(JSON.parse(index_raw)).toEqual(['FIREWORKS_API_KEY']);
+	expect(index_raw).not.toContain(secret_value);
+
+	const list_report = run('secret', s);
+	assert(
+		list_report instanceof Object && 'sections' in list_report,
+		'Expected a job secrets report',
+	);
+	expect(JSON.stringify(list_report)).toContain('FIREWORKS_API_KEY');
+	expect(JSON.stringify(list_report)).not.toContain(secret_value);
+
+	const status = status_text(s);
+	expect(status).toContain('FIREWORKS_API_KEY: saved');
+	expect(status).not.toContain(secret_value);
+
+	// Reload drops stale names whose secret no longer exists in ExtensionSecrets.
+	await s.save_job_secret('STALE_KEY', 'stale_secret_value');
+	secrets.values.delete('job:STALE_KEY');
+	const reloaded = new SandboxSetup({
+		helpers: git_helpers,
+		store: new SandboxKeyStore(secrets),
+		config_dir,
+		cwd: '/work',
+		sandbox: () => parse_sandbox_settings(stored_settings),
+		probe,
+	});
+	await reloaded.load_keys();
+	expect(reloaded.job_secret_names()).toEqual(['FIREWORKS_API_KEY']);
+	expect(
+		JSON.parse(
+			await readFile(job_secrets_index_path(config_dir), 'utf8'),
+		),
+	).toEqual(['FIREWORKS_API_KEY']);
+
+	// Forget removes both secret and index entry.
+	expect(
+		await run('secret forget FIREWORKS_API_KEY', reloaded),
+	).toMatch(/^Removed job secret FIREWORKS_API_KEY/);
+	expect(secrets.values.has('job:FIREWORKS_API_KEY')).toBe(false);
+	expect(reloaded.job_secret_names()).toEqual([]);
+	expect(await run('secret forget FIREWORKS_API_KEY', reloaded)).toBe(
+		'No job secret FIREWORKS_API_KEY was saved.',
+	);
+
+	// Invalid names and extra arguments fail with clear usage.
+	expect(() => run('secret forget', s)).toThrow(
+		'Usage: /sandbox secret [NAME | forget <NAME>]',
+	);
+	expect(() => run('secret A B', s)).toThrow(
+		'Usage: /sandbox secret [NAME | forget <NAME>]',
+	);
+	await expect(run('secret 123BAD', s)).rejects.toThrow(
+		'Usage: /sandbox secret [NAME | forget <NAME>]',
 	);
 });

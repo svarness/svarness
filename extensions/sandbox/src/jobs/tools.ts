@@ -195,7 +195,7 @@ export function sandbox_job_tools(
 						type: 'array',
 						items: { type: 'string' },
 						description:
-							'Explicit host environment variable names to forward into the sandbox job (e.g. ["GEMINI_API_KEY"]). Never stored on disk.',
+							'Environment variable names to forward into the sandbox job (e.g. ["FIREWORKS_API_KEY"]). Resolves from /sandbox secret <NAME> first, then host env. Never stored in sandbox-jobs.json.',
 					},
 				},
 				required: ['prompt'],

@@ -45,7 +45,7 @@ account details and does not send a model request.
 ### Classify data
 
 `ctx.session.classify` sends the supplied JSON state and questions to
-the [classifier selected in F2](settings.md#model), not the chat
+the [classifier selected in F2](settings.md#classifier), not the chat
 model. The [host](../packages/model/src/access/classifier.ts) handles
 credentials and records usage as a side request. It returns answers by
 question name, or `undefined` if the classifier is off, unavailable or

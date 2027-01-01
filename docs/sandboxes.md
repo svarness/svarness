@@ -73,25 +73,38 @@ and are not copied to detached sandboxes).
      your primary `/login` key, since Docker Cloud has no built-in
      secret proxy.)
 
-### Running and collecting jobs
+### Launch a detached job with sandbox_run
 
-- **`sandbox_run`**: uploads the repository snapshot, launches
-  `svarness --approve --no-session --mode json` detached in the
-  sandbox, and returns immediately with a job ID. Pass `max_cost` to
-  cap spending via `--max-cost <usd>`, `secrets` to attach Daytona
-  project secrets (proxy-injected), or `env_keys` to forward
-  environment variable names into the job process (resolved from
-  `/sandbox secret <NAME>` first, then the host environment, without
-  writing values to `sandbox-jobs.json`). On Daytona v2, svarness arms
-  `process-exit-action` so the sandbox stops automatically the moment
-  the job exits.
+`sandbox_run` takes a self-contained `prompt`, uploads the repository
+snapshot and starts `svarness --approve --no-session --mode json` in
+the sandbox. It returns a job ID immediately. Optional settings:
+
+- `name`: a unique job name, also used for the `agents/<name>` branch.
+- `provider`: sandbox provider ID, such as `daytona` or
+  `docker-cloud`. Defaults to the first ready provider.
+- `model`: a `provider/model` override for the agent. `thinking` sets
+  its thinking level.
+- `max_cost`:
+  [session budget in USD](usage.md#set-a-session-cost-limit), passed
+  as `--max-cost`.
+- `secrets`: Daytona project secret names for proxy injection.
+- `env_keys`: environment variable names to forward. Values come from
+  `/sandbox secret <NAME>` first, then the host environment.
+
+On Daytona v2, `process-exit-action` stops the sandbox when the job
+exits.
+
+### Check and collect sandbox jobs
+
 - **`sandbox_status`** / **`/sandbox jobs`**: checks running jobs,
   shows status, cost, reply summary and stderr tail, and stops
   finished sandboxes so they do not sit idle.
 - **`sandbox_collect`** / **`/sandbox collect <id>`**: pulls the
   finished job's reply and commits onto `agents/<name>` (excluding
   `.svarness-job` metadata) and deletes the sandbox (or stops and
-  keeps it with `keep: true` / `--keep`).
+  keeps it with `keep: true` / `--keep`). To stop a running job and
+  collect partial work, pass `force: true` or run
+  `/sandbox collect <id> --force`.
 
 Job metadata is stored locally in `sandbox-jobs.json` in your svarness
 config directory, and saved job secret names (never values) are

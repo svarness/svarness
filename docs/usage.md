@@ -1,10 +1,28 @@
 ---
 title: Usage and telemetry
 description:
-  What is recorded about model and tool use, and how to see it.
+  Set a session cost limit, inspect model and tool usage and see what
+  fills the context window.
 ---
 
 # Usage and telemetry
+
+Use `/usage` to [check tokens and cost](#check-usage-during-a-session)
+or `/context` to
+[see what fills the context window](#what-fills-the-context).
+
+## Set a session cost limit
+
+Start with `svarness --max-cost 2.50` to set a budget of US$2.50.
+`--max-cost USD` takes a positive amount. The
+[session](../apps/terminal/src/open-app.ts) counts recorded costs,
+including completed requests in the current turn. It
+[checks the limit](../packages/core/src/conversation.svelte.ts) before
+starting a turn and after each model request. The last request can
+take you over budget. Once the limit is reached, the turn stops and
+further prompts in that session stop without making another request.
+
+## What usage data is recorded
 
 Recorded as numbers only, in `observability.db` (the local
 observability database):
@@ -23,10 +41,12 @@ observability database):
   [observability events](observability.md) table while excluding
   payloads.
 
-A [codemode script](commands.md) counts as one direct call. Its nested
-calls appear separately in
+A [Codemode script](commands.md#codemode) counts as one direct call.
+Its nested calls appear separately in
 [observability](observability.md#what-is-recorded), not in
 [reply telemetry](../packages/core/src/reply/telemetry.ts).
+
+## How session and agent costs are counted
 
 The [session report](../packages/app/src/session/trace.ts) includes
 the current session and every
@@ -51,7 +71,7 @@ with their tokens and cost, and saved totals separately. A request
 still streaming is not counted. Charts and workspace usage show saved
 figures.
 
-See it:
+## Check usage during a session
 
 - `/usage` shows a [snapshot](../packages/app/src/usage-text.ts) in
   the terminal. It names the session and last model when available,

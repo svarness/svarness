@@ -175,6 +175,11 @@ it can edit files and run commands. It skips naming and next prompt
 suggestions. If a trust decision is needed, run interactively or pass
 `--approve` or `--no-approve` for this run.
 
+Use `--max-cost USD` to
+[set a session cost limit](usage.md#set-a-session-cost-limit), for
+example `svarness --max-cost 2.50 -p "Review this branch"`. The last
+request can take you over budget.
+
 `--no-session` keeps history, usage and traces in memory until exit.
 It does not undo file edits or hide the prompt from the model
 provider. For a saved chat, see

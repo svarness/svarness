@@ -20,30 +20,30 @@ Voice and display sharing work without Desktop.
 ## Start a call
 
 Live needs an OpenAI project API key with Live access. It doesn't use
-your Svarness `/login` credentials.
+your svarness `/login` credentials.
 
 1. Run `/live setup` and paste the key into the masked prompt, or set
-   `OPENAI_API_KEY` before launching Svarness. A stored key takes
+   `OPENAI_API_KEY` before launching svarness. A stored key takes
    precedence. The browser never receives the key.
 2. Run `/live` or `/live start` to open a local page on the same
-   machine. The private link authenticates the page to this Svarness
+   machine. The private link authenticates the page to this svarness
    session. Do not share it. If you reload the page, run `/live` again
    for a fresh link.
 3. Select _Start call_ and allow microphone access.
    [Live API usage](https://developers.openai.com/api/docs/models/gpt-live-1.2)
-   is billed separately from the model you use for Svarness agents.
+   is billed separately from the model you use for svarness agents.
    Opening the page alone does not start a call.
 4. Select _Share display_ to show GPT-Live a screen or window. This
    sends video, not desktop input permissions. Stop sharing to
    continue by voice alone.
 5. Select _End call_ to disconnect. `/live status` reports whether the
    local server has a call open. `/live stop` closes the server as
-   well. Switching Svarness sessions or unloading the extension also
+   well. Switching svarness sessions or unloading the extension also
    disconnects it.
 
 ## Remove the saved key with /live forget
 
-`/live forget` stops Live and removes its key from the Svarness
+`/live forget` stops Live and removes its key from the svarness
 extension secret store. It doesn't change your environment or `/login`
 credentials.
 
@@ -74,7 +74,7 @@ apply to the next call. You can leave the browser page open.
 
 ## Talk to open sessions
 
-Try “Which Svarness sessions are open?” or “Ask the desktop session
+Try “Which svarness sessions are open?” or “Ask the desktop session
 which checks passed and read me its answer.” The hosting session is
 the terminal where you ran `/live`. Reaching other open sessions
 requires the [Agents extension](agents.md) on both sides.
@@ -99,7 +99,7 @@ doesn't proxy media.
 When GPT-Live
 [delegates](https://developers.openai.com/api/docs/guides/live-delegation),
 the extension sends transcript context to a child agent using your
-current Svarness model and workspace. The agent can run tools and
+current svarness model and workspace. The agent can run tools and
 change files. It doesn't receive the video stream. Say the details it
 needs, especially when referring to something on screen. Check
 important names and instructions in the transcript: live transcription
@@ -107,5 +107,5 @@ can be incomplete.
 
 The agent's answer goes back to GPT-Live for a spoken reply. Ending
 the call interrupts pending agent work; it doesn't undo actions
-already taken. Svarness can save agent conversations, including
-transcript context, in session history.
+already taken. Session history can include agent conversations and
+transcript context.

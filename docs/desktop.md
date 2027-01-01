@@ -41,7 +41,7 @@ helper together. Run `/reload` to use the new installation.
   actions affect your real desktop. Typing goes to the focused window.
 - `/desktop` or `/desktop status` reports the current mode.
 - `/desktop stop` ends sharing and removes the tools. Switching
-  Svarness sessions, unloading the extension or cancelling an active
+  svarness sessions, unloading the extension or cancelling an active
   desktop action also ends sharing.
 
 Starting either mode replaces the previous session. On Linux, approve
@@ -67,11 +67,10 @@ screenshot to check the outcome.
 
 ## Choose a desktop helper with SVARNESS_DESKTOP_BIN
 
-[Desktop](https://github.com/svarness/svarness/blob/main/extensions/desktop/src/session.ts)
-checks `SVARNESS_DESKTOP_BIN` first, then the matching executable
-beside the extension entry, then `desktop` on `PATH` if the package
-has no compatible helper. A local `npm run build` only builds the
-extension.
+[Desktop](../extensions/desktop/src/session.ts) checks
+`SVARNESS_DESKTOP_BIN` first, then the matching executable beside the
+extension entry, then `desktop` on `PATH` if the package has no
+compatible helper. A local `npm run build` only builds the extension.
 
 If the helper is missing, reinstall the package or download the
 [release and SHA256SUMS](https://github.com/svarness/desktop/releases/tag/v0.2.0).
@@ -79,7 +78,7 @@ Compare the archive's SHA-256 with its entry before extracting. For
 other architectures,
 [build from source](https://github.com/svarness/desktop/tree/v0.2.0#build-and-check-from-source)
 where supported. Put the executable on `PATH` or set the override to
-its absolute path before starting Svarness, for example:
+its absolute path before starting svarness, for example:
 
 ```sh
 SVARNESS_DESKTOP_BIN="$HOME/bin/desktop" svarness

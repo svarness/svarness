@@ -2,7 +2,7 @@ type Recipient = { start: number; alias: string };
 
 export type Draft = { value: string; recipient?: Recipient };
 
-export function member_query(text: string, caret: number) {
+export function* member_tokens(text: string) {
 	// Skip code and consume quoted paths whole, including spaces and @ signs.
 	for (const match of text.matchAll(
 		/```[\s\S]*?(?:```|$)|~~~[\s\S]*?(?:~~~|$)|`[^`\n]*`?|(?:^|\s)@("(?:\\.|[^"\\\n])*"?|[^\s"`]*)/gu,
@@ -11,8 +11,12 @@ export function member_query(text: string, caret: number) {
 
 		if (raw === undefined || raw.startsWith('"')) continue;
 		const end = match.index + match[0].length;
-		const start = end - raw.length - 1;
+		yield { start: end - raw.length - 1, end, raw };
+	}
+}
 
+export function member_query(text: string, caret: number) {
+	for (const { start, end } of member_tokens(text)) {
 		if (caret <= start) return;
 
 		if (caret <= end)

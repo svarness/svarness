@@ -242,6 +242,26 @@ test('a session can listen without a ping, see shared decisions and reported fil
 	);
 });
 
+test('inline room mentions bypass classification without making listeners direct recipients', async () => {
+	const { root, agent, send, request } = team();
+	const classify = vi.fn<ListenClassifier>().mockResolvedValue({
+		about_member: { type: 'bool', probability: 0.1 },
+	});
+	root.classify = classify;
+
+	await send(`Check with @${agent.alias}, please`);
+	await send('Any concerns from @all?');
+	await receive_pending(root);
+
+	expect(classify).not.toHaveBeenCalled();
+	await send('Document `@all` for @api-docs');
+	await receive_pending(root);
+	expect(classify).toHaveBeenCalledOnce();
+	expect(request).toHaveBeenCalledTimes(2);
+	for (const [, turn] of request.mock.calls)
+		expect(turn.input()).toContain('Listening in shared room');
+});
+
 test('only a clear negative skips a listening turn; missing, uncertain and failed classification fall back to quiet-capable reads', async () => {
 	const { first, root, request, room, agent, send, peer, lead } =
 		team();

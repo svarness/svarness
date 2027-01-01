@@ -1,6 +1,7 @@
 import type { ToolCall } from '@svarness/ai';
 import {
 	max_output_chars,
+	type Classify,
 	type ContextStore,
 	type JsonObject,
 	type JsonValue,
@@ -64,13 +65,18 @@ export const context_tools = [
 	),
 ];
 
-export function run_context(
+export async function run_context(
 	call: ToolCall,
 	context: ContextStore,
+	input: {
+		full_text?: boolean;
+		capture?: (data: JsonValue) => void;
+		classify?: Classify;
+		signal?: AbortSignal;
+	} = {},
 	on_tool?: (name: string) => void,
-	full_text = false,
-	capture?: (data: JsonValue) => void,
 ) {
+	const { full_text, capture, classify, signal } = input;
 	const args = call.arguments;
 
 	if (call.argumentsError !== undefined || !args)
@@ -94,7 +100,13 @@ export function run_context(
 				);
 			on_tool?.(call.name);
 
-			const hits = context.search(query, search_results);
+			const hits = await rank_hits(
+				query,
+				context.search(query, search_results),
+				classify,
+				signal,
+			);
+			signal?.throwIfAborted();
 
 			// Every hit keeps its source id and chunk ordinal, so a script
 			// can go straight back to context_get.
@@ -137,8 +149,65 @@ export function run_context(
 				: chunk_output(chunks),
 		);
 	} catch {
+		signal?.throwIfAborted();
 		return tool_result(call, `${call.name} failed.`, true);
 	}
+}
+
+async function rank_hits(
+	query: string,
+	hits: ReturnType<ContextStore['search']>,
+	classify?: Classify,
+	signal?: AbortSignal,
+) {
+	if (!classify || hits.length < 2 || signal?.aborted) return hits;
+
+	const questions: Parameters<Classify>[0]['questions'] = {};
+
+	for (const index of hits.keys())
+		questions[`hit_${index}`] = {
+			type: 'bool',
+			instructions: `Does the result in hits[${index}] directly answer the query or provide specific evidence for it?`,
+			criteria: {
+				true: 'The hit specifically matches the query, including paraphrases.',
+				false: 'The hit is unrelated or only overlaps in topic.',
+			},
+		};
+
+	let answers;
+
+	try {
+		answers = await classify({
+			state: {
+				query,
+				hits: hits.map(({ title, snippet }) => ({ title, snippet })),
+			},
+			questions,
+			signal,
+		});
+	} catch {
+		return hits;
+	}
+
+	if (!answers) return hits;
+	const ranked = [];
+
+	for (const [index, hit] of hits.entries()) {
+		const answer = answers[`hit_${index}`];
+
+		if (
+			answer?.type !== 'bool' ||
+			!Number.isFinite(answer.probability) ||
+			answer.probability < 0 ||
+			answer.probability > 1
+		)
+			return hits;
+		ranked.push({ hit, probability: answer.probability });
+	}
+
+	return ranked
+		.sort((a, b) => b.probability - a.probability)
+		.map(({ hit }) => hit);
 }
 
 function search_output(hits: ReturnType<ContextStore['search']>) {

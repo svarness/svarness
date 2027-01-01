@@ -1,7 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
 import { Worker } from 'node:worker_threads';
-import { script_view } from './discovery.ts';
 import type {
 	Failure,
 	FromHost,
@@ -193,7 +192,6 @@ type Job = {
 	code: string;
 	tools: Map<string, Tool>;
 	info: ToolInfo[];
-	selectTool?: RunOptions['selectTool'];
 	store: Store;
 	signal?: AbortSignal;
 	timeoutMs: number;
@@ -202,7 +200,7 @@ type Job = {
 
 type Run = {
 	id: number;
-	job: Job;
+	tools: Map<string, Tool>;
 	/** Aborted when the script ends, so late tool calls see a signal. */
 	controller: AbortController;
 	/** Host stores 1 here to interrupt the guest loop before termination. */
@@ -311,7 +309,6 @@ export class Sandbox {
 			code,
 			tools: new Map(tools.map((tool) => [tool.name, tool])),
 			info: tool_info(tools),
-			selectTool: options.selectTool,
 			store: options.store ?? {},
 			signal: options.signal,
 			timeoutMs: options.timeoutMs ?? Infinity,
@@ -633,7 +630,7 @@ export class Sandbox {
 	#run(slot: Slot, job: Job, claim: Claim): Promise<Result> {
 		const run: Run = {
 			id: this.#next_run++,
-			job,
+			tools: job.tools,
 			controller: new AbortController(),
 			interrupt: new Int32Array(new SharedArrayBuffer(4)),
 			startedAt: performance.now(),
@@ -742,8 +739,6 @@ export class Sandbox {
 				interrupt: run.interrupt.buffer as SharedArrayBuffer,
 			};
 
-			if (job.selectTool) message.selectTool = true;
-
 			if (job.memoryLimitBytes !== undefined)
 				message.memoryLimitBytes = job.memoryLimitBytes;
 
@@ -803,11 +798,6 @@ export class Sandbox {
 			return run.settle(message.outcome);
 		}
 
-		if (message.type === 'search')
-			return void this.#search(slot, run, message).catch((error) =>
-				this.#on_error(slot, error),
-			);
-
 		if (message.type === 'call') {
 			if (
 				!Number.isSafeInteger(message.id) ||
@@ -833,28 +823,6 @@ export class Sandbox {
 		else void this.#terminate(slot);
 	}
 
-	async #search(
-		slot: Slot,
-		run: Run,
-		message: Extract<FromWorker, { type: 'search' }>,
-	) {
-		try {
-			const view = script_view(run.job.info);
-			const preferred = await run.job.selectTool?.(
-				message.query,
-				view,
-				run.controller.signal,
-			);
-
-			if (view.some((tool) => tool.name === preferred))
-				message.preferred = preferred;
-		} catch {
-			// Selection is optional; never expose a host error to the script.
-		}
-
-		if (!run.settled && !slot.dead) slot.worker.postMessage(message);
-	}
-
 	async #call(
 		slot: Slot,
 		run: Run,
@@ -868,7 +836,7 @@ export class Sandbox {
 		let payload: string | undefined;
 
 		try {
-			const tool = run.job.tools.get(message.name);
+			const tool = run.tools.get(message.name);
 
 			if (!tool)
 				throw new Error(

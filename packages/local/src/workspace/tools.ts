@@ -1,4 +1,5 @@
 import {
+	type ExtraTool,
 	type WorkspaceListEntry,
 	type WorkspaceTools,
 	type WorkspaceWriter,
@@ -259,24 +260,25 @@ export async function create_workspace_tools(
 		| (() => CodemodeEnvironment | undefined)
 		| undefined;
 
-	const codemode: WorkspaceTools['codemode'] = (
-		code,
-		signal,
-		extra,
-		trace,
-		options,
-	) =>
-		run_codemode(files, code, signal, extra, trace, {
-			...environment?.(),
-			...options,
-		});
-
 	return {
 		...files,
 		writer,
 		list_files: (directory: string, signal: AbortSignal) =>
 			mention_files(root, locate(directory), signal),
-		codemode,
+		codemode: (
+			code: string,
+			signal: AbortSignal,
+			extra?: readonly ExtraTool[],
+			trace?: Parameters<WorkspaceTools['codemode']>[3],
+		) =>
+			run_codemode(
+				files,
+				code,
+				signal,
+				extra,
+				trace,
+				environment?.(),
+			),
 		bind_codemode_environment(
 			resolve: () => CodemodeEnvironment | undefined,
 		) {

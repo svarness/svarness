@@ -1,4 +1,3 @@
-import { builtin_models, type Provider } from '@svarness/ai';
 import {
 	scripted_assistant_message,
 	scripted_provider,
@@ -10,7 +9,6 @@ import * as model from '@svarness/model';
 import {
 	open_databases,
 	open_observability_database,
-	open_settings,
 } from '@svarness/store';
 import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
@@ -22,7 +20,7 @@ import { open_runtime, terminal_options } from './open-app.ts';
 import { print_reply, prompt_input } from './print.ts';
 import { frame_with } from './test/frames.ts';
 
-function workspace(classify?: Provider['classify']) {
+function workspace() {
 	const dir = temp_folder('svarness-launch-');
 
 	const cwd = dir;
@@ -53,11 +51,6 @@ function workspace(classify?: Provider['classify']) {
 		async open_model_access() {
 			const access = await model.open_model_access();
 			access.register(scripted.provider);
-			if (classify)
-				access.register({
-					...builtin_models().get_provider('typesafe')!,
-					classify,
-				});
 
 			return access;
 		},
@@ -118,62 +111,6 @@ function workspace(classify?: Provider['classify']) {
 }
 
 const choose = ['--model', 'fake/plain'];
-
-test('Codemode search uses the selected classifier without changing the chat model', async () => {
-	const usage = scripted_assistant_message('').usage;
-	usage.cost.total = 0.02;
-	const classify = vi.fn<NonNullable<Provider['classify']>>(
-		async (model) => ({
-			provider: model.provider,
-			api: model.api,
-			model: model.id,
-			timestamp: Date.now(),
-			usage,
-			stopReason: 'stop',
-			answers: {
-				tool: {
-					type: 'choice',
-					choice: 'workspace.list',
-					probabilities: { 'workspace.list': 1 },
-					confidence: 1,
-				},
-			},
-		}),
-	);
-	const { print, scripted } = workspace(classify);
-	vi.stubEnv('TYPESAFE_API_KEY', 'test-secret');
-	const search = async (...args: string[]) => {
-		scripted.set_responses([
-			scripted_assistant_message(
-				[
-					scripted_tool_call('codemode', {
-						code: 'return (await search_tools("enumerate", 1)).map(t => t.name)',
-					}),
-				],
-				{ stopReason: 'toolUse' },
-			),
-			({ messages }) =>
-				scripted_assistant_message(
-					JSON.stringify(messages.at(-1)?.content),
-				),
-		]);
-		return (
-			await print([...choose, ...args, 'Find the directory tool'])
-		).output;
-	};
-
-	expect(await search()).not.toContain('workspace.list');
-	expect(classify).not.toHaveBeenCalled();
-	open_settings().setSetting('classifier', 'typesafe/jev-latest');
-	expect(await search()).toContain('workspace.list');
-	expect(classify).toHaveBeenCalledOnce();
-
-	// A paid search counts before the next chat request, not at the end of the turn.
-	expect(await search('--max-cost', '0.01')).toContain(
-		'Stopped: reached --max-cost',
-	);
-	expect(scripted.get_pending_response_count()).toBe(1);
-});
 
 test('print uses SVARNESS_MODEL unless --model was supplied', async () => {
 	const { print, scripted } = workspace();

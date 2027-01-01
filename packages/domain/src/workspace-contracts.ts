@@ -45,12 +45,6 @@ export type FilePreview = string | ExtraToolImage;
 
 export type DetectImage = (bytes: Uint8Array) => string | undefined;
 
-export type SelectTool = (
-	query: string,
-	tools: readonly { name: string; description?: string }[],
-	signal: AbortSignal,
-) => Promise<string | undefined>;
-
 export type WorkspaceTools = {
 	read: (
 		path: string,
@@ -82,7 +76,6 @@ export type WorkspaceTools = {
 		signal: AbortSignal,
 		tools?: readonly ExtraTool[],
 		trace?: ScriptTrace,
-		options?: { select_tool?: SelectTool },
 	) => Promise<string>;
 	images?: () => ImagePolicy;
 };

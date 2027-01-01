@@ -16,7 +16,6 @@ import {
 	type ExtraTool,
 	type JsonObject,
 	type ScriptMetrics,
-	type SelectTool,
 	type WorkspaceTools,
 } from '@svarness/domain';
 
@@ -24,7 +23,6 @@ type ScriptTrace = Parameters<WorkspaceTools['codemode']>[3];
 
 /** What a caller keeps between scripts. Nothing is stored in this module. */
 export type CodemodeEnvironment = {
-	select_tool?: SelectTool;
 	store?: Store;
 	commit?(writes: Writes): void;
 	metrics?(metrics: Metrics): void;
@@ -237,7 +235,6 @@ function read_tools(
 }
 
 type Limits = {
-	selectTool?: SelectTool;
 	timeoutMs: number;
 	memoryLimitBytes: number;
 	store?: Store;
@@ -328,7 +325,6 @@ export async function run_codemode(
 			timeoutMs: Infinity,
 			memoryLimitBytes: script_bytes,
 			store: env.store,
-			selectTool: env.select_tool,
 		},
 	);
 

@@ -19,12 +19,6 @@ export type Writes = { set: Store; delete: string[] };
 
 export type RunOptions = {
 	tools?: readonly Tool[];
-	/** Prefer one visible path in script search_tools() results. */
-	selectTool?: (
-		query: string,
-		tools: readonly ToolInfo[],
-		signal: AbortSignal,
-	) => Promise<string | undefined>;
 	/** Cancel a queued or running script. Host tools receive a signal too. */
 	signal?: AbortSignal;
 	/** Execution deadline in milliseconds after the worker is ready. No deadline by default. */
@@ -73,22 +67,13 @@ export type Start = {
 	run: number;
 	code: string;
 	tools: ToolInfo[];
-	selectTool?: boolean;
 	store: Store;
 	memoryLimitBytes?: number;
 	interrupt: SharedArrayBuffer;
 };
 
-export type Search = {
-	type: 'search';
-	query: string;
-	limit?: number;
-	preferred?: string;
-};
-
 export type FromHost =
 	| Start
-	| (Search & { run: number; id: number })
 	| {
 			type: 'result';
 			run: number;
@@ -99,7 +84,6 @@ export type FromHost =
 
 export type FromWorker =
 	| { type: 'ready' }
-	| (Search & { run: number; id: number })
 	| {
 			type: 'call';
 			run: number;

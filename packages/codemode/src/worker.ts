@@ -1,16 +1,17 @@
 import { parentPort, workerData } from 'node:worker_threads';
 import { render_tool_sample } from './declarations.ts';
-import { api, script_view, search_tools } from './discovery.ts';
+import { api, script_view, search_view } from './discovery.ts';
 import type {
 	FromHost,
 	FromWorker,
 	Outcome,
+	Search,
 	Start,
 	ToolInfo,
 } from './types.ts';
 import {
 	start_vm,
-	type VmResult,
+	type Queued,
 	type VmSession,
 	type VmStart,
 } from './vm.ts';
@@ -45,12 +46,21 @@ function failure(message: string): Outcome {
 	return { ok: false, error: { kind: 'sandbox', message } };
 }
 
-/** The discovery globals, answered here so they cost no round trip to the host. */
+/** Only searches that can use a host preference need a round trip. */
 function respond(
 	tools: readonly ToolInfo[],
-	name: string,
-	json: string | undefined,
-): string | undefined {
+	call: Queued,
+	selectTool: boolean,
+): string | undefined | Search {
+	if ('query' in call) {
+		const { query, limit, preferred } = call;
+
+		return JSON.stringify(
+			search_view(script_view(tools), query, limit, preferred),
+		);
+	}
+
+	const { name, json } = call;
 	let args: unknown[] = [];
 
 	if (json !== undefined) {
@@ -93,7 +103,20 @@ function respond(
 				'search_tools(query, limit) expects a number limit.',
 			);
 
-		return JSON.stringify(search_tools(tools, query, limit));
+		const view = script_view(tools);
+		const text = selectTool ? query.trim() : '';
+
+		if (
+			text &&
+			view.length &&
+			(limit === undefined || limit >= 1) &&
+			!view.some(
+				(tool, i) => tool.name === text || tools[i].name === text,
+			)
+		)
+			return { type: 'search', query, limit };
+
+		return JSON.stringify(search_view(view, query, limit));
 	}
 
 	if (name === 'api') return JSON.stringify(api(tools, ...args));
@@ -120,7 +143,7 @@ function post(message: FromWorker): void {
 }
 
 function deliver(message: FromHost): void {
-	if (message.type !== 'result' || !running) return;
+	if (message.type === 'start' || !running) return;
 
 	const current = session;
 
@@ -130,14 +153,7 @@ function deliver(message: FromHost): void {
 		return;
 	}
 
-	const result: VmResult = {
-		id: message.id,
-		ok: message.ok === true,
-	};
-
-	if (typeof message.json === 'string') result.json = message.json;
-
-	current.deliver(result);
+	current.deliver(message);
 }
 
 async function begin(start: Start): Promise<void> {
@@ -175,7 +191,7 @@ async function begin(start: Start): Promise<void> {
 
 		const started = await start_vm(options, {
 			post,
-			respond: (name, json) => respond(tools, name, json),
+			respond: (call) => respond(tools, call, !!start.selectTool),
 		});
 
 		// The script may already have finished while the VM was being created.

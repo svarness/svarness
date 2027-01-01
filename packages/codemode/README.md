@@ -70,16 +70,22 @@ try {
   exports `search_tools`, `api` and `render_tool_sample`. Schemas
   describe a tool; the host is responsible for validating inputs and
   results.
+- Pass `async selectTool(query, tools, signal)` to `execute` to put
+  one visible `tool.name` first in script `search_tools` results,
+  before applying the limit. Empty queries and exact paths or
+  registered names skip selection. An unknown name, `undefined` or an
+  error leaves the normal results unchanged. The exported
+  `search_tools` stays lexical.
 - `store(key, value)` and `load(key)` operate on a per-run copy.
   Supply `store` in the execution options. After success, apply
   `result.storeWrites.set` and `result.storeWrites.delete` to your own
   session store. `store(key, undefined)` deletes a key. No writes
   commit automatically. Host tool side effects are not rolled back.
 - For a failed execution, use `format_error(result.error, code)` to
-  print the script line and column when present. Host callbacks
-  receive an abort signal as their second argument's `signal` field.
-  Honour it before side effects; cancellation cannot undo a completed
-  write.
+  print the script line and column when present. Tool callbacks live
+  on the host and receive an abort signal as their second argument's
+  `signal` field. Honour it before side effects; cancellation cannot
+  undo a completed write.
 
 ## Runtime and measurements
 

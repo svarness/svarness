@@ -6,9 +6,11 @@ import {
 	read_page_bytes,
 	read_page_lines,
 	workspace_page,
+	type Classify,
 	type JsonValue,
 	type ReadOptions,
 	type ReplyInput,
+	type SelectTool,
 	type WorkspaceTools,
 } from '@svarness/domain';
 import * as v from 'valibot';
@@ -122,12 +124,43 @@ export function workspace_input(
 		return code;
 }
 
+function tool_selector(classify: Classify): SelectTool {
+	return async (query, tools, signal) => {
+		const criteria: Record<string, string> = {};
+		for (const { name, description } of tools)
+			criteria[name] = description ?? name;
+		criteria.NONE = 'No available tool directly matches the request.';
+
+		const result = await classify({
+			state: { query },
+			questions: {
+				tool: {
+					type: 'choice',
+					instructions:
+						'Which tool directly performs the requested operation? Choose NONE if no tool fits.',
+					criteria,
+				},
+			},
+			signal,
+		});
+
+		if (
+			result?.tool?.type === 'choice' &&
+			result.tool.choice !== 'NONE'
+		)
+			return result.tool.choice;
+	};
+}
+
 export async function run_tool(
 	tools: WorkspaceTools,
 	call: ToolCall,
 	signal: AbortSignal,
 	on_tool?: (name: string) => void,
-	script?: Pick<ReplyInput, 'extra_tools' | 'trace_script'>,
+	script?: Pick<
+		ReplyInput,
+		'extra_tools' | 'trace_script' | 'classify'
+	>,
 	capture?: (data: JsonValue) => void,
 ) {
 	const { name } = call;
@@ -179,6 +212,9 @@ export async function run_tool(
 						signal,
 						script?.extra_tools,
 						script?.trace_script?.(call.id),
+						script?.classify
+							? { select_tool: tool_selector(script.classify) }
+							: undefined,
 					)
 				: tools[name](input, signal, { offset, limit }));
 		}

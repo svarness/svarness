@@ -206,10 +206,29 @@ export function search_tools(
 	query: string,
 	limit?: number,
 ): ToolInfo[] {
-	const view = script_view(tools);
+	return search_view(script_view(tools), query, limit);
+}
+
+export function search_view(
+	view: readonly ToolInfo[],
+	query: string,
+	limit?: number,
+	preferred?: string,
+): ToolInfo[] {
+	const matches = ranked(view, query);
 	const cap = count(limit, view.length);
 
-	return ranked(view, query).slice(0, cap);
+	if (preferred !== undefined) {
+		const selected = view.find((tool) => tool.name === preferred);
+
+		if (selected)
+			return [
+				selected,
+				...matches.filter((tool) => tool.name !== preferred),
+			].slice(0, cap);
+	}
+
+	return matches.slice(0, cap);
 }
 
 function spec_of(text: string): Spec | undefined {

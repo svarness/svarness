@@ -303,6 +303,7 @@ async function run_script(
 
 	const result = await run_tool(tools, call, signal, on_tool, {
 		extra_tools: script_tools(input, tools, images),
+		classify: input.classify,
 		trace_script,
 	});
 

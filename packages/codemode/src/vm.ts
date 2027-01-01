@@ -8,9 +8,11 @@ import { script_catalog } from './discovery.ts';
 import { PRELUDE_SOURCE } from './prelude.ts';
 import type {
 	Failure,
+	FromHost,
 	FromWorker,
 	Outcome,
 	Output,
+	Search,
 	Store,
 	ToolInfo,
 	Writes,
@@ -36,22 +38,21 @@ export type VmStart = {
 };
 
 export type VmTransport = {
-	/** Every message for the host, posted synchronously from inside a VM callback. */
 	post(message: FromWorker): void;
-	/** A discovery global, answered in the worker with no round trip to the host. */
-	respond(name: string, json: string | undefined): string | undefined;
+	/** Answer a discovery global locally or request a host search. */
+	respond(call: Queued): string | undefined | Search;
 };
 
 export type VmSession = {
-	/** Hand the VM one tool result. Safe to call after the run has ended. */
-	deliver(result: VmResult): void;
+	/** Hand the VM one host reply. Safe to call after the run has ended. */
+	deliver(result: Exclude<FromHost, { type: 'start' }>): void;
 };
-
-export type VmResult = { id: number; ok: boolean; json?: string };
 
 type Report = { ok: boolean; payload?: string; writes?: string };
 
-type Queued = { id: number; name: string; json?: string };
+export type Queued =
+	| { id: number; name: string; json?: string }
+	| (Search & { id: number });
 
 class BridgeError extends Error {}
 
@@ -184,10 +185,8 @@ function optional(
  * a time; the worker disposes it as soon as the script has its outcome, so a
  * reuse of the thread never inherits anything.
  *
- * Tool calls leave through {@link VmTransport.post} and come back through
- * {@link VmSession.deliver}. The VM never runs while the host is handling a
- * message: `post` is only ever called from inside a VM callback, and the host
- * answers from its own event loop.
+ * Tool calls and host searches leave through {@link VmTransport.post} and
+ * come back through {@link VmSession.deliver}.
  */
 export async function start_vm(
 	start: VmStart,
@@ -220,7 +219,6 @@ export async function start_vm(
 		return Atomics.load(start.interrupt, 0) !== 0;
 	}
 
-	/** The worker answers discovery globals itself, so their result never leaves the thread. */
 	function answer_globals(): void {
 		while (globals.length > 0) {
 			const call = globals.shift()!;
@@ -228,7 +226,18 @@ export async function start_vm(
 			let json: string | undefined;
 
 			try {
-				json = transport.respond(call.name, call.json);
+				const response = transport.respond(call);
+
+				if (typeof response === 'object') {
+					transport.post({
+						...response,
+						run: start.run,
+						id: call.id,
+					});
+					continue;
+				}
+
+				json = response;
 			} catch (error) {
 				ok = false;
 				json = JSON.stringify(message_of(error));
@@ -481,7 +490,13 @@ export async function start_vm(
 			if (finished || disposed) return;
 
 			try {
-				answer(result.id, result.ok, result.json);
+				if (result.type === 'search') globals.push(result);
+				else
+					answer(
+						result.id,
+						result.ok === true,
+						typeof result.json === 'string' ? result.json : undefined,
+					);
 			} catch (error) {
 				fail(error);
 				complete();

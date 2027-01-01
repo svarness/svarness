@@ -20,7 +20,7 @@ type ExtensionSwitch = {
 	enabled: boolean;
 };
 
-const switch_key = (id: string) => `extension:${id}`;
+export const switch_key = (id: string) => `extension:${id}`;
 
 export type SettingsGroup = Pick<
 	ExtensionSettingsGroup,
@@ -164,28 +164,37 @@ export class ExtensionSettings {
 		);
 	}
 
-	get rows(): ExtensionRow[] {
-		return this.list.flatMap(
-			({ id, label, display, hint, active, enabled }) => {
-				const pending = active !== enabled;
-				const value = enabled ? 'On' : 'Off';
+	switch_row(id: string, label?: string): ExtensionRow | undefined {
+		const entry = this.#switches.get(id);
 
-				return [
-					{
-						kind: 'extension' as const,
-						id,
-						key: switch_key(id),
-						label: display ?? label,
-						hint: pending
-							? `Pending: ${value} after /reload. ${hint}`
-							: hint,
-						value: pending ? `${value}*` : value,
-						cycle: () => this.toggle(id),
-					},
-					...(this.#choices.get(id)?.filter((row) => !row.group) ??
-						[]),
-				];
-			},
-		);
+		if (!entry) return undefined;
+
+		const pending = entry.active !== entry.enabled;
+		const value = entry.enabled ? 'On' : 'Off';
+
+		return {
+			kind: 'extension',
+			id,
+			key: switch_key(id),
+			label: label ?? entry.display ?? entry.label,
+			hint: pending
+				? `Pending: ${value} after /reload. ${entry.hint}`
+				: entry.hint,
+			value: pending ? `${value}*` : value,
+			tone: entry.enabled ? undefined : 'muted',
+			cycle: () => this.toggle(id),
+		};
+	}
+
+	ungrouped(id: string): readonly ExtensionRow[] {
+		return this.#choices.get(id)?.filter((row) => !row.group) ?? [];
+	}
+
+	get rows(): ExtensionRow[] {
+		return this.list.flatMap(({ id }) => {
+			const row = this.switch_row(id);
+
+			return row ? [row, ...this.ungrouped(id)] : [];
+		});
 	}
 }

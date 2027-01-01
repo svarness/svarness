@@ -6,7 +6,10 @@ import {
 	type Segment,
 } from '@svarness/presentation';
 import type { ExtensionRow } from './extension/choices.svelte.ts';
-import type { SettingsGroup } from './extension/settings.svelte.ts';
+import {
+	switch_key,
+	type SettingsGroup,
+} from './extension/settings.svelte.ts';
 import {
 	extensions_section,
 	section_of,
@@ -41,13 +44,31 @@ export type SectionRow = {
 	count: number;
 };
 
+export type GroupRow = {
+	kind: 'group';
+	id: string;
+	key: string;
+	label: string;
+	hint: string;
+	value?: string;
+	tone?: 'muted';
+	terms?: readonly string[];
+};
+
+export type SettingsPage = {
+	title: string;
+	rows: readonly SettingsRow[];
+	empty: string;
+	report: readonly string[];
+};
+
 export type SettingsRow =
 	| SectionRow
 	| ExtensionRow
 	| typeof role_row
 	| typeof default_row
 	| Field
-	| SettingsGroup
+	| GroupRow
 	| (ExtensionToggle & { kind: 'toggle' });
 
 export type TextRow = Extract<SettingsRow, { kind: 'text' }>;
@@ -148,6 +169,126 @@ const general: readonly SettingsRow[] = [
 	role_row,
 ];
 
+function group_rows(group: SettingsGroup): SettingsRow[] {
+	return [
+		...group.fields,
+		...group.rows.map((row) => ({
+			...row,
+			kind: 'toggle' as const,
+			key: `toggle:${row.key}`,
+		})),
+	];
+}
+
+export function settings_page(
+	settings: Settings,
+	section: SettingsSection,
+): SettingsPage | undefined {
+	if (!section) return undefined;
+	const { extensions } = settings;
+	const group = extensions.groups.get(section);
+
+	if (group) {
+		const rows = group_rows(group);
+
+		return {
+			title: group.label,
+			rows,
+			empty: rows.length ? '' : group.empty,
+			report: group.report,
+		};
+	}
+
+	const entry = extensions.list.find(
+		(item) => switch_key(item.id) === section,
+	);
+
+	if (!entry) return undefined;
+
+	const enabled = extensions.switch_row(entry.id, 'Enabled');
+	const ungrouped = extensions.ungrouped(entry.id);
+
+	const groups = Array.from(extensions.groups.values()).filter(
+		(g) => g.id === entry.id,
+	);
+
+	const single =
+		!ungrouped.length && groups.length === 1 ? groups[0] : undefined;
+
+	const children = single
+		? group_rows(single)
+		: [...ungrouped, ...groups];
+
+	const toggle = enabled
+		? [{ ...enabled, key: `extension-enabled:${entry.id}` }]
+		: [];
+
+	return {
+		title: entry.display ?? entry.label,
+		rows: [...toggle, ...children],
+		empty: single && !children.length ? single.empty : '',
+		report: single?.report ?? [],
+	};
+}
+
+function extension_rows(
+	extensions: Settings['extensions'],
+	search: string,
+): SettingsRow[] {
+	const groups = Array.from(extensions.groups.values());
+	const owned = new Set(extensions.list.map((entry) => entry.id));
+
+	const entries = extensions.list.flatMap<SettingsRow>((entry) => {
+		const sw = extensions.switch_row(entry.id);
+
+		if (!sw) return [];
+
+		const ungrouped = extensions.ungrouped(entry.id);
+		const own = groups.filter((g) => g.id === entry.id);
+
+		if (!ungrouped.length && !own.length) return [sw];
+
+		const single =
+			!ungrouped.length && own.length === 1 ? own[0] : undefined;
+
+		const pending = entry.active !== entry.enabled;
+		const state = entry.enabled ? 'On' : 'Off';
+		const detail = single?.hint ?? entry.hint;
+
+		const page: GroupRow = {
+			kind: 'group',
+			id: entry.id,
+			key: sw.key,
+			label: sw.label,
+			value: `${sw.value} ›`,
+			tone: sw.tone,
+			hint: pending
+				? `Pending: ${state} after /reload. ${detail}`
+				: detail,
+			terms: own.map((g) => g.label),
+		};
+
+		if (!search) return [page];
+
+		return [
+			page,
+			...ungrouped,
+			...(single ? [] : own),
+			...own.flatMap((g) => g.fields),
+		];
+	});
+
+	const standalone = groups.filter((g) => !owned.has(g.id));
+
+	if (!search) return [...entries, ...standalone];
+
+	return [
+		...entries,
+		...standalone,
+		...standalone.flatMap((g) => g.fields),
+	];
+}
+
 export function settings_rows(
 	settings: Settings,
 	section: SettingsSection,
@@ -155,46 +296,31 @@ export function settings_rows(
 ): SettingsRow[] {
 	const { extensions } = settings;
 
-	const matching = (() => {
-		if (section) {
-			const group = extensions.groups.get(section);
-
-			if (!group) return [];
-
-			return [
-				...group.fields,
-				...group.rows.map((row) => ({
-					...row,
-					kind: 'toggle' as const,
-					key: `toggle:${row.key}`,
-				})),
-			];
-		}
-
-		const groups = Array.from(extensions.groups.values());
-
-		if (!search) return [...general, ...extensions.rows, ...groups];
-
-		return [
-			...general,
-			...groups,
-			...extensions.rows,
-			...groups.flatMap((group) => group.fields),
-		];
-	})();
+	const matching = section
+		? (settings_page(settings, section)?.rows ?? [])
+		: [...general, ...extension_rows(extensions, search)];
 
 	const rows = matching.filter((f) => {
-		if (is_extension(f))
-			return (
-				search === extensions_section.title.toLowerCase() ||
-				f.id.toLowerCase().includes(search) ||
-				f.label.toLowerCase().includes(search)
-			);
+		if (search) {
+			if (is_extension(f)) {
+				const matches =
+					f.label.toLowerCase().includes(search) ||
+					('terms' in f &&
+						f.terms?.some((t) => t.toLowerCase().includes(search)));
 
-		if (search && !f.label.toLowerCase().includes(search))
-			return false;
+				return (
+					matches ||
+					(!section &&
+						(search === extensions_section.title.toLowerCase() ||
+							f.id.toLowerCase().includes(search)))
+				);
+			}
+
+			if (!f.label.toLowerCase().includes(search)) return false;
+		}
 
 		if (
+			is_extension(f) ||
 			f.kind === 'heading' ||
 			f.kind === 'toggle' ||
 			f.kind === 'file'
@@ -216,12 +342,7 @@ function with_headings(
 	return sections.flatMap<SettingsRow>((s) => {
 		const own =
 			s.id === 'extensions'
-				? Array.from(
-						Map.groupBy(
-							rows.filter(is_extension),
-							(row) => row.id,
-						).values(),
-					).flat()
+				? rows.filter(is_extension)
 				: s.keys.flatMap((key) => rows.filter((r) => r.key === key));
 
 		if (!own.length) return [];
@@ -305,12 +426,17 @@ export function settings_key_hint(
 	if (row?.kind === 'action')
 		return shortcuts(move, ['Enter', 'save'], close);
 
-	if (row?.kind === 'group' || row?.kind === 'file')
-		return shortcuts(move, ['Enter', 'open'], jump, close);
-
 	const leave = state.section
 		? (['Esc', 'back to settings'] as const)
 		: close;
+
+	if (row?.kind === 'group' || row?.kind === 'file')
+		return shortcuts(
+			move,
+			['Enter', 'open'],
+			!state.section && jump,
+			leave,
+		);
 
 	if (!row) return shortcuts(leave);
 

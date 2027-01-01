@@ -6,6 +6,7 @@
 		settings_help,
 		settings_key_hint,
 		settings_layout,
+		settings_page,
 		settings_rows,
 		turn_section,
 		type SectionRow,
@@ -61,16 +62,15 @@
 
 	const focus = untrack(() => initial_section(settings, initial));
 
-	let inside = $state.raw<{
-		section: NonNullable<SettingsSection>;
-		outer: number;
-	}>();
+	let stack = $state.raw<
+		readonly {
+			section: NonNullable<SettingsSection>;
+			outer: number;
+		}[]
+	>([]);
 
-	const section: SettingsSection = $derived(inside?.section);
-
-	let group = $derived(
-		section ? settings.extensions.groups.get(section) : undefined,
-	);
+	const section: SettingsSection = $derived(stack.at(-1)?.section);
+	const page = $derived(settings_page(settings, section));
 
 	let filter = $state('');
 	let search = $derived(filter.trim().toLowerCase());
@@ -117,7 +117,7 @@
 				settings.extensions.groups.get(field.group)?.report ?? []
 			);
 
-		return group?.report ?? [];
+		return page?.report ?? [];
 	});
 
 	const width = $derived(Math.min(64, dimensions.width));
@@ -136,9 +136,7 @@
 	function indent(row: SettingsRow) {
 		if (row.kind === 'heading') return 0;
 
-		if (!nested) return 2;
-
-		return layout.indent + (row.kind === 'group' ? 2 : 0);
+		return nested ? layout.indent : 2;
 	}
 
 	function hint(row: SettingsRow) {
@@ -164,10 +162,15 @@
 		() => (field ? lines(hint(field), room - indent(field) - 2) : 0),
 	);
 
+	const empty_note = $derived(
+		!search && field ? (page?.empty ?? '') : '',
+	);
+
 	const count = $derived.by(() => {
 		const details =
 			shown.reduce((sum, row) => sum + hint_height(row.key), 0) +
 			lines(error) +
+			lines(empty_note) +
 			report.reduce((sum, line) => sum + lines(line), 0);
 
 		// Frame, filter and the gap before the footer.
@@ -191,16 +194,32 @@
 
 	let visible = $derived(shown.slice(first, first + count));
 
-	function enter(group: NonNullable<SettingsSection>) {
-		inside = { section: group, outer: filter ? 0 : selected };
+	const title = $derived(
+		stack.length
+			? [
+					'Settings',
+					...stack
+						.map(
+							(item) => settings_page(settings, item.section)?.title,
+						)
+						.filter(Boolean),
+				].join(' › ')
+			: 'Settings',
+	);
+
+	function enter(target: NonNullable<SettingsSection>) {
+		stack = [
+			...stack,
+			{ section: target, outer: filter ? 0 : selected },
+		];
 		filter = '';
 		selected = 0;
 	}
 
 	function leave() {
 		pending_toggle = undefined;
-		selected = inside?.outer ?? 0;
-		inside = undefined;
+		selected = stack.at(-1)?.outer ?? 0;
+		stack = stack.slice(0, -1);
 		error = '';
 	}
 
@@ -390,12 +409,7 @@
 		onclose={() => (mode = { name: 'browse' })}
 	/>
 {:else}
-	<PickerFrame
-		title={group ? `Settings › ${group.label}` : 'Settings'}
-		{theme}
-		{width}
-		{footer}
-	>
+	<PickerFrame {title} {theme} {width} {footer}>
 		<Input
 			focused={!editing}
 			value={filter}
@@ -463,8 +477,10 @@
 		{#if !field}
 			<Text
 				fg={theme.muted}
-				content={search ? 'No matches' : (group?.empty ?? '')}
+				content={search ? 'No matches' : (page?.empty ?? '')}
 			/>
+		{:else if empty_note}
+			<Text fg={theme.muted} content={empty_note} />
 		{/if}
 		{#each report as line, i (i)}
 			<Text fg={theme.muted} content={line} />

@@ -8,11 +8,12 @@ description:
 # Extension API
 
 Start with [your first extension](custom-extensions.md) for a file you
-can run. For the exact signatures in your installed CLI, ask the agent
-to read `harness-api` with `svarness_docs`. It returns the
+can run. For the exact signatures in your installed CLI, search
+`svarness_docs` for a type and read the matching section, such as
+`harness-api#view` for `ViewNode` or `harness-api#session` for
+`ExtensionSession`. Read `harness-api` for the full
 [public API](../packages/domain/src/harness-api/index.ts) and the
-types it references without downloading a package or checking out the
-source.
+types it references. No download or checkout is needed.
 
 - [Commands and terminal UI](extension-ui.md): add slash commands, F2
   settings, forms, views, keyboard shortcuts, attachments or themes.

@@ -10,8 +10,7 @@ runs in the read-only codemode sandbox and returns a JSON view tree
 that renders directly in the reply where the call was made. The
 "Model-written view" step of `svarness --demo` builds one.
 
-Node types
-([packages/domain/src/views.ts](../packages/domain/src/views.ts)):
+## JSON view node types
 
 - `box` — container (`flexDirection`, `gap`, `padding`, `paddingX`,
   `paddingY`, `paddingLeft`, `margin`, `marginTop`, `border`,
@@ -30,7 +29,7 @@ Node types
 - `tree` — file tree (`title`, `paths`: `string[]`).
 - `progress` — progress bar (`value`, `max`, `label`).
 
-Limits and safety:
+## View limits and safety
 
 - At most 200 items in one list, 2000 nodes in the whole view, and 32
   levels deep. Views exceeding the item or node limits are cut, not

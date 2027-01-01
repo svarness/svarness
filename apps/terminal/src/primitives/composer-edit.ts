@@ -140,14 +140,14 @@ function paired(input: TextareaRenderable, key: KeyEvent) {
 
 	const at = input.cursorOffset;
 	const { extmarks } = input;
-	const typeId = extmarks.registerType('paired-closer');
+	const type_id = extmarks.registerType('paired-closer');
 	const next = input.getTextRange(at, at + 1);
 	const prev = input.getTextRange(Math.max(0, at - 1), at);
 
 	if (
 		next &&
 		(erase || char === next) &&
-		extmarks.getAtOffset(at).some((mark) => mark.typeId === typeId)
+		extmarks.getAtOffset(at).some((mark) => mark.typeId === type_id)
 	) {
 		if (erase) {
 			if (pairs.get(prev) !== next) return false;
@@ -165,7 +165,7 @@ function paired(input: TextareaRenderable, key: KeyEvent) {
 		return false;
 	input.insertText(char + close);
 	input.moveCursorLeft();
-	extmarks.create({ typeId, start: at + 1, end: at + 2 });
+	extmarks.create({ typeId: type_id, start: at + 1, end: at + 2 });
 
 	return true;
 }

@@ -112,7 +112,7 @@
 					alt=""
 					area="composer"
 					width={layout.width}
-					maxHeight={layout.height}
+					max_height={layout.height}
 				/>
 			{/if}
 			<Text

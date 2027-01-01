@@ -228,7 +228,7 @@
 				alt={node.alt}
 				area="extensions"
 				width={typeof node.width === 'number' ? node.width : room()}
-				maxHeight={
+				max_height={
 					typeof node.height === 'number' ? node.height : undefined
 				}
 			/>

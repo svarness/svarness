@@ -189,7 +189,7 @@
 						source={body}
 						alt={directory + current.path}
 						width={room - 1}
-						maxHeight={preview_rows}
+						max_height={preview_rows}
 						area="files"
 					/>
 				{/if}

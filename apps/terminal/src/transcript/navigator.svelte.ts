@@ -121,7 +121,7 @@ export class PromptNavigator {
 		const prompt = this.#prompt(index);
 
 		if (!box) return;
-		this.#history?.cancelJump();
+		this.#history?.cancel_jump();
 
 		if (!prompt) {
 			const turn = this.turns[index];
@@ -160,7 +160,7 @@ export class PromptNavigator {
 		const origin = this.#origin;
 
 		if (!box || !origin) return;
-		this.#history?.cancelJump();
+		this.#history?.cancel_jump();
 		this.#origin = undefined;
 		const { node, offset } = origin;
 

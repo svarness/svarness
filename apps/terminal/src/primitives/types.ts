@@ -81,7 +81,7 @@ export type ImageProps = Pick<
 	area: ImageArea;
 	directory?: string;
 	width: number;
-	maxHeight?: number;
+	max_height?: number;
 };
 
 export type PixelSource = {

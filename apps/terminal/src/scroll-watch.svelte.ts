@@ -90,7 +90,7 @@ export class ScrollWatch {
 	}
 
 	bottom() {
-		this.#history?.cancelJump();
+		this.#history?.cancel_jump();
 		this.#box?.scrollAcceleration.reset();
 		this.#box?.scrollTo(Infinity);
 	}
@@ -99,7 +99,7 @@ export class ScrollWatch {
 		const box = this.#box;
 
 		if (!box) return;
-		this.#history?.cancelJump();
+		this.#history?.cancel_jump();
 
 		if (edge === 'top' && this.#history?.start) {
 			this.#history.reveal(box, 0, () => glide(box, () => 0));
@@ -111,7 +111,7 @@ export class ScrollWatch {
 			const box = this.#box;
 
 			if (!box) return false;
-			this.#history?.cancelJump();
+			this.#history?.cancel_jump();
 			// Repeated keys count from the last requested page, not an animation frame.
 			const start = this.#page_target ?? box.scrollTop;
 			const page = box.viewport.height;

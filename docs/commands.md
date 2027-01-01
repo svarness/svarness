@@ -1,6 +1,6 @@
 ---
 title: Slash commands
-description: Every slash command, what it does and where it lives.
+description: Slash commands, available tools and Codemode scripts.
 ---
 
 # Slash commands
@@ -12,7 +12,7 @@ Tab completes without running; Enter runs. The table lists the
 [Extensions](settings.md#extensions) register additional commands at
 startup, including [`/git`](git.md) and
 [`/sqlite`](sqlite-explorer.md) when installed. Run `/reload` to apply
-changes.
+changes. For scripts that call tools, see [Codemode](#codemode).
 
 While a reply runs, these commands wait until it ends and are then run
 in order, as queued messages are: `/history`, `/resume`, `/new`,
@@ -21,6 +21,8 @@ in order, as queued messages are: `/history`, `/resume`, `/new`,
 [Custom commands](extension-ui.md#add-a-command-and-an-f2-setting) can
 also wait by setting `changes: true`. The picker marks waiting
 commands "after the reply". The rest run at once.
+
+## Core slash commands
 
 | Command          | Does                                                                                      | Page               |
 | ---------------- | ----------------------------------------------------------------------------------------- | ------------------ |
@@ -81,10 +83,24 @@ counting those of [agents](agents.md). Others wait their turn, for up
 to 60 seconds. Images returned by the tools a script calls are shown
 to the model beside its result.
 
+[Find tools](#find-and-call-tools-in-codemode),
+[run background tasks](#run-background-tasks-in-codemode),
+[read files in parallel](#read-files-in-parallel-with-gather) or
+[share data between scripts](#share-data-between-codemode-scripts).
+
+### Find and call tools in Codemode
+
 In scripts, call tools by their dotted path. File operations live
 under `tools.workspace`, commands under `tools.shell` and saved
 results under `tools.context`. Direct model calls still use names like
 `list` and `run_command`.
+
+Use `await search_tools(query)` to find a tool, then
+`await describe_tool('workspace.read')` to check a path's arguments
+and result type. An extension can return structured JSON instead of
+text to the script.
+
+### Run background tasks in Codemode
 
 For a [background shell task](shell.md), `tools.shell.start` returns a
 task snapshot without holding a worker open. Save its ID to check
@@ -111,6 +127,8 @@ command to the background, `tools.shell.run` returns a task with an
 `id` instead of a finished command. A result hook that replaces shell
 output gives the script its replacement text instead of a snapshot.
 
+### Read files in parallel with gather
+
 In a workspace script, `tools.workspace.list` returns `entries` and
 `truncated`. Each entry has a `name` and a `directory` flag. Direct
 listings and read-only view scripts still return text. Use `gather`
@@ -130,15 +148,16 @@ return {
 };
 ```
 
-Use `await search_tools(query)` to find a tool, then
-`await describe_tool('workspace.read')` to check a path's arguments
-and result type. An extension can return structured JSON instead of
-text to the script. Use `store(key, value)` and `load(key)` to share
-JSON between successful runs in the same session. The
+### Share data between Codemode scripts
+
+Use `store(key, value)` and `load(key)` to share JSON between
+successful runs in the same session. The
 [session store](../packages/local/src/workspace/codemode-sessions.ts)
 lives in memory and is lost when the process exits. Each script gets a
 fresh VM, even when the worker thread is reused. See `/usage` for run
 times and input and output byte counts.
+
+### Inspect Codemode results
 
 Each completed call has a `codemode` row with its status and duration.
 Click the row or press Ctrl+O for the newest output. The row shows

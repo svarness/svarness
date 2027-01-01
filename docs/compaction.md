@@ -20,7 +20,7 @@ transcript, `/history`, search and `/rewind` still have every turn.
 - _`/compact [focus]`:_ compacts now. Text after the command tells the
   summary what to focus on.
 
-What happens:
+## What compaction keeps and summarises
 
 - Keep when compacting in F2 sets how much recent conversation stays
   as it is (about 20,000 tokens by default). The cut is at a user
@@ -49,15 +49,19 @@ What happens:
   summary. [Reopening the session](sessions.md#what-gets-restored)
   keeps the summary and the more recent rounds.
 
-Cost: the summary is one request, recorded in `/usage` as the side
-request kind `compaction`. Its input is the summarised turns: up to
-the model's window less the kept turns and the reserve.
+## Compaction cost
 
-Undo, rewind and branch: `/undo` works across a compaction; the next
-request lists the reverted files beside the summary. Rewinding or
-branching at or before the turn that carries a compaction drops it,
-and the notice says so. The transcript of those turns is sent again;
-raw tool rounds already summarised are not restored.
+The summary is one request, recorded in `/usage` as the side request
+kind `compaction`. Its input is the summarised turns: up to the
+model's window less the kept turns and the reserve.
+
+## Undo, rewind or branch after compaction
+
+`/undo` works across a compaction; the next request lists the reverted
+files beside the summary. Rewinding or branching at or before the turn
+that carries a compaction drops it, and the notice says so. The
+transcript of those turns is sent again; raw tool rounds already
+summarised are not restored.
 
 Source:
 [packages/core/src/compaction.ts](../packages/core/src/compaction.ts),

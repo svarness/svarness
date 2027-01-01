@@ -121,6 +121,14 @@ type DocsRequest = { page: string } | { query: string };
 
 type DocsResult = { text: string; error?: boolean };
 
+// Resolve source links after search so repository URLs don't affect ranking.
+function source_links(text: string) {
+	return text.replaceAll(
+		'](../',
+		'](https://github.com/svarness/svarness/blob/main/',
+	);
+}
+
 export function lookup_docs(input: DocsRequest) {
 	return lookup_in(bundled_docs_dir(), input);
 }
@@ -141,7 +149,7 @@ function lookup_in(
 
 			return {
 				text:
-					results ||
+					source_links(results) ||
 					'No matching docs. Try another term or list the pages.',
 			};
 		}
@@ -169,11 +177,11 @@ function lookup_in(
 					.join(', ')}.`,
 			};
 
-		if (!anchor) return { text: body };
+		if (!anchor) return { text: source_links(body) };
 		const sections = markdown_sections(body);
 		const section = sections.find((s) => s.id === anchor);
 
-		if (section) return { text: section.text };
+		if (section) return { text: source_links(section.text) };
 
 		return {
 			error: true,

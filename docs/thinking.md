@@ -6,9 +6,12 @@ description:
 
 # Thinking
 
-- Level: the Thinking setting (F2) is Off, Minimal, Low, Medium, High,
-  Extra high or Max. Only levels the chosen model accepts are offered;
-  it shows for reasoning models.
+In F2 → Model, choose a Thinking level: Off, Minimal, Low, Medium,
+High, Extra high or Max. Only levels the chosen model accepts are
+offered. The setting appears for reasoning models.
+
+## Show or hide reasoning
+
 - When the model sends reasoning, the composer shows `Thinking…` and
   the elapsed time. If the reasoning has a line of only bold text, the
   composer shows the latest one as a heading, for at least 3 seconds.
@@ -18,11 +21,14 @@ description:
   preceded, including the block being written. Click a heading to fold
   or reopen one block. Press Ctrl+T again to hide the history. This
   also toggles [other folded content](keys.md).
-- Summaries: Svarness asks OpenAI Responses and Codex models for an
-  `auto` reasoning summary. Set `SVARNESS_REASONING_SUMMARY` to
-  `concise` or `detailed` to ask for another one, and
-  `SVARNESS_DEBUG_PAYLOAD=1` to print the outgoing `reasoning` field
-  to stderr (run with `2>payload.log`).
+
+## OpenAI and Codex reasoning summaries
+
+Svarness asks OpenAI Responses and Codex models for an `auto`
+reasoning summary. Set `SVARNESS_REASONING_SUMMARY` to `concise` or
+`detailed` to ask for another one, and `SVARNESS_DEBUG_PAYLOAD=1` to
+print the outgoing `reasoning` field to stderr (run with
+`2>payload.log`).
 
 Source: [packages/app/src/status.ts](../packages/app/src/status.ts),
 [packages/model/src/protocol.ts](../packages/model/src/protocol.ts),

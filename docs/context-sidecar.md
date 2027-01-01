@@ -19,6 +19,8 @@ preview of long results. The sidecar stores the text after
   [preview](../packages/model/src/tools/result.ts).
 - [File reads](commands.md#tools) return the requested page directly.
 
+## Search and read saved tool output
+
 Use `context_search` with a keyword query to find source IDs and chunk
 numbers. Use `context_get` with an ID and optional inclusive `from`
 and `to` chunk numbers. Direct calls show numbered chunks and where to
@@ -34,10 +36,14 @@ const log = await tools.context.get({ id: hit.id });
 return log.split('\n').filter((line) => line.includes('FAIL'));
 ```
 
-With the sidecar off, direct shell calls return the
+## Turn off the context sidecar
+
+With the sidecar off in F2, direct shell calls return the
 [output tail](shell.md). Long script and extension results show the
 beginning and end. Neither
 [context tool](../packages/model/src/tools/context.ts) is available.
+
+## How long saved output is kept
 
 [Stored output](../packages/store/src/context.ts) is unencrypted and
 scoped to the workspace and session. At

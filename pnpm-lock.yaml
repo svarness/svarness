@@ -188,10 +188,10 @@ catalogs:
       version: 3.2.0
     '@fontsource-variable/space-grotesk':
       specifier: ^6.0.0
-      version: 6.0.1
+      version: 6.0.2
     '@fontsource-variable/victor-mono':
       specifier: ^6.0.0
-      version: 6.0.1
+      version: 6.0.2
     '@internationalized/date':
       specifier: ^3.12.4
       version: 3.12.4
@@ -460,10 +460,10 @@ importers:
     devDependencies:
       '@fontsource-variable/space-grotesk':
         specifier: 'catalog:'
-        version: 6.0.1
+        version: 6.0.2
       '@fontsource-variable/victor-mono':
         specifier: 'catalog:'
-        version: 6.0.1
+        version: 6.0.2
       '@internationalized/date':
         specifier: 'catalog:'
         version: 3.12.4
@@ -1327,11 +1327,11 @@ packages:
   '@floating-ui/utils@0.2.12':
     resolution: {integrity: sha512-HpCo8tmWzLVad5s2d19EhAz5zqrrQ6s69qd6moPMQvkOuSwDT1YgRfWSVuc4ennqrgv3OHppiOGMQ7oC13yIww==}
 
-  '@fontsource-variable/space-grotesk@6.0.1':
-    resolution: {integrity: sha512-Ao3YgLXRRPgzwOa57VNGdGcLIoc/bIf8AGRt70Tz3+YoWTKUZAY1540aO3QkX5L5Yj345ze+1vh4AkQS8LimxA==}
+  '@fontsource-variable/space-grotesk@6.0.2':
+    resolution: {integrity: sha512-B/2qx6F1pzgXU4BMWgTbX/dM9Na5NVTta/TjmTIKgRxkKZ883tGG2FhjIWxUQzii2hbRK8pWeqRAhk0RDEif6w==}
 
-  '@fontsource-variable/victor-mono@6.0.1':
-    resolution: {integrity: sha512-/uYgt3MbjiPidyQcoboQALzR1j+gvaTzh2sq5c203KXdl9WYoJCuW55ZzqZeXUOoDVYelRKxulDhcku6vRxAzQ==}
+  '@fontsource-variable/victor-mono@6.0.2':
+    resolution: {integrity: sha512-OzoFXO7If0qMQwL1n9yxuYsfDeRt+9x3J3G1FRlc1ZOxC2UbUOuHamWUEv0Asqn9T4vgaopH0mMx7bkW1HXVqA==}
 
   '@internationalized/date@3.12.4':
     resolution: {integrity: sha512-M1dEn4c1U1HsSlaVR8upZtSqvXrTkHDfv18H01uCSJyjVLDxnBR38v/fMxecmlwXKR4i9HeZcmgQAPE6A+aGJQ==}
@@ -3835,9 +3835,9 @@ snapshots:
 
   '@floating-ui/utils@0.2.12': {}
 
-  '@fontsource-variable/space-grotesk@6.0.1': {}
+  '@fontsource-variable/space-grotesk@6.0.2': {}
 
-  '@fontsource-variable/victor-mono@6.0.1': {}
+  '@fontsource-variable/victor-mono@6.0.2': {}
 
   '@internationalized/date@3.12.4':
     dependencies:

@@ -206,7 +206,6 @@ function script_tools(
 		signal: input.signal,
 		hooks: input.hooks,
 		context: input.context,
-		classify: input.classify,
 		on_change: input.on_change,
 		on_command: input.on_command,
 		on_task: input.on_task,
@@ -382,7 +381,13 @@ function dispatch(
 	}
 
 	if (context && context_tools.some((t) => t.name === call.name))
-		return run_context(call, context, input, on_tool);
+		return run_context(
+			call,
+			context,
+			on_tool,
+			input.full_text,
+			capture,
+		);
 
 	if (tools && call.name === 'codemode')
 		return run_script(call, input, on_tool, tools);

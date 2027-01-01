@@ -15,7 +15,7 @@ async function field(
 	width = 72,
 	enter_newline = false,
 	expanded = false,
-	kittyKeyboard = true,
+	kitty_keyboard = true,
 ) {
 	let input!: TextareaRenderable;
 	const submit = vi.fn();
@@ -23,7 +23,7 @@ async function field(
 	const ui = await testRender(ComposerField, {
 		width,
 		height: 24,
-		kittyKeyboard,
+		kittyKeyboard: kitty_keyboard,
 		props: {
 			theme: themes[0],
 			placeholder: 'Ask',
@@ -91,7 +91,7 @@ test('newline opens one fence, works inside it and leaves submit on Enter', asyn
 	);
 	input.gotoBufferEnd();
 	keys.pressEnter(shift);
-	expect(input.plainText).toEndWith('```\n');
+	expect(input.plainText).to_end_with('```\n');
 	input.gotoBufferHome();
 	input.gotoLineEnd();
 	keys.pressEnter(shift);
@@ -121,13 +121,13 @@ test('pairing keeps single ticks and contractions literal and skips only generat
 	keys.pressKey('`');
 	expect(input.plainText).toBe(prose + '`');
 	keys.pressKey('{');
-	expect(input.plainText).toEndWith('`{}');
+	expect(input.plainText).to_end_with('`{}');
 	keys.pressBackspace();
 	expect(input.plainText).toBe(prose + '`');
 	await keys.pasteBracketedText(')');
 	keys.pressArrow('left');
 	keys.pressKey(')');
-	expect(input.plainText).toEndWith('`))');
+	expect(input.plainText).to_end_with('`))');
 });
 
 test('Tab shifts selected lines as one undoable edit, preserving paste markers', async () => {

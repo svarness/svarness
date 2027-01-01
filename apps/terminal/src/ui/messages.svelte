@@ -108,7 +108,7 @@
 						alt=""
 						area="transcript"
 						width={Math.min(32, width - 3)}
-						maxHeight={8}
+						max_height={8}
 					/>
 				{/if}
 			{/each}

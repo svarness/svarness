@@ -189,7 +189,7 @@ test('eval run sends only the selected skill and fingerprints it without changin
 	await run();
 	expect(prompts).toHaveLength(2);
 	expect(prompts[0]).toContain(skill);
-	expect(prompts[0]).toEndWith('Solve it.');
+	expect(prompts[0]).to_end_with('Solve it.');
 	expect(prompts[0]).not.toContain('Private text.');
 	expect(prompts[1]).toBe('Solve it.');
 

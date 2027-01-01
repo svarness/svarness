@@ -95,14 +95,14 @@ export function composer_highlights(
 			return (start, end, token, priority = 0) => {
 				if (start === end) return;
 
-				const styleId =
+				const style_id =
 					styles.getStyleId(token) ??
 					styles.registerStyle(token, token_style(token, theme));
 
 				buffer.addHighlight(row, {
 					start: column(start),
 					end: column(end),
-					styleId,
+					styleId: style_id,
 					priority,
 				});
 			};

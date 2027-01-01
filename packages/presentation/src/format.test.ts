@@ -33,11 +33,11 @@ test('a reply took from its first start to its last end, as /usage sums it', () 
 	};
 
 	expect(reply_ms(telemetry)).toBe(4_500);
-	expect(usage_line(telemetry)).toEndWith('4.5s');
+	expect(usage_line(telemetry)).to_end_with('4.5s');
 	expect(worked_text(telemetry)).toBe('Worked for 4.5s');
 	expect(
 		usage_line({ requests: [request(0, 1_458_100)], tools: [] }),
-	).toEndWith('24m 18s');
+	).to_end_with('24m 18s');
 	expect(reply_ms({ requests: [], tools: [] })).toBe(0);
 });
 
@@ -47,7 +47,7 @@ test('reply usage shows the model ID without its routing path', () => {
 
 	const requests = [request_record({ model })];
 
-	expect(usage_line({ requests, tools: [] })).toStartWith(
+	expect(usage_line({ requests, tools: [] })).to_start_with(
 		'deepseek-v4p1-flash-1017-ultrafast  1 request',
 	);
 });
@@ -155,5 +155,5 @@ test('an agent line includes optional usage details', () => {
 	expect(agent_usage_text(agent)).not.toContain('remote');
 	expect(
 		agent_usage_text({ ...agent, detail: 'remote 1m 2s' }),
-	).toEndWith('  │  remote 1m 2s');
+	).to_end_with('  │  remote 1m 2s');
 });

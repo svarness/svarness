@@ -67,8 +67,14 @@
 	} from '../ui/context.ts';
 	import Text from './text.svelte';
 
-	let { source, alt, area, width, maxHeight, directory }: ImageProps =
-		$props();
+	let {
+		source,
+		alt,
+		area,
+		width,
+		max_height,
+		directory,
+	}: ImageProps = $props();
 
 	const { show_images } = ui_preferences();
 	const host = has_image_host() ? image_host() : undefined;
@@ -133,7 +139,7 @@
 		const scale = Math.min(
 			1,
 			width / columns,
-			(maxHeight ?? terminal.height - 4) / rows,
+			(max_height ?? terminal.height - 4) / rows,
 		);
 
 		return {

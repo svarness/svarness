@@ -52,11 +52,11 @@ export class SessionModel {
 	}
 
 	#defaults(): SavedModel {
-		const thinking = this.#store?.getSetting('thinking');
+		const thinking = this.#store?.get_setting('thinking');
 
 		return {
-			provider: this.#store?.getSetting('provider') ?? '',
-			model: this.#store?.getSetting('model') ?? '',
+			provider: this.#store?.get_setting('provider') ?? '',
+			model: this.#store?.get_setting('model') ?? '',
 			thinking:
 				thinking_values.find((level) => level === thinking) ?? 'off',
 		};
@@ -111,9 +111,9 @@ export class SessionModel {
 		const { provider, model, thinking } = this.value;
 
 		if (!model) throw new Error('Choose a model with /model first.');
-		this.#store?.setSetting('provider', provider || undefined);
-		this.#store?.setSetting('model', model);
-		this.#store?.setSetting('thinking', thinking);
+		this.#store?.set_setting('provider', provider || undefined);
+		this.#store?.set_setting('model', model);
+		this.#store?.set_setting('thinking', thinking);
 
 		return `Default for new sessions: ${provider}/${model} • thinking ${thinking}`;
 	}

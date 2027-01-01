@@ -57,7 +57,7 @@ test('reopening restores approval choices and ignores invalid saved options', ()
 		settings.set(key, choices[key]);
 	expect(new Settings(store)).toMatchObject(choices);
 
-	store.setSetting('project_trust', 'sometimes');
+	store.set_setting('project_trust', 'sometimes');
 	expect(new Settings(store)).toMatchObject({
 		...choices,
 		project_trust: new Settings().project_trust,

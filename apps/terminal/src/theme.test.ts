@@ -14,8 +14,8 @@ async function render_chooser(
 	const writes: (string | undefined)[] = [];
 
 	const settings = new Settings({
-		getSetting: (key) => (key === 'theme' ? saved : undefined),
-		setSetting: (key, value) => {
+		get_setting: (key) => (key === 'theme' ? saved : undefined),
+		set_setting: (key, value) => {
 			if (key === 'theme') writes.push(value);
 		},
 	});

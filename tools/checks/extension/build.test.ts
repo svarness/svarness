@@ -47,9 +47,9 @@ test('a browser build is separate from the packed extension entries', () => {
 
 test('the browser inventory checks every asset and returns the bundled modules', async () => {
 	using work = mkdtempDisposableSync(join(tmpdir(), 'client-build-'));
-	const configFile = join(work.path, 'client-vite.ts');
+	const config_file = join(work.path, 'client-vite.ts');
 	writeFileSync(
-		configFile,
+		config_file,
 		`export default { root: import.meta.dirname, build: { assetsDir: '' } };`,
 	);
 	writeFileSync(
@@ -64,7 +64,7 @@ test('the browser inventory checks every asset and returns the bundled modules',
 		join(work.path, 'style.css'),
 		'body { color: green }',
 	);
-	await build({ configFile, logLevel: 'silent' });
+	await build({ configFile: config_file, logLevel: 'silent' });
 	const dist = join(work.path, 'dist');
 	const inputs = await client_inputs(work.path, dist);
 	expect(inputs.has(join(work.path, 'main.js'))).toBe(true);

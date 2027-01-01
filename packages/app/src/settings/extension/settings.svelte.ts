@@ -51,7 +51,7 @@ export class ExtensionSettings {
 	active(id: string): boolean {
 		return (
 			this.#switches.get(id)?.active ??
-			this.#store?.getSetting(switch_key(id)) !== 'off'
+			this.#store?.get_setting(switch_key(id)) !== 'off'
 		);
 	}
 
@@ -86,7 +86,7 @@ export class ExtensionSettings {
 		if (!row) return;
 
 		const enabled = !row.enabled;
-		this.#store?.setSetting(
+		this.#store?.set_setting(
 			switch_key(id),
 			enabled ? undefined : 'off',
 		);

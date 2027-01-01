@@ -133,7 +133,7 @@ test('the usage source emits now and again after each turn, and stops with its w
 	);
 	await chat.send('go');
 	await sleep(20);
-	expect(texts.at(-1)).toStartWith('This workspace: ');
+	expect(texts.at(-1)).to_start_with('This workspace: ');
 	expect(texts.length).toBeGreaterThanOrEqual(2);
 	const seen = texts.length;
 	control.abort();

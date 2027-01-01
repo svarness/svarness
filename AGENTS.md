@@ -11,6 +11,17 @@ manage it.
 - Test real user-visible behavior; do not multiply tests across
   widths/permutations or mock synthetic OS/binary failure modes.
 
+## Naming
+
+- Use `snake_case` for project-owned functions, variables, parameters,
+  properties and methods (`UPPER_SNAKE_CASE` is also fine for
+  constants).
+- Use `PascalCase` for types, interfaces, classes and Svelte component
+  imports (`kebab-case` for file names).
+- Keep names required by external libraries, platforms, protocols and
+  existing file formats at their boundaries. Use the same spelling for
+  a project-owned name across packages.
+
 ## Harness policy
 
 Do not add, restore or tighten a built-in restriction without explicit

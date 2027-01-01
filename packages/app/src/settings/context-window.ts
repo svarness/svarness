@@ -16,7 +16,7 @@ export function context_windows(store?: SettingsStore) {
 	function for_model(provider: string, model: string) {
 		const id = `${provider}/${model}`;
 
-		const saved = edits.get(id) ?? store?.getSetting(window_key(id));
+		const saved = edits.get(id) ?? store?.get_setting(window_key(id));
 
 		return saved ? Number(saved) : codex_windows.get(id);
 	}
@@ -52,7 +52,7 @@ export function context_windows(store?: SettingsStore) {
 				throw new Error(
 					`Codex supports up to ${limit} tokens for this model.`,
 				);
-			store?.setSetting(window_key(id), value || undefined);
+			store?.set_setting(window_key(id), value || undefined);
 			edits.set(id, value);
 		},
 	};

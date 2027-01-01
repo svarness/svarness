@@ -186,7 +186,7 @@ export function extension_choices(
 
 		const save: Save = (next, current, update) => {
 			if (disposed) return;
-			store?.setSetting(key, String(next));
+			store?.set_setting(key, String(next));
 			update();
 
 			if (group && next !== current) notify(group, field.key);
@@ -200,7 +200,7 @@ export function extension_choices(
 			hint: field.hint,
 		};
 
-		const saved = store?.getSetting(key);
+		const saved = store?.get_setting(key);
 
 		if ('kind' in field) {
 			const editor = editable(row, field, saved, save);

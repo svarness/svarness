@@ -146,7 +146,7 @@ test('invalid widget arguments and unknown sources are tool errors that never re
 	expect(results[10][1]).toBe(
 		'Unknown source "shell". Available: file, git_status.',
 	);
-	expect(results[0][1]).toStartWith('Invalid watch arguments');
+	expect(results[0][1]).to_start_with('Invalid watch arguments');
 });
 
 test('a failing port call becomes a tool error with its own short message', async () => {

@@ -37,7 +37,7 @@ export class TranscriptHistory {
 
 		return () => {
 			this.#active = false;
-			this.cancelJump();
+			this.cancel_jump();
 		};
 	}
 
@@ -45,7 +45,7 @@ export class TranscriptHistory {
 		return this.#pending;
 	}
 
-	cancelJump() {
+	cancel_jump() {
 		this.#jump = undefined;
 	}
 
@@ -82,10 +82,10 @@ export class TranscriptHistory {
 		this.#jump = ready;
 		const first = box.getRenderable(prompt_id(this.start));
 
-		const atEnd =
+		const at_end =
 			box.scrollTop + box.viewport.height >= box.scrollHeight;
 
-		const release = first && !atEnd ? box.anchor(first) : undefined;
+		const release = first && !at_end ? box.anchor(first) : undefined;
 		this.#pending = true;
 		this.start = Math.min(index, this.start);
 		void tick().then(() => {

@@ -77,7 +77,7 @@ test('the border gives up the line count before the status', () => {
 	);
 
 	const cut = composer_title(status, hidden, 44);
-	expect(cut).toStartWith(status);
+	expect(cut).to_start_with(status);
 	expect(cut.endsWith('…')).toBe(true);
 	expect(string_width(cut)).toBeLessThanOrEqual(44 - 2 - 6);
 });

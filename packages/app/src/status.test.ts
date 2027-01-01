@@ -20,7 +20,7 @@ test('the composer hints follow the current turn', () => {
 		hint_text(
 			key_hints({ idle: true, suggestion: true, pins: true }),
 		),
-	).toStartWith('Tab take suggestion   ^X unpin   / commands');
+	).to_start_with('Tab take suggestion   ^X unpin   / commands');
 	expect(hint_text(key_hints({ idle: false }))).toBe(
 		'Enter queue   Ctrl+Enter now   Esc stop   / commands   ^G compose   ^T thinking   F2 settings',
 	);

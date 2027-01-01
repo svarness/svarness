@@ -22,14 +22,14 @@ async function row(width: number, label: string) {
 test('the header shows the brand on the left and the model on the right', async () => {
 	const wide = await row(80, 'DeepSeek V4.1 Flash');
 
-	expect(wide).toStartWith(`${brand_text} `);
-	expect(wide).toEndWith('DeepSeek V4.1 Flash');
+	expect(wide).to_start_with(`${brand_text} `);
+	expect(wide).to_end_with('DeepSeek V4.1 Flash');
 });
 
 test('a narrow terminal clips the model name but keeps the brand', async () => {
 	const narrow = await row(40, 'DeepSeek V4.1 Flash Ultra-fast');
 
-	expect(narrow).toStartWith(`${brand_text} `);
+	expect(narrow).to_start_with(`${brand_text} `);
 	expect(narrow).toContain('…');
 	expect(narrow.length).toBeLessThanOrEqual(40);
 });

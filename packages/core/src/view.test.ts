@@ -51,7 +51,7 @@ test('create_view runs the script, stores the view and appends a marker', async 
 	expect(reply.text).toBe('Here.\n\n::view(index=0)\n\n After.');
 	expect(reply.views).toEqual([{ name: 'Lines', data: lines_node }]);
 	expect(results[0].is_error).toBe(false);
-	expect(results[0].text).toStartWith('Showing view "Lines"');
+	expect(results[0].text).to_start_with('Showing view "Lines"');
 	expect(results[0].text).toContain('"3 lines"');
 	expect(transcript_text(reply)).toBe(
 		'Here.\n\n_View "Lines" (data recorded)_\n\n After.',
@@ -80,7 +80,7 @@ test('a view that would be cut is still shown, and the model is told to make it 
 		await chat.send('go');
 		expect(chat.messages[1].views).toHaveLength(1);
 		expect(results[0].is_error).toBe(false);
-		expect(results[0].text).toStartWith('Showing view "Lines"');
+		expect(results[0].text).to_start_with('Showing view "Lines"');
 		expect(results[0].text.includes('The view was cut')).toBe(cut);
 
 		if (cut) expect(results[0].text).toContain('smaller view');
@@ -96,7 +96,7 @@ test('a rejected view tree returns the errors and stores nothing', async () => {
 	expect(chat.messages[1].views).toBeUndefined();
 	expect(chat.messages[1].text).toBe('Here. After.');
 	expect(results[0].is_error).toBe(true);
-	expect(results[0].text).toStartWith('View rejected');
+	expect(results[0].text).to_start_with('View rejected');
 	expect(results[0].text).toContain('unsupported node type "script"');
 	chat.dispose();
 });

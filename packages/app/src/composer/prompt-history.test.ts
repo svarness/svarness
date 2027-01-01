@@ -1,8 +1,8 @@
 import { expect, test } from 'vite-plus/test';
 import { PromptHistory } from './prompt-history.ts';
 
-const input = (plainText: string) => ({
-	plainText,
+const input = (plain_text: string) => ({
+	plainText: plain_text,
 	scrollY: 0,
 	visualCursor: { visualRow: 0 },
 	virtualLineCount: 1,

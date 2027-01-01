@@ -13,6 +13,7 @@ import {
 	type HandBack,
 } from '../hand/back.ts';
 import { baseline_ref, hand_in } from '../hand/in.ts';
+import { env_var_name } from '../setup/keys.ts';
 import type { SandboxSetup } from '../setup/session.ts';
 import { sandbox_name } from '../setup/workspace.ts';
 import { shell_step, write_sandbox_file } from '../transfer.ts';
@@ -25,7 +26,6 @@ import {
 } from './store.ts';
 
 const job_dir = '.svarness-job';
-const env_name = /^[A-Za-z_][A-Za-z0-9_]*$/;
 const job_name_pattern = /^[A-Za-z0-9][A-Za-z0-9_-]{0,31}$/;
 const max_output_read_bytes = 512 * 1024;
 const max_summary_chars = 2000;
@@ -79,19 +79,22 @@ export type RunnerOptions = {
 
 function resolve_env(
 	keys: readonly string[] | undefined,
+	setup: SandboxSetup,
 	host_env: Readonly<Record<string, string | undefined>>,
 ): Record<string, string> | undefined {
 	if (!keys?.length) return undefined;
 	const resolved: Record<string, string> = {};
 
 	for (const key of keys) {
-		if (!env_name.test(key))
+		if (!env_var_name.test(key))
 			throw new Error(`Invalid env_keys entry: ${key}`);
-		const value = host_env[key];
+		const saved = setup.job_secret(key);
+		const value =
+			saved !== undefined && saved !== '' ? saved : host_env[key];
 
 		if (value === undefined || value === '')
 			throw new Error(
-				`Host environment variable ${key} is not set, so it cannot be forwarded to the sandbox.`,
+				`Environment variable ${key} is not saved in /sandbox secret ${key} and is not set in the host environment.`,
 			);
 		resolved[key] = value;
 	}
@@ -263,7 +266,7 @@ export async function start_job(
 			'Job name must be 1 to 32 letters, digits, - or _ starting with a letter or digit.',
 		);
 
-	const env = resolve_env(input.env_keys, host_env);
+	const env = resolve_env(input.env_keys, setup, host_env);
 
 	let top;
 

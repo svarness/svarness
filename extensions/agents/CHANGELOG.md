@@ -1,5 +1,12 @@
 # @svarness/agents
 
+## 0.3.8
+
+### Patch Changes
+
+- ffa8c48: Stop passing the removed `include_legacy` option when
+  loading extension mailbox history.
+
 ## 0.3.7
 
 ### Patch Changes

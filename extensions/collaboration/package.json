@@ -1,6 +1,6 @@
 {
 	"name": "@svarness/collaboration",
-	"version": "0.4.7",
+	"version": "0.4.8",
 	"description": "Use /room to address selected agents and live sessions. Requires Agents.",
 	"keywords": [
 		"collaboration",

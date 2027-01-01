@@ -1,5 +1,16 @@
 # @svarness/collaboration
 
+## 0.4.8
+
+### Patch Changes
+
+- 49a2817: Open `rooms.db` directly without invoking the removed host
+  `session.legacy()` handoff API.
+- f474194: Share `create_view` JSON view trees in room posts without a
+  `template` field.
+- 8fb50e5: Retire the legacy modal room feed panel and route
+  `/room history` directly to the full-screen Collaboration workspace.
+
 ## 0.4.7
 
 ### Patch Changes

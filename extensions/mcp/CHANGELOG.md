@@ -1,5 +1,12 @@
 # @svarness/mcp
 
+## 0.4.0
+
+### Minor Changes
+
+- 8fb50e5: Remove legacy `deferred` and `codemode-deferred` exposure
+  aliases from MCP config (use `codemode`, `direct`, or `hidden`).
+
 ## 0.3.1
 
 ### Patch Changes

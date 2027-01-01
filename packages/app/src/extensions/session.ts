@@ -16,7 +16,6 @@ import type {
 	ExtensionToolCall,
 } from '@svarness/domain/harness-api';
 import {
-	parse_model_id,
 	task_tool_names,
 	type ModelAccess,
 	type run_call,
@@ -27,6 +26,7 @@ import {
 	type ObservabilityStore,
 } from '@svarness/store';
 import type { AppServices } from '../services.ts';
+import { session_classifier } from '../session/classifier.ts';
 import type { Settings } from '../settings/settings.svelte.ts';
 import { extension_changes, extension_parts } from './reply.ts';
 import { session_records } from './session-records.ts';
@@ -356,27 +356,15 @@ export function extension_session(
 
 			return selected_model(host);
 		},
-		async classify({ state, questions, signal: cancel }) {
-			const selection = parse_model_id(host.settings.classifier);
+		async classify(input) {
+			if (host.session() !== id) return;
+			const answers = await session_classifier(
+				host,
+				id,
+				signal,
+			)?.(input);
 
-			const lifetime = cancel
-				? AbortSignal.any([signal, cancel])
-				: signal;
-
-			if (!selection || lifetime.aborted || host.session() !== id)
-				return;
-
-			const answers = await host.access.classify(
-				selection,
-				{ state, questions },
-				{
-					signal: lifetime,
-					settings: host.settings.requests(),
-					record: host.chat.side.recorder('classifier', id),
-				},
-			);
-
-			if (!lifetime.aborted && host.session() === id) return answers;
+			if (host.session() === id) return answers;
 		},
 		async models() {
 			check();

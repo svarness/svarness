@@ -87,6 +87,7 @@ export function reply_ports(
 			if (event.type === 'request') on_request?.();
 		},
 		context: options.context?.(),
+		classify: options.model.classifier?.(turn_signal, on_request),
 		hooks: options.hooks?.(),
 		on_change: writer
 			? (request, signal = turn_signal) =>

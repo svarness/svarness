@@ -63,6 +63,7 @@ export function effective_selection<T extends Selection>(
 type LiveModelSettings = {
 	env_override?: boolean;
 	suggesting?: () => boolean;
+	classifier?: ChatModel['classifier'];
 	caching?: () => Caching;
 	requests?: () => RequestSettings;
 	context_window?: (
@@ -170,6 +171,7 @@ function create_live_model(
 
 	return {
 		reply: (input) => model.reply(input),
+		classifier: read?.classifier,
 		breakdown: (messages) => model.breakdown?.(messages),
 		plan_compaction: compaction_plan,
 		...side_methods(resolve, suggesting),

@@ -19,7 +19,10 @@ import type {
 	ToolOutcome,
 } from './extra-tools.ts';
 import type { ExtensionAttachment } from './harness-api/index.ts';
-import type { MessageDisplay } from './harness-api/session.ts';
+import type {
+	ExtensionSession,
+	MessageDisplay,
+} from './harness-api/session.ts';
 import type { ViewRecord } from './harness-api/view.ts';
 import type { ImageAttachment } from './image.ts';
 import type { RequestUsage } from './usage.ts';
@@ -263,6 +266,8 @@ export type RequestMessage = ChatMessage & {
 	attachment?: TurnAttachment;
 };
 
+export type Classify = ExtensionSession['classify'];
+
 export type ReplyInput = {
 	on_prompt?: (prompt: string) => void;
 	messages: readonly RequestMessage[];
@@ -288,6 +293,7 @@ export type ReplyInput = {
 		signal: AbortSignal,
 	) => Promise<CommandOutcome>;
 	context?: ContextStore;
+	classify?: Classify;
 	widgets?: WidgetPort;
 	views?: ViewPort;
 	recall?: RecallPort;
@@ -403,6 +409,11 @@ export type TurnOutcome =
 
 export type ChatModel = {
 	reply(input: ReplyInput): Promise<void>;
+	/** Optional side requests for tools, independent of the chat selection. */
+	classifier?(
+		signal: AbortSignal,
+		on_request?: () => void,
+	): Classify | undefined;
 	outcome?(turn_ordinal: number, outcome: TurnOutcome): void;
 	suggest?(input: SuggestInput): Promise<string | undefined>;
 	name?(input: NameInput): Promise<string | undefined>;

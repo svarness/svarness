@@ -6,6 +6,7 @@ import type { AgentRecording } from '@svarness/app/agent/sessions';
 import type { LiveLaunch } from '@svarness/app/args';
 import { capabilities_summary } from '@svarness/app/commands/commands';
 import { Questions } from '@svarness/app/questions';
+import { session_classifier } from '@svarness/app/session/classifier';
 import type { bind_session_services } from '@svarness/app/session/services.svelte';
 import { image_policy } from '@svarness/app/settings/fields';
 import type { Settings } from '@svarness/app/settings/settings.svelte';
@@ -88,8 +89,10 @@ export function open_live_model(
 	access: ModelAccess,
 	flags?: LaunchFlags,
 ) {
-	let current: AgentRecording['session'] = () => undefined;
-	const session = () => current();
+	let owner:
+		| { chat: Conversation; session: AgentRecording['session'] }
+		| undefined;
+	const session = () => owner?.session();
 
 	const { extensions, trust, agent } = start_session(
 		live,
@@ -120,6 +123,15 @@ export function open_live_model(
 			{
 				env_override: false,
 				suggesting,
+				classifier(signal, on_request) {
+					if (!owner) return;
+					return session_classifier(
+						{ access, settings, chat: owner.chat },
+						cache_key(),
+						signal,
+						on_request,
+					);
+				},
 				caching: () => caching_of(settings.prompt_cache, cache_key()),
 				requests: settings.requests,
 				context_window: settings.windows.for_model,
@@ -139,7 +151,7 @@ export function open_live_model(
 			parent: ConversationOptions,
 			record: AgentRecording,
 		) {
-			current = record.session;
+			owner = { chat, session: record.session };
 			registry.command_host = {
 				session,
 				access,

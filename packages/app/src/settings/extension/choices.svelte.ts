@@ -197,7 +197,7 @@ export function extension_choices(
 			key,
 			group,
 			label: field.label,
-			hint: `${field.hint} (${id})`,
+			hint: field.hint,
 		};
 
 		const saved = store?.getSetting(key);

@@ -81,6 +81,7 @@ const extension_manifest = v.pipe(
 	v.object({
 		name: v.string(),
 		version: v.string(),
+		description: v.fallback(v.optional(v.string()), undefined),
 		svarness: v.object({
 			displayName: v.fallback(v.optional(v.string()), undefined),
 			extensions: v.pipe(v.array(v.string()), v.minLength(1)),
@@ -88,6 +89,12 @@ const extension_manifest = v.pipe(
 		}),
 	}),
 );
+
+function package_description(text?: string) {
+	const clean = text?.trim();
+
+	return clean || undefined;
+}
 
 export function folder_package(root: string) {
 	const file = join(root, 'package.json');
@@ -97,11 +104,12 @@ export function folder_package(root: string) {
 	const parsed = v.safeParse(extension_manifest, package_text(file));
 
 	if (!parsed.success) return;
-	const { name, svarness } = parsed.output;
+	const { name, description, svarness } = parsed.output;
 
 	return {
 		name,
 		display: extension_display_name(name, svarness.displayName),
+		description: package_description(description),
 		extensions: svarness.extensions,
 	};
 }
@@ -126,7 +134,7 @@ export function package_entries(
 		throw new Error(
 			`${name} needs a non-empty svarness.extensions array in package.json.`,
 		);
-	const { version, svarness } = parsed.output;
+	const { version, description, svarness } = parsed.output;
 
 	if (
 		parsed.output.name !== name ||
@@ -176,6 +184,7 @@ export function package_entries(
 		entries,
 		companions: svarness.companions?.map(package_spec),
 		display: extension_display_name(name, svarness.displayName),
+		description: package_description(description),
 	};
 }
 
@@ -185,12 +194,17 @@ export function installed_entries(file: string) {
 
 	if (!lstatSync(tree).isDirectory())
 		throw new Error(`Expected an extension directory: ${tree}`);
-	const { entries, display } = package_entries(tree, name, version);
+	const { entries, display, description } = package_entries(
+		tree,
+		name,
+		version,
+	);
 
 	return entries.map((entry) => ({
 		file: entry.file,
 		display:
 			entries.length > 1 ? `${display} • ${entry.path}` : display,
+		description,
 		id: join(dirname(file), package_key(name), entry.path),
 		label:
 			`npm:${name}@${version}` +

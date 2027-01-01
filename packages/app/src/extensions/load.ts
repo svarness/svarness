@@ -27,6 +27,14 @@ type FileScope = ExtensionsInfo['folders'][number]['scope'] | '-e';
 
 const edit_tools = ['edit_file', 'write_file'];
 
+function short_path(file: string) {
+	const home = homedir();
+
+	return file === home || file.startsWith(home + sep)
+		? '~' + file.slice(home.length)
+		: file;
+}
+
 const extension_module = v.object({
 	default: v.function('It has no default export that is a function.'),
 });
@@ -233,7 +241,9 @@ export class ExtensionLoader {
 		return this.settings.add(
 			entry.id ?? entry.file,
 			`${file_label(entry)} (${scope})`,
-			entry.file,
+			entry.display
+				? (entry.description ?? '')
+				: short_path(entry.file),
 			entry.display,
 		);
 	}

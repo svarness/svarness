@@ -68,7 +68,7 @@ export class ExtensionSettings {
 				id,
 				label,
 				display,
-				hint: display ? `${label} • ${hint}` : hint,
+				hint: display ? (hint ? `${hint} • ${label}` : label) : hint,
 				active,
 				enabled: active,
 			});

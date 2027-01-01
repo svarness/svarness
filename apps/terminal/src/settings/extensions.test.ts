@@ -164,6 +164,7 @@ test('F2 toggles extensions and edits their live choices', async () => {
 	const matched = await frame('How to show notes.');
 	expect(matched).toContain('‹ Short ›');
 	expect(matched).not.toContain('⌄ Extensions');
+	expect(matched).not.toContain(file);
 	keys.pressArrow('right');
 	await frame('‹ Full ›');
 	expect(read()).toBe('f');

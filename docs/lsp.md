@@ -8,10 +8,10 @@ description:
 
 # Language servers
 
-The optional Language servers extension provides five tools. They are
-offered in a live session, not in the offline demo. To skip both the
-tools and the checks after edits, turn off Language servers in
-[F2 → Extensions](settings.md#extensions).
+The optional LSP extension provides five tools in live sessions, not
+in the offline demo. To disable both the tools and the checks after
+edits, turn off _LSP_ in [F2 → Extensions](settings.md#extensions) and
+run `/reload`.
 
 | Tool                   | Answers                                               |
 | ---------------------- | ----------------------------------------------------- |
@@ -86,7 +86,7 @@ those files count as failed too.
 Files changed by a shell command are not tracked. A reply with no
 changed file that has a server shows nothing.
 
-## Code
+## How the LSP extension reports diagnostics
 
 - The extension uses the [public API](extension-api.md) to register
   tools, report changed files and stop servers on unload.

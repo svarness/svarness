@@ -28,8 +28,9 @@ when handing over or removing access:
 
 - Merge: review organisation owners, collaborators, teams, installed
   apps and [branch rules](https://github.com/svarness/svarness/rules).
-  Both [CI jobs](../.github/workflows/ci.yml), `ci` and `extensions`,
-  are required on `main`. A second reviewer is not required.
+  The required [CI check](../.github/workflows/ci.yml), `ci`, includes
+  the extension jobs selected for the change. A second reviewer is not
+  required.
 - Publish: run `npm whoami`, then
   `npm access list collaborators PACKAGE` and `npm trust list PACKAGE`
   for `svarness`, `@svarness/ai`, `@svarness/codemode` and each

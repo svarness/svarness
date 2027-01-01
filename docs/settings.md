@@ -15,18 +15,7 @@ Esc clears the filter, then closes the panel.
 - Choices save immediately. See
   [database location](sessions.md#where-settings-and-sessions-are-stored).
 
-### Personal role
-
-**Personal role** opens `$XDG_CONFIG_HOME/svarness/role.md` (default:
-`~/.config/svarness/role.md`). If missing, the editor shows the
-default role. Ctrl+S creates or saves the file; Esc leaves it
-unchanged. You can also ask the session agent to change your role. It
-uses the normal file tools. Each new turn reads the file; deleting it
-or leaving it blank restores the default. Only the Role section
-changes, not tool guidance or project instructions. See
-[role-file.ts](../packages/model/src/role-file.ts).
-
-### Model
+## Model
 
 Provider, Model and Thinking apply to the current session. Select
 _Save as default_ and press Enter to use all three for new sessions.
@@ -34,8 +23,8 @@ This runs the same save as [`/model default`](providers.md) in
 [session-model.svelte.ts](../packages/app/src/settings/session-model.svelte.ts).
 If the model doesn't support your preferred Thinking level, F2 and the
 dashboard show the [supported level](../packages/ai/src/helpers.ts)
-used for requests. Switching models keeps your preference. Personal
-role is shared across sessions and projects.
+used for requests. [Personal role](#personal-role) is shared across
+sessions and projects.
 
 _Speed_ appears for
 [supported provider and model pairs](../packages/model/src/request/speed.ts).
@@ -67,14 +56,26 @@ extensions [ask questions](extension-sessions.md#classify-data) about
 data they supply. These requests can cost money. Choosing _Off_ stops
 new requests without changing the chat model.
 
-### Trust and permissions
+### Personal role
+
+F2 → Model → **Personal role** opens
+`$XDG_CONFIG_HOME/svarness/role.md` (default:
+`~/.config/svarness/role.md`). If missing, the editor shows the
+default role. Ctrl+S creates or saves the file; Esc leaves it
+unchanged. You can also ask the session agent to change your role. It
+uses the normal file tools. Each new turn reads the file; deleting it
+or leaving it blank restores the default. Only the Role section
+changes, not tool guidance or project instructions. See
+[role-file.ts](../packages/model/src/role-file.ts).
+
+## Trust and permissions
 
 | Setting         | Values                      | Default | Notes                                                                            |
 | --------------- | --------------------------- | ------- | -------------------------------------------------------------------------------- |
 | Project trust   | Ask, Always, Never          | Ask     | Whether the folder may load extensions. A saved [trust](trust.md) decision wins. |
 | Hidden env vars | name globs, comma separated | none    | Matching variables are omitted from local commands (shell)                       |
 
-### Turns and queue
+## Turns and queue
 
 | Setting                | Values                      | Default       | Notes                                                                                    |
 | ---------------------- | --------------------------- | ------------- | ---------------------------------------------------------------------------------------- |
@@ -83,7 +84,7 @@ new requests without changing the chat model.
 | Next-prompt suggestion | On, Off                     | Off           | `/suggest on` adds a request per turn. Tab accepts the prompt. `/suggest off` stops it.  |
 | Name sessions          | On, Off                     | On            | One extra request per session to name it from its first exchange; a `/name` name is kept |
 
-### Context and compaction
+## Context and compaction
 
 Context window is saved per provider and model. On the next request,
 Svarness uses it to budget the reply. The meter and automatic
@@ -101,7 +102,7 @@ and does not raise the provider's limit.
 | Context sidecar       | On, Off                                            | On                 | Store oversized tool output for search                                                                                 |
 | Project context       | On, Off                                            | On                 | Send this workspace's AGENTS.md and skills to the model; see skills                                                    |
 
-### Requests and caching
+## Requests and caching
 
 | Setting          | Values                             | Default             | Notes                                                                                                                                                             |
 | ---------------- | ---------------------------------- | ------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------------- |
@@ -120,7 +121,7 @@ own timeouts and retries. See
 [request options](../packages/model/src/request/options.ts) and
 [Bedrock](../packages/ai/src/bedrock.ts).
 
-### Data and retention
+## Data and retention
 
 | Setting            | Values                                 | Default | Notes                                                                                                  |
 | ------------------ | -------------------------------------- | ------- | ------------------------------------------------------------------------------------------------------ |
@@ -130,7 +131,7 @@ own timeouts and retries. See
 | Keep events for    | 7, 14, 30, 90, 180, 365 days, No limit | 14 days | Older events and eval run labels are deleted at startup; No limit keeps them (see observability)       |
 | Most events kept   | 10,000, 100,000, 500,000, 1,000,000    | 100,000 | Only the newest this many events are kept (see observability)                                          |
 
-### Image display
+## Image display
 
 These [display settings](../packages/app/src/settings/fields.ts) are
 separate from Block images and Resize images under Requests and
@@ -145,7 +146,7 @@ caching.
 | Extension images  | On, Off                  | On       | Image and Markdown nodes in extension views                                                                      |
 | Remote images     | On click, Automatic, Off | On click | Automatic contacts the image host when a preview renders, including in incoming replies. Off shows text instead. |
 
-### Appearance
+## Appearance
 
 | Setting               | Values                             | Default   | Notes                                                                                                                               |
 | --------------------- | ---------------------------------- | --------- | ----------------------------------------------------------------------------------------------------------------------------------- |
@@ -166,13 +167,13 @@ caching.
 | Title spinner         | ◔ ◑ ◕, ⠋ ⠙ ⠹, / - \\, No animation | ◔ ◑ ◕     | The tab title's glyph while working                                                                                                 |
 | Spinner speed         | 250ms, 500ms, 1s                   | 1s        | Time per spinner frame                                                                                                              |
 
-#### Reduce motion
+### Reduce motion
 
 Turn on Reduce motion for immediate transitions, a still splash and a
 steady `●` while working. Turn it off to restore your animation
 choices.
 
-#### Desktop notifications
+### Desktop notifications
 
 Allow [notifications](../apps/terminal/src/desktop-notifications.ts)
 in both the terminal and desktop settings. If your terminal doesn't
@@ -189,7 +190,7 @@ screen.
   the first question. Masked questions and failure messages stay
   hidden.
 
-#### Terminal tab title
+### Terminal tab title
 
 The [tab title](../packages/presentation/src/tab-title.ts) shows the
 session name and project. A spinner means work is running, `◉` means a
@@ -197,7 +198,7 @@ question is waiting for you and `○` means idle. An
 [interactive view](extension-ui.md#interactive-views) can temporarily
 replace the session name.
 
-#### Change the theme
+### Change the theme
 
 Press F6 or run `/theme`. Move through the
 [palettes](../packages/presentation/src/theme/palettes.ts) to preview
@@ -208,7 +209,7 @@ If the terminal reports its background colour, svarness
 during previews and restores the original on exit. The terminal
 emulator controls the font and ligatures.
 
-### Extensions
+## Extensions
 
 F2 → Extensions shows one row per extension. Extensions with settings
 display `On ›` and open their settings page on Enter, with an
@@ -230,7 +231,7 @@ Source:
 [rows](../packages/app/src/settings/rows.ts) and
 [startup](../apps/terminal/src/extensions/index.ts).
 
-### Personal themes
+## Personal themes
 
 Ask the harness to make a
 [theme extension](extension-ui.md#register-a-theme), then run

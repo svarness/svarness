@@ -27,10 +27,10 @@ its tab. A follow-up that depends on an earlier answer belongs in a
 separate call.
 
 The tool call waits for your answer. Stopping the turn cancels it. The
-Questions from the model switch in
-[F2 → Extensions](settings.md#extensions) controls only `ask_user`.
-Run `/reload` after changing it. Print mode and piped input never
-offer the tool. [Other prompts](#other-prompts) still work.
+_Ask User_ switch in [F2 → Extensions](settings.md#extensions)
+controls only `ask_user`. Run `/reload` after changing it. Print mode
+and piped input never offer the tool. [Other prompts](#other-prompts)
+still work.
 
 ## Answering
 
@@ -73,10 +73,10 @@ request from the model fails and the model is told why. The merge
 question and [extension forms](extension-ui.md#forms) wait their turn
 by default.
 
-## Code
+## How the question panel works
 
 - Shared forms and pending questions:
   [questions](../packages/app/src/questions.ts).
 - Terminal panel:
   [apps/terminal/src/questions](../apps/terminal/src/questions/index.ts).
-- [How the terminal loads extensions](extensions.md).
+- [Load an extension automatically](installing-extensions.md#load-an-extension-automatically).

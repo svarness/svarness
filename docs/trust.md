@@ -77,7 +77,7 @@ Project trust does not control these:
   the model. Project context (F2) turns off these files, not skills
   registered by a loaded extension.
 
-## Code
+## Where project trust is checked
 
 - The decision and the question:
   [packages/app/src/trust.ts](../packages/app/src/trust.ts).

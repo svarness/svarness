@@ -129,7 +129,7 @@ test('the usage directive reads once, the live and restored widgets render their
 
 test('the usage notice labels totals and marks failed tools', () => {
 	const lines = usage_notice({ usage });
-	expect(notice_text(lines)).toStartWith(summary);
+	expect(notice_text(lines)).to_start_with(summary);
 	expect(lines.flat()).toContainEqual({
 		text: 'This session',
 		role: 'heading',

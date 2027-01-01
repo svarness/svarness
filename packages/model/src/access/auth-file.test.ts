@@ -36,7 +36,7 @@ test('the credential file lives under XDG_CONFIG_HOME, else ~/.config', () => {
 	expect(default_auth_path({ XDG_CONFIG_HOME: '/x' })).toBe(
 		'/x/svarness/auth.json',
 	);
-	expect(default_auth_path({})).toEndWith(
+	expect(default_auth_path({})).to_end_with(
 		'/.config/svarness/auth.json',
 	);
 });

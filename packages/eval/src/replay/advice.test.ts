@@ -120,7 +120,7 @@ test('uses only the latest matched comparison, by start time rather than filenam
 	});
 
 	const advice = await project_advice(root);
-	expect(advice).toStartWith(
+	expect(advice).to_start_with(
 		'Project evals • 2026-01-02 11:30 UTC • a.json',
 	);
 	expect(advice).toContain('Cases: login');

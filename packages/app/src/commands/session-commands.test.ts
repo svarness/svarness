@@ -77,7 +77,7 @@ test('/compact says what it did, and that there is nothing when there is nothing
 	expect((await compact_command('', chat)).text).toBe(
 		'Compacted 2 turns: 4.0k → 1.0k tokens. Click the card to read the summary.',
 	);
-	expect((await compact_command('', chat)).text).toStartWith(
+	expect((await compact_command('', chat)).text).to_start_with(
 		'Nothing to compact',
 	);
 });

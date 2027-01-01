@@ -361,7 +361,7 @@ test('extensions get each changed path once after a turn that applied changes', 
 	expect(seen).toEqual([]);
 	await chat.send('edit');
 	expect(seen).toEqual([['a', 'b']]);
-	expect(chat.messages.at(-1)!.text).toEndWith(
+	expect(chat.messages.at(-1)!.text).to_end_with(
 		'::change(index=2)\n\nDiagnostics: 1 clean.\n\n',
 	);
 	expect(transcript_text(chat.messages.at(-1)!)).toContain(

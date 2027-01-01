@@ -63,11 +63,11 @@ test('the footer shows the last request against the window, right of the hints',
 		cache_write_tokens: 2300,
 	});
 
-	expect(row).toStartWith(hint_text(hint));
+	expect(row).to_start_with(hint_text(hint));
 	expect(spans.find((s) => s.text.trim() === '^T')?.attributes).toBe(
 		1,
 	);
-	expect(row?.trimEnd()).toEndWith('42k / 200k (21%)');
+	expect(row?.trimEnd()).to_end_with('42k / 200k (21%)');
 
 	const meter = spans.find((s) => s.text.includes('21%'));
 	expect(meter?.fg.toInts()).toEqual(
@@ -107,7 +107,7 @@ test('on a narrow terminal the hints give up columns and the meter stays whole',
 		40,
 	);
 
-	expect(row?.trimEnd()).toEndWith('42k / 200k (21%)');
+	expect(row?.trimEnd()).to_end_with('42k / 200k (21%)');
 	expect(row).toContain('/ commands   …');
 	expect(row).not.toContain('^T');
 });

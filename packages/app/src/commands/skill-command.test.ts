@@ -74,7 +74,7 @@ test('manual skills send instructions but save only the command and receipt', as
 	const first = requests[0][0];
 	expect(first).toContain('a&amp;b');
 	expect(first).toContain(`References are relative to ${dir}.`);
-	expect(first).toEndWith(
+	expect(first).to_end_with(
 		'Check references/rules.md.\n</skill>\n\ninspect this\nand that',
 	);
 	expect(first).not.toContain('disable-model-invocation');
@@ -85,7 +85,7 @@ test('manual skills send instructions but save only the command and receipt', as
 	save('Updated instructions.');
 	await invoke('/skill:review');
 	expect(requests[1][0]).toBe(first);
-	expect(requests[1].at(-1)).toEndWith(
+	expect(requests[1].at(-1)).to_end_with(
 		'Updated instructions.\n</skill>',
 	);
 });

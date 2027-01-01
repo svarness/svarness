@@ -143,7 +143,7 @@ test('each turn replaces only the role, falling back when missing or blank', asy
 		await turn();
 		save_role(path, '  \n', false);
 		await turn();
-		expect(prompts[0]).toStartWith(default_role);
+		expect(prompts[0]).to_start_with(default_role);
 		expect(prompts[1]).toContain('Project instructions here.');
 		expect(prompts[1]).toBe(
 			prompts[0].replace(

@@ -111,7 +111,7 @@ test('/context shows what fills the context, largest first, above the file list'
 		true,
 	);
 
-	expect(text).toStartWith(
+	expect(text).to_start_with(
 		'Context: 42k of 200k tokens\nWindow: 42300/200000',
 	);
 	expect(text).toContain('scaled to the 42k input tokens');

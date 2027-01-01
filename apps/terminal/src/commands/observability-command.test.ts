@@ -218,7 +218,7 @@ test('an unbroken wide error wraps, indents and ends at three lines', () => {
 
 	expect(lines).toHaveLength(3);
 	expect(lines[0]).toBe('0s ago read:');
-	expect(lines[1]).toStartWith('  /src/界');
+	expect(lines[1]).to_start_with('  /src/界');
 	expect(lines[2]).toMatch(/^  界+…$/);
 });
 
@@ -579,7 +579,7 @@ test('the tools table lists failing tools before busier healthy ones', () => {
 		lines.findIndex((l) => l.startsWith('Tool ')) + 1,
 	);
 
-	expect(table[0]).toStartWith('broken');
+	expect(table[0]).to_start_with('broken');
 	expect(table.some((l) => l.startsWith('ok_7'))).toBe(true);
 	expect(table.some((l) => l.includes('+4 more'))).toBe(true);
 });

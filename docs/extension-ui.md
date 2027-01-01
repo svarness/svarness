@@ -157,11 +157,13 @@ uses the default without overwriting the saved value.
 
 ## Live settings groups
 
-Call `api.register_settings_group(group)` during setup to add a panel
-under F2 → Extensions. Supply a `key` unique within the extension, a
-`label`, a `hint` and `empty` text. Set `group` on a registered
-choice, text or number field to that key. F2 finds the field by label
-both inside the group and from the main search.
+Call `api.register_settings_group(group)` during setup to add a
+settings page under F2 → Extensions (a single group opens directly
+from the extension's row alongside its `Enabled` switch). Supply a
+`key` unique within the extension, a `label`, a `hint` and `empty`
+text. Set `group` on a registered choice, text or number field to that
+key. F2 finds the field by label both inside the page and from the
+main search.
 
 The [host](../packages/app/src/settings/extension/settings.svelte.ts)
 calls `subscribe(publish)` after setup. Call `publish(toggles, lines)`

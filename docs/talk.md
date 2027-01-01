@@ -20,9 +20,9 @@ offline demo does not load Talk.
   as you stop. It does not send or replace your draft. No
   transcription service or separate Talk key is involved.
 
-Switch providers in F2 → Extensions → Talk providers. Selecting one
-turns the others off without clearing their settings. Use
-`/talk status` to check the destination before recording.
+Switch providers in F2 → Extensions → Talk. Selecting one turns the
+others off without clearing their settings. Use `/talk status` to
+check the destination before recording.
 
 ## Shortcuts
 

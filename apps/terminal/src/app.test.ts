@@ -719,9 +719,9 @@ test('slash discovery filters without losing focus, accepts mouse and keyboard c
 
 	const settings = new Settings(
 		{
-			getSetting: (key) =>
+			get_setting: (key) =>
 				key === 'theme' ? themes[1].name : undefined,
-			setSetting: (key, value) => {
+			set_setting: (key, value) => {
 				if (key === 'theme') saved.push(value);
 			},
 		},

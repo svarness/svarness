@@ -5,8 +5,8 @@ function memory_store(): SettingsStore {
 	const values = new Map<string, string>();
 
 	return {
-		getSetting: (key) => values.get(key),
-		setSetting(key, value) {
+		get_setting: (key) => values.get(key),
+		set_setting(key, value) {
 			if (value === undefined) values.delete(key);
 			else values.set(key, value);
 		},
@@ -25,16 +25,16 @@ export function extension_storage(
 
 		return {
 			get(name) {
-				const saved = store.getSetting(key(name));
+				const saved = store.get_setting(key(name));
 
 				return saved === undefined ? undefined : JSON.parse(saved);
 			},
 			set(name, value) {
 				const saved = JSON.stringify(value);
-				store.setSetting(key(name), saved);
+				store.set_setting(key(name), saved);
 			},
 			delete(name) {
-				store.setSetting(key(name), undefined);
+				store.set_setting(key(name), undefined);
 			},
 		};
 	};

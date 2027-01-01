@@ -50,7 +50,7 @@ test('reopening follows the installed entry identity without touching core setti
 
 	{
 		const store = open_settings(file);
-		store.setSetting('theme', 'dark');
+		store.set_setting('theme', 'dark');
 		const first = open(store);
 		first.found.package_ids.set('/v1/index.js', id);
 		const before = first.context(undefined, '/v1/index.js').storage;
@@ -76,7 +76,7 @@ test('reopening follows the installed entry identity without touching core setti
 	expect(after.get('note')).toBeNull();
 	after.delete('theme');
 	expect(after.get('theme')).toBeUndefined();
-	expect(store.getSetting('theme')).toBe('dark');
+	expect(store.get_setting('theme')).toBe('dark');
 });
 
 test('cancelled turns, switched sessions and disposed extensions cannot change saved state', () => {

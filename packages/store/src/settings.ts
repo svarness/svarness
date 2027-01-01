@@ -12,8 +12,8 @@ import * as v from 'valibot';
 import { settings_file } from './location.ts';
 
 export type SettingsStore = {
-	getSetting(key: string): string | undefined;
-	setSetting(key: string, value: string | undefined): void;
+	get_setting(key: string): string | undefined;
+	set_setting(key: string, value: string | undefined): void;
 };
 
 const settings_schema = v.record(v.string(), v.string());
@@ -73,8 +73,8 @@ export function open_settings(
 		const values = new Map<string, string>();
 
 		return {
-			getSetting: (key) => values.get(key),
-			setSetting(key, value) {
+			get_setting: (key) => values.get(key),
+			set_setting(key, value) {
 				if (value === undefined) values.delete(key);
 				else values.set(key, value);
 			},
@@ -85,8 +85,8 @@ export function open_settings(
 	const values = read_settings_file(file);
 
 	return {
-		getSetting: (key) => values.get(key),
-		setSetting(key, value) {
+		get_setting: (key) => values.get(key),
+		set_setting(key, value) {
 			if (value === undefined) values.delete(key);
 			else values.set(key, value);
 			write_settings_file(file, values);

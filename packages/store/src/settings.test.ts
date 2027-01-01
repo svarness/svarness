@@ -11,13 +11,13 @@ import { open_settings } from './settings.ts';
 
 test('in-memory settings are stored, replaced and removed without touching disk', () => {
 	const store = open_settings(':memory:');
-	expect(store.getSetting('theme')).toBeUndefined();
-	store.setSetting('theme', 'dark');
-	store.setSetting('theme', 'light');
-	store.setSetting('model', 'x');
-	store.setSetting('model', undefined);
-	expect(store.getSetting('theme')).toBe('light');
-	expect(store.getSetting('model')).toBeUndefined();
+	expect(store.get_setting('theme')).toBeUndefined();
+	store.set_setting('theme', 'dark');
+	store.set_setting('theme', 'light');
+	store.set_setting('model', 'x');
+	store.set_setting('model', undefined);
+	expect(store.get_setting('theme')).toBe('light');
+	expect(store.get_setting('model')).toBeUndefined();
 });
 
 test('file-backed settings persist as private JSON and survive reopen', () => {
@@ -27,11 +27,11 @@ test('file-backed settings persist as private JSON and survive reopen', () => {
 
 	const file = join(dir.path, 'nested', 'settings.json');
 	const store = open_settings(file);
-	expect(store.getSetting('theme')).toBeUndefined();
-	store.setSetting('theme', 'dark');
-	store.setSetting('theme', 'light');
-	store.setSetting('model', 'x');
-	store.setSetting('model', undefined);
+	expect(store.get_setting('theme')).toBeUndefined();
+	store.set_setting('theme', 'dark');
+	store.set_setting('theme', 'light');
+	store.set_setting('model', 'x');
+	store.set_setting('model', undefined);
 
 	expect(statSync(join(dir.path, 'nested')).mode & 0o777).toBe(0o700);
 	expect(statSync(file).mode & 0o777).toBe(0o600);
@@ -40,8 +40,8 @@ test('file-backed settings persist as private JSON and survive reopen', () => {
 	});
 
 	const reopened = open_settings(file);
-	expect(reopened.getSetting('theme')).toBe('light');
-	expect(reopened.getSetting('model')).toBeUndefined();
+	expect(reopened.get_setting('theme')).toBe('light');
+	expect(reopened.get_setting('model')).toBeUndefined();
 });
 
 test('corrupt settings JSON throws instead of silently wiping user settings', () => {

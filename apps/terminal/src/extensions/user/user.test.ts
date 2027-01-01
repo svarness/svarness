@@ -147,7 +147,7 @@ test('a folder package uses its declared entry for loading and its switch', asyn
 	write(join(root, 'index.js'), 'throw new Error("wrong entry");');
 	write(file, guard);
 	const store = open_settings(':memory:');
-	store.setSetting(`extension:${file}`, 'off');
+	store.set_setting(`extension:${file}`, 'off');
 	const extensions = new ExtensionSettings(store);
 
 	const open = (extensions: ExtensionSettings) =>

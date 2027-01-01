@@ -174,7 +174,7 @@ export class Settings {
 		const key = speed_key(provider, model);
 
 		return (
-			(this.#speeds.get(key) ?? this.#store?.getSetting(key)) ===
+			(this.#speeds.get(key) ?? this.#store?.get_setting(key)) ===
 			'fast'
 		);
 	};
@@ -277,7 +277,7 @@ export class Settings {
 				field.key === 'speed'
 			)
 				continue;
-			const saved = store?.getSetting(field.key);
+			const saved = store?.get_setting(field.key);
 
 			if (saved === undefined) continue;
 
@@ -304,7 +304,7 @@ export class Settings {
 		if (key === 'speed') {
 			const { provider, model } = this.session_model.effective();
 			const id = speed_key(provider, model);
-			this.#store?.setSetting(id, value);
+			this.#store?.set_setting(id, value);
 			this.#speeds.set(id, value);
 
 			return;
@@ -320,7 +320,7 @@ export class Settings {
 		if (is_model_field(key))
 			return this.session_model.select({ [key]: value });
 		this[key] = value;
-		this.#store?.setSetting(key, value || undefined);
+		this.#store?.set_setting(key, value || undefined);
 	}
 
 	get(key: Field['key']): string {

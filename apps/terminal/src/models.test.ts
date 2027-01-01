@@ -102,7 +102,7 @@ test('login and F2 select and clear a classifier-only provider independently of 
 	expect(row).toContain('Enter/Space pick');
 	expect(row).not.toContain('←→ change');
 	expect(new Settings(store).classifier).toBe('typesafe/jev-latest');
-	expect(store.getSetting('model')).toBeUndefined();
+	expect(store.get_setting('model')).toBeUndefined();
 	keys.pressKey(' ');
 	await frame('› Off');
 	keys.pressEnter();
@@ -203,6 +203,6 @@ test('thinking levels follow the chosen model, and changing provider clears the 
 	expect(new Settings(store, '/w', access).thinking).toBe('off');
 	settings.set('provider', 'anthropic');
 	expect(settings.model).toBe('');
-	expect(store.getSetting('model')).toBeUndefined();
+	expect(store.get_setting('model')).toBeUndefined();
 	expect(settings.describe('provider')).toBe('Anthropic');
 });

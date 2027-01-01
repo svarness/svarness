@@ -109,10 +109,10 @@ test('input defaults must be valid and a rejected saved value stays on disk', ()
 	fields.register(count);
 	fields.publish();
 	const key = extensions.rows[1].key;
-	store.setSetting(key, '0');
+	store.set_setting(key, '0');
 	const next = new Settings(store).extensions.choices(file);
 	expect(next.register(count)()).toBe(1);
-	expect(store.getSetting(key)).toBe('0');
+	expect(store.get_setting(key)).toBe('0');
 });
 
 async function open_extensions(settings: Settings, width = 84) {
@@ -171,7 +171,7 @@ test('F2 toggles extensions and edits their live choices', async () => {
 	const saved = new Settings(store);
 	expect(notes(saved)()).toBe('f');
 	expect(notes(saved, other)()).toBe('s');
-	expect(store.getSetting('theme')).toBeUndefined();
+	expect(store.get_setting('theme')).toBeUndefined();
 });
 
 function registry({ extensions }: Settings) {
@@ -281,7 +281,7 @@ test('grouped fields validate, save and refresh one report per edit', async () =
 		const saved = notebook(api);
 		expect([saved.prefix(), saved.display()]).toEqual(['tag-', 'f']);
 	}, file);
-	expect(store.getSetting('theme')).toBeUndefined();
+	expect(store.get_setting('theme')).toBeUndefined();
 });
 
 test('same keys in two extensions route edits and reports to their own group', async () => {
@@ -431,7 +431,7 @@ test('F2 edits and validates extension inputs', async () => {
 	const restored = new Settings(store);
 	expect((await jobs(restored))()).toEqual(['dev=base', 3]);
 	expect((await jobs(restored, other))()).toEqual(['', 2]);
-	expect(store.getSetting('theme')).toBeUndefined();
+	expect(store.get_setting('theme')).toBeUndefined();
 });
 
 test('collapsed extension pages keep empty-group notices and plain switches toggle inline', async () => {

@@ -54,7 +54,7 @@ const page_down = '\x1b[6~';
 
 test('preferences survive changing workspace', () => {
 	const store = memory();
-	store.setSetting('theme', 'No such theme');
+	store.set_setting('theme', 'No such theme');
 	const a = new Settings(store, '/a');
 	expect(a.theme).toBe(themes[0].name);
 	expect(a.activity_display).toBe('compact');
@@ -507,7 +507,7 @@ test('Database folder saves to config.json, not settings.json, and shows the act
 	);
 	settings.set('database_path', '/data/svarness.db');
 	expect(settings.shown(row)).toBe('/data/svarness.db');
-	expect(store.getSetting('database_path')).toBeUndefined();
+	expect(store.get_setting('database_path')).toBeUndefined();
 	expect(database_location(env)).toEqual({
 		path: '/data/svarness.db',
 		source: 'saved',

@@ -182,7 +182,7 @@ test('F2 saves the session model and thinking for new sessions', async () => {
 	await ui.waitForFrame((s) => s.includes('› Save as default'));
 	keys.pressEnter();
 	await ui.waitForFrame((s) => s.includes('Choose a model'));
-	expect(store.getSetting('model')).toBeUndefined();
+	expect(store.get_setting('model')).toBeUndefined();
 
 	const choice = {
 		provider: 'openai',
@@ -191,7 +191,7 @@ test('F2 saves the session model and thinking for new sessions', async () => {
 	} as const;
 
 	settings.session_model.select(choice);
-	expect(store.getSetting('model')).toBeUndefined();
+	expect(store.get_setting('model')).toBeUndefined();
 	keys.pressEnter();
 	await ui.waitForFrame((s) =>
 		s.includes('Default for new sessions'),

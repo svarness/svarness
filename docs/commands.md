@@ -90,10 +90,14 @@ to the model beside its result.
 
 ### Find and call tools in Codemode
 
-In scripts, call tools by their dotted path. File operations live
-under `tools.workspace`, commands under `tools.shell` and saved
-results under `tools.context`. Direct model calls still use names like
-`list` and `run_command`.
+To call extension tools in Codemode, use `tools.extensions` by
+default. For example, `await tools.extensions.room_plan({})` lists
+your rooms with [Collaboration](agents.md#rooms) installed. Extensions
+can [choose a different path](extension-api.md#register-a-tool).
+
+File operations use `tools.workspace`, commands use `tools.shell` and
+saved results use `tools.context`. Direct model calls still use names
+like `list` and `run_command`.
 
 Use `await search_tools(query)` to find a tool, then
 `await describe_tool('workspace.read')` to check a path's arguments

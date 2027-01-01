@@ -115,6 +115,14 @@ test.each([
 });
 
 test.each([
+	[
+		'How do I call extension tools in Codemode?',
+		'tools.extensions.room_plan',
+	],
+	['How do I set a session cost limit?', '--max-cost'],
+	['How do I collect a running sandbox job?', '--force'],
+	['How do I remove my saved Live key?', '/live forget'],
+	['How do I override the desktop helper?', 'SVARNESS_DESKTOP_BIN'],
 	['How do I sign out?', '/logout <provider>'],
 	['Sign out of MCP', '/mcp logout <server>'],
 	['Where are my settings stored?', 'SVARNESS_DB_PATH'],
@@ -162,6 +170,25 @@ test.each([
 		expect(text(run_docs(call(target), dir))).toContain(answer);
 	},
 );
+
+test('offline search and page reads link to repository source and keep guide links local', () => {
+	const { dir } = fixture();
+	writeFileSync(
+		join(dir, 'guide.md'),
+		'---\ndescription: Setup.\n---\n# Setup\nSee [source](../package.json) and [widgets](widgets.md#widgets).',
+	);
+
+	const hits = run_docs(
+		tool_call('s', 'svarness_docs', { query: 'setup' }),
+		dir,
+	);
+	for (const result of [hits, run_docs(call('guide'), dir)]) {
+		expect(text(result)).toContain(
+			'[source](https://github.com/svarness/svarness/blob/main/package.json)',
+		);
+		expect(text(result)).toContain('[widgets](widgets.md#widgets)');
+	}
+});
 
 test('search and read agree on duplicate headings and ignore headings in examples', () => {
 	const { dir } = fixture();
